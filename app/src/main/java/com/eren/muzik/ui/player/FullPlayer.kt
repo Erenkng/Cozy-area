@@ -33,14 +33,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -48,7 +46,6 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -77,7 +74,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -113,7 +109,6 @@ import com.eren.muzik.ui.theme.ReadableColor
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
-import java.util.Locale
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.sin
@@ -185,6 +180,12 @@ fun FullPlayer(
         allowed = now.repeat != RepeatMode.ONE && !(sleepOn && sleepMinutes == null) && !lyricsOpen,
         liveMs,
     )
+    val growing = remember { GrowState() }
+    // İzin verilince çıkış yeniden okunur.
+    var permissionTurn by remember { mutableIntStateOf(0) }
+    val output = rememberOutput(permissionTurn)
+    LaunchedEffect(growing) { snapshotFlow { sheet.progress < 0.98f }.collect { if (it) growing.close() } }
+    val context = LocalContext.current
     val clock = rememberCoverClock(living && now.isPlaying)
     val coverLife = rememberLife(living && now.isPlaying && !lyricsOpen)
     val ambientLife = rememberLife(living && now.isPlaying)
@@ -222,9 +223,9 @@ fun FullPlayer(
                         IconAction(R.drawable.ic_playlist_add, stringResource(R.string.add_to_playlist), actions.addToPlaylist, Modifier.offset(x = 10.dp))
                         LikeButton(song.id, song.liked, Color.White, onClick = { haptics.confirm(); actions.like() }, Modifier.offset(x = 10.dp))
                     }
-                    ProgressLine(positionMs, song.durationMs, now.isPlaying, Color.White, actions.seek) { QualityChip(song, now.quality) }
+                    ProgressLine(positionMs, song.durationMs, now.isPlaying, Color.White, actions.seek) { QualityChip(song, now.quality, growing) }
                     MainControls(now, background, haptics, actions)
-                    BottomPills(sleepMinutes, sleepOn, lyricsOpen, lyrics.saved?.lyrics != null, actions)
+                    BottomPills(output, growing, sleepMinutes, sleepOn, lyricsOpen, lyrics.saved?.lyrics != null, actions)
                 }
                 // Sözler açılınca kapak zemindeki bulanık haline karışır.
                 val reading by animateFloatAsState(if (lyricsOpen) 1f else 0f, Motion.colorFlow(), label = "sözler")
@@ -241,14 +242,32 @@ fun FullPlayer(
                     )
                 }
                 TopBar(
-                    song,
                     listName,
+                    growing,
                     actions,
                     Modifier.graphicsLayer {
                         alpha = segment(sheet.progress, 0.75f, 1f)
                         translationY = sheet.miniTopPx.floatValue * (1 - sheet.progress)
                     },
                 )
+                GrowCard(growing, { Color.White.copy(alpha = 0.16f).compositeOver(background.value) }) { which ->
+                    when (which) {
+                        Growing.OUTPUT -> OutputCard(output, { permissionTurn++ }) {
+                            growing.close()
+                            openOutputSwitcher(context)
+                        }
+                        Growing.QUALITY -> QualityCard(song, now.quality)
+                        Growing.MENU -> MenuCard(
+                            song.title,
+                            listOfNotNull(
+                                MenuLine(R.drawable.ic_download, stringResource(R.string.download)) { growing.close(); actions.download() }.takeIf { song.online },
+                                MenuLine(R.drawable.ic_quality, stringResource(R.string.file_info)) { growing.open(Growing.QUALITY) },
+                                MenuLine(R.drawable.ic_playlist_add, stringResource(R.string.add_to_playlist)) { growing.close(); actions.addToPlaylist() },
+                                MenuLine(R.drawable.ic_remove, stringResource(if (song.neverPlay) R.string.allow_play else R.string.never_play)) { growing.close(); actions.neverPlay() },
+                            ),
+                        )
+                    }
+                }
                 LanguageBloom(translation, MaterialTheme.colorScheme.surfaceContainerHighest, actions.lyrics.downloadLanguages, actions.lyrics.dismissLanguages)
             }
         }
@@ -420,7 +439,7 @@ private fun Ambient(coverKey: String?, modifier: Modifier) {
 }
 
 @Composable
-private fun TopBar(song: PlayableSong, listName: String, actions: PlayerActions, modifier: Modifier) {
+private fun TopBar(listName: String, growing: GrowState, actions: PlayerActions, modifier: Modifier) {
     // Kapak açık renk de olabilir; üstten inen gölge yazıyı ve durum çubuğunu okunur tutar.
     // Uzun ve yavaş söner ki şerit gibi görünmesin.
     val shade = remember {
@@ -435,64 +454,28 @@ private fun TopBar(song: PlayableSong, listName: String, actions: PlayerActions,
             Text(stringResource(R.string.now_playing), style = MaterialTheme.typography.labelMedium)
             Text(listName, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        SongMenu(song, actions.neverPlay, actions.download)
-    }
-}
-
-@Composable
-private fun SongMenu(song: PlayableSong, onNeverPlay: () -> Unit, onDownload: () -> Unit) {
-    var open by remember { mutableStateOf(false) }
-    var info by remember { mutableStateOf(false) }
-    Box {
-        IconAction(R.drawable.ic_more, stringResource(R.string.more), { open = true })
-        DropdownMenu(open, onDismissRequest = { open = false }) {
-            DropdownMenuItem(
-                { Text(stringResource(if (song.neverPlay) R.string.allow_play else R.string.never_play)) },
-                onClick = { open = false; onNeverPlay() },
-            )
-            if (song.online) DropdownMenuItem({ Text(stringResource(R.string.download)) }, onClick = { open = false; onDownload() })
-            if (!song.online) DropdownMenuItem({ Text(stringResource(R.string.file_info)) }, onClick = { open = false; info = true })
-        }
-    }
-    if (info) {
-        AlertDialog(
-            onDismissRequest = { info = false },
-            confirmButton = { TextButton({ info = false }) { Text(stringResource(R.string.close)) } },
-            title = { Text(song.title) },
-            text = {
-                val megabytes = String.format(LocalLocale.current.platformLocale, "%.1f", song.sizeBytes / 1_000_000.0)
-                Text(
-                    listOfNotNull(
-                        song.artist,
-                        song.album,
-                        listOfNotNull(song.codec?.uppercase(Locale.ROOT), song.bitrate?.let { stringResource(R.string.kbps, it / 1000) })
-                            .joinToString(" · ").ifEmpty { null },
-                        stringResource(R.string.megabytes, megabytes),
-                        song.folder,
-                    ).joinToString("\n"),
-                )
-            },
-        )
+        IconAction(R.drawable.ic_more, stringResource(R.string.more), { growing.open(Growing.MENU) }, Modifier.growsInto(growing, Growing.MENU))
     }
 }
 
 /** Dosyanın gerçek biçimi: "FLAC Hi-Res", "FLAC Kayıpsız", "MP3 320 kbps". */
 @Composable
-private fun QualityChip(song: PlayableSong, quality: AudioQuality?) {
-    if (song.online) return Pill(R.drawable.ic_cloud, stringResource(R.string.online))
+private fun QualityChip(song: PlayableSong, quality: AudioQuality?, growing: GrowState) {
+    if (song.online) return Pill(R.drawable.ic_cloud, stringResource(R.string.online), growing)
     val label = QualityLabel.of(song.codec, song.bitrate, quality) ?: return
     val detail = when (label.kind) {
         QualityLabel.Kind.HI_RES -> stringResource(R.string.hi_res)
         QualityLabel.Kind.LOSSLESS -> stringResource(R.string.lossless)
         QualityLabel.Kind.LOSSY -> label.kbps?.let { stringResource(R.string.kbps, it) }
     }
-    Pill(R.drawable.ic_quality, listOfNotNull(label.format, detail).joinToString(" "))
+    Pill(R.drawable.ic_quality, listOfNotNull(label.format, detail).joinToString(" "), growing)
 }
 
 @Composable
-private fun Pill(@DrawableRes icon: Int, text: String) {
+private fun Pill(@DrawableRes icon: Int, text: String, growing: GrowState) {
     Row(
-        Modifier.background(PillColor, CircleShape).padding(horizontal = 12.dp, vertical = 5.dp),
+        Modifier.minimumInteractiveComponentSize().growsInto(growing, Growing.QUALITY).clip(CircleShape).background(PillColor)
+            .clickable(role = Role.Button) { growing.open(Growing.QUALITY) }.padding(horizontal = 12.dp, vertical = 5.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -533,10 +516,10 @@ private fun MainControls(now: NowPlaying, background: State<Color>, haptics: Hap
 
 /** Altta iki hap: ses çıkışı; uyku zamanlayıcı ve sıra. */
 @Composable
-private fun BottomPills(sleepMinutes: Int?, sleepOn: Boolean, lyricsOpen: Boolean, hasLyrics: Boolean, actions: PlayerActions) {
-    val context = LocalContext.current
+private fun BottomPills(output: Output, growing: GrowState, sleepMinutes: Int?, sleepOn: Boolean, lyricsOpen: Boolean, hasLyrics: Boolean, actions: PlayerActions) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Pill(R.drawable.ic_speaker, rememberOutputName() ?: stringResource(R.string.audio_output), Modifier.weight(1f)) { openOutputSwitcher(context) }
+        val name = output.name ?: stringResource(R.string.audio_output)
+        Pill(output.kind.icon, name, Modifier.weight(1f).growsInto(growing, Growing.OUTPUT), output.battery?.let { "%$it" }) { growing.open(Growing.OUTPUT) }
         Row(
             Modifier.clip(CircleShape).background(PillColor).heightIn(min = 52.dp).padding(horizontal = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -573,7 +556,7 @@ private fun BottomPills(sleepMinutes: Int?, sleepOn: Boolean, lyricsOpen: Boolea
 }
 
 @Composable
-private fun Pill(icon: Int, text: String, modifier: Modifier, onClick: () -> Unit) {
+private fun Pill(icon: Int, text: String, modifier: Modifier, detail: String?, onClick: () -> Unit) {
     val source = remember { MutableInteractionSource() }
     Row(
         modifier
@@ -588,6 +571,7 @@ private fun Pill(icon: Int, text: String, modifier: Modifier, onClick: () -> Uni
     ) {
         Icon(painterResource(icon), null, Modifier.size(22.dp))
         Text(text, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (detail != null) Text(detail, style = MaterialTheme.typography.labelLarge, color = Color.White.copy(alpha = 0.78f))
     }
 }
 

@@ -86,3 +86,7 @@ Birim testler: gerçek Deezer ve Apple cevaplarından örnekler, 12 saatlik sakl
 ## Çeviri, kapak geçişi, karıştırma biçimleri, etiketleme (24.12.2026)
 
 Birim testler: çeviri akışı (sahte çevirmenle), istatistik parçalarının manifestte çıkarılması, beş karıştırma biçimi, ad temizleme, etiket eşleştirme. Bilgisayarda bir kez: gerçek Deezer ile dağınık adlı 6 dosyadan 5'i doğru etiketlendi, tanınmayan kayıt etiketsiz kaldı; sürüm 1 veritabanı sürüm 4'e yükseldi; gölgelendiriciler CanvasKit'te çizildi. **Telefonda denenmedi:** ML Kit'in dil indirmesi ve çevirisi, kapak efektlerinin akıcılığı ve pil etkisi.
+
+## Büyüyen düğmeler ve kulaklık şarjı (24.12.2026)
+
+Bilgisayarda ekran görüntüsüyle görüldü: üç düğmenin büyüyüp kapanması, geri tuşu, şarjlı ve şarjı okunamayan kulaklık kartı (değerler elle verildi). **Telefonda denenmedi:** izin sorusu, gerçek kulaklığın şarjının okunması, animasyonun akıcılığı.

@@ -289,6 +289,7 @@ class PlayerConnection(
             C.ENCODING_PCM_32BIT, C.ENCODING_PCM_FLOAT -> 32
             else -> null
         },
+        codec = sampleMimeType?.substringAfter('/'),
     )
 }
 

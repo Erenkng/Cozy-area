@@ -172,6 +172,30 @@
     <string name="skip">Atla</string>
     <string name="key_privacy">Anahtar şifrelenip yalnız bu telefonda saklanır; Google’a yalnız YouTube’da ararken gider. Google hesabın uygulamaya girilmez.</string>
 
+    <!-- Büyüyen kartlar -->
+    <string name="output_phone">Bu telefon</string>
+    <string name="output_wired">Kablolu kulaklık</string>
+    <string name="output_bluetooth">Bluetooth ile bağlı</string>
+    <string name="output_other">Bağlı cihaz</string>
+    <string name="battery">Şarj</string>
+    <string name="battery_level">Kulaklık şarjı yüzde %1$d</string>
+    <string name="battery_unknown">Şarj bilgisi okunamadı. Bu kulaklık bildirmiyor ya da telefon uygulamalara göstermiyor olabilir.</string>
+    <string name="battery_permission">Şarjını görebilmek için “Yakındaki cihazlar” izni gerekiyor. Yalnız bağlı kulaklığın için kullanılır.</string>
+    <string name="battery_show">İzin ver</string>
+    <string name="volume">Ses düzeyi</string>
+    <string name="switch_output">Başka cihaza geç</string>
+    <string name="quality_note_online">YouTube’dan çalıyor. Kalitesini Ayarlar’dan seçebilirsin.</string>
+    <string name="quality_note_hires">Kayıpsız ve CD’den daha ayrıntılı kayıt.</string>
+    <string name="quality_note_lossless">Kayıpsız: kaydın hiçbir parçası atılmamış.</string>
+    <string name="quality_note_lossy">Yer kaplamasın diye sıkıştırılmış ses.</string>
+    <string name="quality_bitrate">Bit hızı</string>
+    <string name="quality_rate">Örnekleme</string>
+    <string name="quality_bits">Derinlik</string>
+    <string name="quality_size">Boyut</string>
+    <string name="quality_album">Albüm</string>
+    <string name="quality_folder">Klasör</string>
+    <string name="bits">%1$d bit</string>
+
     <!-- Karıştırma biçimleri -->
     <string name="shuffle_none">Sırayla</string>
     <string name="shuffle_smart">Akıllı</string>

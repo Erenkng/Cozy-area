@@ -1,7 +1,7 @@
 package com.eren.muzik.player
 
 /** Çalan dosyanın gerçek ses bilgisi; oynatıcı dosyayı açınca belli olur. */
-data class AudioQuality(val sampleRate: Int?, val bits: Int?)
+data class AudioQuality(val sampleRate: Int?, val bits: Int?, /** "opus", "mp4a-latm". */ val codec: String? = null)
 
 data class QualityLabel(val format: String, val kind: Kind, val kbps: Int?) {
     enum class Kind { LOSSY, LOSSLESS, HI_RES }

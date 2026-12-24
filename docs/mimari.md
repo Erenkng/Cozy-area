@@ -157,6 +157,11 @@ Eren'in isteği, 24.12.2026. Kaynak LRCLIB: hesapsız, anahtarsız; yalnız şar
 - Uygulama öne gelince eksik sözler toplanır: girişte en çok 40, mobil veride 5, 1,2 saniyede bir.
 - Panel konumu her karede oynatıcıdan sorar; saniyede dört kez yenilenen ilerleme değeri söze yetmez.
 
+### Ses çıkışı ve kulaklık şarjı
+
+- `BLUETOOTH_CONNECT` ("Yakındaki cihazlar", Eren istedi) yalnız bağlı kulaklığın şarjı içindir. Kulaklık bağlıyken ses çıkışı kartı ilk açıldığında istenir; reddedilince yalnız düğmeyle yeniden sorulur. İzin yoksa çalma ve çıkış adı aynen sürer.
+- Android'in açık API'sinde kulaklık şarjı yok. `getBatteryLevel` yansımayla çağrılır, olmazsa sistemin `BATTERY_LEVEL_CHANGED` yayınının içindeki değer kullanılır. İkisi de belgelenmemiştir: sistem güncellemesiyle kesilebilir, o zaman "okunamadı" yazar.
+
 ### Söz çevirisi
 
 Eren 24.12.2026'da ML Kit Translation'ı istatistik göndermemesi şartıyla onayladı.
