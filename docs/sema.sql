@@ -33,7 +33,7 @@ CREATE TABLE songs (
   bitrate INTEGER,
   lufs REAL,                               -- v1: ses eşitleme
   peak_db REAL,
-  cover_key TEXT,                          -- files/covers/{cover_key}_300.jpg ve _1080.jpg
+  cover_key TEXT,                          -- files/covers/{cover_key}_300.jpg ve _1080.jpg; NULL henüz aranmadı, boş metin kapak yok
   cover_color INTEGER,
   search_text TEXT NOT NULL,               -- norm(ad + sanatçı + albüm)
   video_id TEXT UNIQUE,                    -- YouTube'dan geldiyse

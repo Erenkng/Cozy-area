@@ -2,6 +2,29 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">Müzik</string>
 
+    <!-- Kütüphane (Aşama 1, geçici ekran) -->
+    <string name="search_label">Şarkı, sanatçı ya da albüm ara</string>
+    <plurals name="song_count">
+        <item quantity="one">%d şarkı</item>
+        <item quantity="other">%d şarkı</item>
+    </plurals>
+    <string name="no_match">Sonuç yok</string>
+    <string name="permission_why">Telefondaki müziği listeleyebilmem için ses dosyalarına erişim izni gerekiyor. Dosyalar telefondan çıkmaz.</string>
+    <string name="permission_refused">İzin verilmedi, bu yüzden şarkılar taranamıyor. “İzin ver” bir şey açmıyorsa Ayarlar’a gir, İzinler → Müzik ve ses → İzin ver’i seç.</string>
+    <string name="permission_grant">İzin ver</string>
+    <string name="open_settings">Ayarlar</string>
+    <string name="scan_listing">Müzik dosyaları aranıyor</string>
+    <string name="scan_songs">Şarkılar ekleniyor: %1$d / %2$d</string>
+    <string name="scan_covers">Kapaklar hazırlanıyor: %1$d / %2$d</string>
+    <string name="scan_done">Tarama bitti: %1$d yeni, %2$d güncellendi, %3$d eksik</string>
+    <string name="scan_failed">Tarama yarıda kaldı. “Yeniden tara”ya bas.</string>
+    <string name="rescan">Yeniden tara</string>
+    <string name="benchmark_run">Arama hızını ölç</string>
+    <string name="benchmark_running">Ölçülüyor…</string>
+    <string name="benchmark_result">5.000 şarkıda arama: ortanca %1$.1f ms, en yavaş %2$.1f ms (hedef 50 ms altı)</string>
+    <string name="file_missing">Dosya bulunamadı</string>
+    <string name="unknown_artist">Bilinmeyen sanatçı</string>
+
     <string name="engine_test_title">Motor denemesi</string>
     <string name="engine_versions">yt-dlp %1$s · Python %2$s · QuickJS %3$s</string>
     <string name="unknown">?</string>

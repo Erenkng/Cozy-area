@@ -1,0 +1,59 @@
+package com.eren.muzik.data
+
+import androidx.room.ColumnInfo
+
+/** Taramanın bulduğu, yazılmaya hazır şarkı. */
+data class SongDraft(
+    /** Doluysa bu satır güncellenir, boşsa yeni satır açılır. */
+    val existingId: Long?,
+    val title: String,
+    val titleRaw: String,
+    val artist: String?,
+    val album: String?,
+    val albumArtist: String?,
+    val year: Int?,
+    val trackNo: Int?,
+    val durationMs: Long,
+    val mediaUri: String,
+    val folder: String,
+    val sizeBytes: Long,
+    val modifiedAt: Long,
+    val codec: String?,
+    val bitrate: Int?,
+    val addedAt: Long,
+)
+
+/** Veritabanındaki şarkının dosya bilgisi; taramada karşılaştırmak için. */
+data class KnownSong(
+    val id: Long,
+    @ColumnInfo(name = "media_uri") val mediaUri: String,
+    @ColumnInfo(name = "size_bytes") val sizeBytes: Long,
+    @ColumnInfo(name = "modified_at") val modifiedAt: Long,
+    @ColumnInfo(name = "duration_ms") val durationMs: Long,
+    val missing: Boolean,
+)
+
+data class SongListItem(
+    val id: Long,
+    val title: String,
+    val artist: String?,
+    val album: String?,
+    @ColumnInfo(name = "duration_ms") val durationMs: Long,
+    @ColumnInfo(name = "cover_key") val coverKey: String?,
+    @ColumnInfo(name = "cover_color") val coverColor: Int?,
+    val missing: Boolean,
+)
+
+data class SongRef(val id: Long, val mediaUri: String)
+
+/** [key] null ise kapak arandı ve bulunamadı; dosya değişene dek yeniden aranmaz. */
+data class CoverResult(val songId: Long, val key: String?, val color: Int?)
+
+/** Taramanın veritabanından istedikleri. Testte sahtesi kullanılır. */
+interface LibraryStore {
+    suspend fun known(): List<KnownSong>
+    suspend fun save(drafts: List<SongDraft>)
+    suspend fun setMissing(ids: List<Long>, missing: Boolean)
+    suspend fun withoutCover(): List<SongRef>
+    suspend fun setCovers(covers: List<CoverResult>)
+}
