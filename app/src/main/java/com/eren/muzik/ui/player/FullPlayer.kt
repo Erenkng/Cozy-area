@@ -3,6 +3,7 @@ package com.eren.muzik.ui.player
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.VectorConverter
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -124,6 +125,9 @@ data class PlayerActions(
     val shuffle: () -> Unit,
     val repeat: () -> Unit,
     val openQueue: () -> Unit,
+    val openSleep: () -> Unit,
+    val addToPlaylist: () -> Unit,
+    val openArtist: () -> Unit,
     val neverPlay: () -> Unit,
     val collapse: () -> Unit,
     /** Sıradaki öğeye geç; çalıyorsa çalmaya, duruyorsa durmaya devam eder. */
@@ -145,6 +149,8 @@ fun FullPlayer(
     positionMs: () -> Long,
     sheet: PlayerSheetState,
     haptics: Haptics,
+    sleepMinutes: Int?,
+    sleepOn: Boolean,
     actions: PlayerActions,
     modifier: Modifier = Modifier,
 ) {
@@ -186,12 +192,13 @@ fun FullPlayer(
                     verticalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        SongTitle(song, now.waitingForTap, queue.currentIndex, Modifier.weight(1f))
+                        SongTitle(song, now.waitingForTap, queue.currentIndex, actions.openArtist, Modifier.weight(1f))
+                        IconAction(R.drawable.ic_playlist_add, stringResource(R.string.add_to_playlist), actions.addToPlaylist, Modifier.offset(x = 10.dp))
                         LikeButton(song.id, song.liked, Color.White, onClick = { haptics.confirm(); actions.like() }, Modifier.offset(x = 10.dp))
                     }
                     ProgressLine(positionMs, song.durationMs, now.isPlaying, Color.White, actions.seek) { QualityChip(song, now.quality) }
                     MainControls(now, background, haptics, actions)
-                    BottomPills(actions)
+                    BottomPills(sleepMinutes, sleepOn, actions)
                 }
                 CoverArea(song, queue, songOf, side, width, sheet, cover, positionMs, haptics, actions) { itemId, color ->
                     pageColors[itemId] = Color(ReadableColor.ambient(color ?: fallback))
@@ -316,7 +323,7 @@ private fun rememberFlowingColor(cover: CoverPagerState, current: Color, colorOf
 }
 
 @Composable
-private fun SongTitle(song: PlayableSong, waiting: Boolean, index: Int, modifier: Modifier) {
+private fun SongTitle(song: PlayableSong, waiting: Boolean, index: Int, onArtist: () -> Unit, modifier: Modifier) {
     // İleri gidince soldan çıkar, geri gelince sağdan.
     val order = remember { intArrayOf(index, 1) }
     if (order[0] != index) {
@@ -338,6 +345,7 @@ private fun SongTitle(song: PlayableSong, waiting: Boolean, index: Int, modifier
             Text(shown.title, style = MaterialTheme.typography.headlineSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(
                 if (waiting) stringResource(R.string.tap_to_play) else shown.artist ?: stringResource(R.string.unknown_artist),
+                Modifier.clickable(enabled = shown.artistId != null, onClickLabel = stringResource(R.string.open_artist), onClick = onArtist),
                 style = MaterialTheme.typography.bodyLarge,
                 color = Color.White.copy(alpha = ReadableColor.SECONDARY_ALPHA),
                 maxLines = 1,
@@ -468,13 +476,37 @@ private fun MainControls(now: NowPlaying, background: State<Color>, haptics: Hap
     }
 }
 
-/** Altta iki hap: ses çıkışı ve sıra. */
+/** Altta iki hap: ses çıkışı; uyku zamanlayıcı ve sıra. */
 @Composable
-private fun BottomPills(actions: PlayerActions) {
+private fun BottomPills(sleepMinutes: Int?, sleepOn: Boolean, actions: PlayerActions) {
     val context = LocalContext.current
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Pill(R.drawable.ic_speaker, rememberOutputName() ?: stringResource(R.string.audio_output), Modifier.weight(1.5f)) { openOutputSwitcher(context) }
-        Pill(R.drawable.ic_queue, stringResource(R.string.queue), Modifier.weight(1f), actions.openQueue)
+        Pill(R.drawable.ic_speaker, rememberOutputName() ?: stringResource(R.string.audio_output), Modifier.weight(1f)) { openOutputSwitcher(context) }
+        Row(
+            Modifier.clip(CircleShape).background(PillColor).heightIn(min = 52.dp).padding(horizontal = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            val sleep = stringResource(R.string.sleep_timer)
+            Row(
+                Modifier
+                    .clip(CircleShape)
+                    .clickable(onClickLabel = sleep, role = Role.Button, onClick = actions.openSleep)
+                    .heightIn(min = 48.dp)
+                    .padding(horizontal = 12.dp)
+                    .animateContentSize(Motion.defaultSpatial()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(painterResource(if (sleepOn) R.drawable.ic_moon_filled else R.drawable.ic_moon), sleep, Modifier.size(22.dp))
+                if (sleepOn) {
+                    Text(
+                        if (sleepMinutes != null) stringResource(R.string.minutes_short, sleepMinutes) else stringResource(R.string.song_end_short),
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                }
+            }
+            IconAction(R.drawable.ic_queue, stringResource(R.string.queue), actions.openQueue)
+        }
     }
 }
 

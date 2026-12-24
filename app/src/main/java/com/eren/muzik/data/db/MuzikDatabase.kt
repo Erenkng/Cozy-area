@@ -23,4 +23,5 @@ import androidx.room.RoomDatabase
 abstract class MuzikDatabase : RoomDatabase() {
     abstract fun songDao(): SongDao
     abstract fun playbackDao(): PlaybackDao
+    abstract fun collectionDao(): CollectionDao
 }

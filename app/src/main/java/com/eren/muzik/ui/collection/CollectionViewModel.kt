@@ -1,0 +1,66 @@
+package com.eren.muzik.ui.collection
+
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.eren.muzik.MuzikApp
+import com.eren.muzik.data.CollectionType
+import com.eren.muzik.data.SongListItem
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+/** Açık olan küme; ekran döndürülünce kaybolmasın diye metne çevrilebilir. */
+data class CollectionRef(val type: CollectionType, val id: String = "") {
+    fun save() = "${type.dbName}|$id"
+
+    companion object {
+        fun restore(text: String) = CollectionRef(checkNotNull(CollectionType.of(text.substringBefore('|'))), text.substringAfter('|'))
+    }
+}
+
+class CollectionViewModel(app: Application) : AndroidViewModel(app) {
+    private val repo = (app as MuzikApp).container.collectionRepo
+
+    val playlists = repo.playlists.shared()
+    val albums = repo.albums.shared()
+    val artists = repo.artists.shared()
+    val folders = repo.folders.shared()
+    val likedCount = repo.likedCount.shared()
+
+    fun songs(ref: CollectionRef): Flow<List<SongListItem>> = repo.songs(ref.type, ref.id)
+
+    fun name(ref: CollectionRef): Flow<String?> = repo.name(ref.type, ref.id)
+
+    /** Yeni listeyi açar ve [songIds]'yi içine koyar. */
+    fun create(name: String, songIds: List<Long> = emptyList(), onDone: (Long) -> Unit = {}) = launch {
+        val id = repo.create(name)
+        if (songIds.isNotEmpty()) repo.add(id, songIds)
+        onDone(id)
+    }
+
+    /** [onDone] eklenen şarkı sayısını alır; zaten listede olanlar sayılmaz. */
+    fun add(playlistId: Long, songIds: List<Long>, onDone: (Int) -> Unit) = launch { onDone(repo.add(playlistId, songIds)) }
+
+    fun rename(playlistId: Long, name: String) = launch { repo.rename(playlistId, name) }
+
+    fun delete(playlistId: Long) = launch { repo.delete(playlistId) }
+
+    fun remove(playlistId: Long, songIds: List<Long>) = launch { repo.remove(playlistId, songIds) }
+
+    /** Çıkarmayı geri alır: şarkılar eski yerlerine döner. */
+    fun restore(playlistId: Long, songIds: List<Long>) = launch {
+        repo.add(playlistId, songIds)
+        repo.reorder(playlistId, songIds)
+    }
+
+    fun reorder(playlistId: Long, songIds: List<Long>) = launch { repo.reorder(playlistId, songIds) }
+
+    private fun launch(action: suspend () -> Unit) {
+        viewModelScope.launch { action() }
+    }
+
+    private fun <T> Flow<T>.shared(): StateFlow<T?> = stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+}

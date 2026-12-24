@@ -1,14 +1,20 @@
 package com.eren.muzik.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -56,11 +62,18 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.eren.muzik.R
+import com.eren.muzik.data.CollectionType
 import com.eren.muzik.data.SongListItem
 import com.eren.muzik.player.PlayContext
 import com.eren.muzik.player.ProblemKind
+import com.eren.muzik.ui.collection.AddToPlaylistSheet
+import com.eren.muzik.ui.collection.CollectionRef
+import com.eren.muzik.ui.collection.CollectionScreen
+import com.eren.muzik.ui.collection.CollectionViewModel
 import com.eren.muzik.ui.components.Flight
 import com.eren.muzik.ui.components.FlyingCover
+import com.eren.muzik.ui.components.Selection
+import com.eren.muzik.ui.components.SelectionBar
 import com.eren.muzik.ui.downloads.DownloadsScreen
 import com.eren.muzik.ui.gesture.rememberHaptics
 import com.eren.muzik.ui.home.HomeScreen
@@ -74,8 +87,10 @@ import com.eren.muzik.ui.player.MiniPlayer
 import com.eren.muzik.ui.player.PlayerActions
 import com.eren.muzik.ui.player.PlayerViewModel
 import com.eren.muzik.ui.player.QueueSheet
+import com.eren.muzik.ui.player.SleepSheet
 import com.eren.muzik.ui.player.dragsPlayer
 import com.eren.muzik.ui.player.rememberPlayerSheetState
+import com.eren.muzik.ui.player.rememberSleepMinutes
 import com.eren.muzik.ui.search.SearchScreen
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
@@ -93,7 +108,9 @@ private enum class Tab(@param:StringRes val label: Int, @param:DrawableRes val i
 class SongActions(
     val currentId: Long?,
     val isPlaying: Boolean,
+    val selection: Selection,
     val play: (List<SongListItem>, SongListItem, PlayContext) -> Unit,
+    val playInOrder: (List<SongListItem>, PlayContext) -> Unit,
     val shuffle: (List<SongListItem>, PlayContext) -> Unit,
     /** İkinci değer kapağın ekrandaki yeri; oradan mini oynatıcıya uçar. */
     val addToQueue: (SongListItem, Offset?) -> Unit,
@@ -103,11 +120,19 @@ class SongActions(
 fun AppScreen(onOpenEngineTest: () -> Unit) {
     val player: PlayerViewModel = viewModel()
     val library: LibraryViewModel = viewModel()
+    val collections: CollectionViewModel = viewModel()
     val connection = player.connection
     val now by player.now.collectAsStateWithLifecycle()
-    val contextType by player.contextType.collectAsStateWithLifecycle()
+    val playContext by player.playContext.collectAsStateWithLifecycle()
+    val contextTitle by player.contextTitle.collectAsStateWithLifecycle()
+    val sleepPlan by player.sleepTimer.plan.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableStateOf(Tab.LIBRARY) }
     var queueOpen by rememberSaveable { mutableStateOf(false) }
+    var sleepOpen by rememberSaveable { mutableStateOf(false) }
+    // Açık küme sayfası; metin olarak saklanır ki ekran yeniden kurulunca kaybolmasın.
+    var openPage by rememberSaveable { mutableStateOf<String?>(null) }
+    val selection = remember { Selection() }
+    var addingToPlaylist by remember { mutableStateOf<List<Long>?>(null) }
     var position by remember { mutableLongStateOf(connection.positionMs) }
     val sheet = rememberPlayerSheetState()
     val snackbar = remember { SnackbarHostState() }
@@ -130,6 +155,8 @@ fun AppScreen(onOpenEngineTest: () -> Unit) {
     }
     UndoMessage(player, snackbar)
     ProblemMessage(player, snackbar)
+    BackHandler(openPage != null && !sheet.expanded && !selection.active) { openPage = null }
+    BackHandler(selection.active && !sheet.expanded) { selection.clear() }
     PredictiveBackHandler(sheet.expanded) { events ->
         try {
             events.collect { sheet.followBack(it.progress) }
@@ -141,22 +168,29 @@ fun AppScreen(onOpenEngineTest: () -> Unit) {
     }
 
     val added = stringResource(R.string.added_to_queue)
+    val resources = LocalResources.current
+    fun tell(text: String, undo: (() -> Unit)? = null) {
+        scope.launch {
+            snackbar.currentSnackbarData?.dismiss()
+            val action = if (undo == null) null else resources.getString(R.string.undo)
+            if (snackbar.showSnackbar(text, action, duration = SnackbarDuration.Short) == SnackbarResult.ActionPerformed) undo?.invoke()
+        }
+    }
     val songs = SongActions(
         currentId = now.song?.id,
         isPlaying = now.isPlaying,
+        selection = selection,
         play = { list, song, from -> connection.play(list.map { it.id }, song.id, from) },
+        playInOrder = { list, from -> connection.playInOrder(list.map { it.id }, from) },
         shuffle = { list, from -> connection.shuffleAll(list.map { it.id }, from) },
         addToQueue = { song, from ->
             haptics.click()
             if (from != null && now.song != null && Motion.enabled) flight = Flight((flight?.id ?: 0) + 1, song, from)
             connection.addToQueue(song.id)
-            scope.launch {
-                snackbar.currentSnackbarData?.dismiss()
-                snackbar.showSnackbar(added)
-            }
+            tell(added)
         },
     )
-    val listName = stringResource(contextName(contextType))
+    val listName = contextTitle ?: stringResource(contextName(playContext?.type))
 
     Surface(Modifier.fillMaxSize()) {
         Box {
@@ -170,15 +204,52 @@ fun AppScreen(onOpenEngineTest: () -> Unit) {
                                 when (shown) {
                                     Tab.HOME -> HomeScreen(now, { position }, songs, onOpen = sheet::expand, onToggle = connection::togglePlay)
                                     Tab.SEARCH -> SearchScreen(library, songs)
-                                    Tab.LIBRARY -> LibraryScreen(library, songs)
+                                    Tab.LIBRARY -> LibraryScreen(library, collections, songs, onOpen = { openPage = it.save() })
                                     Tab.DOWNLOADS -> DownloadsScreen(library, onOpenEngineTest)
                                 }
+                            }
+                        }
+                    }
+                    // Küme sayfası sekmenin üstüne sağdan gelir.
+                    AnimatedContent(
+                        openPage,
+                        transitionSpec = {
+                            if (targetState != null) {
+                                (slideInHorizontally(Motion.defaultSpatial()) { it / 3 } + fadeIn(Motion.fade())) togetherWith fadeOut(Motion.fade())
+                            } else {
+                                fadeIn(Motion.fade()) togetherWith (slideOutHorizontally(Motion.defaultSpatial()) { it / 3 } + fadeOut(Motion.fade()))
+                            }
+                        },
+                        label = "sayfa",
+                    ) { page ->
+                        if (page != null) {
+                            Surface(Modifier.fillMaxSize()) {
+                                CollectionScreen(
+                                    CollectionRef.restore(page), collections, songs,
+                                    onBack = { openPage = null },
+                                    onRemoved = { id, before, title ->
+                                        tell(resources.getString(R.string.removed_from_playlist, title)) { collections.restore(id, before) }
+                                    },
+                                )
                             }
                         }
                     }
                     SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter)) { data ->
                         Snackbar(data, actionColor = MaterialTheme.colorScheme.inversePrimary)
                     }
+                }
+                AnimatedVisibility(selection.active) {
+                    val playlist = openPage?.let(CollectionRef::restore)?.takeIf { it.type == CollectionType.PLAYLIST }?.id?.toLong()
+                    SelectionBar(
+                        selection,
+                        onQueue = {
+                            connection.addAllToQueue(selection.ids)
+                            tell(resources.getString(R.string.added_count_to_queue, selection.ids.size))
+                            selection.clear()
+                        },
+                        onPlaylist = { addingToPlaylist = selection.ids },
+                        onRemove = playlist?.let { id -> { collections.remove(id, selection.ids); selection.clear() } },
+                    )
                 }
                 AnimatedVisibility(now.song != null, enter = expandVertically(Motion.defaultSpatial()) + fadeIn(Motion.fade())) {
                     val song = now.song ?: return@AnimatedVisibility
@@ -199,13 +270,18 @@ fun AppScreen(onOpenEngineTest: () -> Unit) {
                 NavigationRow(tab, Modifier.graphicsLayer {
                     translationY = sheet.progress * size.height
                     alpha = 1f - segment(sheet.progress, 0f, 0.4f)
-                }) { tab = it }
+                }) {
+                    tab = it
+                    openPage = null
+                    selection.clear()
+                }
             }
             val song = now.song
             // Kapalıyken çizilmez; parmak kaldırmaya başlayınca mini oynatıcıdan büyür.
             if (song != null && sheet.visible) {
                 FullPlayer(
                     song, now, queueState, player::song, listName, { position }, sheet, haptics,
+                    rememberSleepMinutes(player.sleepTimer, sleepPlan), sleepPlan != null,
                     PlayerActions(
                         toggle = connection::togglePlay,
                         next = connection::next,
@@ -215,6 +291,11 @@ fun AppScreen(onOpenEngineTest: () -> Unit) {
                         shuffle = connection::toggleShuffle,
                         repeat = connection::cycleRepeat,
                         openQueue = { queueOpen = true },
+                        openSleep = { sleepOpen = true },
+                        addToPlaylist = { addingToPlaylist = listOf(song.id) },
+                        openArtist = {
+                            song.artistId?.let { openPage = CollectionRef(CollectionType.ARTIST, it.toString()).save(); sheet.collapse() }
+                        },
                         neverPlay = player::toggleNeverPlay,
                         collapse = sheet::collapse,
                         showItem = { connection.jumpTo(it, play = false) },
@@ -231,6 +312,28 @@ fun AppScreen(onOpenEngineTest: () -> Unit) {
             }
         }
     }
+    addingToPlaylist?.let { ids ->
+        val playlists by collections.playlists.collectAsStateWithLifecycle()
+        fun finish() {
+            addingToPlaylist = null
+            selection.clear()
+        }
+        AddToPlaylistSheet(
+            playlists.orEmpty(),
+            onPick = { playlist ->
+                finish()
+                collections.add(playlist.id, ids) { count ->
+                    tell(resources.getString(if (count == 0) R.string.already_in_playlist else R.string.added_to_playlist, playlist.name))
+                }
+            },
+            onCreate = { name ->
+                finish()
+                collections.create(name, ids) { tell(resources.getString(R.string.added_to_playlist, name)) }
+            },
+            onDismiss = { addingToPlaylist = null },
+        )
+    }
+    if (sleepOpen) SleepSheet(player.sleepTimer, sleepPlan, onDismiss = { sleepOpen = false })
     if (queueOpen) {
         val queue by player.queue.collectAsStateWithLifecycle()
         QueueSheet(
@@ -308,5 +411,6 @@ private fun contextName(type: String?): Int = when (type) {
     "recent" -> R.string.context_recent
     "played" -> R.string.context_played
     "forgotten" -> R.string.context_forgotten
+    "liked" -> R.string.liked_songs
     else -> R.string.context_all
 }

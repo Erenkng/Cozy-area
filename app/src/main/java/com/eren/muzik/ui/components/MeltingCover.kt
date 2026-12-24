@@ -93,7 +93,7 @@ fun MeltingCover(coverKey: String?, color: Int?, side: Dp, melt: () -> Float, mo
  * Üstten [top], alttan [bottom] payını siler. Geçiş yumuşak başlayıp yumuşak biter; düz geçişte başladığı yer
  * çizgi gibi görünür.
  */
-private fun fadeEdges(top: Float, bottom: Float, strength: Float): Brush {
+internal fun fadeEdges(top: Float, bottom: Float, strength: Float): Brush {
     fun kept(t: Float) = Color.Black.copy(alpha = 1 - (1 - t * t * (3 - 2 * t)) * strength)
     val rising = if (top == 0f) listOf(0f to Color.Black) else List(STEPS + 1) { step -> (step.toFloat() / STEPS).let { top * it to kept(it) } }
     val falling = List(STEPS + 1) { step -> (step.toFloat() / STEPS).let { 1 - bottom + bottom * it to kept(1 - it) } }

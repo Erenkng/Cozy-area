@@ -1,0 +1,82 @@
+package com.eren.muzik.ui.player
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.eren.muzik.R
+import com.eren.muzik.player.SleepPlan
+import com.eren.muzik.player.SleepTimer
+import kotlinx.coroutines.delay
+
+/** Kalan dakika; süre sayacı yoksa null. */
+@Composable
+fun rememberSleepMinutes(timer: SleepTimer, plan: SleepPlan?): Int? {
+    var minutes by remember { mutableStateOf<Int?>(null) }
+    LaunchedEffect(plan) {
+        while (true) {
+            minutes = timer.remainingMs()?.let(SleepTimer::minutesLeft)
+            if (minutes == null) break
+            delay(1_000)
+        }
+    }
+    return minutes
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SleepSheet(timer: SleepTimer, plan: SleepPlan?, onDismiss: () -> Unit) {
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = MaterialTheme.colorScheme.surfaceContainer) {
+        Column(Modifier.navigationBarsPadding().padding(bottom = 12.dp)) {
+            Text(stringResource(R.string.sleep_timer), Modifier.padding(horizontal = 20.dp), style = MaterialTheme.typography.titleMedium)
+            Text(
+                stringResource(R.string.sleep_explain),
+                Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (plan != null) {
+                val minutes = rememberSleepMinutes(timer, plan)
+                Text(
+                    if (minutes == null) stringResource(R.string.sleep_at_song_end) else stringResource(R.string.sleep_left, minutes),
+                    Modifier.padding(20.dp, 12.dp),
+                    style = MaterialTheme.typography.headlineSmall,
+                )
+                Row(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (minutes != null) Button({ timer.extend(15) }) { Text(stringResource(R.string.sleep_extend)) }
+                    OutlinedButton({ timer.cancel(); onDismiss() }) { Text(stringResource(R.string.sleep_cancel)) }
+                }
+            }
+            for (minutes in listOf(15, 30, 45, 60)) {
+                Choice(stringResource(R.string.minutes, minutes)) { timer.start(minutes); onDismiss() }
+            }
+            Choice(stringResource(R.string.end_of_song)) { timer.atEndOfSong(); onDismiss() }
+        }
+    }
+}
+
+@Composable
+private fun Choice(text: String, onClick: () -> Unit) = Row(
+    Modifier.fillMaxWidth().clickable(onClick = onClick).heightIn(min = 52.dp).padding(horizontal = 20.dp),
+    verticalAlignment = Alignment.CenterVertically,
+) { Text(text, style = MaterialTheme.typography.bodyLarge) }

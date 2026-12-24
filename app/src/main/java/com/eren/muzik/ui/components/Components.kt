@@ -5,7 +5,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,6 +35,8 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -42,6 +44,7 @@ import coil3.compose.AsyncImage
 import com.eren.muzik.R
 import com.eren.muzik.data.SongListItem
 import com.eren.muzik.ui.SongActions
+import com.eren.muzik.ui.gesture.rememberHaptics
 import com.eren.muzik.ui.motion.Motion
 import com.eren.muzik.ui.theme.CoverShape
 import java.io.File
@@ -96,9 +99,24 @@ fun IconAction(
     }
 }
 
-/** Kapaklı şarkı satırı. Çalan şarkının adı vurgu renginde, kapağında oynayan çubuklar var. */
+/**
+ * Kapaklı şarkı satırı. Çalan şarkının adı vurgu renginde, kapağında oynayan çubuklar var. Uzun basınca seçim
+ * başlar; seçim sürerken dokunmak seçer. [trailing] verilmezse sağda "sıraya ekle" durur.
+ */
 @Composable
-fun SongRow(song: SongListItem, songs: SongActions, onPlay: () -> Unit, modifier: Modifier = Modifier) {
+fun SongRow(
+    song: SongListItem,
+    songs: SongActions,
+    onPlay: () -> Unit,
+    modifier: Modifier = Modifier,
+    trailing: (@Composable () -> Unit)? = null,
+) {
+    val haptics = rememberHaptics()
+    val selection = songs.selection
+    val selected = song.id in selection.ids
+    val tint by animateColorAsState(
+        MaterialTheme.colorScheme.primary.copy(alpha = if (selected) 0.18f else 0f), Motion.defaultEffects(), label = "seçim",
+    )
     val colors = MaterialTheme.colorScheme
     val isCurrent = song.id == songs.currentId
     val titleColor by animateColorAsState(if (isCurrent) colors.primary else colors.onSurface, Motion.defaultEffects(), label = "ad")
@@ -106,7 +124,13 @@ fun SongRow(song: SongListItem, songs: SongActions, onPlay: () -> Unit, modifier
     Row(
         modifier
             .fillMaxWidth()
-            .clickable(onClick = onPlay)
+            .background(tint)
+            .combinedClickable(
+                onLongClickLabel = stringResource(R.string.select_song),
+                onLongClick = { haptics.longPress(); selection.toggle(song.id) },
+                onClick = { if (selection.active) selection.toggle(song.id) else onPlay() },
+            )
+            .semantics { if (selection.active) this.selected = selected }
             .heightIn(min = 64.dp)
             .padding(start = 16.dp, end = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -116,6 +140,11 @@ fun SongRow(song: SongListItem, songs: SongActions, onPlay: () -> Unit, modifier
             Cover(song.coverKey, song.coverColor, Modifier.fillMaxSize())
             androidx.compose.animation.AnimatedVisibility(isCurrent, enter = fadeIn(Motion.fade()), exit = fadeOut(Motion.fade())) {
                 PlayingBars(songs.isPlaying, colors.primary, Modifier.fillMaxSize().clip(CoverShape))
+            }
+            androidx.compose.animation.AnimatedVisibility(selected, enter = fadeIn(Motion.fade()), exit = fadeOut(Motion.fade())) {
+                Box(Modifier.fillMaxSize().clip(CoverShape).background(colors.primary), contentAlignment = Alignment.Center) {
+                    Icon(painterResource(R.drawable.ic_check), null, tint = colors.onPrimary)
+                }
             }
         }
         Column(Modifier.weight(1f)) {
@@ -134,11 +163,15 @@ fun SongRow(song: SongListItem, songs: SongActions, onPlay: () -> Unit, modifier
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        IconAction(
-            R.drawable.ic_add,
-            stringResource(R.string.add_to_queue, song.title),
-            { songs.addToQueue(song, coverPlace[0]?.takeIf { it.isAttached }?.positionInRoot()) },
-            tint = colors.onSurfaceVariant,
-        )
+        if (trailing != null) {
+            trailing()
+        } else if (!selection.active) {
+            IconAction(
+                R.drawable.ic_add,
+                stringResource(R.string.add_to_queue, song.title),
+                { songs.addToQueue(song, coverPlace[0]?.takeIf { it.isAttached }?.positionInRoot()) },
+                tint = colors.onSurfaceVariant,
+            )
+        }
     }
 }

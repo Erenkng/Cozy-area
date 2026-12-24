@@ -5,6 +5,7 @@ import android.os.SystemClock
 import android.util.Log
 import androidx.room.Room
 import com.eren.muzik.core.Clock
+import com.eren.muzik.data.CollectionRepo
 import com.eren.muzik.data.LibraryRepo
 import com.eren.muzik.data.QueueRepo
 import com.eren.muzik.data.db.MuzikDatabase
@@ -18,6 +19,7 @@ import com.eren.muzik.library.MediaStoreAudioSource
 import com.eren.muzik.player.MediaItems
 import com.eren.muzik.player.PlaybackQueue
 import com.eren.muzik.player.PlayerConnection
+import com.eren.muzik.player.SleepTimer
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -33,6 +35,8 @@ class AppContainer(context: Context) {
 
     private val database by lazy { Room.databaseBuilder(context, MuzikDatabase::class.java, "muzik.db").build() }
     val libraryRepo by lazy { LibraryRepo(database.songDao()) }
+    val collectionRepo by lazy { CollectionRepo(database.collectionDao(), clock) }
+    val sleepTimer = SleepTimer(clock)
     val coverStore = CoverStore(context)
     val libraryScanner by lazy {
         LibraryScanner(MediaStoreAudioSource(context.contentResolver), libraryRepo, coverStore)

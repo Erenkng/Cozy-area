@@ -52,6 +52,53 @@
     <string name="context_played">Son döndürdüklerin</string>
     <string name="context_forgotten">Bir süredir çalmadın</string>
 
+    <!-- Uyku zamanlayıcı -->
+    <string name="sleep_timer">Uyku zamanlayıcı</string>
+    <string name="sleep_explain">Süre dolunca müzik durur; son 30 saniyede ses yavaşça kısılır.</string>
+    <string name="sleep_left">%1$d dakika kaldı</string>
+    <string name="sleep_at_song_end">Bu şarkı bitince duracak</string>
+    <string name="sleep_extend">15 dakika ekle</string>
+    <string name="sleep_cancel">Zamanlayıcıyı kapat</string>
+    <string name="minutes">%1$d dakika</string>
+    <string name="end_of_song">Şarkı bitince</string>
+    <string name="song_end_short">Şarkı sonu</string>
+    <string name="minutes_short">%1$d dk</string>
+    <string name="hours_minutes">%1$d sa %2$d dk</string>
+
+    <!-- Seçim ve çalma listeleri -->
+    <string name="select_song">Seç</string>
+    <string name="selection_clear">Seçimi kapat</string>
+    <string name="selection_count">%1$d seçildi</string>
+    <string name="selection_queue">Seçilenleri sıraya ekle</string>
+    <string name="added_count_to_queue">%1$d şarkı sıraya eklendi</string>
+    <string name="add_to_playlist">Listeye ekle</string>
+    <string name="added_to_playlist">“%1$s” listesine eklendi</string>
+    <string name="already_in_playlist">“%1$s” listesinde zaten var</string>
+    <string name="remove_from_playlist">Listeden çıkar</string>
+    <string name="remove_song">%1$s: listeden çıkar</string>
+    <string name="removed_from_playlist">%1$s listeden çıkarıldı</string>
+    <string name="new_playlist">Yeni liste</string>
+    <string name="playlist_name">Liste adı</string>
+    <string name="edit_playlist">Düzenle</string>
+    <string name="rename">Adını değiştir</string>
+    <string name="delete_playlist">Listeyi sil</string>
+    <string name="delete_playlist_title">“%1$s” silinsin mi?</string>
+    <string name="delete_playlist_explain">Yalnız liste silinir. Şarkılar telefonda ve kütüphanede kalır.</string>
+    <string name="delete">Sil</string>
+    <string name="done">Bitti</string>
+    <string name="save">Kaydet</string>
+    <string name="back">Geri</string>
+    <string name="playlist_empty">Bu liste boş. Bir şarkıya uzun basıp “Listeye ekle”yi seç.</string>
+    <string name="liked_empty">Henüz beğendiğin şarkı yok. Oynatıcıda kalbe dokun.</string>
+    <string name="liked_songs">Beğendiklerim</string>
+    <string name="open_artist">Sanatçıya git</string>
+    <string name="section_songs">Şarkılar</string>
+    <string name="section_playlists">Listeler</string>
+    <string name="section_albums">Albümler</string>
+    <string name="section_artists">Sanatçılar</string>
+    <string name="section_folders">Klasörler</string>
+    <string name="section_empty">Burada henüz bir şey yok</string>
+
     <!-- Gezinme ve ekranlar -->
     <string name="tab_home">Ana</string>
     <string name="tab_search">Ara</string>

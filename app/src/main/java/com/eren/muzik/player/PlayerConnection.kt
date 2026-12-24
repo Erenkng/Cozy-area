@@ -94,6 +94,11 @@ class PlayerConnection(
     fun play(songs: List<Long>, tapped: Long, from: PlayContext) =
         start(songs, tapped, from, shuffle = queue.state.value.shuffle)
 
+    /** Listenin başındaki "Çal": karıştırma açık kalmış olsa da baştan, sırayla. */
+    fun playInOrder(songs: List<Long>, from: PlayContext) {
+        songs.firstOrNull()?.let { start(songs, it, from, shuffle = false) }
+    }
+
     fun shuffleAll(songs: List<Long>, from: PlayContext) = start(songs, null, from, shuffle = true)
 
     private fun start(songs: List<Long>, tapped: Long?, from: PlayContext, shuffle: Boolean) = command { player ->
@@ -152,6 +157,11 @@ class PlayerConnection(
         } else {
             rearrange(player, engine.addToQueue(queue.state.value, songId))
         }
+    }
+
+    fun addAllToQueue(songIds: List<Long>) = command { player ->
+        val state = songIds.fold(queue.state.value, engine::addToQueue)
+        if (queue.state.value.items.isEmpty()) load(player, state, 0, library.playable(songIds)) else rearrange(player, state)
     }
 
     fun removeFromQueue(itemId: Long) = command { player ->

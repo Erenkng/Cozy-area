@@ -16,26 +16,26 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 abstract class SongDao {
     // cover_key '' : kapak arandı, yok.
-    @Query("$LIST_COLUMNS ORDER BY s.search_text, s.id")
+    @Query("$SONG_LIST_COLUMNS ORDER BY s.search_text, s.id")
     abstract fun observeAll(): Flow<List<SongListItem>>
 
-    @Query("$LIST_COLUMNS WHERE s.id IN (SELECT docid FROM songs_fts WHERE songs_fts MATCH :fts) ORDER BY s.search_text, s.id")
+    @Query("$SONG_LIST_COLUMNS WHERE s.id IN (SELECT docid FROM songs_fts WHERE songs_fts MATCH :fts) ORDER BY s.search_text, s.id")
     abstract fun observeMatches(fts: String): Flow<List<SongListItem>>
 
-    @Query("$LIST_COLUMNS WHERE s.id IN (SELECT docid FROM songs_fts WHERE songs_fts MATCH :fts) ORDER BY s.search_text, s.id")
+    @Query("$SONG_LIST_COLUMNS WHERE s.id IN (SELECT docid FROM songs_fts WHERE songs_fts MATCH :fts) ORDER BY s.search_text, s.id")
     abstract suspend fun matches(fts: String): List<SongListItem>
 
     /** "Son eklenenler" */
-    @Query("$LIST_COLUMNS WHERE s.missing = 0 ORDER BY s.added_at DESC, s.id DESC LIMIT :limit")
+    @Query("$SONG_LIST_COLUMNS WHERE s.missing = 0 ORDER BY s.added_at DESC, s.id DESC LIMIT :limit")
     abstract fun observeRecentlyAdded(limit: Int): Flow<List<SongListItem>>
 
     /** "Son döndürdüklerin" */
-    @Query("$LIST_COLUMNS WHERE s.missing = 0 AND s.last_played_at IS NOT NULL ORDER BY s.last_played_at DESC LIMIT :limit")
+    @Query("$SONG_LIST_COLUMNS WHERE s.missing = 0 AND s.last_played_at IS NOT NULL ORDER BY s.last_played_at DESC LIMIT :limit")
     abstract fun observeRecentlyPlayed(limit: Int): Flow<List<SongListItem>>
 
     /** "Bir süredir çalmadın": eskiden çok çalınan, [before]'dan beri çalınmayan. */
     @Query(
-        """$LIST_COLUMNS WHERE s.missing = 0 AND s.never_play = 0 AND s.last_played_at < :before
+        """$SONG_LIST_COLUMNS WHERE s.missing = 0 AND s.never_play = 0 AND s.last_played_at < :before
         ORDER BY s.play_count DESC, s.last_played_at LIMIT :limit""",
     )
     abstract fun observeForgotten(before: Long, limit: Int): Flow<List<SongListItem>>
@@ -169,10 +169,12 @@ abstract class SongDao {
             s.duration_ms, s.media_uri, NULLIF(s.cover_key, '') AS cover_key, s.cover_color, s.missing, s.liked,
             s.never_play, s.codec, s.bitrate, s.folder, s.size_bytes
             FROM songs s LEFT JOIN artists ar ON ar.id = s.artist_id LEFT JOIN albums al ON al.id = s.album_id"""
-        const val LIST_COLUMNS = """SELECT s.id, s.title, ar.name AS artist, al.name AS album, s.duration_ms,
-            NULLIF(s.cover_key, '') AS cover_key, s.cover_color, s.missing
-            FROM songs s LEFT JOIN artists ar ON ar.id = s.artist_id LEFT JOIN albums al ON al.id = s.album_id"""
     }
 }
 
 data class CoverTarget(val id: Long, @ColumnInfo(name = "media_uri") val mediaUri: String)
+
+/** Şarkı satırı için sütunlar; ardından WHERE ya da ORDER BY gelir. */
+internal const val SONG_LIST_COLUMNS = """SELECT s.id, s.title, ar.name AS artist, al.name AS album, s.duration_ms,
+    NULLIF(s.cover_key, '') AS cover_key, s.cover_color, s.missing
+    FROM songs s LEFT JOIN artists ar ON ar.id = s.artist_id LEFT JOIN albums al ON al.id = s.album_id"""

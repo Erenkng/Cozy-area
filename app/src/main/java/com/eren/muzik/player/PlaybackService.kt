@@ -32,6 +32,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -76,6 +77,7 @@ class PlaybackService : MediaLibraryService() {
         )
 
         watchLiked()
+        watchSleepTimer()
         scope.launch {
             while (isActive) {
                 delay(SAVE_EVERY_MS)
@@ -136,7 +138,10 @@ class PlaybackService : MediaLibraryService() {
 
         override fun onTracksChanged(tracks: Tracks) = skipIfSilent()
 
-        override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) = skipIfSilent()
+        override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+            if (reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM) container.sleepTimer.cancel()
+            skipIfSilent()
+        }
     }
 
     /** Telefonda çözücüsü olmayan biçimde ExoPlayer hata vermez, süre işler ama ses çıkmaz. */
@@ -172,6 +177,23 @@ class PlaybackService : MediaLibraryService() {
             .map { it?.liked == true }
             .distinctUntilChanged()
             .collect { liked -> session.setMediaButtonPreferences(listOf(likeButton(liked))) }
+    }
+
+    private fun watchSleepTimer() = scope.launch {
+        val timer = container.sleepTimer
+        timer.plan.collectLatest { plan ->
+            player.pauseAtEndOfMediaItems = plan == SleepPlan.EndOfSong
+            player.volume = 1f
+            if (plan !is SleepPlan.At) return@collectLatest
+            while (checkNotNull(timer.remainingMs()) > 0) {
+                player.volume = timer.volume()
+                delay(200)
+            }
+            player.pause()
+            // Sesi geri aç ki sonraki çalma sessiz başlamasın.
+            player.volume = 1f
+            timer.cancel()
+        }
     }
 
     private fun likeButton(liked: Boolean) =
