@@ -759,7 +759,7 @@
     <string name="good_day">İyi günler</string>
     <string name="good_evening">İyi akşamlar</string>
     <string name="good_night">İyi geceler</string>
-    <string name="home_empty">Henüz şarkı yok. Kitaplık sekmesine geç.</string>
+    <string name="home_empty">Telefonunda henüz şarkı yok. Ara sekmesinde bir şarkı bul ya da Kitaplık’ta listeni getir.</string>
     <string name="downloads_empty">Henüz bir şey yok. Ara sekmesinden ya da YouTube’un paylaş menüsünden ekleyebilirsin.</string>
 
     <!-- Kütüphane (Aşama 1, geçici ekran) -->

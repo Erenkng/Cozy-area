@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.collection
 
+import com.eren.muzik.ui.components.EmptyState
 import com.eren.muzik.data.SmartList
 import com.eren.muzik.ui.components.CoverHero
 import com.eren.muzik.ui.components.MenuSheet
@@ -50,7 +51,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
@@ -129,12 +129,9 @@ fun CollectionScreen(
             }
             if (list != null && all.isEmpty()) {
                 item("empty") {
-                    Text(
-                        stringResource(if (isPlaylist) R.string.playlist_empty else if (smart != null) R.string.smart_empty else R.string.liked_empty),
-                        Modifier.fillMaxWidth().padding(32.dp),
-                        textAlign = TextAlign.Center,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    if (isPlaylist) EmptyState(R.drawable.ic_playlist_add, stringResource(R.string.playlist_empty))
+                    else if (smart != null) EmptyState(R.drawable.ic_smart, stringResource(R.string.smart_empty))
+                    else EmptyState(R.drawable.ic_heart, stringResource(R.string.liked_empty))
                 }
             }
             if (editing) {

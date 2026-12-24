@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.downloads
 
+import com.eren.muzik.ui.components.EmptyState
 import com.eren.muzik.ui.components.LocalBottomSpace
 import android.content.Intent
 import androidx.compose.animation.animateContentSize
@@ -68,7 +69,6 @@ fun DownloadsScreen(viewModel: YouTubeViewModel) {
                 if (busy) FilledTonalButton({ viewModel.setPaused(!paused) }) { Text(stringResource(if (paused) R.string.downloads_resume else R.string.downloads_pause)) }
             }
             val note = when {
-                list.isEmpty() -> stringResource(R.string.downloads_empty)
                 !busy -> null
                 paused -> stringResource(R.string.downloads_paused)
                 !online -> stringResource(R.string.downloads_offline)
@@ -76,6 +76,7 @@ fun DownloadsScreen(viewModel: YouTubeViewModel) {
             }
             if (note != null) Text(note, Modifier.padding(16.dp, 4.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+        if (list.isEmpty()) item("empty") { EmptyState(R.drawable.ic_download, stringResource(R.string.downloads_empty)) }
         // Sıradayken de aynı anahtar: satır yerinden karta dönüşür.
         items(current, key = { (item, _) -> item.id }) { (item, now) -> ActiveCard(item, now, viewModel, Modifier.animateItem()) }
         section(R.string.downloads_queue, waiting, viewModel) { item -> Cancel(item, viewModel) }

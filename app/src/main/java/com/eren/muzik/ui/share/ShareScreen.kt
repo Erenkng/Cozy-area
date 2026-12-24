@@ -74,20 +74,20 @@ private fun Missing(text: Int, button: Int, onClick: () -> Unit) = Column(vertic
     }
 }
 
-/** İki telefon birbirine yaklaşıp uzaklaşır, değdiklerinde halka yayılır. */
+/** İki telefon sırt sırta gelene dek yaklaşır: öndeki arkadakinin üstüne kayar, değdiklerinde halka yayılır. */
 @Composable
 private fun Phones(searching: Boolean, modifier: Modifier) {
-    val clock = if (!Motion.enabled || !searching) null else rememberInfiniteTransition(label = "telefonlar").animateFloat(0f, 1f, infiniteRepeatable(tween(3_200, easing = LinearEasing)), label = "yaklaşma")
+    val clock = if (!Motion.enabled || !searching) null else rememberInfiniteTransition(label = "telefonlar").animateFloat(0f, 1f, infiniteRepeatable(tween(3_600, easing = LinearEasing)), label = "yaklaşma")
     Canvas(modifier) {
         val t = clock?.value ?: 0.5f
         val near = (0.5f - 0.5f * cos(t * 2 * PI.toFloat()))
         val phone = Size(size.height * 0.4f, size.height * 0.8f)
-        val gap = lerp(size.width * 0.24f, phone.width / 2 + 3.dp.toPx(), near)
+        val gap = lerp(size.width * 0.24f, phone.width * 0.09f, near)
         val center = Offset(size.width / 2, size.height / 2)
         val ring = ((t - 0.46f) / 0.4f)
         if (ring in 0f..1f && clock != null) drawCircle(Color.White, size.height * lerp(0.1f, 0.62f, ring), center - Offset(0f, phone.height * 0.2f), 0.4f * (1f - ring), Stroke(2.dp.toPx()))
-        phone(center - Offset(gap, 0f), phone)
-        phone(center + Offset(gap, 0f), phone)
+        phone(center + Offset(gap, -gap * 0.25f), phone)
+        phone(center - Offset(gap, -gap * 0.25f), phone)
     }
 }
 

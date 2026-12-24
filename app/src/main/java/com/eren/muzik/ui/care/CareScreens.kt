@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.care
 
+import com.eren.muzik.ui.components.EmptyState
 import android.app.Activity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
@@ -96,7 +97,7 @@ fun TwinsScreen(viewModel: CareViewModel, onBack: () -> Unit) = PageColumn(strin
         val found = groups
         when {
             found == null -> Text(stringResource(R.string.twins_searching))
-            found.isEmpty() -> Text(stringResource(R.string.twins_none), style = MaterialTheme.typography.bodyLarge)
+            found.isEmpty() -> EmptyState(R.drawable.ic_check, stringResource(R.string.twins_none))
             else -> {
                 val chosen = found.filter { it.keep.id !in skipped }
                 val extras = chosen.flatMap { it.extras }

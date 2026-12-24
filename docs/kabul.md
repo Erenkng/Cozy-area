@@ -137,4 +137,6 @@ Birim testler: yedeğin yazılıp okunması ve eşleşmesi, eşitleyicinin her b
 
 **Bulunup düzeltilen:** sıra paneli açıkken şarkı değişince çökme; şarkı taşınırken sıra ilerlerse yanlış şarkının taşınması; tablette sözlerin hiç görünmemesi.
 
+Veritabanı: 1-6 arası bütün eski sürümler içinde şarkı, liste, geçmiş ve sözle kurulup 7'ye geçirildi, hepsi yerinde. Telefondaki gerçek dosyayla denenmedi.
+
 **Denenmedi:** ekolayzırın kulaktaki sesi, dosya seçici, Android'in silme onayı, telefonda hız ayarı.

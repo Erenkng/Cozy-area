@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.library
 
+import com.eren.muzik.ui.components.EmptyState
 import com.eren.muzik.ui.collection.title
 import com.eren.muzik.data.SmartList
 import androidx.compose.material3.TextButton
@@ -152,7 +153,7 @@ internal fun ShelfSection(
                 item("bar") { bar() }
                 items(items, key = { it.key }) { Line(it, Modifier.animateItem()) }
                 if (type != null && shelf != null && own.isEmpty()) {
-                    item("empty") { Text(stringResource(R.string.section_empty), Modifier.padding(16.dp, 24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    item("empty") { EmptyState(R.drawable.ic_library, stringResource(R.string.section_empty)) }
                 }
             }
         }

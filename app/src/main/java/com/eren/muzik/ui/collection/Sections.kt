@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.collection
 
+import com.eren.muzik.ui.components.EmptyState
 import com.eren.muzik.ui.components.LocalBottomSpace
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -89,8 +90,4 @@ fun FoldersSection(viewModel: CollectionViewModel, onOpen: (CollectionRef) -> Un
 }
 
 @Composable
-private fun EmptySection() = Text(
-    stringResource(R.string.section_empty),
-    Modifier.padding(16.dp, 24.dp),
-    color = MaterialTheme.colorScheme.onSurfaceVariant,
-)
+private fun EmptySection() = EmptyState(R.drawable.ic_folder, stringResource(R.string.section_empty))

@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.home
 
+import com.eren.muzik.ui.components.EmptyState
 import com.eren.muzik.ui.update.UpdateCard
 import com.eren.muzik.data.RecentItem
 import com.eren.muzik.data.RecentAlbum
@@ -182,7 +183,7 @@ fun HomeScreen(
         coverShelf(R.string.context_forgotten, shelves.forgotten, songs, PlayContext("forgotten"))
         recentShelf(shelves.recent, wide = shelves.played.isEmpty(), songs, onAlbum)
         if (shelves.loaded && shelves.recent.isEmpty()) {
-            item { Text(stringResource(R.string.home_empty), Modifier.padding(16.dp)) }
+            item { EmptyState(R.drawable.ic_note, stringResource(R.string.home_empty)) }
         }
     }
 }

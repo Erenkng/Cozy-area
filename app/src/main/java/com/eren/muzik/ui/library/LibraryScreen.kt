@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.library
 
+import com.eren.muzik.ui.components.EmptyState
 import com.eren.muzik.ui.youtube.YouTubeViewModel
 import com.eren.muzik.ui.downloads.DownloadsScreen
 import com.eren.muzik.download.ActiveDownload
@@ -274,7 +275,7 @@ private fun SongsSection(sorted: SortedSongs?, onSort: (SongSort) -> Unit, songs
                 }
             }
             if (sorted != null && all.isEmpty()) {
-                item("empty") { Text(stringResource(R.string.library_empty), Modifier.padding(16.dp, 24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                item("empty") { EmptyState(R.drawable.ic_note, stringResource(R.string.library_empty)) }
             }
             items(all, key = { it.id }) { song -> SongRow(song, songs, { songs.play(all, song, PlayContext("all")) }) }
         }
