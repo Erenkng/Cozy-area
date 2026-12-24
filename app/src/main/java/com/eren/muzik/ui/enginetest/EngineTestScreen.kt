@@ -146,8 +146,15 @@ fun EngineTestScreen(viewModel: EngineTestViewModel = viewModel()) {
             Summary(state.measurements)
             if (state.measurements.isNotEmpty()) {
                 MeasurementTable(state.measurements)
+                val shareReport = stringResource(R.string.share_report)
+                Button(
+                    onClick = { viewModel.shareReport { context.shareFile(it, "text/plain", shareReport) } },
+                    enabled = idle,
+                ) { Text(shareReport) }
                 val shareCsv = stringResource(R.string.share_csv)
-                Button(onClick = { context.shareCsv(shareCsv) }) { Text(shareCsv) }
+                OutlinedButton(
+                    onClick = { context.shareFile(File(context.filesDir, "olcum/olcumler.csv"), "text/csv", shareCsv) },
+                ) { Text(shareCsv) }
             }
         }
     }
@@ -249,10 +256,10 @@ private fun Context.openAudio(file: File, title: String) {
     startActivity(Intent.createChooser(intent, title))
 }
 
-private fun Context.shareCsv(title: String) {
-    val uri = uriOf(File(filesDir, "olcum/olcumler.csv"))
+private fun Context.shareFile(file: File, type: String, title: String) {
+    val uri = uriOf(file)
     val intent = Intent(Intent.ACTION_SEND)
-        .setType("text/csv")
+        .setType(type)
         .putExtra(Intent.EXTRA_STREAM, uri)
         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     intent.clipData = android.content.ClipData.newRawUri(null, uri)

@@ -56,6 +56,16 @@ class EngineTestViewModel(private val app: Application) : AndroidViewModel(app) 
     private val _state = MutableStateFlow(EngineTestState())
     val state: StateFlow<EngineTestState> = _state.asStateFlow()
 
+    /** Paylaşılacak rapor dosyasını hazırlar ve verir. */
+    fun shareReport(onReady: (File) -> Unit) {
+        viewModelScope.launch {
+            val report = withContext(Dispatchers.IO) {
+                container.runJournal.writeReport(measurementLog.file, File(app.filesDir, "olcum/rapor.txt"))
+            }
+            onReady(report)
+        }
+    }
+
     private var runningId: String? = null
 
     init {
@@ -202,7 +212,15 @@ class EngineTestViewModel(private val app: Application) : AndroidViewModel(app) 
             processesAfterCancel = leftovers,
             note = Measurement.NOTE_OLD_ENGINE.takeIf { seen.unsupportedClient },
         )
-        withContext(Dispatchers.IO) { measurementLog.append(measurement) }
+        val appVersion = app.packageManager.getPackageInfo(app.packageName, 0).versionName
+        val header = listOf(
+            measurement.time, action.csvName, mode.csvName, network, "uygulama $appVersion", "yt-dlp $engineVersion",
+            "çıkış ${result.exitCode}", error ?: "tamam",
+        ).joinToString(" · ")
+        withContext(Dispatchers.IO) {
+            measurementLog.append(measurement)
+            container.runJournal.append(header, _state.value.log)
+        }
         _state.update {
             it.copy(
                 measurements = it.measurements + measurement,

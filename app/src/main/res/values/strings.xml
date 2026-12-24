@@ -16,6 +16,7 @@
     <string name="log_title">Günlük</string>
     <string name="share_log">Günlüğü paylaş</string>
     <string name="measurements_title">Ölçümler</string>
+    <string name="share_report">Raporu paylaş (ölçümler + günlük)</string>
     <string name="share_csv">CSV olarak paylaş</string>
     <string name="summary_fast" tools:ignore="PluralsCandidate">Hızlı: %1$d / %2$d indi, çözümleme ortancası %3$s (hedef 9 / 10 ve 8 sn altı)</string>
     <string name="summary_compat" tools:ignore="PluralsCandidate">Uyumlu: %1$d / %2$d indi, çözümleme ortancası %3$s (hedef en az 3)</string>
