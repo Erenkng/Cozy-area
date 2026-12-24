@@ -77,6 +77,7 @@ import com.eren.muzik.ui.collection.ArtistScreen
 import com.eren.muzik.ui.collection.CollectionRef
 import com.eren.muzik.ui.collection.CollectionScreen
 import com.eren.muzik.ui.collection.CollectionViewModel
+import com.eren.muzik.ui.chart.ChartScreen
 import com.eren.muzik.ui.components.Flight
 import com.eren.muzik.ui.components.FlyingCover
 import com.eren.muzik.ui.components.Selection
@@ -135,10 +136,9 @@ class SongActions(
     val addToQueue: (SongListItem, Offset?) -> Unit,
 )
 
-/** [openKey] karşılamadan "Anahtar ekle" ile gelindiyse. [sharedText] başka uygulamanın paylaştığı metin. */
+/** [sharedText] başka uygulamanın paylaştığı metin. */
 @Composable
 fun AppScreen(
-    openKey: Boolean,
     sharedText: String?,
     onSharedTextRead: () -> Unit,
     onWelcome: () -> Unit,
@@ -158,7 +158,7 @@ fun AppScreen(
     var queueOpen by rememberSaveable { mutableStateOf(false) }
     var sleepOpen by rememberSaveable { mutableStateOf(false) }
     // Sekmenin üstüne açılan sayfalar, en üstteki sonda; metin olarak ki ekran yeniden kurulunca kaybolmasın.
-    var pages by rememberSaveable { mutableStateOf(if (openKey) listOf(Page.ApiKey.save()) else listOf()) }
+    var pages by rememberSaveable { mutableStateOf(listOf<String>()) }
     fun open(page: Page) {
         // Zaten açıksa ona dönülür; aynı sayfa iki kez yığılmaz.
         val name = page.save()
@@ -280,14 +280,14 @@ fun AppScreen(
                                 tabs.SaveableStateProvider(shown) {
                                     Box(if (shown == Tab.HOME || shown == Tab.LIBRARY) Modifier.fillMaxSize() else Modifier.fillMaxSize().statusBarsPadding()) {
                                         when (shown) {
-                                            Tab.HOME -> HomeScreen(now, { position }, songs, onOpen = sheet::expand, onToggle = connection::togglePlay, onSettings = { open(Page.Settings) })
+                                            Tab.HOME -> HomeScreen(now, { position }, songs, onOpen = sheet::expand, onToggle = connection::togglePlay, onSettings = { open(Page.Settings) }, onChart = { open(Page.Chart(it)) })
                                             Tab.SEARCH -> SearchScreen(
                                                 library, youTube, songs,
                                                 onLink = ::openLink,
-                                                onPlay = { list, video -> youTube.play(list, video, youTube.search.value.source) },
+                                                onPlay = { list, video -> youTube.play(list, video, youTube.results.value.query) },
                                                 onMore = { openVideo = OpenVideo(it.id, it, null) },
                                                 onDownload = { download(listOf(it)) },
-                                                onAddKey = { open(Page.ApiKey) },
+                                                onList = { open(Page.Chart(it)) },
                                             )
                                             Tab.LIBRARY -> LibraryScreen(
                                                 library, collections, songs, now.song?.coverColor,
@@ -316,9 +316,15 @@ fun AppScreen(
                                 }
                                 is Page.YouTubeList -> PlaylistImportScreen(
                                     page.id, youTube, ::goBack,
-                                    onAddKey = { open(Page.ApiKey) },
                                     onPlay = { list -> list.firstOrNull { it.available }?.let { youTube.play(list, it, page.id) } },
                                     onDownload = { download(it); goBack() },
+                                )
+                                is Page.Chart -> ChartScreen(
+                                    page.id, youTube, ::goBack,
+                                    onPlay = { list, video -> youTube.play(list, video, page.id) },
+                                    onShuffle = { list -> youTube.shuffle(list, page.id) },
+                                    onMore = { openVideo = OpenVideo(it.id, it, null) },
+                                    onDownload = ::download,
                                 )
                                 Page.Settings -> SettingsScreen(
                                     library, youTube,
@@ -404,8 +410,9 @@ fun AppScreen(
                         },
                         neverPlay = player::toggleNeverPlay,
                         download = {
-                            OnlineUri.videoId(song.mediaUri)?.let { id ->
-                                download(listOf(YouTubeVideo(id, song.title, song.artist, "https://i.ytimg.com/vi/$id/mqdefault.jpg", song.durationMs)))
+                            OnlineUri.key(song.mediaUri)?.let { key ->
+                                val image = if (OnlineUri.isCatalog(key)) null else "https://i.ytimg.com/vi/$key/mqdefault.jpg"
+                                download(listOf(YouTubeVideo(key, song.title, song.artist, image, song.durationMs, album = song.album)))
                             }
                         },
                         collapse = sheet::collapse,
@@ -517,6 +524,7 @@ private fun ProblemMessage(player: PlayerViewModel, snackbar: SnackbarHostState)
                 ProblemKind.OFFLINE -> R.string.problem_offline
                 ProblemKind.ONLINE_BUSY -> R.string.problem_online_busy
                 ProblemKind.ONLINE_GONE -> R.string.problem_online_gone
+                ProblemKind.ONLINE_NO_MATCH -> R.string.problem_online_no_match
                 ProblemKind.ONLINE_ENGINE -> R.string.problem_online_engine
                 ProblemKind.ONLINE_FAILED -> R.string.problem_online_failed
             }

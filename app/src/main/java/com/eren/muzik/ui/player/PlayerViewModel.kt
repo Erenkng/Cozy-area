@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -95,7 +96,11 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
             if (shown) lyricsStatus.value = LyricsView(id, offline = true)
             return
         }
-        if (shown) lyricsStatus.value = LyricsView(id, searching = true)
+        // Süresi bilinmeyen şarkıda zamanlı söz seçilemez; çalmaya başlayınca öğrenilir.
+        if (shown) {
+            lyricsStatus.value = LyricsView(id, searching = true)
+            container.libraryRepo.song(id).first { it == null || it.durationMs > 0 }
+        }
         val failed = try {
             container.lyricsRepo.fetch(id, force)
             false

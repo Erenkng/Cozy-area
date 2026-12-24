@@ -12,6 +12,8 @@ import android.provider.MediaStore.Audio.Media
 import com.eren.muzik.data.CoverResult
 import com.eren.muzik.data.DownloadJob
 import com.eren.muzik.data.LibraryRepo
+import com.eren.muzik.data.OnlineRow
+import com.eren.muzik.data.OnlineUri
 import com.eren.muzik.data.SongDraft
 import com.eren.muzik.library.CoverStore
 import kotlinx.coroutines.CancellationException
@@ -30,6 +32,13 @@ class MediaStoreImporter(private val context: Context, private val library: Libr
     private val resolver: ContentResolver = context.contentResolver
 
     override suspend fun import(job: DownloadJob, audio: File, info: VideoInfo, cover: File?): Long {
+        // Katalogdan geldiyse adı, sanatçısı, albümü ve kapağı zaten temiz; videonunkiler kullanılmaz.
+        val known = if (OnlineUri.isCatalog(job.videoId)) library.onlineRow(OnlineUri.of(job.videoId)) else null
+        if (known != null) return import(job, audio, info.copy(title = known.title, artist = known.artist, album = known.album ?: info.album), cover, known)
+        return import(job, audio, info, cover, null)
+    }
+
+    private suspend fun import(job: DownloadJob, audio: File, info: VideoInfo, cover: File?, known: OnlineRow?): Long {
         val details = withContext(Dispatchers.IO) { AudioInspector.inspect(audio) } ?: throw ImportException(DownloadError.BOZUK)
         val duration = details.durationMs ?: 0
         if (duration <= 0 || info.durationMs != null && abs(duration - info.durationMs) > TOLERANCE_MS) throw ImportException(DownloadError.BOZUK)
@@ -37,7 +46,9 @@ class MediaStoreImporter(private val context: Context, private val library: Libr
         return withContext(NonCancellable) {
             val id = withContext(Dispatchers.IO) { publish(audio, info) }
             val songId = library.importDownload(draft(id, info, duration), job.videoId, info.channel)
-            withContext(Dispatchers.IO) { cover?.let { read(it) }?.let { covers.makeFrom(it, square = true) } }
+            val ready = known?.coverKey?.takeIf { it.isNotEmpty() }
+            if (ready != null) library.setCovers(listOf(CoverResult(songId, ready, known.coverColor)))
+            else withContext(Dispatchers.IO) { cover?.let { read(it) }?.let { covers.makeFrom(it, square = true) } }
                 ?.let { library.setCovers(listOf(CoverResult(songId, it.key, it.color))) }
             songId
         }

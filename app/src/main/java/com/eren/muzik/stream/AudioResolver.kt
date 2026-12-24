@@ -126,12 +126,14 @@ class AudioResolver(private val motor: Motor, private val clock: Clock, private 
             OnlineQuality.NORMAL -> "140/ba[protocol=https][abr<=140]/ba[protocol=https]"
             OnlineQuality.LOW -> "250/249/139/wa[protocol=https]"
         }
-
-        private fun DownloadError.toKind() = when (this) {
-            DownloadError.AG_YOK -> ProblemKind.OFFLINE
-            DownloadError.HIZ_SINIRI, DownloadError.BOT_KONTROLU -> ProblemKind.ONLINE_BUSY
-            DownloadError.YAS, DownloadError.BOLGE, DownloadError.YOK, DownloadError.HENUZ_YOK -> ProblemKind.ONLINE_GONE
-            else -> ProblemKind.ONLINE_FAILED
-        }
     }
+}
+
+internal fun DownloadError.toKind(): ProblemKind = when (this) {
+    DownloadError.AG_YOK -> ProblemKind.OFFLINE
+    DownloadError.HIZ_SINIRI, DownloadError.BOT_KONTROLU -> ProblemKind.ONLINE_BUSY
+    DownloadError.YAS, DownloadError.BOLGE, DownloadError.YOK, DownloadError.HENUZ_YOK -> ProblemKind.ONLINE_GONE
+    DownloadError.ESLESMEDI -> ProblemKind.ONLINE_NO_MATCH
+    DownloadError.MOTOR_YOK -> ProblemKind.ONLINE_ENGINE
+    else -> ProblemKind.ONLINE_FAILED
 }

@@ -30,6 +30,8 @@ interface SongImporter {
     suspend fun import(job: DownloadJob, audio: File, info: VideoInfo, cover: File?): Long
 }
 
+class LocateException(val error: DownloadError) : Exception("Video bulunamadı: $error")
+
 class ImportException(val error: DownloadError) : Exception("İçe aktarılamadı: $error")
 
 /** Hızlı modun son günlerdeki hali. */
@@ -57,6 +59,8 @@ class DownloadEngine(
     private val cacheDir: File,
     private val quality: suspend () -> DownloadQuality,
     private val isPaused: suspend () -> Boolean,
+    /** Katalog şarkısının videosu. Bulunamazsa [LocateException]. */
+    private val locate: suspend (key: String) -> String,
     private val betweenMs: () -> Long = { Random.nextLong(5_000, 10_000) },
 ) {
     private val turn = Mutex()
@@ -204,6 +208,7 @@ class DownloadEngine(
         val result = try {
             motor.ready()
             if (cancelledId == job.id) return Attempt(null, DownloadError.BILINMEYEN, emptyList())
+            val url = job.url.ifEmpty { "https://www.youtube.com/watch?v=${locate(job.videoId)}" }
             motor.use { runner ->
                 coroutineScope {
                     val startedAt = clock.elapsedMs()
@@ -222,12 +227,14 @@ class DownloadEngine(
                         }
                     }
                     try {
-                        runner.run(YtDlpCommand.download(mode, cacheDir, job.id, quality()) + job.url, job.id, ::onLine)
+                        runner.run(YtDlpCommand.download(mode, cacheDir, job.id, quality()) + url, job.id, ::onLine)
                     } finally {
                         watch.cancel()
                     }
                 }
             }
+        } catch (e: LocateException) {
+            return Attempt(null, e.error, listOf("YouTube karşılığı aranıyordu"))
         } catch (_: MotorException) {
             return Attempt(null, DownloadError.MOTOR_YOK, listOf("Motor hazırlanamadı"))
         }

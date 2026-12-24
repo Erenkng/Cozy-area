@@ -55,6 +55,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.compose.AsyncImage
 import com.eren.muzik.R
+import com.eren.muzik.ui.chart.ChartTile
 import com.eren.muzik.ui.components.IconAction
 import com.eren.muzik.data.PlayableSong
 import com.eren.muzik.data.SongListItem
@@ -70,7 +71,7 @@ import com.eren.muzik.ui.motion.Motion
 import com.eren.muzik.ui.player.formatTime
 import com.eren.muzik.ui.theme.ReadableColor
 
-/** Rengi çalan şarkının kapağı verir. Bölümler mimari bölüm 7'dekiler; yenisi eklenmez. */
+/** Rengi çalan şarkının kapağı verir. Bölümler mimari bölüm 7'dekiler. */
 @Composable
 fun HomeScreen(
     now: NowPlaying,
@@ -79,9 +80,11 @@ fun HomeScreen(
     onOpen: () -> Unit,
     onToggle: () -> Unit,
     onSettings: () -> Unit,
+    onChart: (String) -> Unit,
     viewModel: HomeViewModel = viewModel(),
 ) {
     val shelves by viewModel.shelves.collectAsStateWithLifecycle()
+    val charts by viewModel.charts.collectAsStateWithLifecycle()
     val hour = remember { viewModel.hour() }
     val list = rememberLazyListState()
     LazyColumn(
@@ -99,6 +102,14 @@ fun HomeScreen(
             }
         }
         now.song?.let { song -> item { ContinueCard(song, now.isPlaying, positionMs, onOpen, onToggle) } }
+        if (charts.isNotEmpty()) {
+            item("charts") {
+                ShelfTitle(R.string.charts)
+                LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    items(charts, key = { it.id }) { chart -> ChartTile(chart, viewModel::thumbnail) { onChart(chart.id) } }
+                }
+            }
+        }
         if (shelves.played.isNotEmpty()) {
             item { ShelfTitle(R.string.context_played) }
             tiles(shelves.played.take(6), shelves.played, songs, PlayContext("played"))

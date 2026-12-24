@@ -28,6 +28,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.eren.muzik.R
+import com.eren.muzik.data.OnlineUri
+import com.eren.muzik.net.Http
 import com.eren.muzik.youtube.YouTubeVideo
 
 /** Tek video: ne olduğu, nereden geldiği, indir. [video] verilmişse sorulmaz; bağlantıdan geldiyse ayrıntısı getirilir. */
@@ -61,7 +63,7 @@ fun VideoSheet(
             Thumbnail(shown, viewModel::thumbnail, Modifier.size(180.dp).align(Alignment.CenterHorizontally))
             Text(shown.shownTitle(), style = MaterialTheme.typography.titleMedium)
             Text(
-                listOfNotNull(shown.channel, stringResource(R.string.youtube)).joinToString(" · "),
+                listOfNotNull(shown.channel, shown.album ?: stringResource(R.string.youtube)).joinToString(" · "),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             if (!shown.available) {
@@ -81,7 +83,10 @@ fun VideoSheet(
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextButton({ browser.openUri("https://www.youtube.com/watch?v=$videoId") }) { Text(stringResource(R.string.open_youtube)) }
+                TextButton({ browser.openUri(
+                        if (OnlineUri.isCatalog(videoId)) "https://www.youtube.com/results?search_query=" + Http.encode("${shown.channel.orEmpty()} ${shown.title}")
+                        else "https://www.youtube.com/watch?v=$videoId",
+                    ) }) { Text(stringResource(R.string.open_youtube)) }
                 if (playlistId != null) TextButton({ onPlaylist(playlistId) }) { Text(stringResource(R.string.open_whole_list)) }
             }
         }

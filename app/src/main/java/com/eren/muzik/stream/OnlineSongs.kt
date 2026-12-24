@@ -1,5 +1,6 @@
 package com.eren.muzik.stream
 
+import com.eren.muzik.catalog.DeezerCatalog
 import com.eren.muzik.core.Clock
 import com.eren.muzik.core.TitleRules
 import com.eren.muzik.data.CoverResult
@@ -21,13 +22,20 @@ class OnlineSongs(
     private val covers: CoverStore,
     private val thumbnails: Thumbnails,
     private val http: Http,
+    private val deezer: DeezerCatalog,
     private val clock: Clock,
 ) {
     private val upgraded = HashSet<Long>()
+    private val coverUrls = HashMap<String, String?>()
 
     /** Şarkı kimlikleri, [videos] sırasında. Zaten indirilmişse telefondaki şarkının kimliği. */
     suspend fun save(videos: List<YouTubeVideo>): List<Long> = library.saveOnline(
         videos.map { video ->
+            coverUrls[video.id] = video.thumbnail
+            // Katalogda ad ve sanatçı zaten ayrıdır.
+            if (OnlineUri.isCatalog(video.id)) {
+                return@map OnlineSong(video.id, video.title, video.title, video.channel, null, video.durationMs ?: 0, video.album)
+            }
             val names = TitleRules.split(video.title, video.channel.orEmpty())
             OnlineSong(video.id, names.title, video.title, names.artist.ifEmpty { null }, video.channel, video.durationMs ?: 0)
         },
@@ -37,18 +45,18 @@ class OnlineSongs(
     /** Listede görünen küçük resimler; çoğu ekranda gösterildiği için zaten telefonda. */
     suspend fun smallCovers(videos: List<YouTubeVideo>, ids: List<Long>) = videos.zip(ids).forEach { (video, id) ->
         val song = library.song(id).first()
-        if (song == null || song.coverKey != null || OnlineUri.videoId(song.mediaUri) == null) return@forEach
+        if (song == null || song.coverKey != null || !song.online) return@forEach
         val bytes = video.thumbnail?.let { thumbnails.file(it) }?.let { file -> withContext(Dispatchers.IO) { file.readBytes() } }
         if (bytes != null) setCover(id, bytes)
     }
 
     /** Çalmaya başlayan şarkının büyük kapağı. Değiştiyse true. */
     suspend fun largeCover(songId: Long): Boolean {
-        val videoId = library.song(songId).first()?.let { OnlineUri.videoId(it.mediaUri) } ?: return false
+        val key = library.song(songId).first()?.let { OnlineUri.key(it.mediaUri) } ?: return false
         if (songId in upgraded) return false
-        for (size in listOf("maxresdefault", "hq720", "mqdefault")) {
+        for (url in largeUrls(key)) {
             val answer = try {
-                http.get("https://i.ytimg.com/vi/$videoId/$size.jpg", limit = 3_000_000)
+                http.get(url, limit = 3_000_000)
             } catch (_: IOException) {
                 return false
             }
@@ -58,6 +66,16 @@ class OnlineSongs(
             }
         }
         return false
+    }
+
+    private suspend fun largeUrls(key: String): List<String> = when {
+        !OnlineUri.isCatalog(key) -> listOf("maxresdefault", "hq720", "mqdefault").map { "https://i.ytimg.com/vi/$key/$it.jpg" }
+        key.startsWith("deezer/") -> try {
+            listOfNotNull(deezer.coverOf(key.substringAfter('/')))
+        } catch (_: IOException) {
+            emptyList()
+        }
+        else -> listOfNotNull(coverUrls[key]?.replace("300x300", "1000x1000"))
     }
 
     private suspend fun setCover(songId: Long, bytes: ByteArray): Boolean {

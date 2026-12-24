@@ -1,6 +1,7 @@
 package com.eren.muzik.ui.player
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.Arrangement
@@ -40,16 +41,20 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.BlurEffect
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.translate
+import com.eren.muzik.ui.theme.LyricStyle
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
@@ -58,7 +63,6 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.drawText
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -71,6 +75,12 @@ import com.eren.muzik.ui.components.IconAction
 import com.eren.muzik.ui.motion.Motion
 import com.eren.muzik.ui.motion.lerp
 import kotlinx.coroutines.delay
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.exp
+import kotlin.math.sin
+import kotlin.math.sqrt
 
 /** Sözün ekrandaki hali. */
 data class LyricsView(val songId: Long? = null, val saved: SongLyrics? = null, val searching: Boolean = false, val offline: Boolean = false)
@@ -98,22 +108,6 @@ internal fun lyricRows(lyrics: Lyrics): List<LyricRow> = buildList {
 /** [time] anında söylenen satır; henüz başlamadıysa -1. */
 internal fun activeRow(rows: List<LyricRow>, time: Long): Int = rows.indexOfLast { it.startMs <= time }
 
-/** Satırın dolan kısmı: tamamı söylenen harf sayısı ve söylenmekte olan kelimenin payı. */
-internal class Fill(val done: Int, val wordEnd: Int, val part: Float)
-
-internal fun fillOf(line: LyricLine, endMs: Long, time: Long): Fill {
-    var chars = 0
-    line.words.forEachIndexed { i, word ->
-        val next = line.words.getOrNull(i + 1)?.startMs ?: endMs
-        // Kelime, sonraki uzaksa bile en çok bir saniyede dolar.
-        val end = minOf(next, word.startMs + 1_000)
-        val wordEnd = (chars + word.text.trimEnd().length).coerceAtMost(line.text.length)
-        if (time < end) return Fill(chars, wordEnd, ((time - word.startMs).toFloat() / (end - word.startMs).coerceAtLeast(1)).coerceIn(0f, 1f))
-        chars = (chars + word.text.length).coerceAtMost(line.text.length)
-    }
-    return Fill(line.text.length, line.text.length, 0f)
-}
-
 /** Kapağın yerini alan sözler. [liveMs] her karede sorulan gerçek konum. */
 @Composable
 fun LyricsPanel(view: LyricsView, liveMs: () -> Long, isPlaying: Boolean, onSeek: (Long) -> Unit, actions: LyricsActions, modifier: Modifier = Modifier) {
@@ -129,7 +123,7 @@ fun LyricsPanel(view: LyricsView, liveMs: () -> Long, isPlaying: Boolean, onSeek
             lyrics != null && lyrics.timed -> Flowing(lyrics, saved.offsetMs, view.songId, liveMs, isPlaying, onSeek)
             lyrics != null -> Column(Modifier.fillMaxSize().softEdges().verticalScroll(rememberScrollState()).padding(24.dp, 40.dp), Arrangement.spacedBy(18.dp)) {
                 Text(stringResource(R.string.lyrics_untimed), style = MaterialTheme.typography.labelMedium, color = Color.White.copy(alpha = 0.7f))
-                Text(lyrics.plain.orEmpty(), style = MaterialTheme.typography.titleMedium.copy(fontSize = 22.sp, lineHeight = 34.sp))
+                Text(lyrics.plain.orEmpty(), style = LyricStyle.copy(fontSize = 25.sp, lineHeight = 37.sp))
             }
             else -> Column(
                 Modifier.fillMaxSize().padding(32.dp),
@@ -150,104 +144,168 @@ fun LyricsPanel(view: LyricsView, liveMs: () -> Long, isPlaying: Boolean, onSeek
     }
 }
 
+/**
+ * Listenin bir satır ilerlemesi. Liste yerine hemen geçer, satırlar ise [deltaPx] kadar geriden yaylanarak gelir;
+ * alttakiler biraz geç kalkar, dalga gibi. Hepsi tek saatten hesaplanır.
+ */
+private class Move(val startMs: Long, val deltaPx: Float) {
+    fun offset(nowMs: Long, order: Int): Float {
+        val t = (nowMs - startMs - order.coerceIn(0, 8) * 38L) / 1000f
+        if (t <= 0f) return deltaPx
+        if (t > 1.6f) return 0f
+        // Sönümlü yay: hafifçe geçer, yumuşak oturur.
+        val decay = exp(-DAMPING * STIFFNESS * t)
+        val swing = STIFFNESS * sqrt(1 - DAMPING * DAMPING)
+        return deltaPx * decay * (cos(swing * t) + DAMPING * STIFFNESS / swing * sin(swing * t))
+    }
+
+    private companion object {
+        const val DAMPING = 0.84f
+        const val STIFFNESS = 10.5f
+    }
+}
+
 @Composable
 private fun Flowing(lyrics: Lyrics, offsetMs: Long, songId: Long?, liveMs: () -> Long, isPlaying: Boolean, onSeek: (Long) -> Unit) {
     val rows = remember(lyrics) { lyricRows(lyrics) }
     val live by rememberUpdatedState(liveMs)
     val offset by rememberUpdatedState(offsetMs)
     var time by remember(songId) { mutableLongStateOf(liveMs() + offsetMs) }
+    var frame by remember { mutableLongStateOf(0L) }
     var active by remember(rows) { mutableIntStateOf(activeRow(rows, time)) }
+    var move by remember(rows) { mutableStateOf<Move?>(null) }
     var heldUntil by remember { mutableLongStateOf(0L) }
-    val list = rememberLazyListState((active - 1).coerceAtLeast(0))
-    LaunchedEffect(rows, isPlaying) {
-        while (true) {
-            withFrameMillis {
-                time = live() + offset
-                // Satır, söz başlamadan az önce öne gelir ki göz yetişsin.
-                active = activeRow(rows, time + 120)
-            }
-            if (!isPlaying) delay(200)
-        }
-    }
-    // Kullanıcı elle gezerken liste kaçmasın.
+    val held = heldUntil > frame
+    val list = rememberLazyListState(active.coerceAtLeast(0))
     LaunchedEffect(list) {
-        list.interactionSource.interactions.collect { if (it is DragInteraction.Start) heldUntil = System.nanoTime() / 1_000_000 + 4_000 }
+        list.interactionSource.interactions.collect { if (it is DragInteraction.Start) heldUntil = frame + 4_000 }
     }
     BoxWithConstraints(Modifier.fillMaxSize().softEdges()) {
-        val above = with(LocalDensity.current) { (maxHeight * 0.3f).roundToPx() }
-        LaunchedEffect(active, rows) {
-            val wait = heldUntil - System.nanoTime() / 1_000_000
-            if (wait > 0) delay(wait)
-            val target = active.coerceAtLeast(0)
-            if (Motion.enabled) list.animateScrollToItem(target, -above) else list.scrollToItem(target, -above)
+        val above = maxHeight * 0.26f
+        LaunchedEffect(rows, isPlaying) {
+            var placed = -2
+            while (true) {
+                withFrameMillis { now ->
+                    frame = now
+                    time = live() + offset
+                    // Satır, söz başlamadan az önce öne gelir ki göz yetişsin.
+                    active = activeRow(rows, time + 180)
+                    val target = active.coerceAtLeast(0)
+                    if (target != placed && now >= heldUntil) {
+                        // Görünen satıra dalga gibi, uzağa (sarınca) doğrudan gidilir.
+                        val item = list.layoutInfo.visibleItemsInfo.find { it.index == target }
+                        if (item != null && Motion.enabled) {
+                            val before = move?.offset(now, 0) ?: 0f
+                            val moved = list.dispatchRawDelta(item.offset.toFloat())
+                            move = Move(now, moved + before)
+                        } else {
+                            list.requestScrollToItem(target)
+                            move = null
+                        }
+                        placed = target
+                    }
+                }
+                if (!isPlaying && move?.let { frame - it.startMs > 2_000 } != false) delay(200)
+            }
         }
-        LazyColumn(Modifier.fillMaxSize(), list, PaddingValues(top = maxHeight * 0.3f, bottom = maxHeight * 0.6f)) {
+        LazyColumn(Modifier.fillMaxSize(), list, PaddingValues(top = above, bottom = maxHeight * 0.7f)) {
             itemsIndexed(rows) { i, row ->
-                val state = if (i == active) 0 else if (i < active) -1 else 1
-                if (row.line == null) Gap(row, state == 0) { time } else Line(row, row.line, state, { time }) { onSeek((row.startMs - offset).coerceAtLeast(0)) }
+                val distance = i - active
+                val place = Modifier.graphicsLayer { translationY = move?.offset(frame, i - active + 1) ?: 0f }
+                if (row.line == null) Gap(row, distance == 0, place) { time }
+                else Line(row, row.line, distance, held, place, { time }) { onSeek((row.startMs - offset).coerceAtLeast(0)) }
             }
         }
     }
 }
 
-/** [state]: -1 söylendi, 0 söyleniyor, 1 sırada. */
+/** [distance]: söylenen satıra uzaklık; eksi ise söylendi. Uzaklaştıkça solar ve bulanıklaşır; elle gezerken netleşir. */
 @Composable
-private fun Line(row: LyricRow, line: LyricLine, state: Int, time: () -> Long, onClick: () -> Unit) {
-    val glow by animateFloatAsState(if (state == 0) 1f else 0f, Motion.colorFlow(), label = "satır")
-    val rest = if (state < 0) 0.5f else 0.38f
+private fun Line(row: LyricRow, line: LyricLine, distance: Int, held: Boolean, modifier: Modifier, time: () -> Long, onClick: () -> Unit) {
+    val isActive = distance == 0
+    val glow by animateFloatAsState(if (isActive) 1f else 0f, tween(if (isActive) 260 else 520), label = "satır")
+    val far = abs(distance)
+    val blur by animateFloatAsState(if (held || isActive) 0f else (far * 1.1f).coerceAtMost(5f), tween(420), label = "bulanıklık")
+    val rest by animateFloatAsState(if (held) 0.6f else if (far <= 1) 0.42f else 0.3f, tween(420), label = "solukluk")
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
-    val worded = line.words.isNotEmpty()
     Text(
         line.text,
-        Modifier
+        modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(16.dp))
             .clickable(onClickLabel = stringResource(R.string.lyrics_jump), role = Role.Button, onClick = onClick)
-            .semantics { selected = state == 0 }
-            .padding(horizontal = 24.dp, vertical = 9.dp)
+            .semantics { selected = isActive }
+            .padding(horizontal = 24.dp, vertical = 11.dp)
             .graphicsLayer {
-                val scale = lerp(0.95f, 1f, glow)
+                val scale = lerp(0.93f, 1f, glow)
                 scaleX = scale
                 scaleY = scale
                 transformOrigin = TransformOrigin(0f, 0.5f)
+                renderEffect = if (blur > 0.2f) BlurEffect(blur.dp.toPx(), blur.dp.toPx(), TileMode.Decal) else null
             }
             .drawWithContent {
-                drawContent()
-                val text = layout ?: return@drawWithContent
-                if (glow <= 0f) return@drawWithContent
-                if (!worded || state != 0) {
-                    drawText(text, Color.White, alpha = glow)
-                } else {
-                    val fill = fillOf(line, row.endMs, time())
-                    clipPath(filled(text, fill)) { drawText(text, Color.White) }
+                val text = layout
+                when {
+                    text == null || glow <= 0f -> drawContent()
+                    line.words.isEmpty() || !isActive -> {
+                        drawContent()
+                        drawText(text, Color.White, alpha = glow)
+                    }
+                    else -> drawWords(text, line, row.endMs, time(), rest, glow)
                 }
             },
         color = Color.White.copy(alpha = rest),
-        fontSize = 27.sp,
-        lineHeight = 35.sp,
-        fontWeight = FontWeight.Bold,
+        style = LyricStyle,
         onTextLayout = { layout = it },
     )
 }
 
-private fun filled(text: TextLayoutResult, fill: Fill): Path {
+/** Her kelime ayrı çizilir: söylenirken soldan sağa yumuşak kenarla dolar, hafifçe yükselir; uzun kelime ışıldar. */
+private fun DrawScope.drawWords(text: TextLayoutResult, line: LyricLine, endMs: Long, time: Long, rest: Float, glow: Float) {
     val length = text.layoutInput.text.length
-    val path = if (fill.done > 0) text.getPathForRange(0, fill.done.coerceAtMost(length)) else Path()
-    if (fill.part > 0f && fill.wordEnd > fill.done && fill.done < length) {
-        val first = text.getBoundingBox(fill.done)
-        val last = text.getBoundingBox((fill.wordEnd - 1).coerceAtMost(length - 1))
-        // Kelime satır sonunda bölünmez; bölündüyse ilk parçası dolar.
-        val right = if (last.top == first.top) last.right else text.getLineRight(text.getLineForOffset(fill.done))
-        path.addRect(Rect(first.left, first.top, lerp(first.left, right, fill.part), first.bottom))
+    var from = 0
+    line.words.forEachIndexed { i, word ->
+        val to = (from + word.text.trimEnd().length).coerceAtMost(length)
+        val next = line.words.getOrNull(i + 1)?.startMs ?: endMs
+        val span = (minOf(next, word.startMs + 1_600) - word.startMs).coerceAtLeast(120)
+        val part = ((time - word.startMs).toFloat() / span).coerceIn(0f, 1f)
+        if (to > from) {
+            val first = text.getBoundingBox(from)
+            val last = text.getBoundingBox(to - 1)
+            // Satır sonunda bölünen kelimede yalnız ilk parça hareketlidir, kalanı onunla birlikte dolar.
+            val oneLine = last.top == first.top
+            val right = if (oneLine) last.right else size.width
+            val rise = -3.dp.toPx() * smooth(part) * glow
+            val halo = if (span > 700) sin(part * PI).toFloat() * 0.55f else 0f
+            val pad = 12.dp.toPx()
+            translate(top = rise) {
+                clipRect(first.left - if (halo > 0f) pad else 1f, first.top - pad / 3, right + if (halo > 0f) pad else 1f, (if (oneLine) first else last).bottom + pad / 3) {
+                    drawText(text, Color.White, alpha = rest)
+                    if (part > 0f) {
+                        val edge = lerp(first.left - SOFT.toPx(), right, part)
+                        val sweep = Brush.horizontalGradient(0f to Color.White, 1f to Color.Transparent, startX = edge, endX = edge + SOFT.toPx())
+                        val shadow = if (halo > 0.02f) Shadow(Color.White.copy(alpha = halo), blurRadius = 26f) else null
+                        drawText(text, if (part >= 1f) SolidColor(Color.White) else sweep, alpha = 1f, shadow = shadow)
+                    }
+                }
+            }
+        }
+        from = (from + word.text.length).coerceAtMost(length)
     }
-    return path
 }
+
+private fun smooth(t: Float) = t * t * (3 - 2 * t)
+
+/** Dolan kenarın yumuşaklığı. */
+private val SOFT = 22.dp
 
 /** Sözsüz ara: üç nokta sırayla dolar. */
 @Composable
-private fun Gap(row: LyricRow, isActive: Boolean, time: () -> Long) = Box(
-    Modifier.fillMaxWidth().padding(horizontal = 26.dp, vertical = 14.dp).drawBehind {
-        val radius = 5.dp.toPx()
+private fun Gap(row: LyricRow, isActive: Boolean, modifier: Modifier, time: () -> Long) = Box(
+    modifier.fillMaxWidth().padding(horizontal = 26.dp, vertical = 14.dp).drawBehind {
+        // Beklerken nefes alır gibi büyüyüp küçülür.
+        val breath = if (isActive) 1f + 0.12f * sin(time() / 420.0).toFloat() else 0.8f
+        val radius = 6.dp.toPx() * breath
         val passed = if (isActive) ((time() - row.startMs).toFloat() / (row.endMs - row.startMs)).coerceIn(0f, 1f) * 3 else 0f
         repeat(3) { i ->
             val on = (passed - i).coerceIn(0f, 1f)

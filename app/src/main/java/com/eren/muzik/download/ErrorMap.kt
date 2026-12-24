@@ -19,6 +19,9 @@ enum class DownloadError(@param:StringRes val message: Int) {
     /** Ses adresi süresinde bulunamadı. */
     ZAMAN_ASIMI(R.string.error_zaman_asimi),
 
+    /** Katalog şarkısının YouTube'da güvenilir bir karşılığı yok. */
+    ESLESMEDI(R.string.error_eslesmedi),
+
     /** İnen dosyanın süresi tutmuyor ya da açılmıyor. */
     BOZUK(R.string.error_bozuk),
 

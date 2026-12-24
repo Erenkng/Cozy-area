@@ -7,6 +7,7 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -18,7 +19,11 @@ private val Outfit = FontFamily(
     Font(R.font.outfit_regular, FontWeight.Normal),
     Font(R.font.outfit_semibold, FontWeight.SemiBold),
     Font(R.font.outfit_bold, FontWeight.Bold),
+    Font(R.font.outfit_extrabold, FontWeight.ExtraBold),
 )
+
+/** Akan sözler: iri, sıkı ve çok kalın. */
+val LyricStyle = TextStyle(fontFamily = Outfit, fontWeight = FontWeight.ExtraBold, fontSize = 33.sp, lineHeight = 41.sp, letterSpacing = (-0.6).sp)
 
 /** Seçilen tasarım: "Kapak Rengi", koyu (docs/tasarim.md). */
 private val DarkColors = darkColorScheme(

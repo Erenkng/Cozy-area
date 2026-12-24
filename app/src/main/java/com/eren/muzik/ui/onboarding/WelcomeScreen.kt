@@ -72,11 +72,11 @@ import com.eren.muzik.ui.motion.Motion
 private const val STEPS = 3
 
 /**
- * İlk açılış: selam, müzik izni, isteğe bağlı YouTube anahtarı. Her adım atlanabilir; hepsi sonradan da yapılır.
- * İzin verilince tarama hemen başlar ki uygulama dolu açılsın. [onDone] true alırsa anahtar sayfası açılır.
+ * İlk açılış: selam, müzik izni, çevrimiçi arama. İzin atlanabilir, sonradan da verilir. İzin verilince tarama
+ * hemen başlar ki uygulama dolu açılsın.
  */
 @Composable
-fun WelcomeScreen(onDone: (addKey: Boolean) -> Unit, library: LibraryViewModel = viewModel()) {
+fun WelcomeScreen(onDone: () -> Unit, library: LibraryViewModel = viewModel()) {
     var step by rememberSaveable { mutableIntStateOf(0) }
     BackHandler(step > 0) { step-- }
     val scan by library.scan.collectAsStateWithLifecycle()
@@ -103,9 +103,8 @@ fun WelcomeScreen(onDone: (addKey: Boolean) -> Unit, library: LibraryViewModel =
                 )
                 1 -> PermissionStep(onAllowed = { library.startScan(); step = 2 }, onSkip = { step = 2 })
                 else -> Step(
-                    stringResource(R.string.welcome_key_title), stringResource(R.string.welcome_key_text),
-                    stringResource(R.string.welcome_finish), { onDone(false) },
-                    stringResource(R.string.add_key), { onDone(true) },
+                    stringResource(R.string.welcome_online_title), stringResource(R.string.welcome_online_text),
+                    stringResource(R.string.welcome_finish), onDone,
                     note = scanNote(scan),
                 )
             }

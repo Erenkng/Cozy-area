@@ -1,63 +1,94 @@
 package com.eren.muzik.ui.search
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.BlurredEdgeTreatment
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import coil3.compose.AsyncImage
 import com.eren.muzik.R
+import com.eren.muzik.data.CatalogList
 import com.eren.muzik.player.PlayContext
 import com.eren.muzik.ui.SongActions
 import com.eren.muzik.ui.components.IconAction
 import com.eren.muzik.ui.components.SongRow
+import com.eren.muzik.ui.components.pressScale
 import com.eren.muzik.ui.library.LibraryViewModel
 import com.eren.muzik.ui.motion.Motion
 import com.eren.muzik.ui.youtube.DownloadButton
+import com.eren.muzik.ui.youtube.OnlineResults
+import com.eren.muzik.ui.youtube.Thumbnail
 import com.eren.muzik.ui.youtube.VideoRow
 import com.eren.muzik.ui.youtube.YouTubeViewModel
 import com.eren.muzik.ui.youtube.shownTitle
-import com.eren.muzik.ui.youtube.text
 import com.eren.muzik.youtube.LinkParser
-import com.eren.muzik.youtube.YouTubeProblem
 import com.eren.muzik.youtube.YouTubeVideo
+import kotlinx.coroutines.delay
+import java.io.File
 
-private const val LOCAL_PREVIEW = 6
+private const val LOCAL_PREVIEW = 4
 
 /**
- * Üstte telefondaki şarkılar, yazdıkça anında. Altında ayrı YouTube bölümü: yalnız istenince arar, sonuçlar
- * birbirine karışmaz. Kutuya YouTube bağlantısı yapıştırılırsa doğrudan o açılır.
+ * Kutu boşken göz atma sayfası ([discoverPage]). Yazınca: en iyi sonuç kartı, sanatçılar, telefondaki şarkılar,
+ * çevrimiçi şarkılar (katalog ile YouTube tek listede) ve albümler. Kutuya YouTube bağlantısı yapıştırılırsa o açılır.
  */
 @Composable
 fun SearchScreen(
@@ -68,26 +99,34 @@ fun SearchScreen(
     onPlay: (List<YouTubeVideo>, YouTubeVideo) -> Unit,
     onMore: (YouTubeVideo) -> Unit,
     onDownload: (YouTubeVideo) -> Unit,
-    onAddKey: () -> Unit,
+    onList: (String) -> Unit,
+    discoverModel: DiscoverViewModel = viewModel(),
 ) {
     val query by local.query.collectAsStateWithLifecycle()
     val results by local.results.collectAsStateWithLifecycle()
-    val found by youTube.search.collectAsStateWithLifecycle()
-    val hasKey by youTube.hasKey.collectAsStateWithLifecycle()
-    val known by youTube.known.collectAsStateWithLifecycle()
-    val left by remember { youTube.searchesLeft() }.collectAsStateWithLifecycle(null)
+    val found by youTube.results.collectAsStateWithLifecycle()
+    val have by youTube.have.collectAsStateWithLifecycle()
+    val discover by discoverModel.discover.collectAsStateWithLifecycle()
+    val recent by discoverModel.recent.collectAsStateWithLifecycle()
     val focus = LocalFocusManager.current
     var showAll by remember(query) { mutableStateOf(false) }
-    fun searchYouTube() {
+    LaunchedEffect(query) { youTube.type(query) }
+    val play = { list: List<YouTubeVideo>, song: YouTubeVideo ->
+        discoverModel.remember(query)
+        onPlay(list, song)
+    }
+    val openList = { id: String ->
+        discoverModel.remember(query)
         focus.clearFocus()
-        youTube.searchFor(query)
+        onList(id)
     }
 
     Column(Modifier.imePadding()) {
         Text(stringResource(R.string.tab_search), Modifier.padding(16.dp, 16.dp, 16.dp, 8.dp), style = MaterialTheme.typography.headlineLarge)
-        OutlinedTextField(
-            value = query,
-            onValueChange = { text ->
+        SearchBox(
+            query,
+            suggestions = remember(discover) { discover.trending.mapNotNull { it.channel?.substringBefore(" & ") }.distinct().take(8) },
+            onChange = { text ->
                 if (LinkParser.videoId(text) != null || LinkParser.playlistId(text) != null) {
                     focus.clearFocus()
                     local.setQuery("")
@@ -96,115 +135,207 @@ fun SearchScreen(
                     local.setQuery(text)
                 }
             },
-            placeholder = { Text(stringResource(R.string.search_hint)) },
-            leadingIcon = { Icon(painterResource(R.drawable.ic_search), null) },
-            trailingIcon = {
-                if (query.isNotEmpty()) IconAction(R.drawable.ic_close, stringResource(R.string.clear_search), { local.setQuery("") })
+            onSearch = {
+                focus.clearFocus()
+                discoverModel.remember(query)
+                youTube.type(query, now = true)
             },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            keyboardActions = KeyboardActions { if (hasKey == true) searchYouTube() else focus.clearFocus() },
-            shape = MaterialTheme.shapes.medium,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
         )
-        LazyColumn(contentPadding = PaddingValues(bottom = 28.dp)) {
-            val list = results.orEmpty()
-            if (query.isNotBlank() && results != null) {
-                item("local") { Heading(stringResource(R.string.search_local)) }
-                if (list.isEmpty()) item("none") { Quiet(stringResource(R.string.no_match_local)) }
-                items(if (showAll) list else list.take(LOCAL_PREVIEW), key = { it.id }) { song ->
+        val list = rememberLazyListState()
+        // Yeni aramada en iyi sonuç görünsün.
+        LaunchedEffect(query) { list.scrollToItem(0) }
+        LazyColumn(Modifier.fillMaxSize(), list, contentPadding = PaddingValues(bottom = 28.dp)) {
+            // Liste ilk görünen satıra tutunur; hep duran bu satır, sonradan gelen bölümler onu aşağı itmesin diye.
+            item("top") { Spacer(Modifier.height(1.dp)) }
+            if (query.isBlank()) {
+                discoverPage(discover, recent, youTube::thumbnail, { local.setQuery(it); youTube.type(it, now = true) }, discoverModel::forget, onPlay, openList)
+                return@LazyColumn
+            }
+            val best = found.shown.firstOrNull()
+            if (best != null) {
+                item("best") { BestResult(best, youTube::thumbnail, Modifier.animateItem(), { play(found.shown, best) }, { onMore(best) }) }
+            }
+            if (found.artists.isNotEmpty()) {
+                item("artists") { Artists(found.artists, youTube::thumbnail, openList) }
+            }
+            val onPhone = results.orEmpty()
+            if (onPhone.isNotEmpty()) {
+                item("local") { SearchHeading(R.string.search_local) }
+                items(if (showAll) onPhone else onPhone.take(LOCAL_PREVIEW), key = { it.id }) { song ->
                     SongRow(
                         song,
                         songs,
-                        { songs.play(list, song, PlayContext("search", query.trim())) },
+                        { discoverModel.remember(query); songs.play(onPhone, song, PlayContext("search", query.trim())) },
                         // Yazdıkça kalan sonuçlar yerine kayar.
                         Modifier.animateItem(Motion.fade(), Motion.defaultSpatial(), Motion.fade()),
                     )
                 }
-                if (!showAll && list.size > LOCAL_PREVIEW) {
-                    item("all") { TextButton({ showAll = true }, Modifier.padding(horizontal = 8.dp)) { Text(stringResource(R.string.show_all, list.size)) } }
+                if (!showAll && onPhone.size > LOCAL_PREVIEW) {
+                    item("all") { TextButton({ showAll = true }, Modifier.padding(horizontal = 8.dp)) { Text(stringResource(R.string.show_all, onPhone.size)) } }
                 }
             }
-            item("youtube") { Heading(stringResource(R.string.search_youtube)) }
-            val sameQuery = found.source.isNotEmpty() && (query.isBlank() || found.source == query.trim())
-            when {
-                hasKey == null -> Unit
-                hasKey == false -> item("key") { KeyCard(onAddKey) }
-                query.isBlank() && found.source.isEmpty() -> item("hint") { Quiet(stringResource(R.string.search_youtube_hint)) }
-                !sameQuery -> item("go") {
-                    FilledTonalButton(
-                        ::searchYouTube,
-                        Modifier.fillMaxWidth().padding(16.dp, 4.dp).heightIn(min = 50.dp),
-                        enabled = query.trim().length >= 2,
-                        shape = MaterialTheme.shapes.medium,
-                    ) {
-                        Icon(painterResource(R.drawable.ic_search), null, Modifier.size(20.dp))
-                        Text(stringResource(R.string.search_youtube_for, query.trim()), Modifier.padding(start = 8.dp), maxLines = 1)
-                    }
-                }
-            }
-            if (sameQuery && hasKey == true) {
-                videos(found.videos, known, youTube, onPlay, onMore, onDownload)
-                if (!found.loading && found.problem == null && found.videos.isEmpty()) item("empty") { Quiet(stringResource(R.string.no_match)) }
-                found.problem?.let { problem ->
-                    item("problem") {
-                        Column(Modifier.padding(16.dp, 8.dp), Arrangement.spacedBy(8.dp)) {
-                            Text(problem.text(youTube.resetTime()), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            when (problem) {
-                                YouTubeProblem.NO_KEY, YouTubeProblem.BAD_KEY, YouTubeProblem.API_DISABLED, YouTubeProblem.KEY_BLOCKED ->
-                                    Button(onAddKey) { Text(stringResource(R.string.open_key)) }
-                                YouTubeProblem.OFFLINE, YouTubeProblem.BUSY, YouTubeProblem.OTHER ->
-                                    TextButton({ youTube.searchFor(found.source) }) { Text(stringResource(R.string.retry)) }
-                                else -> Unit
-                            }
-                        }
-                    }
-                }
-                if (found.loading) item("loading") { LinearProgressIndicator(Modifier.fillMaxWidth().padding(16.dp)) }
-                if (found.nextPage != null && !found.loading) {
-                    item("more") {
-                        TextButton(youTube::moreResults, Modifier.padding(horizontal = 8.dp), enabled = (left ?: 1) > 0) {
-                            Text(stringResource(R.string.more_results, left ?: 0))
-                        }
-                    }
-                }
+            onlineSongs(found, have, youTube, play, onMore, onDownload)
+            if (found.albums.isNotEmpty()) {
+                item("albums") { Albums(found.albums, youTube::thumbnail, openList) }
             }
         }
     }
 }
 
-private fun LazyListScope.videos(
-    list: List<YouTubeVideo>,
-    known: Set<String>,
+/** Hap biçimli kutu; boşken içinde herkesin dinlediği sanatçılar sırayla görünür. */
+@Composable
+private fun SearchBox(query: String, suggestions: List<String>, onChange: (String) -> Unit, onSearch: () -> Unit) {
+    var turn by remember { mutableIntStateOf(0) }
+    LaunchedEffect(query.isEmpty(), suggestions) {
+        while (query.isEmpty() && suggestions.isNotEmpty() && Motion.enabled) {
+            delay(3_200)
+            turn++
+        }
+    }
+    val hint = if (turn == 0 || suggestions.isEmpty()) stringResource(R.string.search_hint) else stringResource(R.string.search_try, suggestions[(turn - 1) % suggestions.size])
+    TextField(
+        value = query,
+        onValueChange = onChange,
+        placeholder = {
+            AnimatedContent(
+                hint,
+                transitionSpec = {
+                    (slideInVertically(Motion.defaultSpatial()) { it } + fadeIn(Motion.fade())) togetherWith (slideOutVertically(Motion.defaultSpatial()) { -it } + fadeOut(Motion.fade()))
+                },
+                label = "öneri",
+            ) { Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+        },
+        leadingIcon = { Icon(painterResource(R.drawable.ic_search), null, Modifier.padding(start = 6.dp)) },
+        trailingIcon = { if (query.isNotEmpty()) IconAction(R.drawable.ic_close, stringResource(R.string.clear_search), { onChange("") }) },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        keyboardActions = KeyboardActions { onSearch() },
+        shape = CircleShape,
+        colors = TextFieldDefaults.colors(
+            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            focusedIndicatorColor = Color.Transparent,
+            unfocusedIndicatorColor = Color.Transparent,
+        ),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+    )
+}
+
+/** İlk sonuç: kendi kapağının bulanık ışığında, tek dokunuşla çalan büyük kart. */
+@Composable
+private fun BestResult(song: YouTubeVideo, load: suspend (String) -> File?, modifier: Modifier, onPlay: () -> Unit, onMore: () -> Unit) {
+    val source = remember { MutableInteractionSource() }
+    val file by produceState<File?>(null, song.thumbnail) { value = song.thumbnail?.let { load(it) } }
+    Box(
+        modifier
+            .padding(16.dp, 12.dp, 16.dp, 4.dp)
+            .fillMaxWidth()
+            .pressScale(source, 0.98f)
+            .clip(MaterialTheme.shapes.large)
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .clickable(source, null, role = Role.Button, onClickLabel = stringResource(R.string.play), onClick = onPlay),
+    ) {
+        file?.let { AsyncImage(it, null, Modifier.matchParentSize().blur(48.dp, BlurredEdgeTreatment.Rectangle), contentScale = ContentScale.Crop) }
+        // Kapak ne renk olursa olsun beyaz yazı okunsun.
+        Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.58f)))
+        Row(Modifier.padding(14.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+            Thumbnail(song, load, Modifier.size(104.dp))
+            Column(Modifier.weight(1f), Arrangement.spacedBy(3.dp)) {
+                Text(stringResource(R.string.best_result), style = MaterialTheme.typography.labelMedium, color = Color.White.copy(alpha = 0.85f))
+                Text(song.shownTitle(), style = MaterialTheme.typography.headlineSmall, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(song.channel.orEmpty(), style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.85f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(Modifier.size(48.dp).background(Color.White, CircleShape), Alignment.Center) {
+                    Icon(painterResource(R.drawable.ic_play), null, Modifier.size(24.dp), tint = Color.Black)
+                }
+                IconAction(R.drawable.ic_more, stringResource(R.string.video_more, song.shownTitle()), onMore, tint = Color.White)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Artists(artists: List<CatalogList>, load: suspend (String) -> File?, onOpen: (String) -> Unit) {
+    SearchHeading(R.string.section_artists)
+    LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        items(artists, key = { it.id }) { artist ->
+            val source = remember { MutableInteractionSource() }
+            Column(
+                Modifier.animateItem().width(92.dp).pressScale(source, 0.94f).clickable(source, null, role = Role.Button) { onOpen(artist.id) },
+                Arrangement.spacedBy(8.dp),
+                Alignment.CenterHorizontally,
+            ) {
+                RemoteImage(artist.coverUrl, load, Modifier.size(92.dp).clip(CircleShape))
+                Text(artist.title, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Albums(albums: List<CatalogList>, load: suspend (String) -> File?, onOpen: (String) -> Unit) {
+    SearchHeading(R.string.section_albums)
+    LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        items(albums, key = { it.id }) { album ->
+            val source = remember { MutableInteractionSource() }
+            Column(Modifier.animateItem().width(138.dp).pressScale(source, 0.96f).clickable(source, null, role = Role.Button) { onOpen(album.id) }) {
+                RemoteImage(album.coverUrl, load, Modifier.size(138.dp).clip(MaterialTheme.shapes.medium))
+                Text(album.title, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    album.subtitle.orEmpty(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun RemoteImage(url: String?, load: suspend (String) -> File?, modifier: Modifier) {
+    val file by produceState<File?>(null, url) { value = url?.let { load(it) } }
+    Box(modifier.background(MaterialTheme.colorScheme.surfaceVariant)) {
+        file?.let { AsyncImage(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
+    }
+}
+
+private fun LazyListScope.onlineSongs(
+    found: OnlineResults,
+    have: (YouTubeVideo) -> Boolean,
     viewModel: YouTubeViewModel,
     onPlay: (List<YouTubeVideo>, YouTubeVideo) -> Unit,
     onMore: (YouTubeVideo) -> Unit,
     onDownload: (YouTubeVideo) -> Unit,
-) = items(list, key = { "y${it.id}" }) { video ->
-    VideoRow(video, viewModel::thumbnail, { onPlay(list, video) }) {
-        DownloadButton(video, video.id in known) { onDownload(video) }
-        if (video.available) {
-            IconAction(R.drawable.ic_more, stringResource(R.string.video_more, video.shownTitle()), { onMore(video) }, size = 40.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+) {
+    // İlki yukarıdaki kartta.
+    val rest = found.shown.drop(1)
+    if (rest.isNotEmpty()) item("online") { SearchHeading(R.string.section_songs) }
+    items(rest, key = { "y${it.id}" }) { video ->
+        VideoRow(video, viewModel::thumbnail, { onPlay(found.shown, video) }, Modifier.animateItem(Motion.fade(), Motion.defaultSpatial(), Motion.fade())) {
+            DownloadButton(video, have(video)) { onDownload(video) }
+            if (video.available) {
+                IconAction(R.drawable.ic_more, stringResource(R.string.video_more, video.shownTitle()), { onMore(video) }, size = 40.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
     }
-}
-
-@Composable
-private fun Heading(text: String) =
-    Text(text, Modifier.padding(16.dp, 16.dp, 16.dp, 6.dp), style = MaterialTheme.typography.titleMedium.copy(fontSize = 20.sp))
-
-@Composable
-private fun Quiet(text: String) = Text(text, Modifier.padding(16.dp, 6.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
-
-@Composable
-private fun KeyCard(onAddKey: () -> Unit) = Surface(
-    Modifier.fillMaxWidth().padding(16.dp, 4.dp),
-    shape = MaterialTheme.shapes.large,
-    color = MaterialTheme.colorScheme.surfaceVariant,
-) {
-    Column(Modifier.padding(18.dp), Arrangement.spacedBy(10.dp)) {
-        Text(stringResource(R.string.key_card_title), color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleMedium)
-        Text(stringResource(R.string.key_card_text), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Row(verticalAlignment = Alignment.CenterVertically) { Button(onAddKey) { Text(stringResource(R.string.add_key)) } }
+    if (found.searching || found.searchingVideos) {
+        item("loading") {
+            Column(Modifier.padding(16.dp, 10.dp), Arrangement.spacedBy(8.dp)) {
+                if (!found.searching) Text(stringResource(R.string.search_also_youtube), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                LinearProgressIndicator(Modifier.fillMaxWidth())
+            }
+        }
+    } else if (found.offline) {
+        item("offline") {
+            Column(Modifier.padding(16.dp, 10.dp)) {
+                Text(stringResource(R.string.yt_offline), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                TextButton({ viewModel.type(found.query, now = true) }) { Text(stringResource(R.string.retry)) }
+            }
+        }
+    } else if (found.shown.isEmpty() && found.query.isNotEmpty()) {
+        item("empty") { Text(stringResource(R.string.no_match), Modifier.padding(16.dp, 10.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+    }
+    if (found.next != null && !found.searching) {
+        item("more") { TextButton(viewModel::moreResults, Modifier.padding(horizontal = 8.dp)) { Text(stringResource(R.string.load_more)) } }
     }
 }

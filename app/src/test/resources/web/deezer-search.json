@@ -1,0 +1,58 @@
+{
+ "data": [
+  {
+   "id": 66156227,
+   "title": "Gülpembe",
+   "duration": 284,
+   "artist": {
+    "name": "Barış Manço"
+   },
+   "album": {
+    "title": "Hal Hal",
+    "cover_medium": "https://cdn-images.dzcdn.net/images/cover/b208e800cbb1ddbf4519eeae8fbfe686/250x250-000000-80-0-0.jpg",
+    "cover_xl": "https://cdn-images.dzcdn.net/images/cover/b208e800cbb1ddbf4519eeae8fbfe686/1000x1000-000000-80-0-0.jpg"
+   }
+  },
+  {
+   "id": 66133750,
+   "title": "Gül Pembe",
+   "duration": 308,
+   "artist": {
+    "name": "Barış Manço"
+   },
+   "album": {
+    "title": "Mançoloji, Vol. 1",
+    "cover_medium": "https://cdn-images.dzcdn.net/images/cover/a24fff79296fbb883535b4adcdeb19e1/250x250-000000-80-0-0.jpg",
+    "cover_xl": "https://cdn-images.dzcdn.net/images/cover/a24fff79296fbb883535b4adcdeb19e1/1000x1000-000000-80-0-0.jpg"
+   }
+  },
+  {
+   "id": 66191768,
+   "title": "Gülpembe",
+   "duration": 288,
+   "artist": {
+    "name": "Barış Manço"
+   },
+   "album": {
+    "title": "Sözüm Meclisten Dışarı",
+    "cover_medium": "https://cdn-images.dzcdn.net/images/cover/7a9c21ef437ef03cabb8bc0ad8b650c4/250x250-000000-80-0-0.jpg",
+    "cover_xl": "https://cdn-images.dzcdn.net/images/cover/7a9c21ef437ef03cabb8bc0ad8b650c4/1000x1000-000000-80-0-0.jpg"
+   }
+  },
+  {
+   "id": 1352421542,
+   "title": "Gülpembe",
+   "duration": 375,
+   "artist": {
+    "name": "Murat Gögebakan"
+   },
+   "album": {
+    "title": "Sevgiliye",
+    "cover_medium": "https://cdn-images.dzcdn.net/images/cover/2ecfd3e212a931a1ffe729dc3d92a0a7/250x250-000000-80-0-0.jpg",
+    "cover_xl": "https://cdn-images.dzcdn.net/images/cover/2ecfd3e212a931a1ffe729dc3d92a0a7/1000x1000-000000-80-0-0.jpg"
+   }
+  }
+ ],
+ "total": 299,
+ "next": "https://api.deezer.com/search/track?limit=10&q=g%C3%BClpembe&index=10"
+}

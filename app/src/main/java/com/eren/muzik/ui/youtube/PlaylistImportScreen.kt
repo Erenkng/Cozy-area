@@ -35,7 +35,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.eren.muzik.R
 import com.eren.muzik.ui.collection.durationText
 import com.eren.muzik.ui.components.IconAction
-import com.eren.muzik.youtube.YouTubeProblem
 import com.eren.muzik.youtube.YouTubeVideo
 
 /** YouTube listesinden seçerek ekleme. Zaten olanlar ve kapalı videolar seçili gelmez. */
@@ -44,12 +43,10 @@ fun PlaylistImportScreen(
     playlistId: String,
     viewModel: YouTubeViewModel,
     onBack: () -> Unit,
-    onAddKey: () -> Unit,
     onPlay: (List<YouTubeVideo>) -> Unit,
     onDownload: (List<YouTubeVideo>) -> Unit,
 ) {
-    val hasKey by viewModel.hasKey.collectAsStateWithLifecycle()
-    LaunchedEffect(playlistId, hasKey) { if (hasKey == true) viewModel.openPlaylist(playlistId) }
+    LaunchedEffect(playlistId) { viewModel.openPlaylist(playlistId) }
     val list by viewModel.playlist.collectAsStateWithLifecycle()
     val known by viewModel.known.collectAsStateWithLifecycle()
     // Kullanıcının kaldırdıkları tutulur; sonraki sayfadan gelenler seçili başlar.
@@ -85,16 +82,12 @@ fun PlaylistImportScreen(
                 }
             }
             if (list.loading) item("loading") { LinearProgressIndicator(Modifier.fillMaxWidth().padding(16.dp)) }
-            val problem = if (hasKey == false) YouTubeProblem.NO_KEY else list.problem
+            val problem = list.problem
             if (problem != null) {
                 item("problem") {
                     Column(Modifier.padding(16.dp), Arrangement.spacedBy(10.dp)) {
-                        Text(if (problem == YouTubeProblem.NO_KEY) stringResource(R.string.list_needs_key) else problem.text(viewModel.resetTime()))
-                        if (problem == YouTubeProblem.NO_KEY) {
-                            Button(onAddKey) { Text(stringResource(R.string.add_key)) }
-                        } else {
-                            TextButton({ viewModel.openPlaylist(playlistId) }) { Text(stringResource(R.string.retry)) }
-                        }
+                        Text(problem.text(viewModel.resetTime()))
+                        TextButton({ viewModel.openPlaylist(playlistId) }) { Text(stringResource(R.string.retry)) }
                     }
                 }
             }

@@ -8,12 +8,14 @@ import androidx.room.Transaction
 import com.eren.muzik.core.TextKey
 import com.eren.muzik.data.CoverResult
 import com.eren.muzik.data.KnownSong
+import com.eren.muzik.data.OnlineRow
 import com.eren.muzik.data.OnlineSong
 import com.eren.muzik.data.OnlineUri
 import com.eren.muzik.data.PlayableSong
 import com.eren.muzik.data.SongDraft
 import com.eren.muzik.data.SongListItem
 import kotlinx.coroutines.flow.Flow
+import kotlin.math.abs
 
 @Dao
 abstract class SongDao {
@@ -70,35 +72,61 @@ abstract class SongDao {
     open suspend fun setCovers(covers: List<CoverResult>) =
         covers.forEach { setCover(it.songId, it.key.orEmpty(), it.color) }
 
-    /** Aynı video varsa (indirilmiş ya da çevrimiçi) onun kimliği verilir, satır bozulmaz. */
+    /**
+     * Aynı video ya da katalog şarkısı varsa onun kimliği verilir, satır bozulmaz. Katalog şarkısı telefonda dosya
+     * olarak duruyorsa o çalınır.
+     */
     @Transaction
     open suspend fun saveOnline(songs: List<OnlineSong>, now: Long): List<Long> = songs.map { song ->
-        val existing = findVideo(song.videoId)
+        val catalog = OnlineUri.isCatalog(song.key)
+        val existing = (if (catalog) sameLocal(song) else findVideo(song.key)) ?: findUri(OnlineUri.of(song.key))
         if (existing != null) {
             touchOnline(existing, now)
             return@map existing
         }
+        val artistId = song.artist?.let { artistId(it) }
         insertSong(
             SongEntity(
                 title = song.title,
                 titleRaw = song.titleRaw,
-                artistId = song.artist?.let { artistId(it) },
-                albumId = null,
+                artistId = artistId,
+                albumId = song.album?.let { albumId(it, artistId, null) },
                 trackNo = null,
                 durationMs = song.durationMs,
-                mediaUri = OnlineUri.of(song.videoId),
+                mediaUri = OnlineUri.of(song.key),
                 folder = "",
                 sizeBytes = 0,
                 modifiedAt = 0,
                 codec = null,
                 bitrate = null,
                 searchText = TextKey.norm(listOfNotNull(song.title, song.artist).joinToString(" ")),
-                videoId = song.videoId,
+                videoId = song.key.takeIf { !catalog },
                 channelTitle = song.channel,
                 addedAt = now,
             ),
         )
     }
+
+    private suspend fun sameLocal(song: OnlineSong): Long? {
+        val artist = song.artist ?: return null
+        val title = TextKey.norm(song.title)
+        return localBy(TextKey.norm(artist)).firstOrNull { it.name == title && (song.durationMs == 0L || abs(it.durationMs - song.durationMs) < 5_000) }?.id
+    }
+
+    private suspend fun localBy(artistKey: String) = localOf(artistKey).map { it.copy(name = TextKey.norm(it.name)) }
+
+    @Query("SELECT s.id, s.title AS name, s.duration_ms FROM songs s JOIN artists ar ON ar.id = s.artist_id WHERE $LOCAL AND s.missing = 0 AND ar.name_key = :artistKey")
+    protected abstract suspend fun localOf(artistKey: String): List<LocalSong>
+
+    @Query(
+        """SELECT s.id, s.title, ar.name AS artist, al.name AS album, s.duration_ms, s.video_id, s.cover_key, s.cover_color FROM songs s
+        LEFT JOIN artists ar ON ar.id = s.artist_id LEFT JOIN albums al ON al.id = s.album_id WHERE s.media_uri = :uri""",
+    )
+    abstract suspend fun onlineRow(uri: String): OnlineRow?
+
+    /** Video başka satırdaysa dokunmaz. */
+    @Query("UPDATE OR IGNORE songs SET video_id = :videoId WHERE id = :id")
+    abstract suspend fun setVideo(id: Long, videoId: String)
 
     @Query("SELECT id FROM songs WHERE video_id = :videoId")
     protected abstract suspend fun findVideo(videoId: String): Long?
@@ -124,12 +152,14 @@ abstract class SongDao {
      * Tarama dosyayı önce gördüyse iki satır birleşir.
      */
     @Transaction
-    open suspend fun importDownload(draft: SongDraft, videoId: String, channel: String?): Long {
-        val known = findVideo(videoId)
+    open suspend fun importDownload(draft: SongDraft, key: String, channel: String?): Long {
+        val catalog = OnlineUri.isCatalog(key)
+        val known = if (catalog) findUri(OnlineUri.of(key)) else findVideo(key)
         val scanned = findUri(draft.mediaUri)
         if (known != null && scanned != null && known != scanned) deleteSong(scanned)
         val id = saveOne(draft.copy(existingId = known ?: scanned))
-        setSource(id, videoId, channel, draft.addedAt)
+        if (!catalog) setVideo(id, key)
+        setSource(id, channel, draft.addedAt)
         return id
     }
 
@@ -140,8 +170,8 @@ abstract class SongDao {
     @Query("DELETE FROM songs WHERE id = :id")
     protected abstract suspend fun deleteSong(id: Long)
 
-    @Query("UPDATE songs SET video_id = :videoId, channel_title = :channel, added_at = :addedAt WHERE id = :id")
-    protected abstract suspend fun setSource(id: Long, videoId: String, channel: String?, addedAt: Long)
+    @Query("UPDATE songs SET channel_title = :channel, added_at = :addedAt WHERE id = :id")
+    protected abstract suspend fun setSource(id: Long, channel: String?, addedAt: Long)
 
     private suspend fun saveOne(draft: SongDraft): Long {
         val artistId = draft.artist?.let { artistId(it) }
@@ -245,6 +275,8 @@ abstract class SongDao {
             FROM songs s LEFT JOIN artists ar ON ar.id = s.artist_id LEFT JOIN albums al ON al.id = s.album_id"""
     }
 }
+
+data class LocalSong(val id: Long, val name: String, @ColumnInfo(name = "duration_ms") val durationMs: Long)
 
 data class CoverTarget(val id: Long, @ColumnInfo(name = "media_uri") val mediaUri: String)
 

@@ -7,7 +7,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 
-/** İndirilmesi istenen video. */
+/** İndirilmesi istenen şarkı. [videoId] katalog anahtarı da olabilir; videosu inerken bulunur. */
 data class DownloadRequest(val videoId: String, val title: String, val channel: String?, val thumbnail: String?)
 
 enum class EnqueueResult { ADDED, ALREADY_QUEUED, ALREADY_OWNED }
@@ -37,7 +37,7 @@ data class DownloadItem(
     val songId: Long?,
 )
 
-/** Sıradaki iş. [attempt]: ağ yüzünden kaç kez kesildi. */
+/** Sıradaki iş. [url] boşsa katalog şarkısıdır, videosu önce bulunur. [attempt]: ağ yüzünden kaç kez kesildi. */
 data class DownloadJob(val id: String, val videoId: String, val url: String, val title: String, val channel: String?, val attempt: Int)
 
 /** İndirme motorunun kuyruktan istedikleri. Hatalar DownloadError adıyla. Testte sahtesi kullanılır. */
@@ -72,7 +72,7 @@ class DownloadRepo(private val dao: DownloadDao, private val clock: Clock) : Dow
 
     /** Kütüphanede ya da sırada olan videolar; düğmesi tik gösterir. */
     val known: Flow<Set<String>> = combine(dao.observeOwned(), items) { owned, rows ->
-        owned.toSet() + rows.filter { it.state != DownloadState.DONE && it.state != DownloadState.FAILED }.map { it.videoId }
+        owned.toSet() + rows.filter { if (it.state == DownloadState.DONE) it.songId != null else it.state != DownloadState.FAILED }.map { it.videoId }
     }
 
     suspend fun enqueue(request: DownloadRequest): EnqueueResult {
@@ -81,9 +81,10 @@ class DownloadRepo(private val dao: DownloadDao, private val clock: Clock) : Dow
         // Biten ya da hatalı eski satır varsa (şarkı silinmiş olabilir) yerini yenisi alır.
         dao.removeFinished(request.videoId)
         val row = DownloadEntity(
-            id = "d-${request.videoId}",
+            // Aynı zamanda klasör adı.
+            id = "d-${request.videoId.replace('/', '-')}",
             videoId = request.videoId,
-            url = "https://www.youtube.com/watch?v=${request.videoId}",
+            url = if (OnlineUri.isCatalog(request.videoId)) "" else "https://www.youtube.com/watch?v=${request.videoId}",
             title = request.title,
             channelTitle = request.channel,
             thumbUrl = request.thumbnail,

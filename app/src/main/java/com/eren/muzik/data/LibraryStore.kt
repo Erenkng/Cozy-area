@@ -67,7 +67,7 @@ data class PlayableSong(
     val folder: String,
     @ColumnInfo(name = "size_bytes") val sizeBytes: Long,
 ) {
-    val online: Boolean get() = OnlineUri.videoId(mediaUri) != null
+    val online: Boolean get() = OnlineUri.key(mediaUri) != null
 }
 
 data class SongRef(val id: Long, val mediaUri: String)

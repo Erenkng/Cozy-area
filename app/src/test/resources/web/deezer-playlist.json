@@ -1,0 +1,62 @@
+{
+ "id": 1116189071,
+ "title": "Top Turkey",
+ "nb_tracks": 100,
+ "picture_big": "https://cdn-images.dzcdn.net/images/playlist/29d399f0f56403d142cfb8076c6638d2/500x500-000000-80-0-0.jpg",
+ "tracks": {
+  "data": [
+   {
+    "id": 62710442,
+    "title": "All I Want for Christmas Is You",
+    "duration": 241,
+    "artist": {
+     "name": "Mariah Carey"
+    },
+    "album": {
+     "title": "Merry Christmas",
+     "cover_medium": "https://cdn-images.dzcdn.net/images/cover/60d8f7635ead9b3c5e571aec47a8c73e/250x250-000000-80-0-0.jpg",
+     "cover_xl": "https://cdn-images.dzcdn.net/images/cover/60d8f7635ead9b3c5e571aec47a8c73e/1000x1000-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 576178932,
+    "title": "Snowman",
+    "duration": 165,
+    "artist": {
+     "name": "Sia"
+    },
+    "album": {
+     "title": "Everyday Is Christmas (Deluxe Edition)",
+     "cover_medium": "https://cdn-images.dzcdn.net/images/cover/41213c7f0cc443663830556afdfda846/250x250-000000-80-0-0.jpg",
+     "cover_xl": "https://cdn-images.dzcdn.net/images/cover/41213c7f0cc443663830556afdfda846/1000x1000-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 3498124201,
+    "title": "It's Beginning to Look a Lot like Christmas",
+    "duration": 207,
+    "artist": {
+     "name": "Michael Bublé"
+    },
+    "album": {
+     "title": "Christmas (Deluxe 10th Anniversary Edition)",
+     "cover_medium": "https://cdn-images.dzcdn.net/images/cover/bc3a2de2bf03a5d93ef0c7f3be3cc56a/250x250-000000-80-0-0.jpg",
+     "cover_xl": "https://cdn-images.dzcdn.net/images/cover/bc3a2de2bf03a5d93ef0c7f3be3cc56a/1000x1000-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 1132604282,
+    "title": "Merry Christmas Everyone",
+    "duration": 220,
+    "artist": {
+     "name": "Shakin' Stevens"
+    },
+    "album": {
+     "title": "Merry Christmas Everyone",
+     "cover_medium": "https://cdn-images.dzcdn.net/images/cover/bed37dbeb7b9abb00d6971f92ce0ff23/250x250-000000-80-0-0.jpg",
+     "cover_xl": "https://cdn-images.dzcdn.net/images/cover/bed37dbeb7b9abb00d6971f92ce0ff23/1000x1000-000000-80-0-0.jpg"
+    }
+   }
+  ]
+ }
+}

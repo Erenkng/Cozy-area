@@ -10,6 +10,12 @@ import com.eren.muzik.data.SongListItem
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import com.eren.muzik.data.CatalogList
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
+import java.io.File
 import java.time.Instant
 import java.time.ZoneId
 
@@ -30,6 +36,22 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         library.recentlyAdded(),
     ) { played, forgotten, recent -> HomeShelves(played, forgotten, recent, loaded = true) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeShelves())
+
+    private val _charts = MutableStateFlow<List<CatalogList>>(emptyList())
+
+    /** Hazır listeler; önce kayıtlı olanlar, çevrimiçi olunca yenileri. */
+    val charts: StateFlow<List<CatalogList>> = _charts
+
+    init {
+        viewModelScope.launch {
+            container.online.collectLatest { online ->
+                if (online && _charts.value.isEmpty()) _charts.value = container.catalogRepo.lists(online = false)
+                _charts.value = container.catalogRepo.lists(online).ifEmpty { _charts.value }
+            }
+        }
+    }
+
+    suspend fun thumbnail(url: String): File? = container.thumbnails.file(url)
 
     fun hour(): Int = Instant.ofEpochMilli(container.clock.wallMs()).atZone(ZoneId.systemDefault()).hour
 }

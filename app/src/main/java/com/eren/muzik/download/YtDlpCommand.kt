@@ -60,6 +60,10 @@ object YtDlpCommand {
         addAll(listOf("--print", "INFO|%(id)s|%(format_id)s|%(ext)s|%(duration)s|%(title)s"))
     }
 
+    /** Arama listesi; videolar açılmadığı için hızlıdır. */
+    fun search(cacheDir: File): List<String> =
+        listOf("--flat-playlist", "--playlist-end", "200", "--simulate", "--no-quiet") + cache(cacheDir) + listOf("--print", "VIDEO|%(.{id,title,channel,uploader,duration,live_status})j")
+
     /** Dinlemek için [formats] içinden ilk bulunan sesin adresi. */
     fun address(mode: ResolveMode, cacheDir: File, formats: String): List<String> = buildList {
         add("--no-playlist")

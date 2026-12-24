@@ -16,6 +16,7 @@ import androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor
 import androidx.media3.datasource.cache.SimpleCache
 import com.eren.muzik.data.OnlineQuality
 import com.eren.muzik.data.OnlineUri
+import com.eren.muzik.player.OnlineAudioException
 import kotlinx.coroutines.runBlocking
 import java.io.File
 import java.io.InterruptedIOException
@@ -29,6 +30,8 @@ class PlaybackSources(
     private val context: Context,
     /** Şu anki ağın ayarı. */
     private val quality: suspend () -> OnlineQuality,
+    /** Katalog anahtarından video kimliği. */
+    private val locate: suspend (key: String) -> String,
     resolver: () -> AudioResolver,
 ) : DataSource.Factory {
     /** Motor yalnız çevrimiçi şarkıda kurulur; bozulursa yerel çalma etkilenmez. */
@@ -41,7 +44,15 @@ class PlaybackSources(
 
     override fun createDataSource(): DataSource = Router()
 
-    private fun online(videoId: String, uri: Uri): DataSource {
+    private fun online(source: String): DataSource {
+        val videoId = runBlockingOrStop {
+            try {
+                locate(source)
+            } catch (e: SearchException) {
+                throw OnlineAudioException(e.error.toKind())
+            }
+        }
+        val uri = OnlineUri.of(videoId)
         // Tamamı telefondaysa hangi kalitede olduğu önemsiz; internet ve bekleme gerekmez.
         val complete = cache.keys.firstOrNull { it.startsWith("$uri|") && isComplete(it) }
         val choice = runBlockingOrStop { quality() }
@@ -78,8 +89,8 @@ class PlaybackSources(
         }
 
         override fun open(dataSpec: DataSpec): Long {
-            val videoId = OnlineUri.videoId(dataSpec.uri.toString())
-            val source = if (videoId != null) online(videoId, dataSpec.uri) else DefaultDataSource.Factory(context).createDataSource()
+            val key = OnlineUri.key(dataSpec.uri.toString())
+            val source = if (key != null) online(key) else DefaultDataSource.Factory(context).createDataSource()
             listeners.forEach(source::addTransferListener)
             active = source
             return source.open(dataSpec)

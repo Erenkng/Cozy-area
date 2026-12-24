@@ -11,6 +11,9 @@ import androidx.room.Room
 import com.eren.muzik.artist.ArtistInfoRepo
 import com.eren.muzik.artist.WebArtistSource
 import com.eren.muzik.artist.onlineFlow
+import com.eren.muzik.catalog.AppleCharts
+import com.eren.muzik.catalog.CatalogRepo
+import com.eren.muzik.catalog.DeezerCatalog
 import com.eren.muzik.core.Clock
 import com.eren.muzik.data.CollectionRepo
 import com.eren.muzik.data.DownloadRepo
@@ -21,6 +24,7 @@ import com.eren.muzik.download.AndroidYtDlpRunner
 import com.eren.muzik.download.DownloadEngine
 import com.eren.muzik.download.DownloadWorker
 import com.eren.muzik.download.FastModeMemory
+import com.eren.muzik.download.LocateException
 import com.eren.muzik.download.MeasurementLog
 import com.eren.muzik.download.MediaStoreImporter
 import com.eren.muzik.download.Motor
@@ -51,6 +55,9 @@ import com.eren.muzik.settings.SettingsStore
 import com.eren.muzik.stream.AudioResolver
 import com.eren.muzik.stream.OnlineSongs
 import com.eren.muzik.stream.PlaybackSources
+import com.eren.muzik.stream.SearchException
+import com.eren.muzik.stream.VideoLocator
+import com.eren.muzik.stream.YouTubeSearch
 import com.eren.muzik.youtube.ApiKeyStore
 import com.eren.muzik.youtube.KeystoreApiKeyStore
 import com.eren.muzik.youtube.QuotaTracker
@@ -122,9 +129,13 @@ class AppContainer(private val context: Context) {
 
     /** Oynatıcının okuduğu yer; player paketi ağ kodunu görmesin diye arayüzü verilir. */
     @get:OptIn(UnstableApi::class)
-    val playbackSources: DataSource.Factory by lazy { PlaybackSources(context, { (if (isMetered()) settings.mobileQuality else settings.wifiQuality).first() }) { audioResolver } }
+    val playbackSources: DataSource.Factory by lazy { PlaybackSources(context, { (if (isMetered()) settings.mobileQuality else settings.wifiQuality).first() }, { videoLocator.videoId(it) }) { audioResolver } }
     val lyricsRepo by lazy { LyricsRepo(database.lyricsDao(), LrcLib(http), clock) { settings.findLyrics.first() } }
-    val onlineSongs by lazy { OnlineSongs(libraryRepo, coverStore, thumbnails, http, clock) }
+    private val deezer = DeezerCatalog(http)
+    val catalogRepo by lazy { CatalogRepo(deezer, AppleCharts(http), database.youTubeDao(), clock) }
+    val youTubeSearch by lazy { YouTubeSearch(motor, context.cacheDir) }
+    val videoLocator by lazy { VideoLocator(libraryRepo, youTubeSearch) }
+    val onlineSongs by lazy { OnlineSongs(libraryRepo, coverStore, thumbnails, http, deezer, clock) }
 
     val ytDlpRunner: YtDlpRunner by lazy { AndroidYtDlpRunner(context) }
     val motor by lazy { Motor(ytDlpRunner, clock, { settings.motorUpdatedAt.first() }, settings::setMotorUpdatedAt) }
@@ -135,6 +146,13 @@ class AppContainer(private val context: Context) {
             clock, context.cacheDir,
             quality = { settings.downloadQuality.first() },
             isPaused = { settings.downloadsPaused.first() },
+            locate = {
+                try {
+                    videoLocator.videoId(it)
+                } catch (e: SearchException) {
+                    throw LocateException(e.error)
+                }
+            },
         )
     }
 

@@ -55,6 +55,7 @@ class DownloadEngineTest {
     private inner class Runner : YtDlpRunner {
         val script = ArrayDeque<suspend (id: String, onLine: (String) -> Unit) -> RunResult>()
         val modes = mutableListOf<String>()
+        val targets = mutableListOf<String>()
         var updates = 0
         var updateFails = false
         var cancelled = CompletableDeferred<Unit>()
@@ -66,6 +67,7 @@ class DownloadEngineTest {
         }
         override suspend fun run(args: List<String>, id: String, onLine: (String) -> Unit): RunResult {
             modes += if (args.any { "visionos" in it }) "hizli" else "uyumlu"
+            targets += args.last()
             cancelled = CompletableDeferred()
             return (script.removeFirstOrNull() ?: ::succeed)(id, onLine)
         }
@@ -107,6 +109,7 @@ class DownloadEngineTest {
         val imported = mutableListOf<VideoInfo>()
         var importError: DownloadError? = null
         var paused = false
+        val located = mutableMapOf<String, String>()
         var fast = 0 to null as String?
         val engine = DownloadEngine(
             store, Motor(runner, clock, { clock.wallMs() }, {}),
@@ -118,7 +121,7 @@ class DownloadEngineTest {
                 }
             },
             FastModeMemory(clock, { fast }, { failures, day -> fast = failures to day }),
-            clock, cache, { DownloadQuality.COMPATIBLE }, { paused }, { 5_000 },
+            clock, cache, { DownloadQuality.COMPATIBLE }, { paused }, { key -> located[key] ?: throw LocateException(DownloadError.ESLESMEDI) }, { 5_000 },
         )
         fun leftovers() = File(cache, "dl").listFiles().orEmpty().map { it.name }
     }
@@ -264,6 +267,17 @@ class DownloadEngineTest {
         }
         s.engine.drain()
         assertEquals("DONE", s.store.row("d-a").state)
+    }
+
+    @Test
+    fun `katalog sarkisinin once videosu bulunur, bulunamazsa sonrakine gecilir`() = runTest {
+        val s = Setup(this, "d-a", "d-b")
+        s.store.rows.replaceAll { Row(it.job.copy(videoId = "deezer/${it.job.id}", url = "")) }
+        s.located["deezer/d-b"] = "VIDEO_B"
+        s.engine.drain()
+        assertEquals("ESLESMEDI", s.store.row("d-a").error)
+        assertEquals("DONE", s.store.row("d-b").state)
+        assertEquals(listOf("https://www.youtube.com/watch?v=VIDEO_B"), s.runner.targets)
     }
 
     @Test

@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.eren.muzik.R
 import com.eren.muzik.core.TitleRules
+import com.eren.muzik.data.OnlineUri
 import com.eren.muzik.ui.components.IconAction
 import com.eren.muzik.ui.player.formatTime
 import com.eren.muzik.ui.theme.CoverShape
@@ -59,7 +60,7 @@ fun VideoRow(
             overflow = TextOverflow.Ellipsis,
         )
         Text(
-            if (video.available) listOfNotNull(video.channel, video.durationMs?.let(::formatTime)).joinToString(" · ") else stringResource(R.string.video_unavailable),
+            if (video.available) listOfNotNull(video.channel, video.durationMs?.let(::formatTime), stringResource(R.string.youtube).takeIf { !OnlineUri.isCatalog(video.id) }).joinToString(" · ") else stringResource(R.string.video_unavailable),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
@@ -70,7 +71,7 @@ fun VideoRow(
 }
 
 @Composable
-fun YouTubeVideo.shownTitle(): String = TitleRules.clean(title).ifEmpty { stringResource(R.string.video_untitled) }
+fun YouTubeVideo.shownTitle(): String = (if (OnlineUri.isCatalog(id)) title else TitleRules.clean(title)).ifEmpty { stringResource(R.string.video_untitled) }
 
 /** Şarkı kapağı gibi kare. Şarkı videolarında albüm kapağı zaten karenin ortasındadır, yanları dolgudur. */
 @Composable

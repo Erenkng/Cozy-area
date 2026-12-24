@@ -1,0 +1,30 @@
+package com.eren.muzik.stream
+
+import com.eren.muzik.data.LibraryRepo
+import com.eren.muzik.data.OnlineUri
+import com.eren.muzik.download.DownloadError
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+
+/** Katalog şarkısının YouTube videosunu bulur ve şarkının satırına yazar; ikinci kez aranmaz. */
+class VideoLocator(private val library: LibraryRepo, private val search: YouTubeSearch) {
+    private val turn = Mutex()
+
+    /** Aynı video başka satırda kayıtlıysa buraya yazılamaz; bellekte durur. */
+    private val found = HashMap<String, String>()
+
+    /** [key] zaten video kimliğiyse kendisi. Bulunamazsa [SearchException]. */
+    suspend fun videoId(key: String): String {
+        if (!OnlineUri.isCatalog(key)) return key
+        return turn.withLock {
+            found[key]?.let { return@withLock it }
+            val song = library.onlineRow(OnlineUri.of(key)) ?: throw SearchException(DownloadError.ESLESMEDI)
+            song.videoId?.let { return@withLock it }
+            val videos = search.search(listOfNotNull(song.artist, song.title).joinToString(" "), limit = 12)
+            val video = VideoMatcher.pick(song.title, song.artist, song.durationMs, videos) ?: throw SearchException(DownloadError.ESLESMEDI)
+            found[key] = video.id
+            library.setVideo(song.id, video.id)
+            video.id
+        }
+    }
+}

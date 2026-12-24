@@ -16,6 +16,8 @@ data class YouTubeVideo(
     val durationMs: Long?,
     /** Gizli, silinmiş ya da canlı yayın: indirilemez. */
     val available: Boolean = true,
+    /** Yalnız katalog şarkısında; orada [id] "deezer/123" biçimindedir. */
+    val album: String? = null,
 )
 
 data class YouTubePage(val videos: List<YouTubeVideo>, val nextPage: String?)

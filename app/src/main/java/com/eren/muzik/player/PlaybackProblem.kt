@@ -21,6 +21,9 @@ enum class ProblemKind {
     /** Video kaldırılmış, gizli ya da kısıtlı. */
     ONLINE_GONE,
 
+    /** Katalog şarkısının YouTube'da güvenilir karşılığı yok. */
+    ONLINE_NO_MATCH,
+
     /** Motor açılamadı ya da güncellenemedi. */
     ONLINE_ENGINE,
 

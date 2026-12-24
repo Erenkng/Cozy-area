@@ -14,6 +14,11 @@ sealed interface Page {
         override fun save() = "y:$id"
     }
 
+    /** Ana ekrandaki hazır liste. */
+    data class Chart(val id: String) : Page {
+        override fun save() = "l:$id"
+    }
+
     data object Settings : Page {
         override fun save() = "settings"
     }
@@ -30,6 +35,7 @@ sealed interface Page {
         fun restore(text: String): Page = when {
             text.startsWith("c:") -> Collection(CollectionRef.restore(text.drop(2)))
             text.startsWith("y:") -> YouTubeList(text.drop(2))
+            text.startsWith("l:") -> Chart(text.drop(2))
             text == "key" -> ApiKey
             text == "engine" -> EngineTest
             else -> Settings

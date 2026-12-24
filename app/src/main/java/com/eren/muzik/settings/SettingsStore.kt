@@ -42,6 +42,20 @@ class SettingsStore(private val context: Context) {
         context.settings.edit { it[MOBILE_QUALITY] = quality.name }
     }
 
+    /** Yeniden eskiye son aramalar; yalnız telefonda durur. */
+    val recentSearches: Flow<List<String>> = read(RECENT_SEARCHES) { it?.split('\n').orEmpty() }
+
+    suspend fun addRecentSearch(text: String) {
+        context.settings.edit { saved ->
+            val before = saved[RECENT_SEARCHES]?.split('\n').orEmpty()
+            saved[RECENT_SEARCHES] = (listOf(text.replace('\n', ' ')) + before).distinctBy { it.lowercase() }.take(12).joinToString("\n")
+        }
+    }
+
+    suspend fun clearRecentSearches() {
+        context.settings.edit { it.remove(RECENT_SEARCHES) }
+    }
+
     val downloadQuality: Flow<DownloadQuality> = read(DOWNLOAD_QUALITY) { name -> DownloadQuality.entries.find { it.name == name } ?: DownloadQuality.COMPATIBLE }
 
     suspend fun setDownloadQuality(quality: DownloadQuality) {
@@ -97,6 +111,7 @@ class SettingsStore(private val context: Context) {
         val SONG_SORT = stringPreferencesKey("song_sort")
         val WIFI_QUALITY = stringPreferencesKey("wifi_quality")
         val MOBILE_QUALITY = stringPreferencesKey("mobile_quality")
+        val RECENT_SEARCHES = stringPreferencesKey("recent_searches")
         val DOWNLOAD_QUALITY = stringPreferencesKey("download_quality")
         val DOWNLOAD_WIFI = booleanPreferencesKey("download_wifi_only")
         val DOWNLOADS_PAUSED = booleanPreferencesKey("downloads_paused")

@@ -31,7 +31,12 @@ class LibraryRepo(private val dao: SongDao) : LibraryStore {
     /** YouTube şarkıları için satır açar ya da var olanı bulur; kimlikler aynı sırada. */
     suspend fun saveOnline(songs: List<OnlineSong>, now: Long): List<Long> = dao.saveOnline(songs, now)
 
-    suspend fun importDownload(draft: SongDraft, videoId: String, channel: String?): Long = dao.importDownload(draft, videoId, channel)
+    suspend fun importDownload(draft: SongDraft, key: String, channel: String?): Long = dao.importDownload(draft, key, channel)
+
+    suspend fun onlineRow(uri: String): OnlineRow? = dao.onlineRow(uri)
+
+    /** Katalog şarkısının YouTube'daki karşılığı. */
+    suspend fun setVideo(id: Long, videoId: String) = dao.setVideo(id, videoId)
 
     /** Süresi bilinmeden açılan çevrimiçi şarkı, çalınca öğrenilir. */
     suspend fun fillDuration(id: Long, durationMs: Long) = dao.fillDuration(id, durationMs)

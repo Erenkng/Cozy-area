@@ -46,7 +46,8 @@ com.eren.muzik
 ├─ player/     PlaybackService, QueueEngine, PlayerConnection
 ├─ artist/     ArtistInfoRepo, WebArtistSource, ArtistMatcher (internetten sanatçı bilgisi)
 ├─ lyrics/     LyricsRepo, LrcLib, LyricsMatcher, LyricsFile (şarkı sözü)
-├─ stream/     AudioResolver, OnlineDataSource, PlaybackSources, OnlineSongs (YouTube şarkısını çevrimiçi çalma)
+├─ catalog/    DeezerCatalog, AppleCharts, CatalogRepo (hazır listeler ve arama)
+├─ stream/     AudioResolver, OnlineDataSource, PlaybackSources, OnlineSongs, VideoLocator, VideoMatcher, YouTubeSearch (çevrimiçi çalma)
 ├─ net/        Http (yalnız GET, günlüksüz), Json
 ├─ youtube/    ApiKeyStore, YouTubeApi, YouTubeRepo, QuotaTracker, LinkParser
 ├─ download/   YtDlpRunner, DownloadEngine, DownloadWorker, ErrorMap
@@ -129,6 +130,19 @@ Eren'in isteği, 24.12.2026.
 - Kalite Wi-Fi ve mobil veri için ayrı seçilir (`OnlineQuality`), varsayılan ikisinde de en yüksek: hesapsız YouTube en çok yaklaşık 160 kbps Opus verir.
 - Dinlenen ses `cache/cevrimici` içinde en çok 400 MB tutulur; tamamı oradaysa internetsiz de çalar. Önbellek anahtarında biçim numarası vardır, 403 sonrası adres de aynı biçimde istenir; yoksa iki biçimin parçaları karışır.
 - Beğenilmemiş, listede ve sırada olmayan çevrimiçi satır 30 gün sonra silinir. Bu bir müzik dosyası değildir.
+
+### Katalog: arama ve hazır listeler
+
+Eren'in isteği, 24.12.2026.
+
+- Arama ve listeler API anahtarı istemez. Ad, sanatçı, albüm ve kapak Deezer'ın herkese açık servisinden; "Türkiye ilk 50" Apple'ın herkese açık liste yayınından gelir. İkisinden de ses alınmaz. Giden bilgi yalnız aranan metindir.
+- Katalog şarkısının satırı `media_uri = "youtube:deezer/123"` biçimindedir. İlk çalınışta motorla YouTube'da aranır (`YouTubeSearch`), `VideoMatcher` ad, sanatçı ve süreye göre seçer, sonuç `video_id` içine yazılır ve bir daha aranmaz. Emin değilse hiçbir şey çalmaz: karaoke, cover ve başka sanatçının şarkısı elenir.
+- Aynı ad, sanatçı ve süredeki şarkı telefonda varsa dosya çalınır.
+- Arama ekranında katalog sonucu yazdıkça gelir; yazı durunca YouTube'a da bakılır ve katalogda olmayanlar aynı listeye katılır (`SearchBlend`).
+- Sanatçı, albüm ve tür sayfaları da aynı liste ekranıdır (`deezer/artist-1`, `deezer/album-1`, `deezer/chart-132`). Son aramalar yalnız telefonda durur.
+- Listeler 12 saatte bir yenilenir ve internetsiz de açılır; `search_cache` içinde durur.
+- API anahtarı isteğe bağlı kaldı: motorla arama olmazsa yedek yoldur.
+- Apple Music'in hareketli kapakları herkese açık bir servisten verilmiyor; alınmaz.
 
 ### Şarkı sözü
 
@@ -244,6 +258,7 @@ Metinler yt-dlp 2026.12.12 kaynağından alındı; işaretli olanlar tahmin, ilk
 | `No space left on device` (tahmin) | `YER_YOK` | Kuyruğu durdur | Telefonda yer kalmadı |
 | Ağ hatası (tahmin) | `AG_YOK` | Bağlantı gelince sürdür | İnternet yok, bağlanınca sürecek |
 | (25 / 90 sn içinde çözülmedi) | `ZAMAN_ASIMI` | `compat`, sonra güncelle | YouTube zamanında cevap vermedi |
+| (katalog şarkısının karşılığı bulunamadı) | `ESLESMEDI` | Deneme | YouTube'da güvenilir bir karşılığı yok |
 | (inen dosyanın süresi tutmuyor) | `BOZUK` | Deneme | İnen dosya eksik çıktı |
 | (motor açılmadı ya da ilk güncelleme inmedi) | `MOTOR_YOK` | Kuyruğu durdur | İndirme motoru hazırlanamadı |
 | Diğer | `BILINMEYEN` | Bir kez `compat` | İndirilemedi. Günlüğü paylaş |
@@ -272,7 +287,7 @@ Metinler yt-dlp 2026.12.12 kaynağından alındı; işaretli olanlar tahmin, ilk
 
 Alt gezinme: **Ana**, **Ara**, **Kütüphane**, **İndirilenler**. Üstünde mini oynatıcı.
 
-- **Ana:** Devam et, Son döndürdüklerin, Bir süredir çalmadın, Son eklenenler. Başka bölüm ekleme.
+- **Ana:** Devam et, Hazır listeler, Son döndürdüklerin, Bir süredir çalmadın, Son eklenenler.
 - **Kütüphane:** Şarkılar, Albümler, Sanatçılar, Listeler, Klasörler. En çok iki düzey derinlik. Her listenin başında adıyla yazan "Karışık çal".
 - **Tam oynatıcı:** kare kapak (kırpılmaz), ad, ilerleme, önceki / çal / sonraki, altında en çok 4 ikincil eylem. Beğen ve listeye ekle kaydırmadan görünür.
 - **Sıra:** Şimdi, Sıraya eklediklerin, {liste adı} listesinden.

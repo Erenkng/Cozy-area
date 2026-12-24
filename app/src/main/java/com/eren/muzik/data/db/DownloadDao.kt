@@ -56,7 +56,11 @@ interface DownloadDao {
     @Query("DELETE FROM downloads WHERE state = 'DONE'")
     suspend fun clearDone()
 
-    @Query("SELECT id FROM songs s WHERE video_id = :videoId AND missing = 0 AND $LOCAL")
+    /** Katalog anahtarı songs içinde kalmaz; bağ, biten indirmenin satırındadır. */
+    @Query(
+        """SELECT s.id FROM songs s WHERE missing = 0 AND $LOCAL
+        AND (video_id = :videoId OR s.id = (SELECT song_id FROM downloads WHERE video_id = :videoId AND state = 'DONE')) LIMIT 1""",
+    )
     suspend fun songOf(videoId: String): Long?
 
     @Query("SELECT video_id FROM songs s WHERE video_id IS NOT NULL AND missing = 0 AND $LOCAL")

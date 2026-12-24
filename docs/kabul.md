@@ -78,3 +78,7 @@ Birim testler: LRC ve LRCLIB biçimleri, eşleştirme, süre denetimi, çevrimd�
 | İndirme sürerken çalan müzik takılmıyor | denenemedi | Telefon gerekiyor |
 
 Opus komutu bilgisayarda gerçek yt-dlp 2026.12.12 ile denendi: yeniden kodlamadan `.opus` çıktı. Aşama 0'daki ölçümler tamamlanmadan bu aşamaya Eren'in kararıyla geçildi.
+
+## Katalog araması ve hazır listeler (24.12.2026)
+
+Birim testler: gerçek Deezer ve Apple cevaplarından örnekler, 12 saatlik saklama, internetsiz açılma, video eşleştirme, harmanlama. Bilgisayarda gerçek servislerle bir kez: Ana ekranda 11 liste, Apple listesinde 50 şarkı, arama sonuçları geldi; katalog şarkısı indirilince aynı satır dosyaya döndü. Şarkının YouTube'daki karşılığını bulma ve motorla arama **telefonda denenmedi**.

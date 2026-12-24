@@ -12,9 +12,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
@@ -58,7 +55,6 @@ class MainActivity : ComponentActivity() {
 
     @Composable
     private fun Root(welcomed: Boolean?) {
-        var openKey by rememberSaveable { mutableStateOf(false) }
         val shared by sharedText.collectAsStateWithLifecycle()
         fun setWelcomed(value: Boolean) {
             lifecycleScope.launch { container.settings.setWelcomed(value) }
@@ -66,11 +62,11 @@ class MainActivity : ComponentActivity() {
         Crossfade(welcomed, animationSpec = tween(350), label = "karşılama") { seen ->
             when {
                 seen == null -> Unit
-                !seen -> WelcomeScreen(onDone = { openKey = it; setWelcomed(true) })
+                !seen -> WelcomeScreen(onDone = { setWelcomed(true) })
                 else -> AppScreen(
-                    openKey, shared,
+                    shared,
                     onSharedTextRead = { sharedText.value = null },
-                    onWelcome = { openKey = false; setWelcomed(false) },
+                    onWelcome = { setWelcomed(false) },
                 )
             }
         }

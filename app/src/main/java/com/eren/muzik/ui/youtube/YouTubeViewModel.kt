@@ -4,22 +4,35 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.eren.muzik.MuzikApp
+import com.eren.muzik.core.TextKey
 import com.eren.muzik.core.TitleRules
+import com.eren.muzik.data.CatalogList
+import com.eren.muzik.data.CatalogTrack
 import com.eren.muzik.data.DownloadItem
 import com.eren.muzik.data.DownloadRequest
 import com.eren.muzik.data.EnqueueResult
+import com.eren.muzik.data.OnlineUri
 import com.eren.muzik.download.ActiveDownload
 import com.eren.muzik.player.PlayContext
+import com.eren.muzik.stream.SearchBlend
+import com.eren.muzik.stream.SearchException
+import com.eren.muzik.stream.toVideo
 import com.eren.muzik.youtube.ApiKeyStore
 import com.eren.muzik.youtube.YouTubeException
 import com.eren.muzik.youtube.YouTubePage
 import com.eren.muzik.youtube.YouTubeProblem
 import com.eren.muzik.youtube.YouTubeVideo
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -27,9 +40,24 @@ import java.io.File
 import java.io.IOException
 import java.time.LocalTime
 
-/** Bir arama ya da liste; "Daha fazla" sona ekler. */
+/** Katalog ve YouTube sonuçları; ekranda [shown] tek liste olarak durur. */
+data class OnlineResults(
+    val query: String = "",
+    val tracks: List<CatalogTrack> = emptyList(),
+    val videos: List<YouTubeVideo> = emptyList(),
+    val artists: List<CatalogList> = emptyList(),
+    val albums: List<CatalogList> = emptyList(),
+    val next: Int? = null,
+    val searching: Boolean = false,
+    val searchingVideos: Boolean = false,
+    val offline: Boolean = false,
+) {
+    val shown: List<YouTubeVideo> by lazy { SearchBlend.merge(query, tracks, videos) }
+}
+
+/** Bir YouTube listesi; "Daha fazla" sona ekler. */
 data class VideoList(
-    /** Arama metni ya da liste kimliği; boşsa henüz bir şey istenmedi. */
+    /** Liste kimliği; boşsa henüz bir şey istenmedi. */
     val source: String = "",
     val videos: List<YouTubeVideo> = emptyList(),
     val nextPage: String? = null,
@@ -40,15 +68,26 @@ data class VideoList(
 class YouTubeViewModel(app: Application) : AndroidViewModel(app) {
     private val container = (app as MuzikApp).container
     private val repo = container.youTubeRepo
-    private val _search = MutableStateFlow(VideoList())
+    private val _results = MutableStateFlow(OnlineResults())
     private val _playlist = MutableStateFlow(VideoList())
     private var searchJob: Job? = null
     private var playlistJob: Job? = null
 
-    val search: StateFlow<VideoList> = _search
+    val results: StateFlow<OnlineResults> = _results
     val playlist: StateFlow<VideoList> = _playlist
     val hasKey: StateFlow<Boolean?> = container.apiKeys.hasKey.shared(null)
     val known: StateFlow<Set<String>> = container.downloadRepo.known.shared(emptySet())
+
+    /** Telefondaki şarkıların adları; katalog satırında "zaten var" demek için. */
+    private val owned: StateFlow<Set<String>> = container.libraryRepo.songs("").map { list -> list.mapTo(HashSet()) { nameKey(it.title, it.artist) } }
+        .flowOn(Dispatchers.Default).shared(emptySet())
+
+    /** İndirilmiş, sırada ya da telefonda. */
+    val have: StateFlow<(YouTubeVideo) -> Boolean> = combine(known, owned) { ids, names ->
+        { video: YouTubeVideo -> video.id in ids || OnlineUri.isCatalog(video.id) && nameKey(video.title, video.channel) in names }
+    }.shared { false }
+
+    private fun nameKey(title: String, artist: String?) = TextKey.norm(title) + "|" + TextKey.norm(artist.orEmpty())
     val queue: StateFlow<List<DownloadItem>?> = container.downloadRepo.items.shared(null)
 
     /** Her ekran açılışında yeniden sorulur ki gün dönünce yenilensin. */
@@ -56,30 +95,99 @@ class YouTubeViewModel(app: Application) : AndroidViewModel(app) {
 
     fun resetTime(): LocalTime = container.quota.resetTime()
 
-    /** Yalnız düğmeyle ya da klavyedeki ara tuşuyla çağrılır; yazarken değil. */
-    fun searchFor(query: String) {
+    /**
+     * Yazdıkça çağrılır. Katalog 300 ms sonra sorulur, sınırı yoktur. YouTube yalnız yazı durunca ya da [now] ise
+     * aranır: motoru çalıştırmak birkaç saniye sürer.
+     */
+    fun type(query: String, now: Boolean = false) {
         val text = query.trim()
-        // Tek harfle arama hakkı harcanmasın.
-        if (text.length < 2) return
+        if (text == _results.value.query && !now) return
         searchJob?.cancel()
-        _search.value = VideoList(text, loading = true)
-        warmUp()
-        searchJob = load(_search) { repo.search(text) }
+        if (text.length < 2) {
+            _results.value = OnlineResults()
+            return
+        }
+        // Eski sonuç yenisi gelene dek durur; liste her harfte boşalmasın.
+        _results.update { it.copy(query = text, searching = true, searchingVideos = false, offline = false) }
+        searchJob = viewModelScope.launch {
+            if (!now) delay(300)
+            val page = try {
+                container.catalogRepo.search(text)
+            } catch (_: IOException) {
+                null
+            }
+            _results.update { it.copy(tracks = page?.tracks.orEmpty(), videos = emptyList(), next = page?.next, searching = false, searchingVideos = true, offline = page == null) }
+            // Şarkılar önce; sanatçı ve albümler arkalarından gelir.
+            launch {
+                val artists = orEmpty { container.catalogRepo.artists(text) }
+                val albums = orEmpty { container.catalogRepo.albums(text) }
+                _results.update { it.copy(artists = artists, albums = albums.filter { album -> SearchBlend.matches(text, album.title, album.subtitle) }) }
+            }
+            if (!now) delay(900)
+            val videos = findVideos(text)
+            _results.update { it.copy(videos = videos.orEmpty(), searchingVideos = false, offline = it.offline && videos == null) }
+        }
+    }
+
+    private suspend fun orEmpty(load: suspend () -> List<CatalogList>): List<CatalogList> = try {
+        load()
+    } catch (_: IOException) {
+        emptyList()
+    }
+
+    /** Motor olmazsa ve kullanıcının anahtarı varsa onunla; ikisi de olmazsa null. */
+    private suspend fun findVideos(text: String): List<YouTubeVideo>? = try {
+        container.youTubeSearch.search(text, 15)
+    } catch (_: SearchException) {
+        try {
+            repo.search(text).videos
+        } catch (_: YouTubeException) {
+            null
+        } catch (_: IOException) {
+            null
+        }
     }
 
     fun moreResults() {
-        val current = _search.value
-        if (current.loading || current.nextPage == null) return
-        _search.update { it.copy(loading = true, problem = null) }
-        searchJob = load(_search) { repo.search(current.source, current.nextPage) }
+        val current = _results.value
+        val next = current.next ?: return
+        if (current.searching) return
+        _results.update { it.copy(searching = true) }
+        viewModelScope.launch {
+            val page = try {
+                container.catalogRepo.search(current.query, next)
+            } catch (_: IOException) {
+                null
+            }
+            _results.update {
+                if (it.query != current.query) it
+                else it.copy(tracks = (it.tracks + page?.tracks.orEmpty()).distinctBy { track -> track.key }, next = if (page == null) next else page.next, searching = false)
+            }
+        }
     }
+
+    /** Hazır liste; önce kayıtlı olan, çevrimiçiyse yenisi. */
+    suspend fun chart(id: String): Pair<CatalogList, List<YouTubeVideo>>? =
+        container.catalogRepo.load(id, container.online.first())?.let { (list, tracks) -> list to tracks.map { it.toVideo() } }
 
     fun openPlaylist(id: String) {
         if (_playlist.value.source == id && _playlist.value.problem == null) return
         playlistJob?.cancel()
         _playlist.value = VideoList(id, loading = true)
         warmUp()
-        playlistJob = load(_playlist) { repo.playlist(id) }
+        playlistJob = load(_playlist) {
+            try {
+                repo.playlist(id)
+            } catch (e: YouTubeException) {
+                // Anahtar yoksa ya da hakkı bittiyse listeyi motor okur.
+                if (e.problem == YouTubeProblem.OFFLINE || e.problem == YouTubeProblem.NOT_FOUND) throw e
+                try {
+                    YouTubePage(container.youTubeSearch.playlist(id), null)
+                } catch (_: SearchException) {
+                    throw e
+                }
+            }
+        }
     }
 
     fun morePlaylist() {
@@ -98,6 +206,8 @@ class YouTubeViewModel(app: Application) : AndroidViewModel(app) {
         val first = ids[playable.indexOf(tapped)]
         container.playerConnection.play(ids, first, PlayContext("youtube", source))
     }
+
+    fun shuffle(videos: List<YouTubeVideo>, source: String?) = withSongs(videos) { ids, _ -> container.playerConnection.shuffleAll(ids, PlayContext("youtube", source)) }
 
     fun addToQueue(video: YouTubeVideo) = withSongs(listOf(video)) { ids, _ -> container.playerConnection.addToQueue(ids.single()) }
 
@@ -119,8 +229,12 @@ class YouTubeViewModel(app: Application) : AndroidViewModel(app) {
     /** [onDone] eklenen sayısını ve tek videoysa sonucunu alır. */
     fun enqueue(videos: List<YouTubeVideo>, onDone: (added: Int, last: EnqueueResult?) -> Unit) {
         viewModelScope.launch {
-            val results = videos.map { video ->
-                container.downloadRepo.enqueue(DownloadRequest(video.id, TitleRules.clean(video.title), video.channel, video.thumbnail))
+            // Katalog şarkısının satırı indirmeden önce açılır; temiz adı ve kapağı oradan gelir.
+            val ids = container.onlineSongs.save(videos)
+            val results = videos.mapIndexed { i, video ->
+                val catalog = OnlineUri.isCatalog(video.id)
+                if (catalog && container.libraryRepo.song(ids[i]).first()?.online == false) return@mapIndexed EnqueueResult.ALREADY_OWNED
+                container.downloadRepo.enqueue(DownloadRequest(video.id, if (catalog) video.title else TitleRules.clean(video.title), video.channel, video.thumbnail))
             }
             if (EnqueueResult.ADDED in results) container.startDownloads()
             onDone(results.count { it == EnqueueResult.ADDED }, results.lastOrNull())
