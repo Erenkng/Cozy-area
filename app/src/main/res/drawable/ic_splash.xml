@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sistemin açılış ekranı; boyu ve yeri ui/onboarding/Intro.kt ile aynı. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:width="288dp"
+    android:height="288dp"
+    android:viewportWidth="288"
+    android:viewportHeight="288"
+    tools:ignore="VectorRaster">
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M92,104.35 A8.17,8.17 0 0,1 108.34,104.35 V183.65 A8.17,8.17 0 0,1 92,183.65 Z M113.92,110.09 A8.17,8.17 0 0,1 130.25,110.09 V147.31 A8.17,8.17 0 0,1 113.92,147.31 Z M135.83,134.95 A8.17,8.17 0 0,1 152.17,134.95 V172.17 A8.17,8.17 0 0,1 135.83,172.17 Z M157.75,110.09 A8.17,8.17 0 0,1 174.08,110.09 V147.31 A8.17,8.17 0 0,1 157.75,147.31 Z M179.66,104.35 A8.17,8.17 0 0,1 196,104.35 V183.65 A8.17,8.17 0 0,1 179.66,183.65 Z" />
+</vector>

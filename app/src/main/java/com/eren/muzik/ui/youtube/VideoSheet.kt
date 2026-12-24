@@ -1,0 +1,74 @@
+package com.eren.muzik.ui.youtube
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.eren.muzik.R
+import com.eren.muzik.youtube.YouTubeVideo
+
+/** Tek video: ne olduğu, nereden geldiği, indir. [video] verilmişse sorulmaz; bağlantıdan geldiyse ayrıntısı getirilir. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun VideoSheet(
+    videoId: String,
+    video: YouTubeVideo?,
+    playlistId: String?,
+    viewModel: YouTubeViewModel,
+    onDownload: (YouTubeVideo) -> Unit,
+    onPlaylist: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val loaded by produceState(video, videoId) { if (value == null) value = viewModel.video(videoId) }
+    val known by viewModel.known.collectAsStateWithLifecycle()
+    val browser = LocalUriHandler.current
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = MaterialTheme.colorScheme.surfaceContainer) {
+        Column(Modifier.navigationBarsPadding().padding(20.dp, 0.dp, 20.dp, 12.dp), Arrangement.spacedBy(12.dp)) {
+            val shown = loaded
+            if (shown == null) {
+                Text(stringResource(R.string.video_loading))
+                LinearProgressIndicator(Modifier.fillMaxWidth())
+                return@Column
+            }
+            Thumbnail(shown, viewModel::thumbnail, Modifier.fillMaxWidth())
+            Text(shown.shownTitle(), style = MaterialTheme.typography.titleMedium)
+            Text(
+                listOfNotNull(shown.channel, stringResource(R.string.youtube)).joinToString(" · "),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (!shown.available) {
+                Text(stringResource(R.string.video_unavailable_long))
+            } else {
+                Button({ onDownload(shown) }, Modifier.fillMaxWidth().heightIn(min = 52.dp), enabled = videoId !in known, shape = MaterialTheme.shapes.medium) {
+                    Icon(painterResource(if (videoId in known) R.drawable.ic_check else R.drawable.ic_download), null, Modifier.size(20.dp))
+                    Text(stringResource(if (videoId in known) R.string.queued else R.string.download), Modifier.padding(start = 8.dp))
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton({ browser.openUri("https://www.youtube.com/watch?v=$videoId") }) { Text(stringResource(R.string.open_youtube)) }
+                if (playlistId != null) TextButton({ onPlaylist(playlistId) }) { Text(stringResource(R.string.open_whole_list)) }
+            }
+        }
+    }
+}

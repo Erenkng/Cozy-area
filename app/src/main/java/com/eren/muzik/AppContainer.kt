@@ -10,6 +10,7 @@ import com.eren.muzik.artist.WebArtistSource
 import com.eren.muzik.artist.onlineFlow
 import com.eren.muzik.core.Clock
 import com.eren.muzik.data.CollectionRepo
+import com.eren.muzik.data.DownloadRepo
 import com.eren.muzik.data.LibraryRepo
 import com.eren.muzik.data.QueueRepo
 import com.eren.muzik.data.db.MuzikDatabase
@@ -34,7 +35,14 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
+import com.eren.muzik.net.Http
 import com.eren.muzik.settings.SettingsStore
+import com.eren.muzik.youtube.ApiKeyStore
+import com.eren.muzik.youtube.KeystoreApiKeyStore
+import com.eren.muzik.youtube.QuotaTracker
+import com.eren.muzik.youtube.Thumbnails
+import com.eren.muzik.youtube.YouTubeApi
+import com.eren.muzik.youtube.YouTubeRepo
 import java.io.File
 
 /** Elle bağımlılık enjeksiyonu. */
@@ -50,11 +58,19 @@ class AppContainer(private val context: Context) {
     val artistInfoRepo by lazy {
         ArtistInfoRepo(
             database.artistInfoDao(),
-            WebArtistSource(clock),
+            WebArtistSource(clock, http),
             images = { bytes -> withContext(Dispatchers.IO) { coverStore.makeFrom(bytes)?.let { it.key to it.color } } },
             clock,
         )
     }
+    private val http = Http()
+    val apiKeys: ApiKeyStore = KeystoreApiKeyStore(context)
+    val quota by lazy { QuotaTracker(database.youTubeDao(), clock) }
+    val youTubeApi by lazy { YouTubeApi(http, apiKeys, quota) }
+    val youTubeRepo by lazy { YouTubeRepo(youTubeApi, database.youTubeDao(), http, clock) }
+    val downloadRepo by lazy { DownloadRepo(database.youTubeDao(), clock) }
+    val thumbnails = Thumbnails(File(context.cacheDir, "kucuk-resim"), http)
+
     val online: Flow<Boolean> = onlineFlow(context)
 
     /**

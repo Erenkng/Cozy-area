@@ -1,0 +1,33 @@
+{
+ "batchcomplete": true,
+ "query": {
+  "pages": [
+   {
+    "pageid": 894,
+    "ns": 0,
+    "title": "Barış Manço",
+    "extract": "Mehmet Barış Manço (2 Ocak 1943, İstanbul - 1 Şubat 1999, İstanbul), Türk aranjör, sanatçı, besteci, söz yazarı, televizyon programı yapımcı",
+    "thumbnail": {
+     "source": "https://upload.wikimedia.org/wikipedia/commons/9/9d/Bar%C4%B1%C5%9F_Man%C3%A7o_imza.png?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+     "width": 310,
+     "height": 104
+    },
+    "original": {
+     "source": "https://upload.wikimedia.org/wikipedia/commons/9/9d/Bar%C4%B1%C5%9F_Man%C3%A7o_imza.png?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=original",
+     "width": 310,
+     "height": 104
+    },
+    "contentmodel": "wikitext",
+    "pagelanguage": "tr",
+    "pagelanguagehtmlcode": "tr",
+    "pagelanguagedir": "ltr",
+    "touched": "2026-12-23T10:56:43Z",
+    "lastrevid": 38844978,
+    "length": 105790,
+    "fullurl": "https://tr.wikipedia.org/wiki/Bar%C4%B1%C5%9F_Man%C3%A7o",
+    "editurl": "https://tr.wikipedia.org/w/index.php?title=Bar%C4%B1%C5%9F_Man%C3%A7o&action=edit",
+    "canonicalurl": "https://tr.wikipedia.org/wiki/Bar%C4%B1%C5%9F_Man%C3%A7o"
+   }
+  ]
+ }
+}

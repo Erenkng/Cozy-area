@@ -112,6 +112,7 @@ fun LibraryScreen(
     coverColor: Int?,
     onOpen: (CollectionRef) -> Unit,
     onMessage: (String) -> Unit,
+    onSettings: () -> Unit,
 ) {
     val scan by viewModel.scan.collectAsStateWithLifecycle()
     val sorted by viewModel.songs.collectAsStateWithLifecycle()
@@ -145,6 +146,7 @@ fun LibraryScreen(
                 )
             }
             IconAction(R.drawable.ic_refresh, stringResource(R.string.rescan), { if (granted) viewModel.startScan() })
+            IconAction(R.drawable.ic_settings, stringResource(R.string.settings), onSettings)
         }
         SectionChips(section) { section = it }
         ScanLine(scan)

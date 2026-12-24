@@ -45,13 +45,14 @@ com.eren.muzik
 ├─ library/    MediaStore tarama, içe aktarma, kapaklar
 ├─ player/     PlaybackService, QueueEngine, PlayerConnection
 ├─ artist/     ArtistInfoRepo, WebArtistSource, ArtistMatcher (internetten sanatçı bilgisi)
-├─ youtube/    ApiKeyStore, YouTubeApi, QuotaTracker, LinkParser
+├─ net/        Http (yalnız GET, günlüksüz), Json
+├─ youtube/    ApiKeyStore, YouTubeApi, YouTubeRepo, QuotaTracker, LinkParser
 ├─ download/   YtDlpRunner, DownloadEngine, DownloadWorker, ErrorMap
 ├─ settings/   DataStore
 └─ ui/         theme, motion, gesture, components, ekranlar
 ```
 
-Bağımlılık yönü: `ui → player, library, artist, youtube, download → data → core`. `player` ve `library`, internete çıkan `artist`, `youtube` ve `download` paketlerini hiç görmez. Böylece YouTube tarafı bozulunca müzik çalmaya devam eder.
+Bağımlılık yönü: `ui → player, library, artist, youtube, download → data → core`. `player` ve `library`, internete çıkan `artist`, `youtube`, `download` ve `net` paketlerini hiç görmez. Böylece YouTube tarafı bozulunca müzik çalmaya devam eder.
 
 ```
 MediaStore ──► library ──► Room ◄── download ◄── yt-dlp
@@ -226,6 +227,9 @@ Metinler yt-dlp 2026.12.12 kaynağından alındı; işaretli olanlar tahmin, ilk
 - Aynı sorgu 24 saat içinde önbellekten gelir. 30 günü geçen satır silinir.
 - Sayaç `api_usage` içinde, gün Pasifik saatine göre döner: Türkiye'de kışın 11.00, yazın 10.00. Hatalı istek de sayılır.
 - `quotaExceeded` gelirse sayacı 100'e çek ve yenilenme saatini göster. Link yapıştırma açık kalır.
+- Hata nedeni iki yerde olabilir: `errors[].reason` ve `details[].reason`. Gerçek hatalı anahtar cevabında ilki yalnız `badRequest`, asıl neden (`API_KEY_INVALID`) ikincide. İkisine de bakılır.
+- Sunucuya ulaşan her istek sayılır; bağlanamayan sayılmaz.
+- Anahtarsız tek video: ad ve kanal YouTube'un `oembed` adresinden gelir. O da olmazsa yalnız kimlikle sıraya girer.
 - Link ayrıştırma kuralları `docs/testler/link.tsv` içinde ve denendi. Paylaş menüsünden gelen metnin içinden de linki bulur.
 
 ## 7. Ekranlar ve jestler
@@ -270,6 +274,10 @@ Hareket `ui/motion/Motion.kt` içinde tek yerde durur. Değerler Material 3 Expr
 | slowSpatial | 0,8 | 200 | Alt sayfa |
 | pager (standart) | 0,9 | 700 | Kapak kaydırma |
 | defaultEffects | 1,0 | 1600 | Solma, renk |
+
+Geri: açık sayfa parmağı izler, küçülür, altında önceki sayfa belirir (`ui/PageStack.kt`). Bırakınca kayıp gider, vazgeçince yerine oturur. Sayfalar bir yığındır; zaten açık olan sayfa yeniden istenirse ona dönülür.
+
+Açılış: sistemin açılış ekranındaki logo ile uygulamanınki aynı yerde ve boydadır (`ic_splash.xml`, `ui/onboarding/Intro.kt`). Kütüphane bu sırada altta okunur; hazır olsa da olmasa da en çok 2,5 saniye beklenir.
 
 Mini oynatıcıdan tam ekrana geçiş parmağı izler, yarıda bırakılabilir ve geri jestiyle aynı ilerlemeyi kullanır. Sistem animasyonları kapalıysa hepsi 150 ms solmaya döner.
 

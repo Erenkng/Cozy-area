@@ -22,7 +22,7 @@ Aşama 0 için `docs/olcumler.md`.
 | Uçak modunda soğuk açılış ve çalma [Q33] | telefonda denenemedi | |
 | `set-enable-hardening throw` açıkken ekran kapalı çalma [Q26] | telefonda denenemedi | |
 
-Bilgisayarda, kalıcı olmayan bir denemede (Robolectric, Android 17 görüntüsü) uygulama, servis ve gerçek Room birlikte açıldı. Karıştır, ekle, çıkar, taşı, liste değiştir ve geri al işlemlerinin her birinden sonra ekrandaki sıra oynatıcıdakiyle aynıydı. **Ses hiç çalınmadı**: test ortamında gerçek müzik dosyası yok.
+Bilgisayarda, kalıcı olmayan bir denemede (Robolectric, Android 17 görüntüsü) uygulama, servis ve gerçek Room birlikte açıldı. Karıştır, ekle, çıkar, taşı, liste değiştir ve geri al işlemlerinin her birinden sonra ekrandaki sıra oynatıcıdakiyle aynıydı. Test ortamında gerçek müzik dosyası yok; sesin telefonda geldiğini Eren doğruladı (24.12.2026).
 
 ## Aşama 3: Arayüz (sürüyor)
 
@@ -47,3 +47,14 @@ Kaldı: satırı kaydırarak sıraya ekleme; ayarlar ve jest anahtarları; açı
 ## Sanatçı bilgisi (24.12.2026)
 
 Birim testler: eşleştirme, çevrimdışı okuma, kopan bağlantı, "yanlış" deme, toplu yenileme sınırı. Bilgisayarda bir kez denendi: gerçek MusicBrainz, Wikidata ve Vikipedi cevaplarıyla ayrıştırma ve sürüm 1 veritabanının yükseltilmesi (şarkı, beğeni ve liste korundu). Uygulamanın kendisinin internete çıkması ve uçak modundan dönünce tazelemesi telefonda denenmedi.
+
+## Aşama 4: YouTube araması (24.12.2026)
+
+| Ölçüt | Sonuç | Not |
+|---|---|---|
+| Boş, hatalı, API'si kapalı, kotası dolmuş anahtar için dört ayrı mesaj [Q13, Q14] | geçti | `YouTubeTest`, sahte HTTP sunucusu. Hatalı anahtar cevabı Google'dan gerçek; öteki ikisi belgelerdeki biçimle yazıldı |
+| Anahtar logda, hata metninde, URL'de yok; tarayan test var | geçti | Aynı test: istek adresleri, istisnalar, önbellek ve kaynak kod taranır |
+| `link.tsv` geçiyor [Q15] | geçti | `LinkParserTest` |
+| Uçak modunda yerel sonuçlar var, YouTube bölümü durumu söylüyor | bağlantısızlık birim testte geçti, telefonda denenemedi | |
+
+Gerçek bir anahtarla **hiç arama yapılmadı**: anahtar Eren'de. Anahtarın Keystore ile şifrelenmesi de yalnız telefonda denenebilir. İndirme düğmesi yalnız kuyruğa ekler; indirme Aşama 5'te.

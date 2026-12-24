@@ -1,0 +1,177 @@
+package com.eren.muzik.ui.settings
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.eren.muzik.R
+import com.eren.muzik.ui.components.IconAction
+import com.eren.muzik.ui.library.LibraryViewModel
+import com.eren.muzik.ui.youtube.YouTubeViewModel
+import com.eren.muzik.ui.youtube.text
+import com.eren.muzik.youtube.YouTubeProblem
+import kotlinx.coroutines.launch
+
+/** Yalnız gerçekten var olan davranışların ayarları. */
+@Composable
+fun SettingsScreen(
+    library: LibraryViewModel,
+    youTube: YouTubeViewModel,
+    onKey: () -> Unit,
+    onEngineTest: () -> Unit,
+    onWelcome: () -> Unit,
+    onBack: () -> Unit,
+) = PageColumn(stringResource(R.string.settings), onBack) {
+    val hasKey by youTube.hasKey.collectAsStateWithLifecycle()
+    val benchmark by library.benchmark.collectAsStateWithLifecycle()
+    Group(stringResource(R.string.settings_youtube))
+    Item(stringResource(R.string.key_title), stringResource(if (hasKey == true) R.string.key_set else R.string.key_unset), onKey)
+    Group(stringResource(R.string.settings_other))
+    Item(stringResource(R.string.show_welcome), null, onWelcome)
+    Item(stringResource(R.string.engine_test_title), stringResource(R.string.engine_test_about), onEngineTest)
+    val result = benchmark.result
+    Item(
+        stringResource(if (benchmark.running) R.string.benchmark_running else R.string.benchmark_run),
+        result?.let { stringResource(R.string.benchmark_result, it.medianMs, it.slowestMs) },
+        library::runBenchmark,
+    )
+}
+
+/** Dört adımlı anlatım, yapıştır, dene ve kaydet, sil. Anahtar ekranda hiç açık yazılmaz. */
+@Composable
+fun ApiKeyScreen(viewModel: YouTubeViewModel, onBack: () -> Unit) = PageColumn(stringResource(R.string.key_title), onBack) {
+    val hasKey by viewModel.hasKey.collectAsStateWithLifecycle()
+    val masked by produceState<String?>(null, hasKey) { value = if (hasKey == true) viewModel.maskedKey() else null }
+    val left by remember(hasKey) { viewModel.searchesLeft() }.collectAsStateWithLifecycle(null)
+    val scope = rememberCoroutineScope()
+    val browser = LocalUriHandler.current
+    var text by remember { mutableStateOf("") }
+    var testing by remember { mutableStateOf(false) }
+    var problem by remember { mutableStateOf<YouTubeProblem?>(null) }
+    var saved by remember { mutableStateOf(false) }
+    fun save() {
+        if (testing) return
+        testing = true
+        problem = null
+        scope.launch {
+            problem = viewModel.saveKey(text)
+            saved = problem == null
+            if (saved) text = ""
+            testing = false
+        }
+    }
+
+    Column(Modifier.padding(horizontal = 16.dp), Arrangement.spacedBy(14.dp)) {
+        Text(stringResource(R.string.key_intro), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (hasKey == true) {
+            Surface(Modifier.fillMaxWidth(), MaterialTheme.shapes.large, MaterialTheme.colorScheme.surfaceVariant) {
+                Row(Modifier.padding(16.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+                    Icon(painterResource(R.drawable.ic_check), null, tint = MaterialTheme.colorScheme.primary)
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(if (saved) R.string.key_works else R.string.key_saved), style = MaterialTheme.typography.labelLarge)
+                        Text(masked.orEmpty(), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        left?.let { Text(stringResource(R.string.searches_left, it), style = MaterialTheme.typography.bodySmall) }
+                    }
+                    TextButton({ saved = false; viewModel.deleteKey() }) { Text(stringResource(R.string.delete)) }
+                }
+            }
+        }
+        listOf(
+            R.string.key_step_1 to "https://console.cloud.google.com/projectcreate",
+            R.string.key_step_2 to "https://console.cloud.google.com/apis/library/youtube.googleapis.com",
+            R.string.key_step_3 to "https://console.cloud.google.com/apis/credentials",
+            R.string.key_step_4 to null,
+        ).forEachIndexed { index, (step, link) ->
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Box(Modifier.size(28.dp).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.2f), CircleShape), Alignment.Center) {
+                    Text("${index + 1}", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                }
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(step))
+                    if (link != null) TextButton({ browser.openUri(link) }) { Text(stringResource(R.string.open_page)) }
+                }
+            }
+        }
+        OutlinedTextField(
+            text,
+            { text = it; problem = null; saved = false },
+            Modifier.fillMaxWidth(),
+            label = { Text(stringResource(R.string.key_field)) },
+            singleLine = true,
+            isError = problem != null,
+            visualTransformation = PasswordVisualTransformation(),
+            // Parola alanı: klavye öneri olarak saklamaz.
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions { save() },
+            shape = MaterialTheme.shapes.medium,
+        )
+        problem?.let { Text(it.text(viewModel.resetTime()), color = MaterialTheme.colorScheme.error) }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Button(::save, enabled = !testing && text.isNotBlank()) { Text(stringResource(if (testing) R.string.key_testing else R.string.key_test)) }
+            if (hasKey != true) OutlinedButton(onBack) { Text(stringResource(R.string.skip)) }
+        }
+        Text(stringResource(R.string.key_privacy), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun PageColumn(title: String, onBack: () -> Unit, content: @Composable () -> Unit) =
+    Column(Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState()).padding(bottom = 28.dp)) {
+        Box(Modifier.padding(6.dp, 4.dp)) { IconAction(R.drawable.ic_back, stringResource(R.string.back), onBack) }
+        Text(title, Modifier.padding(16.dp, 4.dp, 16.dp, 14.dp), style = MaterialTheme.typography.headlineLarge)
+        content()
+    }
+
+@Composable
+private fun Group(title: String) =
+    Text(title, Modifier.padding(16.dp, 18.dp, 16.dp, 6.dp), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
+
+@Composable
+private fun Item(title: String, detail: String?, onClick: () -> Unit) = Row(
+    Modifier.fillMaxWidth().clickable(onClick = onClick).heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 10.dp),
+    verticalAlignment = Alignment.CenterVertically,
+) {
+    Column(Modifier.weight(1f)) {
+        Text(title, style = MaterialTheme.typography.bodyLarge)
+        if (detail != null) Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+    Icon(painterResource(R.drawable.ic_forward), null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+}

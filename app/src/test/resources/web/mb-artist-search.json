@@ -1,0 +1,52 @@
+{
+ "count": 13,
+ "artists": [
+  {
+   "id": "f8a9a911-47de-49fe-ba96-7e5b5f08b7d0",
+   "score": 100,
+   "name": "Duman",
+   "type": "Group",
+   "country": "TR",
+   "disambiguation": "Turkish rock"
+  },
+  {
+   "id": "609a747b-5582-496a-972f-6ed4863c99fa",
+   "score": 90,
+   "name": "Duman",
+   "type": "Person",
+   "country": "KZ",
+   "aliases": [
+    {
+     "sort-name": "Duman, Marat",
+     "type-id": "d4dcd0c0-b341-3612-a332-c0ce797b25cf",
+     "name": "Marat Duman",
+     "locale": null,
+     "type": "Legal name",
+     "primary": null,
+     "begin-date": null,
+     "end-date": null
+    }
+   ],
+   "disambiguation": "Kazakh singer"
+  },
+  {
+   "id": "02f96294-24c2-4ba1-b7ec-ce66adb8d1df",
+   "score": 85,
+   "name": "Duman",
+   "type": "Person",
+   "aliases": [
+    {
+     "sort-name": "Duman Abi",
+     "type-id": "894afba6-2816-3c24-8072-eadb66bd04bc",
+     "name": "Duman Abi",
+     "locale": null,
+     "type": "Artist name",
+     "primary": null,
+     "begin-date": null,
+     "end-date": null
+    }
+   ],
+   "disambiguation": "Rapper"
+  }
+ ]
+}

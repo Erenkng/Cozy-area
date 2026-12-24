@@ -55,6 +55,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.compose.AsyncImage
 import com.eren.muzik.R
+import com.eren.muzik.ui.components.IconAction
 import com.eren.muzik.data.PlayableSong
 import com.eren.muzik.data.SongListItem
 import com.eren.muzik.player.NowPlaying
@@ -77,6 +78,7 @@ fun HomeScreen(
     songs: SongActions,
     onOpen: () -> Unit,
     onToggle: () -> Unit,
+    onSettings: () -> Unit,
     viewModel: HomeViewModel = viewModel(),
 ) {
     val shelves by viewModel.shelves.collectAsStateWithLifecycle()
@@ -91,11 +93,10 @@ fun HomeScreen(
         contentPadding = PaddingValues(bottom = 28.dp),
     ) {
         item {
-            Text(
-                stringResource(greeting(hour)),
-                Modifier.statusBarsPadding().padding(16.dp, 20.dp, 16.dp, 16.dp),
-                style = MaterialTheme.typography.headlineLarge,
-            )
+            Row(Modifier.statusBarsPadding().padding(16.dp, 14.dp, 6.dp, 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(greeting(hour)), Modifier.weight(1f), style = MaterialTheme.typography.headlineLarge)
+                IconAction(R.drawable.ic_settings, stringResource(R.string.settings), onSettings)
+            }
         }
         now.song?.let { song -> item { ContinueCard(song, now.isPlaying, positionMs, onOpen, onToggle) } }
         if (shelves.played.isNotEmpty()) {

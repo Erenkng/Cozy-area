@@ -4,7 +4,6 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
@@ -12,9 +11,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -63,6 +59,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.eren.muzik.R
 import com.eren.muzik.data.CollectionType
+import com.eren.muzik.data.EnqueueResult
 import com.eren.muzik.data.SongListItem
 import com.eren.muzik.player.PlayContext
 import com.eren.muzik.player.ProblemKind
@@ -76,6 +73,7 @@ import com.eren.muzik.ui.components.FlyingCover
 import com.eren.muzik.ui.components.Selection
 import com.eren.muzik.ui.components.SelectionBar
 import com.eren.muzik.ui.downloads.DownloadsScreen
+import com.eren.muzik.ui.enginetest.EngineTestScreen
 import com.eren.muzik.ui.gesture.rememberHaptics
 import com.eren.muzik.ui.home.HomeScreen
 import com.eren.muzik.ui.library.LibraryScreen
@@ -93,6 +91,13 @@ import com.eren.muzik.ui.player.dragsPlayer
 import com.eren.muzik.ui.player.rememberPlayerSheetState
 import com.eren.muzik.ui.player.rememberSleepMinutes
 import com.eren.muzik.ui.search.SearchScreen
+import com.eren.muzik.ui.settings.ApiKeyScreen
+import com.eren.muzik.ui.settings.SettingsScreen
+import com.eren.muzik.ui.youtube.PlaylistImportScreen
+import com.eren.muzik.ui.youtube.VideoSheet
+import com.eren.muzik.ui.youtube.YouTubeViewModel
+import com.eren.muzik.youtube.LinkParser
+import com.eren.muzik.youtube.YouTubeVideo
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -104,6 +109,9 @@ private enum class Tab(@param:StringRes val label: Int, @param:DrawableRes val i
     LIBRARY(R.string.tab_library, R.drawable.ic_library),
     DOWNLOADS(R.string.tab_downloads, R.drawable.ic_download),
 }
+
+/** Alt sayfada açık video; [video] yoksa ayrıntısı getirilir. */
+private class OpenVideo(val id: String, val video: YouTubeVideo?, val playlistId: String?)
 
 /** Listelerin yapabildikleri; ekranlar oynatıcıyı tanımaz. */
 class SongActions(
@@ -117,11 +125,18 @@ class SongActions(
     val addToQueue: (SongListItem, Offset?) -> Unit,
 )
 
+/** [openKey] karşılamadan "Anahtar ekle" ile gelindiyse. [sharedText] başka uygulamanın paylaştığı metin. */
 @Composable
-fun AppScreen(onOpenEngineTest: () -> Unit) {
+fun AppScreen(
+    openKey: Boolean,
+    sharedText: String?,
+    onSharedTextRead: () -> Unit,
+    onWelcome: () -> Unit,
+) {
     val player: PlayerViewModel = viewModel()
     val library: LibraryViewModel = viewModel()
     val collections: CollectionViewModel = viewModel()
+    val youTube: YouTubeViewModel = viewModel()
     val connection = player.connection
     val now by player.now.collectAsStateWithLifecycle()
     val playContext by player.playContext.collectAsStateWithLifecycle()
@@ -130,9 +145,17 @@ fun AppScreen(onOpenEngineTest: () -> Unit) {
     var tab by rememberSaveable { mutableStateOf(Tab.LIBRARY) }
     var queueOpen by rememberSaveable { mutableStateOf(false) }
     var sleepOpen by rememberSaveable { mutableStateOf(false) }
-    // Açık küme sayfası; metin olarak saklanır ki ekran yeniden kurulunca kaybolmasın.
-    var openPage by rememberSaveable { mutableStateOf<String?>(null) }
-    var pageBefore by rememberSaveable { mutableStateOf<String?>(null) }
+    // Sekmenin üstüne açılan sayfalar, en üstteki sonda; metin olarak ki ekran yeniden kurulunca kaybolmasın.
+    var pages by rememberSaveable { mutableStateOf(if (openKey) listOf(Page.ApiKey.save()) else listOf()) }
+    fun open(page: Page) {
+        // Zaten açıksa ona dönülür; aynı sayfa iki kez yığılmaz.
+        val name = page.save()
+        pages = if (name in pages) pages.take(pages.indexOf(name) + 1) else pages + name
+    }
+    fun goBack() {
+        pages = pages.dropLast(1)
+    }
+    var openVideo by remember { mutableStateOf<OpenVideo?>(null) }
     val selection = remember { Selection() }
     var addingToPlaylist by remember { mutableStateOf<List<Long>?>(null) }
     var position by remember { mutableLongStateOf(connection.positionMs) }
@@ -157,10 +180,6 @@ fun AppScreen(onOpenEngineTest: () -> Unit) {
     }
     UndoMessage(player, snackbar)
     ProblemMessage(player, snackbar)
-    BackHandler(openPage != null && !sheet.expanded && !selection.active) {
-        openPage = pageBefore
-        pageBefore = null
-    }
     BackHandler(selection.active && !sheet.expanded) { selection.clear() }
     PredictiveBackHandler(sheet.expanded) { events ->
         try {
@@ -195,6 +214,31 @@ fun AppScreen(onOpenEngineTest: () -> Unit) {
             tell(added)
         },
     )
+    fun openLink(text: String) {
+        val video = LinkParser.videoId(text)
+        val list = LinkParser.playlistId(text)
+        when {
+            video != null -> openVideo = OpenVideo(video, null, list)
+            list != null -> open(Page.YouTubeList(list))
+            else -> tell(resources.getString(R.string.not_youtube_link))
+        }
+    }
+    fun download(videos: List<YouTubeVideo>) = youTube.enqueue(videos) { count, last ->
+        tell(
+            when {
+                videos.size > 1 -> resources.getString(R.string.queued_count, count)
+                last == EnqueueResult.ALREADY_OWNED -> resources.getString(R.string.already_owned)
+                last == EnqueueResult.ALREADY_QUEUED -> resources.getString(R.string.already_in_queue)
+                else -> resources.getString(R.string.added_to_downloads)
+            },
+        )
+    }
+    LaunchedEffect(sharedText) {
+        if (sharedText == null) return@LaunchedEffect
+        if (sheet.expanded) sheet.collapse()
+        openLink(sharedText)
+        onSharedTextRead()
+    }
     val listName = contextTitle ?: stringResource(contextName(playContext?.type))
 
     Surface(Modifier.fillMaxSize()) {
@@ -202,55 +246,66 @@ fun AppScreen(onOpenEngineTest: () -> Unit) {
             Column {
                 // Ana ve Kütüphane'nin renkli zemini durum çubuğunun altına da uzanır; ötekiler altından başlar.
                 Box(Modifier.weight(1f).fillMaxWidth()) {
-                    Crossfade(tab, animationSpec = Motion.fade(), label = "sekme") { shown ->
-                        // Sekmeye dönünce liste kaldığı yerde.
-                        tabs.SaveableStateProvider(shown) {
-                            Box(if (shown == Tab.HOME || shown == Tab.LIBRARY) Modifier.fillMaxSize() else Modifier.fillMaxSize().statusBarsPadding()) {
-                                when (shown) {
-                                    Tab.HOME -> HomeScreen(now, { position }, songs, onOpen = sheet::expand, onToggle = connection::togglePlay)
-                                    Tab.SEARCH -> SearchScreen(library, songs)
-                                    Tab.LIBRARY -> LibraryScreen(
-                                        library, collections, songs, now.song?.coverColor,
-                                        onOpen = { openPage = it.save() },
-                                        onMessage = { tell(it) },
-                                    )
-                                    Tab.DOWNLOADS -> DownloadsScreen(library, onOpenEngineTest)
+                    PageStack(
+                        pages,
+                        backEnabled = pages.isNotEmpty() && !sheet.expanded && !selection.active,
+                        onBack = ::goBack,
+                        under = {
+                            Crossfade(tab, animationSpec = Motion.fade(), label = "sekme") { shown ->
+                                // Sekmeye dönünce liste kaldığı yerde.
+                                tabs.SaveableStateProvider(shown) {
+                                    Box(if (shown == Tab.HOME || shown == Tab.LIBRARY) Modifier.fillMaxSize() else Modifier.fillMaxSize().statusBarsPadding()) {
+                                        when (shown) {
+                                            Tab.HOME -> HomeScreen(now, { position }, songs, onOpen = sheet::expand, onToggle = connection::togglePlay, onSettings = { open(Page.Settings) })
+                                            Tab.SEARCH -> SearchScreen(
+                                                library, youTube, songs,
+                                                onLink = ::openLink,
+                                                onVideo = { openVideo = OpenVideo(it.id, it, null) },
+                                                onDownload = { download(listOf(it)) },
+                                                onAddKey = { open(Page.ApiKey) },
+                                            )
+                                            Tab.LIBRARY -> LibraryScreen(
+                                                library, collections, songs, now.song?.coverColor,
+                                                onOpen = { open(Page.Collection(it)) },
+                                                onMessage = { tell(it) },
+                                                onSettings = { open(Page.Settings) },
+                                            )
+                                            Tab.DOWNLOADS -> DownloadsScreen(youTube)
+                                        }
+                                    }
                                 }
                             }
-                        }
-                    }
-                    // Küme sayfası sekmenin üstüne sağdan gelir.
-                    AnimatedContent(
-                        openPage,
-                        transitionSpec = {
-                            if (targetState != null) {
-                                (slideInHorizontally(Motion.defaultSpatial()) { it / 3 } + fadeIn(Motion.fade())) togetherWith fadeOut(Motion.fade())
-                            } else {
-                                fadeIn(Motion.fade()) togetherWith (slideOutHorizontally(Motion.defaultSpatial()) { it / 3 } + fadeOut(Motion.fade()))
+                        },
+                        page = { name ->
+                            when (val page = Page.restore(name)) {
+                                is Page.Collection -> if (page.ref.type == CollectionType.ARTIST) {
+                                    ArtistScreen(page.ref.id.toLong(), collections, songs, onOpen = { open(Page.Collection(it)) }, onBack = ::goBack)
+                                } else {
+                                    CollectionScreen(
+                                        page.ref, collections, songs,
+                                        onBack = ::goBack,
+                                        onRemoved = { id, before, title ->
+                                            tell(resources.getString(R.string.removed_from_playlist, title)) { collections.restore(id, before) }
+                                        },
+                                    )
+                                }
+                                is Page.YouTubeList -> PlaylistImportScreen(
+                                    page.id, youTube, ::goBack,
+                                    onAddKey = { open(Page.ApiKey) },
+                                    onDownload = { download(it); goBack() },
+                                )
+                                Page.Settings -> SettingsScreen(
+                                    library, youTube,
+                                    onKey = { open(Page.ApiKey) },
+                                    onEngineTest = { open(Page.EngineTest) },
+                                    onWelcome = onWelcome,
+                                    onBack = ::goBack,
+                                )
+                                Page.ApiKey -> ApiKeyScreen(youTube, ::goBack)
+                                Page.EngineTest -> EngineTestScreen()
                             }
                         },
-                        label = "sayfa",
-                    ) { page ->
-                        if (page != null) {
-                            Surface(Modifier.fillMaxSize()) {
-                                val ref = CollectionRef.restore(page)
-                                if (ref.type == CollectionType.ARTIST) {
-                                    // Sanatçıdan açılan albümden geri dönünce yine sanatçı.
-                                    ArtistScreen(
-                                        ref.id.toLong(), collections, songs,
-                                        onOpen = { openPage = it.save(); pageBefore = page },
-                                        onBack = { openPage = null },
-                                    )
-                                } else CollectionScreen(
-                                    ref, collections, songs,
-                                    onBack = { openPage = pageBefore; pageBefore = null },
-                                    onRemoved = { id, before, title ->
-                                        tell(resources.getString(R.string.removed_from_playlist, title)) { collections.restore(id, before) }
-                                    },
-                                )
-                            }
-                        }
-                    }
+                    )
                     SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter)) { data ->
                         val colors = MaterialTheme.colorScheme
                         Snackbar(
@@ -263,7 +318,7 @@ fun AppScreen(onOpenEngineTest: () -> Unit) {
                     }
                 }
                 AnimatedVisibility(selection.active) {
-                    val playlist = openPage?.let(CollectionRef::restore)?.takeIf { it.type == CollectionType.PLAYLIST }?.id?.toLong()
+                    val playlist = (pages.lastOrNull()?.let(Page::restore) as? Page.Collection)?.ref?.takeIf { it.type == CollectionType.PLAYLIST }?.id?.toLong()
                     SelectionBar(
                         selection,
                         onQueue = {
@@ -296,8 +351,7 @@ fun AppScreen(onOpenEngineTest: () -> Unit) {
                     alpha = 1f - segment(sheet.progress, 0f, 0.4f)
                 }) {
                     tab = it
-                    openPage = null
-                    pageBefore = null
+                    pages = listOf()
                     selection.clear()
                 }
             }
@@ -319,7 +373,7 @@ fun AppScreen(onOpenEngineTest: () -> Unit) {
                         openSleep = { sleepOpen = true },
                         addToPlaylist = { addingToPlaylist = listOf(song.id) },
                         openArtist = {
-                            song.artistId?.let { openPage = CollectionRef(CollectionType.ARTIST, it.toString()).save(); sheet.collapse() }
+                            song.artistId?.let { open(Page.Collection(CollectionRef(CollectionType.ARTIST, it.toString()))); sheet.collapse() }
                         },
                         neverPlay = player::toggleNeverPlay,
                         collapse = sheet::collapse,
@@ -356,6 +410,14 @@ fun AppScreen(onOpenEngineTest: () -> Unit) {
                 collections.create(name, ids) { tell(resources.getString(R.string.added_to_playlist, name)) }
             },
             onDismiss = { addingToPlaylist = null },
+        )
+    }
+    openVideo?.let { shown ->
+        VideoSheet(
+            shown.id, shown.video, shown.playlistId, youTube,
+            onDownload = { download(listOf(it)); openVideo = null },
+            onPlaylist = { open(Page.YouTubeList(it)); openVideo = null },
+            onDismiss = { openVideo = null },
         )
     }
     if (sleepOpen) SleepSheet(player.sleepTimer, sleepPlan, onDismiss = { sleepOpen = false })

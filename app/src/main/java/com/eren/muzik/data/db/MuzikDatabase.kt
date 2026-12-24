@@ -29,4 +29,5 @@ abstract class MuzikDatabase : RoomDatabase() {
     abstract fun playbackDao(): PlaybackDao
     abstract fun collectionDao(): CollectionDao
     abstract fun artistInfoDao(): ArtistInfoDao
+    abstract fun youTubeDao(): YouTubeDao
 }

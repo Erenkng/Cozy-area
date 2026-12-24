@@ -2,24 +2,19 @@ package com.eren.muzik.artist
 
 import com.eren.muzik.core.Clock
 import com.eren.muzik.data.ReleaseInfo
-import kotlinx.coroutines.Dispatchers
+import com.eren.muzik.net.Http
+import com.eren.muzik.net.Json
+import com.eren.muzik.net.JsonObject
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import org.json.JSONArray
-import org.json.JSONException
-import org.json.JSONObject
 import java.io.IOException
-import java.net.HttpURLConnection
-import java.net.URL
-import java.net.URLEncoder
 
 /**
  * MusicBrainz (kimlik, tür, albümler), Wikidata (doğru madde) ve Vikipedi (metin, fotoğraf). Üçü de hesapsız ve
  * anahtarsız. Dışarı giden tek bilgi sanatçının adıdır.
  */
-class WebArtistSource(private val clock: Clock) : ArtistSource {
+class WebArtistSource(private val clock: Clock, private val http: Http = Http()) : ArtistSource {
     private class Host(val gapMs: Long) {
         val turn = Mutex()
         var last = Long.MIN_VALUE / 2
@@ -31,7 +26,7 @@ class WebArtistSource(private val clock: Clock) : ArtistSource {
 
     override suspend fun search(name: String): List<ArtistCandidate> {
         val query = "artist:\"${name.replace("\\", "\\\\").replace("\"", "\\\"")}\""
-        return parseCandidates(json("$MUSICBRAINZ/artist?query=${encode(query)}&fmt=json&limit=10"))
+        return parseCandidates(json("$MUSICBRAINZ/artist?query=${Http.encode(query)}&fmt=json&limit=10"))
     }
 
     override suspend fun facts(mbid: String) = parseFacts(json("$MUSICBRAINZ/artist/$mbid?inc=url-rels+genres&fmt=json"))
@@ -46,25 +41,18 @@ class WebArtistSource(private val clock: Clock) : ArtistSource {
         val article = titles.firstNotNullOfOrNull { (language, title) -> parseArticle(json(articleUrl(language, title))) } ?: return null
         // Fotoğraf Türkçe maddede yoksa ya da imza, logo gibi bir şeyse İngilizcesine bakılır.
         val image = titles.firstNotNullOfOrNull { (language, title) ->
-            parsePhoto(json("https://$language.wikipedia.org/api/rest_v1/page/summary/${encode(title.replace(' ', '_'))}"))
+            parsePhoto(json("https://$language.wikipedia.org/api/rest_v1/page/summary/${Http.encode(title.replace(' ', '_'))}"))
         }
         return article.copy(imageUrl = image)
     }
 
     private fun articleUrl(language: String, title: String) =
         "https://$language.wikipedia.org/w/api.php?action=query&prop=extracts%7Cinfo&exintro=1&explaintext=1" +
-            "&inprop=url&redirects=1&format=json&formatversion=2&titles=${encode(title)}"
+            "&inprop=url&redirects=1&format=json&formatversion=2&titles=${Http.encode(title)}"
 
     override suspend fun image(url: String): ByteArray = get(url, MAX_IMAGE)
 
-    private suspend fun json(url: String): JSONObject {
-        val text = get(url, MAX_JSON).decodeToString()
-        return try {
-            JSONObject(text)
-        } catch (e: JSONException) {
-            throw IOException("Anlaşılmayan cevap", e)
-        }
-    }
+    private suspend fun json(url: String): JsonObject = Json.parse(get(url, MAX_JSON).decodeToString())
 
     private suspend fun get(url: String, limit: Int): ByteArray {
         val host = if (url.startsWith(MUSICBRAINZ)) musicBrainz else wikimedia
@@ -72,90 +60,69 @@ class WebArtistSource(private val clock: Clock) : ArtistSource {
             val wait = host.last + host.gapMs - clock.elapsedMs()
             if (wait > 0) delay(wait)
             try {
-                runInterruptible(Dispatchers.IO) { request(url, limit) }
+                val answer = http.get(url, limit = limit)
+                when (answer.code) {
+                    200 -> answer.body
+                    429, 503 -> throw TooManyRequests()
+                    else -> throw IOException("Sunucu cevabı: ${answer.code}")
+                }
             } finally {
                 host.last = clock.elapsedMs()
             }
         }
     }
 
-    private fun request(url: String, limit: Int): ByteArray {
-        require(url.startsWith("https://")) { "Yalnız https" }
-        val connection = URL(url).openConnection() as HttpURLConnection
-        try {
-            connection.connectTimeout = 10_000
-            connection.readTimeout = 20_000
-            connection.setRequestProperty("User-Agent", USER_AGENT)
-            when (val code = connection.responseCode) {
-                200 -> Unit
-                429, 503 -> throw TooManyRequests()
-                else -> throw IOException("Sunucu cevabı: $code")
-            }
-            return connection.inputStream.use { input ->
-                val bytes = input.readNBytes(limit + 1)
-                if (bytes.size > limit) throw IOException("Beklenenden büyük cevap")
-                bytes
-            }
-        } finally {
-            connection.disconnect()
-        }
-    }
-
     companion object {
         private const val MUSICBRAINZ = "https://musicbrainz.org/ws/2"
 
-        /** Kişisel bilgi içermez. */
-        private const val USER_AGENT = "Muzik/0.5 (Android music player)"
         private const val MAX_JSON = 2_000_000
         private const val MAX_IMAGE = 8_000_000
 
-        private fun encode(text: String) = URLEncoder.encode(text, "UTF-8").replace("+", "%20")
 
-        internal fun parseCandidates(answer: JSONObject): List<ArtistCandidate> = answer.optJSONArray("artists").objects().map { artist ->
+        internal fun parseCandidates(answer: JsonObject): List<ArtistCandidate> = answer.objects("artists").mapNotNull { artist ->
             ArtistCandidate(
-                id = artist.getString("id"),
-                name = artist.getString("name"),
-                aliases = artist.optJSONArray("aliases").objects().mapNotNull { it.text("name") },
-                score = artist.optInt("score"),
+                id = artist.text("id") ?: return@mapNotNull null,
+                name = artist.text("name") ?: return@mapNotNull null,
+                aliases = artist.objects("aliases").mapNotNull { it.text("name") },
+                score = artist.int("score") ?: 0,
                 country = artist.text("country"),
             )
         }
 
-        internal fun parseFacts(answer: JSONObject): ArtistFacts {
-            val life = answer.optJSONObject("life-span")
+        internal fun parseFacts(answer: JsonObject): ArtistFacts {
+            val life = answer.obj("life-span")
             return ArtistFacts(
                 isGroup = when (answer.text("type")) {
                     "Group", "Orchestra", "Choir" -> true
                     "Person" -> false
                     else -> null
                 },
-                place = (answer.optJSONObject("begin-area") ?: answer.optJSONObject("area"))?.text("name")
+                place = (answer.obj("begin-area") ?: answer.obj("area"))?.text("name")
                     // MusicBrainz yer adlarını İngilizce yazar.
                     ?.let { if (it == "Istanbul") "İstanbul" else it },
                 beginYear = life?.text("begin").year(),
                 endYear = life?.text("end").year(),
-                genres = answer.optJSONArray("genres").objects().sortedByDescending { it.optInt("count") }.mapNotNull { it.text("name") }.take(4),
-                wikidataId = answer.optJSONArray("relations").objects()
+                genres = answer.objects("genres").sortedByDescending { it.int("count") ?: 0 }.mapNotNull { it.text("name") }.take(4),
+                wikidataId = answer.objects("relations")
                     .firstOrNull { it.text("type") == "wikidata" }
-                    ?.optJSONObject("url")?.text("resource")?.substringAfterLast('/')
+                    ?.obj("url")?.text("resource")?.substringAfterLast('/')
                     ?.takeIf { it.matches(Regex("Q\\d+")) },
             )
         }
 
         /** Yalnız stüdyo albümleri: derleme, konser ve benzerlerinin ikincil türü vardır. Yeniden eskiye. */
-        internal fun parseAlbums(answer: JSONObject): List<ReleaseInfo> = answer.optJSONArray("release-groups").objects()
-            .filter { (it.optJSONArray("secondary-types")?.length() ?: 0) == 0 }
+        internal fun parseAlbums(answer: JsonObject): List<ReleaseInfo> = answer.objects("release-groups")
+            .filter { it.list("secondary-types").isEmpty() }
             .mapNotNull { group -> group.text("title")?.let { ReleaseInfo(group.text("first-release-date").year(), it) } }
             .sortedWith(compareBy({ it.year == null }, { -(it.year ?: 0) }))
 
-        internal fun parseSitelinks(answer: JSONObject): Map<String, String> {
-            val entities = answer.optJSONObject("entities") ?: return emptyMap()
-            val links = entities.keys().asSequence().firstOrNull()?.let(entities::optJSONObject)?.optJSONObject("sitelinks") ?: return emptyMap()
-            return links.keys().asSequence().mapNotNull { site -> links.optJSONObject(site)?.text("title")?.let { site to it } }.toMap()
+        internal fun parseSitelinks(answer: JsonObject): Map<String, String> {
+            val links = answer.obj("entities")?.let { entities -> entities.names.firstOrNull()?.let(entities::obj) }?.obj("sitelinks") ?: return emptyMap()
+            return links.names.mapNotNull { site -> links.obj(site)?.text("title")?.let { site to it } }.toMap()
         }
 
-        internal fun parseArticle(answer: JSONObject): ArtistBio? {
-            val page = answer.optJSONObject("query")?.optJSONArray("pages").objects().firstOrNull() ?: return null
+        internal fun parseArticle(answer: JsonObject): ArtistBio? {
+            val page = answer.obj("query")?.objects("pages")?.firstOrNull() ?: return null
             val text = page.text("extract")?.trim()?.ifEmpty { null } ?: return null
             return ArtistBio(text, page.text("fullurl") ?: return null, imageUrl = null)
         }
@@ -164,23 +131,18 @@ class WebArtistSource(private val clock: Clock) : ArtistSource {
          * Sayfanın baş fotoğrafı. Küçük ya da çok yassı resim (imza, logo) fotoğraf sayılmaz. Büyükse sunucunun
          * hazır tuttuğu 960 piksellik hali istenir.
          */
-        internal fun parsePhoto(summary: JSONObject): String? {
-            val original = summary.optJSONObject("originalimage") ?: return null
+        internal fun parsePhoto(summary: JsonObject): String? {
+            val original = summary.obj("originalimage") ?: return null
             val url = original.text("source") ?: return null
-            val width = original.optInt("width")
-            val height = original.optInt("height")
+            val width = original.int("width") ?: 0
+            val height = original.int("height") ?: 0
             if (minOf(width, height) < 250 || maxOf(width, height) > 2.2 * minOf(width, height)) return null
             if (NOT_A_PHOTO.containsMatchIn(url.substringBefore('?'))) return null
-            val small = summary.optJSONObject("thumbnail")?.text("source")
+            val small = summary.obj("thumbnail")?.text("source")
             return if (width > 960 && small != null && "/330px-" in small) small.replace("/330px-", "/960px-") else url
         }
 
         private val NOT_A_PHOTO = Regex("logo|imza|signature|\\.svg$", RegexOption.IGNORE_CASE)
-
-        private fun JSONArray?.objects(): List<JSONObject> = if (this == null) emptyList() else (0 until length()).mapNotNull(::optJSONObject)
-
-        /** JSON null'ı "null" metni yerine null verir. */
-        private fun JSONObject.text(name: String): String? = if (isNull(name)) null else optString(name).ifEmpty { null }
 
         private fun String?.year(): Int? = this?.take(4)?.toIntOrNull()
     }

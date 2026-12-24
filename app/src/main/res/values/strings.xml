@@ -128,6 +128,86 @@
     <string name="artist_wrong">Bu bilgi yanlış, kaldır</string>
     <string name="section_empty">Burada henüz bir şey yok</string>
 
+    <!-- Karşılama -->
+    <string name="welcome_title">Müzik</string>
+    <string name="welcome_text">Telefonundaki bütün şarkılar tek yerde. Reklam yok, hesap yok.</string>
+    <string name="welcome_start">Başla</string>
+    <string name="welcome_music_title">Müziğini bulalım</string>
+    <string name="welcome_key_title">Aramaya YouTube’u ekle</string>
+    <string name="welcome_key_text">İstersen kendi ücretsiz anahtarını ekle, YouTube araması açılsın. Bunu sonra Ayarlar’dan da yapabilirsin.</string>
+    <string name="welcome_finish">Uygulamaya geç</string>
+    <string name="welcome_ready">Şarkıların hazır</string>
+    <string name="not_now">Şimdi değil</string>
+    <string name="show_welcome">Karşılamayı yeniden göster</string>
+
+    <!-- Ayarlar ve API anahtarı -->
+    <string name="settings">Ayarlar</string>
+    <string name="settings_youtube">YouTube</string>
+    <string name="settings_other">Diğer</string>
+    <string name="engine_test_about">İndirme motorunu ölçen ekran</string>
+    <string name="key_title">YouTube anahtarı</string>
+    <string name="key_set">Kayıtlı</string>
+    <string name="key_unset">Eklenmedi, YouTube araması kapalı</string>
+    <string name="key_intro">YouTube’da aramak için kendi anahtarını ekle. Ücretsizdir, günde 100 arama hakkı verir.</string>
+    <string name="key_works">Anahtar çalışıyor</string>
+    <string name="key_saved">Anahtar kayıtlı</string>
+    <string name="searches_left">Bugün %1$d arama hakkın kaldı</string>
+    <string name="key_step_1">Google Cloud’da yalnız bu uygulama için yeni bir proje aç.</string>
+    <string name="key_step_2">O projede “YouTube Data API v3”ü bul, Etkinleştir’e bas.</string>
+    <string name="key_step_3">Kimlik bilgileri sayfasında API anahtarı oluştur. API kısıtlamalarında yalnız “YouTube Data API v3”ü seç.</string>
+    <string name="key_step_4">Anahtarı kopyala, buraya yapıştır.</string>
+    <string name="open_page">Sayfayı aç</string>
+    <string name="key_field">Anahtar</string>
+    <string name="key_test">Dene ve kaydet</string>
+    <string name="key_testing">Deneniyor…</string>
+    <string name="skip">Atla</string>
+    <string name="key_privacy">Anahtar şifrelenip yalnız bu telefonda saklanır; Google’a yalnız arama yaparken gider. Google hesabın uygulamaya girilmez.</string>
+
+    <!-- YouTube -->
+    <string name="youtube">YouTube</string>
+    <string name="search_hint">Şarkı ara ya da bağlantı yapıştır</string>
+    <string name="search_local">Telefonda</string>
+    <string name="search_youtube">YouTube</string>
+    <string name="search_youtube_hint">Bir şey yaz, sonra YouTube’da ara. Yazarken istek gönderilmez.</string>
+    <string name="search_youtube_for">YouTube’da ara: %1$s</string>
+    <string name="no_match_local">Telefonda eşleşen şarkı yok</string>
+    <string name="more_results">Daha fazla (bugün %1$d hak kaldı)</string>
+    <string name="load_more">Daha fazla</string>
+    <string name="retry">Yeniden dene</string>
+    <string name="add_key">Anahtar ekle</string>
+    <string name="open_key">Anahtar sayfasını aç</string>
+    <string name="key_card_title">YouTube araması kapalı</string>
+    <string name="key_card_text">Aramak için kendi ücretsiz anahtarını ekle. Anahtarsız da olur: YouTube bağlantısını yukarıya yapıştır ya da paylaş menüsünden Müzik’i seç.</string>
+    <string name="yt_no_key">Önce kendi YouTube anahtarını ekle.</string>
+    <string name="yt_bad_key">Bu anahtar tanınmadı. Eksik kopyalanmış olabilir.</string>
+    <string name="yt_api_disabled">Anahtar doğru ama projede YouTube Data API v3 açık değil. 2. adımı yap, birkaç dakika sonra yeniden dene.</string>
+    <string name="yt_key_blocked">Anahtarın kısıtlamaları izin vermiyor. API kısıtlamalarında “YouTube Data API v3” seçili, uygulama kısıtlaması “Yok” olmalı.</string>
+    <string name="yt_quota">Bugünkü arama hakkı bitti. Saat %1$s’da yenilenir. Bağlantı yapıştırarak eklemeye devam edebilirsin.</string>
+    <string name="yt_busy">YouTube kısa süre beklememizi istiyor. Biraz sonra yeniden dene.</string>
+    <string name="yt_not_found">Bu liste bulunamadı; gizli ya da silinmiş olabilir.</string>
+    <string name="yt_offline">İnternet yok. Telefondaki şarkıların yukarıda.</string>
+    <string name="yt_other">YouTube beklenmeyen bir cevap verdi. Biraz sonra yeniden dene.</string>
+    <string name="video_untitled">Adsız video</string>
+    <string name="video_loading">Video bilgisi getiriliyor</string>
+    <string name="video_unavailable">Kullanılamıyor</string>
+    <string name="video_unavailable_long">Bu video gizli, silinmiş ya da canlı yayın; indirilemez.</string>
+    <string name="download_video">%1$s: indirme sırasına ekle</string>
+    <string name="already_queued">%1$s: zaten sırada ya da kütüphanende</string>
+    <string name="queued">Sırada</string>
+    <string name="open_youtube">YouTube’da aç</string>
+    <string name="open_whole_list">Listenin tamamı</string>
+    <string name="youtube_list">YouTube listesi</string>
+    <string name="list_needs_key">Listeyi görebilmek için YouTube anahtarı gerekiyor. Tek video bağlantısı anahtarsız da çalışır.</string>
+    <string name="select_all">Tümünü seç</string>
+    <string name="select_none">Seçimi kaldır</string>
+    <string name="download_selected">%1$d video ekle · %2$s</string>
+    <string name="queued_count">%1$d video sıraya eklendi</string>
+    <string name="added_to_downloads">İndirme sırasına eklendi</string>
+    <string name="already_in_queue">Bu video zaten sırada</string>
+    <string name="already_owned">Bu şarkı zaten kütüphanende</string>
+    <string name="not_youtube_link">Paylaşılan metinde YouTube bağlantısı bulunamadı</string>
+    <string name="downloads_waiting">Sırada bekliyor. İndirme bir sonraki sürümde açılacak.</string>
+
     <!-- Gezinme ve ekranlar -->
     <string name="tab_home">Ana</string>
     <string name="tab_search">Ara</string>
@@ -140,10 +220,9 @@
     <string name="good_evening">İyi akşamlar</string>
     <string name="good_night">İyi geceler</string>
     <string name="home_empty">Henüz şarkı yok. Kütüphane sekmesine geç.</string>
-    <string name="downloads_empty">İndirme henüz hazır değil. Denemeler burada:</string>
+    <string name="downloads_empty">Henüz bir şey yok. Ara sekmesinden ya da YouTube’un paylaş menüsünden ekleyebilirsin.</string>
 
     <!-- Kütüphane (Aşama 1, geçici ekran) -->
-    <string name="search_label">Şarkı, sanatçı ya da albüm ara</string>
     <plurals name="song_count">
         <item quantity="one">%d şarkı</item>
         <item quantity="other">%d şarkı</item>
@@ -153,7 +232,7 @@
     <string name="permission_why">Telefondaki müziği listeleyebilmem için ses dosyalarına erişim izni gerekiyor. Dosyalar telefondan çıkmaz.</string>
     <string name="permission_refused">İzin verilmedi, bu yüzden şarkılar taranamıyor. “İzin ver” bir şey açmıyorsa Ayarlar’a gir, İzinler → Müzik ve ses → İzin ver’i seç.</string>
     <string name="permission_grant">İzin ver</string>
-    <string name="open_settings">Ayarlar</string>
+    <string name="open_settings">Telefon ayarları</string>
     <string name="scan_listing">Müzik dosyaları aranıyor</string>
     <string name="scan_songs">Şarkılar ekleniyor: %1$d / %2$d</string>
     <string name="scan_covers">Kapaklar hazırlanıyor: %1$d / %2$d</string>

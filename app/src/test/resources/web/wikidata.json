@@ -1,0 +1,21 @@
+{
+ "entities": {
+  "Q442656": {
+   "type": "item",
+   "id": "Q442656",
+   "sitelinks": {
+    "enwiki": {
+     "site": "enwiki",
+     "title": "Barış Manço",
+     "badges": []
+    },
+    "trwiki": {
+     "site": "trwiki",
+     "title": "Barış Manço",
+     "badges": []
+    }
+   }
+  }
+ },
+ "success": 1
+}
