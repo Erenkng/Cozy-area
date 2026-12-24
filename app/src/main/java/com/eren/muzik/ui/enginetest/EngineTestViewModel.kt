@@ -30,6 +30,7 @@ import java.io.File
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 enum class Busy { PREPARING, UPDATING, RESOLVING, DOWNLOADING, CANCELLING }
 
@@ -254,7 +255,8 @@ class EngineTestViewModel(private val app: Application) : AndroidViewModel(app) 
             is YtDlpLine.PostProcess, is YtDlpLine.Other -> Unit
         }
         if (!line.startsWith("DL|")) seen.lines += line
-        appendLog(line)
+        // Saniyeler sürenin hangi adımda geçtiğini gösterir.
+        appendLog(String.format(Locale.ROOT, "%5.1f  %s", (clock.elapsedMs() - startedAt) / 1000.0, line))
     }
 
     private fun errorOf(action: Measurement.Action, result: RunResult, seen: Seen, file: File?): String? {
@@ -279,7 +281,7 @@ class EngineTestViewModel(private val app: Application) : AndroidViewModel(app) 
 
     /** Art arda gelen DL satırları tek satır olarak güncellenir, günlük taşmaz. */
     private fun appendLog(line: String) = _state.update { state ->
-        val replaceLast = line.startsWith("DL|") && state.log.lastOrNull()?.startsWith("DL|") == true
+        val replaceLast = PROGRESS_LOG in line && state.log.lastOrNull()?.contains(PROGRESS_LOG) == true
         val kept = if (replaceLast) state.log.dropLast(1) else state.log
         state.copy(log = (kept + line).takeLast(LOG_LIMIT))
     }
@@ -296,6 +298,7 @@ class EngineTestViewModel(private val app: Application) : AndroidViewModel(app) 
     }
 
     private companion object {
+        const val PROGRESS_LOG = "  DL|"
         const val LOG_LIMIT = 400
         const val CANCEL_CHECK_MS = 3_000L
         val TIME: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")

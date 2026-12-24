@@ -1,12 +1,14 @@
 package com.eren.muzik.download
 
 import android.content.Context
+import android.util.Log
 import com.yausername.ffmpeg.FFmpeg
 import com.yausername.youtubedl_android.YoutubeDL
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.IOException
 
 /**
  * Motorun açılması ve güncellenmesi youtubedl-android'den, sürecin çalıştırılması bizden.
@@ -25,7 +27,12 @@ class AndroidYtDlpRunner(private val context: Context) : YtDlpRunner {
     private val ffmpeg = File(nativeDir, "libffmpeg.so")
 
     private val baseDir = File(context.noBackupFilesDir, YoutubeDL.baseName)
-    private val ytDlp = File(baseDir, "${YoutubeDL.ytdlpDirName}/${YoutubeDL.ytdlpBin}")
+    private val archive = File(baseDir, "${YoutubeDL.ytdlpDirName}/${YoutubeDL.ytdlpBin}")
+    private val unpacker = EngineUnpacker(File(context.noBackupFilesDir, "motor"))
+
+    /** Çalıştırılan yt-dlp: açılmış klasör, açılamazsa zip'in kendisi (yalnız daha yavaş). */
+    @Volatile
+    private var ytDlp: File = archive
 
     private val environment: Map<String, String> by lazy {
         val packages = File(baseDir, "packages")
@@ -46,11 +53,13 @@ class AndroidYtDlpRunner(private val context: Context) : YtDlpRunner {
     override suspend fun init(): EngineInfo = withContext(Dispatchers.IO) {
         YoutubeDL.init(context)
         FFmpeg.init(context)
+        prepareEngine()
         readInfo()
     }
 
     override suspend fun update(): EngineInfo = withContext(Dispatchers.IO) {
         YoutubeDL.updateYoutubeDL(context, YoutubeDL.UpdateChannel.STABLE)
+        prepareEngine()
         readInfo()
     }
 
@@ -63,6 +72,18 @@ class AndroidYtDlpRunner(private val context: Context) : YtDlpRunner {
 
     override suspend fun liveProcesses(): List<String> = withContext(Dispatchers.IO) {
         tree.alive().map { it.command }.filter { it.startsWith(nativeDir.path) }
+    }
+
+    private fun prepareEngine() {
+        ytDlp = try {
+            unpacker.unpack(archive)
+        } catch (e: IOException) {
+            Log.w("Motor", "yt-dlp klasöre açılamadı, zip'ten çalışacak", e)
+            archive
+        }
+        // YouTube bölümünü şimdi derlet ki ilk indirme beklemesin. Derlenmişse hemen biter.
+        val warmUp = "import sys; sys.path.insert(0, sys.argv[1]); import yt_dlp, yt_dlp.extractor.youtube"
+        host.run(listOf(python.path, "-c", warmUp, ytDlp.path), environment, "derleme") {}
     }
 
     private fun readInfo() = EngineInfo(

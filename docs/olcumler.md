@@ -1,15 +1,15 @@
 # Ölçümler: Aşama 0, motor denemesi
 
-Durum, 24.12.2026: motor telefonda çalıştı, ama elde **tek ölçüm** var (Uyumlu mod). Hızlı mod hiç denenmedi, yani projenin asıl sorusu hâlâ açık. Ölçütler dolmadan Aşama 1'e geçme.
+Durum, 24.12.2026: motor telefonda çalıştı, ama elde iki ölçüm var, ikisi de aynı linkte. Projenin asıl sorusu hâlâ açık. Ölçütler dolmadan Aşama 1'e geçme.
 
 ## Kabul ölçütleri
 
 | Ölçüt | Sonuç | Not |
 |---|---|---|
-| Hızlı modda 10 linkin en az 9'u iniyor, ortanca 8 sn altı | denenmedi (0 / 10) | Uygulama oranı ve ortancayı kendisi hesaplıyor |
+| Hızlı modda 10 linkin en az 9'u iniyor, ortanca 8 sn altı | sürüyor (1 / 10) | İlk ölçüm 8,4 sn, sınırın hemen üstünde. Sonraki denemeler hızlandırılmış 0.0.2 sürümüyle |
 | Uyumlu mod en az 3 linkte çalışıyor | sürüyor (1 / 3) | Çözümleme 24,8 sn; beklenen 15-20 sn, zaman aşımı 90 sn |
 | İptalden 3 sn sonra python süreci yok [Q16] | bilgisayarda geçti, telefonda denenemedi | Linux'ta gerçek yt-dlp 2026.12.12 ve onun alt süreci 30 ms'de öldü. Uygulama telefonda 3 sn sonra kendisi sayıp yazıyor |
-| Dosya m4a, kapak kare, etiketler dolu | 1 dosyada geçti | m4a, 720x720, ad ve sanatçı dolu. Kapak için aşağıdaki uyarıya bak |
+| Dosya m4a, kapak kare, etiketler dolu | 2 indirmede geçti | m4a, 720x720, ad ve sanatçı dolu. Kapak için aşağıdaki uyarıya bak |
 | Python ve QuickJS sürümü ekranda | onay bekliyor | Kullanıcı ekrana bakıp söyleyecek; pakette Python 3.12 ve QuickJS 2025-04-26 var |
 
 ## Telefon ölçümleri
@@ -19,6 +19,9 @@ Uygulamadaki "CSV olarak paylaş" çıktısını Claude Code'a ver; bu tablo ora
 | Mod | Ağ | Video | Çözümleme | Toplam | Biçim | Boyut | Çıkış | Hata | Kapak |
 |---|---|---|---|---|---|---|---|---|---|
 | Uyumlu | mobil | V1 | 24,8 sn | 27,8 sn | 140 m4a | 5,3 MB | 0 | – | 720x720 |
+| Hızlı | mobil | V1 | 8,4 sn | 11,6 sn | 140 m4a | 5,3 MB | 0 | – | 720x720 |
+
+İki satır da 0.0.1 sürümüyle ölçüldü. 0.0.2 motoru klasöre açıyor, süreleri bunlarla karıştırma.
 
 ## Kütüphane neyi ekliyor, neyi bozuyor
 
@@ -35,6 +38,17 @@ youtubedl-android 0.18.1 kaynağından okundu.
 | stderr'i canlı vermiyor | Uyarılar ancak iş bitince görünür | İki akış da canlı geliyor |
 
 Mimari bölüm 5'teki komut değiştirilmedi; bir birim testi komutu belgeyle karşılaştırıyor.
+
+## Açılış süresi
+
+yt-dlp tek dosyalık zip olarak geliyor ve içinde derlenmiş dosya yok; python her çalıştırmada baştan derliyor. 0.0.2'den beri zip bir kez klasöre açılıyor (`EngineUnpacker`), derlenmiş hali saklanıyor. Bilgisayarda, ağsız, 5 tekrar:
+
+| | Zip | Klasör |
+|---|---|---|
+| `--version` | 0,5 sn | 0,2 sn |
+| YouTube bağlantısı (ilk ağ isteğine takılana kadar) | 1,1 sn | 0,5 sn |
+
+Telefondaki kazanç henüz ölçülmedi. Günlükte her satırın başında geçen saniye yazıyor; sürenin hangi adımda gittiği oradan görülür.
 
 ## Bilgisayarda denenenler
 

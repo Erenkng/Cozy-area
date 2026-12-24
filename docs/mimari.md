@@ -104,6 +104,7 @@ SQLite'ın hazır tokenizer'ları "isik" ile "ışık"ı eşleştiremiyor. Bu y�
 Kütüphane: `io.github.junkfood02.youtubedl-android` (`library` ve `ffmpeg`), en az 0.18.1. Manifest'te `extractNativeLibs="true"`, Gradle'da `packaging.jniLibs.useLegacyPackaging = true`. İlk açılışta ve haftada bir `updateYoutubeDL(STABLE)`; güncelleme başarısızsa eldekiyle devam et.
 
 - 0.18.1 paketinden çıkan yt-dlp 2025.11.12'dir ve `visionos` istemcisini **tanımaz**: uyarı yazıp varsayılan istemcilere döner. İlk güncelleme başarılı olmadan `fast` yok sayılır, `compat` ile başlanır.
+- yt-dlp zip'ten değil, `EngineUnpacker`'ın açtığı klasörden çalışır; yoksa python her indirmede baştan derler. Açılamazsa zip'ten sürer. Güncellemeden sonra yeniden açılır.
 - Süreci kütüphanenin `execute()` çağrısı değil, `ProcessHost` başlatır. Kütüphaneden yalnız `init` ve `updateYoutubeDL` kullanılır. Nedenleri `docs/olcumler.md` içinde. Kütüphanenin eklediği `--js-runtimes quickjs:…/libqjs.so` ve `--ffmpeg-location …/libffmpeg.so` seçeneklerini `AndroidYtDlpRunner` aynen verir.
 
 ### Komut (yt-dlp 2026.12.12 ile, üretilmiş ses dosyası üzerinde denendi)
