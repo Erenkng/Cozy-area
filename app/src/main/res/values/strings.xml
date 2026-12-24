@@ -34,6 +34,16 @@
     <string name="drag_song">%1$s: yerini değiştirmek için sürükle</string>
     <string name="seek_forward">+10 sn</string>
     <string name="seek_back">−10 sn</string>
+    <string name="more">Diğer seçenekler</string>
+    <string name="never_play">Bir daha kendiliğinden çalma</string>
+    <string name="allow_play">Yeniden sıraya girebilsin</string>
+    <string name="file_info">Dosya bilgileri</string>
+    <string name="close">Kapat</string>
+    <string name="megabytes">%1$s MB</string>
+    <string name="kbps">%1$d kbps</string>
+    <string name="lossless">Kayıpsız</string>
+    <string name="hi_res">Hi-Res</string>
+    <string name="audio_output">Ses çıkışı</string>
     <string name="undo">Geri al</string>
     <string name="shuffle_play">Karışık çal</string>
     <string name="context_all">Tüm şarkılar</string>

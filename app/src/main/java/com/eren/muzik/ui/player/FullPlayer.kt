@@ -1,6 +1,7 @@
 package com.eren.muzik.ui.player
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.VectorConverter
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.fadeIn
@@ -8,8 +9,11 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -20,13 +24,20 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -34,6 +45,7 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -41,10 +53,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.BlurredEdgeTreatment
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Shape
@@ -54,26 +71,37 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLocale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil3.compose.AsyncImage
 import com.eren.muzik.R
 import com.eren.muzik.data.PlayableSong
+import com.eren.muzik.player.AudioQuality
 import com.eren.muzik.player.NowPlaying
+import com.eren.muzik.player.QualityLabel
 import com.eren.muzik.player.QueueState
 import com.eren.muzik.player.RepeatMode
 import com.eren.muzik.ui.components.IconAction
 import com.eren.muzik.ui.components.LikeButton
+import com.eren.muzik.ui.components.LocalCovers
 import com.eren.muzik.ui.components.MeltHeight
+import com.eren.muzik.ui.components.MeltTop
 import com.eren.muzik.ui.components.MeltingCover
 import com.eren.muzik.ui.components.PlayButton
 import com.eren.muzik.ui.components.SeekHint
 import com.eren.muzik.ui.components.ToggleIcon
+import com.eren.muzik.ui.components.pressScale
 import com.eren.muzik.ui.gesture.Haptics
 import com.eren.muzik.ui.motion.Motion
 import com.eren.muzik.ui.motion.lerp
@@ -82,6 +110,7 @@ import com.eren.muzik.ui.theme.ReadableColor
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import java.util.Locale
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.sin
@@ -95,6 +124,7 @@ data class PlayerActions(
     val shuffle: () -> Unit,
     val repeat: () -> Unit,
     val openQueue: () -> Unit,
+    val neverPlay: () -> Unit,
     val collapse: () -> Unit,
     /** Sıradaki öğeye geç; çalıyorsa çalmaya, duruyorsa durmaya devam eder. */
     val showItem: (Long) -> Unit,
@@ -123,15 +153,15 @@ fun FullPlayer(
     val fallback = MaterialTheme.colorScheme.surfaceVariant.toArgb()
     // Sayfaların zemin rengi; kapaklar yüklendikçe dolar.
     val pageColors = remember { mutableStateMapOf<Long, Color>() }
-    val background = rememberFlowingColor(cover, Color(ReadableColor.background(song.coverColor ?: fallback))) { page ->
+    val background = rememberFlowingColor(cover, Color(ReadableColor.ambient(song.coverColor ?: fallback))) { page ->
         items.getOrNull(page)?.let { pageColors[it.id] }
     }
     CompositionLocalProvider(LocalContentColor provides Color.White) {
         BoxWithConstraints(modifier.fillMaxSize()) {
             // Kısa ekranda ya da büyük yazıda kapak küçülür, düğmeler hep görünür kalır.
             val width = maxWidth
-            val side = minOf(width, maxHeight * 0.52f)
-            val coverHeight = with(LocalDensity.current) { side.toPx() }
+            val side = minOf(width, (maxHeight - MeltTop) * 0.5f)
+            val coverHeight = with(LocalDensity.current) { (MeltTop + side).toPx() }
             Box(
                 Modifier.fillMaxSize().playerGestures(sheet, cover, coverHeight) { page ->
                     items.getOrNull(page)?.let { actions.showItem(it.id) }
@@ -146,24 +176,28 @@ fun FullPlayer(
                         shape = TopRounded(28.dp.toPx() * sin(p * PI).toFloat())
                         clip = true
                     }.drawBehind { drawRect(background.value) },
-                )
+                ) { Ambient(song.coverKey) }
                 Column(
-                    Modifier.fillMaxSize().navigationBarsPadding().padding(top = side + MeltHeight).graphicsLayer {
+                    Modifier.fillMaxSize().navigationBarsPadding().padding(top = MeltTop + side + MeltHeight).graphicsLayer {
                         val p = sheet.progress
                         alpha = segment(p, 0.45f, 0.95f)
                         translationY = (1 - p) * sheet.miniTopPx.floatValue * 0.4f
                     }.padding(horizontal = 20.dp).padding(bottom = 12.dp),
                     verticalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    SongTitle(song, now.waitingForTap, queue.currentIndex)
-                    ProgressLine(positionMs, song.durationMs, now.isPlaying, Color.White, actions.seek)
-                    MainControls(now.isPlaying, background, haptics, actions)
-                    SecondaryControls(song, now, haptics, actions)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        SongTitle(song, now.waitingForTap, queue.currentIndex, Modifier.weight(1f))
+                        LikeButton(song.id, song.liked, Color.White, onClick = { haptics.confirm(); actions.like() }, Modifier.offset(x = 10.dp))
+                    }
+                    ProgressLine(positionMs, song.durationMs, now.isPlaying, Color.White, actions.seek) { QualityChip(song, now.quality) }
+                    MainControls(now, background, haptics, actions)
+                    BottomPills(actions)
                 }
                 CoverArea(song, queue, songOf, side, width, sheet, cover, positionMs, haptics, actions) { itemId, color ->
-                    pageColors[itemId] = Color(ReadableColor.background(color ?: fallback))
+                    pageColors[itemId] = Color(ReadableColor.ambient(color ?: fallback))
                 }
                 TopBar(
+                    song,
                     listName,
                     actions,
                     Modifier.graphicsLayer {
@@ -199,7 +233,7 @@ private fun CoverArea(
     Box(
         Modifier
             .fillMaxWidth()
-            .height(side + MeltHeight)
+            .height(MeltTop + side + MeltHeight)
             .graphicsLayer {
                 val p = sheet.progress
                 val left = (width - side).toPx() / 2
@@ -210,10 +244,14 @@ private fun CoverArea(
                 // Önce ortaya gelir, sonra ortada büyür.
                 val centered = (width - side * scale).toPx() / 2
                 translationX = lerp(MiniCoverLeft.toPx(), centered, segment(p, 0f, 0.55f)) - scale * left
-                translationY = lerp(sheet.miniTopPx.floatValue + (sheet.miniHeightPx.floatValue - MiniCoverSize.toPx()) / 2, 0f, p)
+                // Şeridin içinde kapak bulanık payın altından başlar; ölçeklenince o pay da küçülür.
+                val top = MeltTop.toPx()
+                val miniTop = sheet.miniTopPx.floatValue + (sheet.miniHeightPx.floatValue - MiniCoverSize.toPx()) / 2
+                translationY = lerp(miniTop, top, p) - scale * top
                 shape = CoverWindow(
                     inset = lerp(left, 0f, p),
-                    bottom = lerp(side.toPx(), size.height, melt()),
+                    top = lerp(top, 0f, melt()),
+                    bottom = lerp(top + side.toPx(), size.height, melt()),
                     // Yolda kart gibi yuvarlak köşeli, iki uçta yerine uygun.
                     radius = lerp(MiniCoverCorner.toPx() / scale, 0f, p) + 26.dp.toPx() * sin(p * PI).toFloat(),
                 )
@@ -278,7 +316,7 @@ private fun rememberFlowingColor(cover: CoverPagerState, current: Color, colorOf
 }
 
 @Composable
-private fun SongTitle(song: PlayableSong, waiting: Boolean, index: Int) {
+private fun SongTitle(song: PlayableSong, waiting: Boolean, index: Int, modifier: Modifier) {
     // İleri gidince soldan çıkar, geri gelince sağdan.
     val order = remember { intArrayOf(index, 1) }
     if (order[0] != index) {
@@ -288,6 +326,7 @@ private fun SongTitle(song: PlayableSong, waiting: Boolean, index: Int) {
     val direction = order[1]
     AnimatedContent(
         song,
+        modifier,
         contentKey = { it.id },
         transitionSpec = {
             (fadeIn(Motion.defaultEffects()) + slideInHorizontally(Motion.defaultSpatial()) { direction * it / 6 }) togetherWith
@@ -308,52 +347,113 @@ private fun SongTitle(song: PlayableSong, waiting: Boolean, index: Int) {
     }
 }
 
+/** Kapağın bulanık hali bütün zemine yayılır; renk düz değil, kapağın dağılımındadır. */
 @Composable
-private fun TopBar(listName: String, actions: PlayerActions, modifier: Modifier) {
-    // Kapak açık renk de olabilir; düğmeler kendi koyu zemininde durur.
-    val scrim = Color.Black.copy(alpha = 0.55f)
-    Row(
-        modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 10.dp, vertical = 4.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        IconAction(R.drawable.ic_collapse, stringResource(R.string.collapse_player), actions.collapse, Modifier.background(scrim, CircleShape))
-        Text(
-            listName,
-            Modifier.weight(1f, fill = false).background(scrim, CircleShape).padding(horizontal = 12.dp, vertical = 6.dp),
-            style = MaterialTheme.typography.labelMedium,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        IconAction(R.drawable.ic_queue, stringResource(R.string.queue), actions.openQueue, Modifier.background(scrim, CircleShape))
+private fun Ambient(coverKey: String?) {
+    val covers = LocalCovers.current
+    Crossfade(coverKey, Modifier.fillMaxSize(), Motion.colorFlow(), label = "bulanık zemin") { key ->
+        if (key != null) {
+            AsyncImage(
+                covers.small(key),
+                null,
+                Modifier.fillMaxSize().alpha(ReadableColor.AMBIENT_ALPHA).blur(72.dp, BlurredEdgeTreatment.Rectangle),
+                contentScale = ContentScale.FillBounds,
+            )
+        }
     }
 }
 
 @Composable
-private fun MainControls(isPlaying: Boolean, background: State<Color>, haptics: Haptics, actions: PlayerActions) {
+private fun TopBar(song: PlayableSong, listName: String, actions: PlayerActions, modifier: Modifier) {
+    // Kapak açık renk de olabilir; üstten inen gölge yazıyı ve durum çubuğunu okunur tutar.
+    // Uzun ve yavaş söner ki şerit gibi görünmesin.
+    val shade = remember {
+        Brush.verticalGradient(*Array(9) { step -> (step / 8f).let { t -> t to Color.Black.copy(alpha = 0.52f * (1 - t) * (1 - t) * (1 + 2 * t)) } })
+    }
+    Row(
+        modifier.fillMaxWidth().background(shade).statusBarsPadding().padding(start = 10.dp, end = 10.dp, top = 4.dp, bottom = 96.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconAction(R.drawable.ic_collapse, stringResource(R.string.collapse_player), actions.collapse)
+        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(stringResource(R.string.now_playing), style = MaterialTheme.typography.labelMedium)
+            Text(listName, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        SongMenu(song, actions.neverPlay)
+    }
+}
+
+@Composable
+private fun SongMenu(song: PlayableSong, onNeverPlay: () -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    var info by remember { mutableStateOf(false) }
+    Box {
+        IconAction(R.drawable.ic_more, stringResource(R.string.more), { open = true })
+        DropdownMenu(open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(
+                { Text(stringResource(if (song.neverPlay) R.string.allow_play else R.string.never_play)) },
+                onClick = { open = false; onNeverPlay() },
+            )
+            DropdownMenuItem({ Text(stringResource(R.string.file_info)) }, onClick = { open = false; info = true })
+        }
+    }
+    if (info) {
+        AlertDialog(
+            onDismissRequest = { info = false },
+            confirmButton = { TextButton({ info = false }) { Text(stringResource(R.string.close)) } },
+            title = { Text(song.title) },
+            text = {
+                val megabytes = String.format(LocalLocale.current.platformLocale, "%.1f", song.sizeBytes / 1_000_000.0)
+                Text(
+                    listOfNotNull(
+                        song.artist,
+                        song.album,
+                        listOfNotNull(song.codec?.uppercase(Locale.ROOT), song.bitrate?.let { stringResource(R.string.kbps, it / 1000) })
+                            .joinToString(" · ").ifEmpty { null },
+                        stringResource(R.string.megabytes, megabytes),
+                        song.folder,
+                    ).joinToString("\n"),
+                )
+            },
+        )
+    }
+}
+
+/** Dosyanın gerçek biçimi: "FLAC Hi-Res", "FLAC Kayıpsız", "MP3 320 kbps". */
+@Composable
+private fun QualityChip(song: PlayableSong, quality: AudioQuality?) {
+    val label = QualityLabel.of(song.codec, song.bitrate, quality) ?: return
+    val detail = when (label.kind) {
+        QualityLabel.Kind.HI_RES -> stringResource(R.string.hi_res)
+        QualityLabel.Kind.LOSSLESS -> stringResource(R.string.lossless)
+        QualityLabel.Kind.LOSSY -> label.kbps?.let { stringResource(R.string.kbps, it) }
+    }
+    Row(
+        Modifier.background(PillColor, CircleShape).padding(horizontal = 12.dp, vertical = 5.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(painterResource(R.drawable.ic_quality), null, Modifier.size(16.dp))
+        Text(listOfNotNull(label.format, detail).joinToString(" "), style = MaterialTheme.typography.labelMedium)
+    }
+}
+
+/** Karıştır, önceki, çal, sonraki, tekrar tek sırada. */
+@Composable
+private fun MainControls(now: NowPlaying, background: State<Color>, haptics: Haptics, actions: PlayerActions) {
     fun withClick(action: () -> Unit): () -> Unit = { haptics.click(); action() }
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+        Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconAction(R.drawable.ic_previous, stringResource(R.string.previous), withClick(actions.previous), size = 64.dp, iconSize = 34.dp)
-        PlayButton(isPlaying, Color.White, background.value, 80.dp, withClick(actions.toggle))
-        IconAction(R.drawable.ic_next, stringResource(R.string.next), withClick(actions.next), size = 64.dp, iconSize = 34.dp)
-    }
-}
-
-@Composable
-private fun SecondaryControls(song: PlayableSong, now: NowPlaying, haptics: Haptics, actions: PlayerActions) {
-    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-        LikeButton(
-            song.id, song.liked, Color.White.copy(alpha = if (song.liked) 1f else 0.65f),
-            onClick = { haptics.confirm(); actions.like() },
-        )
         ToggleIcon(
             R.drawable.ic_shuffle, stringResource(if (now.shuffle) R.string.shuffle_on else R.string.shuffle_off),
             now.shuffle, Color.White, actions.shuffle,
         )
+        IconAction(R.drawable.ic_previous, stringResource(R.string.previous), withClick(actions.previous), size = 64.dp, iconSize = 42.dp)
+        PlayButton(now.isPlaying, Color.White, background.value, 76.dp, withClick(actions.toggle))
+        IconAction(R.drawable.ic_next, stringResource(R.string.next), withClick(actions.next), size = 64.dp, iconSize = 42.dp)
         ToggleIcon(
             if (now.repeat == RepeatMode.ONE) R.drawable.ic_repeat_one else R.drawable.ic_repeat,
             stringResource(
@@ -365,9 +465,39 @@ private fun SecondaryControls(song: PlayableSong, now: NowPlaying, haptics: Hapt
             ),
             now.repeat != RepeatMode.OFF, Color.White, actions.repeat,
         )
-        IconAction(R.drawable.ic_queue, stringResource(R.string.queue), actions.openQueue, tint = Color.White.copy(alpha = 0.65f))
     }
 }
+
+/** Altta iki hap: ses çıkışı ve sıra. */
+@Composable
+private fun BottomPills(actions: PlayerActions) {
+    val context = LocalContext.current
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Pill(R.drawable.ic_speaker, rememberOutputName() ?: stringResource(R.string.audio_output), Modifier.weight(1.5f)) { openOutputSwitcher(context) }
+        Pill(R.drawable.ic_queue, stringResource(R.string.queue), Modifier.weight(1f), actions.openQueue)
+    }
+}
+
+@Composable
+private fun Pill(icon: Int, text: String, modifier: Modifier, onClick: () -> Unit) {
+    val source = remember { MutableInteractionSource() }
+    Row(
+        modifier
+            .pressScale(source)
+            .clip(CircleShape)
+            .background(PillColor)
+            .clickable(source, LocalIndication.current, role = Role.Button, onClick = onClick)
+            .heightIn(min = 52.dp)
+            .padding(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(painterResource(icon), null, Modifier.size(22.dp))
+        Text(text, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+private val PillColor = Color.White.copy(alpha = 0.12f)
 
 private class TopRounded(private val radius: Float) : Shape {
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
@@ -377,7 +507,12 @@ private class TopRounded(private val radius: Float) : Shape {
 }
 
 /** Kapak şeridinin görünen penceresi: miniyken yalnız kare kapak, tam boyda bütün şerit. */
-private class CoverWindow(private val inset: Float, private val bottom: Float, private val radius: Float) : Shape {
+private class CoverWindow(
+    private val inset: Float,
+    private val top: Float,
+    private val bottom: Float,
+    private val radius: Float,
+) : Shape {
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline =
-        Outline.Rounded(RoundRect(inset, 0f, size.width - inset, bottom, CornerRadius(radius)))
+        Outline.Rounded(RoundRect(inset, top, size.width - inset, bottom, CornerRadius(radius)))
 }

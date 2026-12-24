@@ -58,6 +58,10 @@ data class PlayableSong(
     val missing: Boolean,
     val liked: Boolean,
     @ColumnInfo(name = "never_play") val neverPlay: Boolean,
+    val codec: String?,
+    val bitrate: Int?,
+    val folder: String,
+    @ColumnInfo(name = "size_bytes") val sizeBytes: Long,
 )
 
 data class SongRef(val id: Long, val mediaUri: String)

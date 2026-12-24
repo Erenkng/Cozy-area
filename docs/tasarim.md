@@ -7,10 +7,12 @@ Eren'in seçimi, 24.12.2026 (25 seçenekli sayfadan, 2 numara). `ui/theme` ve bi
 | Tema | Koyu. Zemin `#121214`, yüzey `#222226`, yazı `#F5F5F7`, vurgu `#8FB4FF` |
 | Yazı | Outfit (400, 600, 700), SIL Open Font License 1.1, `res/font` |
 | Köşe | 14 dp; kapak 10 dp; "Devam et" kartı 20 dp |
-| Oynatıcı | Kapak kenardan kenara ve kırpılmadan; zeminin tamamı kapağın renginde, beyaz yazı okunana kadar koyultulur (`ReadableColor`) |
-| Kapak ile zemin arası | Çizgi yok. Net kapak aşağı doğru saydamlaşır, altındaki bulanık kopyası zemine karışır (`MeltingCover`). Yazı bulanık bölgenin altında, düz zeminde durur |
-| Çal düğmesi | Yuvarlak, beyaz, 80 dp |
+| Oynatıcı | Eren'in 24.12.2026'da gönderdiği örneğe göre: kapak kenardan kenara; zemin kapağın çok koyu rengi, üstünde kapağın bulanık hali (`ReadableColor.ambient`, yazı her kapakta okunur). Üstte "Şimdi çalıyor" ve liste adı, solda küçült, sağda üç nokta. Ad ve sanatçı solda, kalp sağda |
+| Kapak ile zemin arası | Çizgi yok. Kapak ekranın 64 dp altından başlar; üst ve alt kenarına doğru saydamlaşır. Arkasında bulanık kopyası, onun da üstünde ve altında ayna görüntüsü var: üstte ekranın tepesine kadar uzanır, altta zemine karışır (`MeltingCover`) |
+| Çal düğmesi | Yuvarlak, beyaz, 76 dp. Aynı sırada karıştır, önceki, sonraki (çift ok), tekrar |
 | İlerleme | İnce çizgi, yuvarlak tutamak |
+| Süre satırı | Solda geçen, sağda kalan süre; ortada dosyanın gerçek biçimi: "FLAC Hi-Res", "FLAC Kayıpsız", "MP3 320 kbps" (`QualityLabel`) |
+| Alt haplar | Ses çıkışı (Android'in kendi penceresini açar) ve Sıra. Örnekteki söz, mikrofon ve uyku düğmeleri özellikleri gelince eklenecek; iş yapmayan düğme konmaz |
 | Liste | Kapaklı satır, 64 dp; çalan şarkı vurgu renginde |
 | Mini oynatıcı | Zemini şarkı ilerledikçe dolan şerit |
 | Ana | Saate göre selam; zeminde çalan şarkının renginde ışık; kapağın bulanık haliyle büyük "Devam et" kartı; son döndürdüklerin iki sütun renkli kısa yol; ötekiler büyük kapak rafı. Hiç geçmiş yokken son eklenenler iki sütun büyük kapak |

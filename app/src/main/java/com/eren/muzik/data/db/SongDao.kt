@@ -49,6 +49,9 @@ abstract class SongDao {
     @Query("UPDATE songs SET liked = NOT liked WHERE id = :id")
     abstract suspend fun toggleLiked(id: Long)
 
+    @Query("UPDATE songs SET never_play = NOT never_play WHERE id = :id")
+    abstract suspend fun toggleNeverPlay(id: Long)
+
     @Query("SELECT id, media_uri, size_bytes, modified_at, duration_ms, missing FROM songs")
     abstract suspend fun known(): List<KnownSong>
 
@@ -164,7 +167,7 @@ abstract class SongDao {
     private companion object {
         const val PLAYABLE_COLUMNS = """SELECT s.id, s.title, ar.name AS artist, al.name AS album, s.artist_id,
             s.duration_ms, s.media_uri, NULLIF(s.cover_key, '') AS cover_key, s.cover_color, s.missing, s.liked,
-            s.never_play
+            s.never_play, s.codec, s.bitrate, s.folder, s.size_bytes
             FROM songs s LEFT JOIN artists ar ON ar.id = s.artist_id LEFT JOIN albums al ON al.id = s.album_id"""
         const val LIST_COLUMNS = """SELECT s.id, s.title, ar.name AS artist, al.name AS album, s.duration_ms,
             NULLIF(s.cover_key, '') AS cover_key, s.cover_color, s.missing

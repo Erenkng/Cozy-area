@@ -5,9 +5,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.horizontalDrag
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
@@ -22,6 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameMillis
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -55,6 +55,7 @@ fun ProgressLine(
     color: Color,
     onSeek: (Long) -> Unit,
     modifier: Modifier = Modifier,
+    middle: @Composable () -> Unit = {},
 ) {
     var dragged by remember { mutableStateOf<Float?>(null) }
     val duration by rememberUpdatedState(durationMs.coerceAtLeast(1))
@@ -133,10 +134,11 @@ fun ProgressLine(
         }
         // Eş genişlikte rakam: sayaç titremez.
         val digits = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum")
-        Row {
-            Text(time, style = digits)
-            Spacer(Modifier.weight(1f))
-            Text(formatTime(durationMs), style = digits)
+        // Sağda kalan süre; ortadaki bilgi iki yanın genişliğinden etkilenmez.
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            Text(time, Modifier.align(Alignment.CenterStart), style = digits)
+            middle()
+            Text("-" + formatTime((durationMs / 1000 - seconds).coerceAtLeast(0) * 1000), Modifier.align(Alignment.CenterEnd), style = digits)
         }
     }
 }

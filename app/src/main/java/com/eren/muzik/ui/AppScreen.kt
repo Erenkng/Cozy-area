@@ -215,6 +215,7 @@ fun AppScreen(onOpenEngineTest: () -> Unit) {
                         shuffle = connection::toggleShuffle,
                         repeat = connection::cycleRepeat,
                         openQueue = { queueOpen = true },
+                        neverPlay = player::toggleNeverPlay,
                         collapse = sheet::collapse,
                         showItem = { connection.jumpTo(it, play = false) },
                     ),

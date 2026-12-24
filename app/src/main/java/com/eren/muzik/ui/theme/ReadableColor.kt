@@ -19,6 +19,14 @@ object ReadableColor {
         return BLACK
     }
 
+    /**
+     * Oynatıcının zemini: rengin çok koyu hali. Üstüne bulanık kapak en çok [AMBIENT_ALPHA] ile konur; bembeyaz
+     * kapakta bile yazı okunur (ReadableColorTest).
+     */
+    fun ambient(color: Int): Int = mix(background(color), BLACK, 0.6)
+
+    const val AMBIENT_ALPHA = 0.22f
+
     fun contrast(a: Int, b: Int): Double {
         val first = luminance(a)
         val second = luminance(b)

@@ -3,6 +3,8 @@ package com.eren.muzik.player
 import android.content.ComponentName
 import android.content.Context
 import androidx.core.content.ContextCompat
+import androidx.media3.common.C
+import androidx.media3.common.Format
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
@@ -34,6 +36,7 @@ data class NowPlaying(
     val waitingForTap: Boolean = false,
     val shuffle: Boolean = false,
     val repeat: RepeatMode = RepeatMode.OFF,
+    val quality: AudioQuality? = null,
 )
 
 /** Liste değişince eskiye dönmek için. */
@@ -48,7 +51,7 @@ class PlayerConnection(
     private val scope: CoroutineScope,
     private val engine: QueueEngine = QueueEngine(),
 ) {
-    private data class PlayerStatus(val itemId: Long? = null, val isPlaying: Boolean = false, val waiting: Boolean = false)
+    private data class PlayerStatus(val itemId: Long? = null, val isPlaying: Boolean = false, val waiting: Boolean = false, val quality: AudioQuality? = null)
 
     private val status = MutableStateFlow(PlayerStatus())
     private var controller: MediaController? = null
@@ -70,7 +73,7 @@ class PlayerConnection(
         }.distinctUntilChanged().flatMapLatest { id -> if (id == null) flowOf(null) else library.song(id) },
         status,
         queue.state.map { it.shuffle to it.repeat }.distinctUntilChanged(),
-    ) { song, player, (shuffle, repeat) -> NowPlaying(song, player.isPlaying, player.waiting, shuffle, repeat) }
+    ) { song, player, (shuffle, repeat) -> NowPlaying(song, player.isPlaying, player.waiting, shuffle, repeat, player.quality) }
 
     val positionMs: Long
         get() = controller?.takeIf { it.mediaItemCount > 0 }?.currentPosition ?: queue.positionMs
@@ -242,8 +245,19 @@ class PlayerConnection(
             itemId = player.currentMediaItem?.mediaId?.toLongOrNull(),
             isPlaying = player.isPlaying,
             waiting = player.playbackSuppressionReason != Player.PLAYBACK_SUPPRESSION_REASON_NONE,
+            quality = player.currentTracks.groups.firstOrNull { it.type == C.TRACK_TYPE_AUDIO }?.getTrackFormat(0)?.toQuality(),
         )
     }
+
+    private fun Format.toQuality() = AudioQuality(
+        sampleRate = sampleRate.takeIf { it > 0 },
+        bits = when (pcmEncoding) {
+            C.ENCODING_PCM_16BIT -> 16
+            C.ENCODING_PCM_24BIT -> 24
+            C.ENCODING_PCM_32BIT, C.ENCODING_PCM_FLOAT -> 32
+            else -> null
+        },
+    )
 }
 
 private fun PlayableSong.toQueueSong() = QueueSong(id, artistId, neverPlay, missing)

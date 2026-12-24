@@ -47,6 +47,11 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { container.libraryRepo.toggleLiked(id) }
     }
 
+    fun toggleNeverPlay() {
+        val id = now.value.song?.id ?: return
+        viewModelScope.launch { container.libraryRepo.toggleNeverPlay(id) }
+    }
+
     private suspend fun view(state: QueueState): QueueView {
         val shown = state.items.drop(state.currentIndex.coerceAtLeast(0))
         val songs: Map<Long, PlayableSong> = container.libraryRepo.playable(shown.map { it.songId }).associateBy { it.id }

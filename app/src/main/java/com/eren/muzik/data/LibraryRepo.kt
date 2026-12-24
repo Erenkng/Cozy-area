@@ -25,6 +25,9 @@ class LibraryRepo(private val dao: SongDao) : LibraryStore {
 
     suspend fun toggleLiked(id: Long) = dao.toggleLiked(id)
 
+    /** "Bir daha çalma": otomatik sıraya girmez, dokununca yine çalar. */
+    suspend fun toggleNeverPlay(id: Long) = dao.toggleNeverPlay(id)
+
     override suspend fun known() = dao.known()
 
     override suspend fun save(drafts: List<SongDraft>) = dao.save(drafts)
