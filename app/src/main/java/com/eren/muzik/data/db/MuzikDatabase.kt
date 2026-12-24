@@ -5,9 +5,9 @@ import androidx.room.Database
 import androidx.room.RoomDatabase
 
 @Database(
-    version = 3,
-    // 2: artist_info, 3: lyrics eklendi; var olan satırlara dokunulmaz.
-    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
+    version = 4,
+    // 2: artist_info, 3: lyrics, 4: lyrics.translation ve songs.tagged_at eklendi; var olan satırlara dokunulmaz.
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4)],
     entities = [
         ArtistEntity::class,
         AlbumEntity::class,

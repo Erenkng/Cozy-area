@@ -14,6 +14,8 @@ ksp = "2.3.16"
 coil = "3.7.0"
 media3 = "1.11.2"
 work = "2.12.0"
+mlkit-translate = "17.0.3"
+mlkit-language-id = "17.0.6"
 junit = "4.13.2"
 
 [libraries]
@@ -29,6 +31,8 @@ androidx-media3-session = { module = "androidx.media3:media3-session", version.r
 androidx-room-compiler = { module = "androidx.room:room-compiler", version.ref = "room" }
 androidx-room-runtime = { module = "androidx.room:room-runtime", version.ref = "room" }
 androidx-work-runtime = { module = "androidx.work:work-runtime", version.ref = "work" }
+mlkit-translate = { module = "com.google.mlkit:translate", version.ref = "mlkit-translate" }
+mlkit-language-id = { module = "com.google.mlkit:language-id", version.ref = "mlkit-language-id" }
 coil-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil" }
 junit = { module = "junit:junit", version.ref = "junit" }
 kotlin-gradle-plugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }

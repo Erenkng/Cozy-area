@@ -1,4 +1,4 @@
--- Muzik uygulaması veritabanı, sürüm 3. Sürüm 2: artist_info, sürüm 3: lyrics eklendi (Room AutoMigration).
+-- Muzik uygulaması veritabanı, sürüm 4. Sürüm 2: artist_info, sürüm 3: lyrics, sürüm 4: lyrics.translation ve songs.tagged_at eklendi (Room AutoMigration).
 -- Room varlıkları bu şemayı birebir karşılamalı. SQLite üzerinde denendi (FTS4).
 
 CREATE TABLE artists (
@@ -44,7 +44,8 @@ CREATE TABLE songs (
   never_play INTEGER NOT NULL DEFAULT 0,   -- "bir daha çalma"
   play_count INTEGER NOT NULL DEFAULT 0,
   last_played_at INTEGER,
-  resume_ms INTEGER NOT NULL DEFAULT 0     -- 20 dakikayı geçen parçalar için
+  resume_ms INTEGER NOT NULL DEFAULT 0,    -- 20 dakikayı geçen parçalar için
+  tagged_at INTEGER                        -- eksik etiketi en son ne zaman internette arandı; dosya değişince NULL
 );
 CREATE INDEX index_songs_artist_id ON songs(artist_id);
 CREATE INDEX index_songs_album_id ON songs(album_id);
@@ -163,5 +164,6 @@ CREATE TABLE lyrics (                      -- şarkı sözü; bir kez bulununca 
   source_id INTEGER,                       -- LRCLIB kaydı
   content TEXT,                            -- LRC; kelime zamanı varsa <dd:ss.xxx>, zamansızsa düz metin
   offset_ms INTEGER NOT NULL DEFAULT 0,    -- söz bu kadar erken gelir
-  fetched_at INTEGER NOT NULL
+  fetched_at INTEGER NOT NULL,
+  translation TEXT                         -- Türkçesi; satır satır, sözün satırlarıyla aynı sırada
 );

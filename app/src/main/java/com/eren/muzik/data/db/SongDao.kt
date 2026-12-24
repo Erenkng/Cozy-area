@@ -14,6 +14,7 @@ import com.eren.muzik.data.OnlineUri
 import com.eren.muzik.data.PlayableSong
 import com.eren.muzik.data.SongDraft
 import com.eren.muzik.data.SongListItem
+import com.eren.muzik.data.TagTarget
 import kotlinx.coroutines.flow.Flow
 import kotlin.math.abs
 
@@ -144,6 +145,50 @@ abstract class SongDao {
     )
     abstract suspend fun deleteOldOnline(before: Long)
 
+    /** Kullanıcının elle düzenlediği şarkıya dokunulmaz. */
+    @Query("$TAG_COLUMNS WHERE $LOCAL AND s.user_edited = 0")
+    abstract suspend fun tagTargets(): List<TagTarget>
+
+    /** Sanatçısı, albümü ya da kapağı eksik olup [before]'dan beri aranmamışlar; çok dinlenen önce. */
+    @Query(
+        """$TAG_COLUMNS WHERE $LOCAL AND s.user_edited = 0 AND s.missing = 0 AND s.duration_ms BETWEEN 40000 AND 900000
+        AND (s.artist_id IS NULL OR s.album_id IS NULL OR s.cover_key = '') AND (s.tagged_at IS NULL OR s.tagged_at < :before)
+        ORDER BY s.artist_id IS NOT NULL, s.play_count DESC, s.id DESC LIMIT :limit""",
+    )
+    abstract suspend fun untagged(before: Long, limit: Int): List<TagTarget>
+
+    @Query(
+        """SELECT COUNT(*) FROM songs s WHERE $LOCAL AND s.user_edited = 0 AND s.missing = 0 AND s.duration_ms BETWEEN 40000 AND 900000
+        AND (s.artist_id IS NULL OR s.album_id IS NULL OR s.cover_key = '') AND s.tagged_at IS NULL""",
+    )
+    abstract fun untaggedCount(): Flow<Int>
+
+    @Query("UPDATE songs SET tagged_at = :at WHERE id = :id")
+    abstract suspend fun markTagged(id: Long, at: Long)
+
+    /** [album] null ise eskisi kalır. Adı değişen şarkının bulunamamış sözü yeniden aranır. */
+    @Transaction
+    open suspend fun retag(id: Long, title: String, artist: String?, album: String?) {
+        val old = tagTarget(id) ?: return
+        val artistId = artist?.let { artistId(it) }
+        val shownAlbum = old.album ?: album
+        val albumId = if (shownAlbum == null) null else albumOf(id) ?: albumId(shownAlbum, artistId, null)
+        updateNames(id, title, old.titleRaw, artistId, albumId, trackOf(id), TextKey.norm(listOfNotNull(title, artist, shownAlbum).joinToString(" ")))
+        forgetMissingLyrics(id)
+    }
+
+    @Query("$TAG_COLUMNS WHERE s.id = :id")
+    protected abstract suspend fun tagTarget(id: Long): TagTarget?
+
+    @Query("SELECT album_id FROM songs WHERE id = :id")
+    protected abstract suspend fun albumOf(id: Long): Long?
+
+    @Query("SELECT track_no FROM songs WHERE id = :id")
+    protected abstract suspend fun trackOf(id: Long): Int?
+
+    @Query("DELETE FROM lyrics WHERE song_id = :id AND state = 'none'")
+    protected abstract suspend fun forgetMissingLyrics(id: Long)
+
     @Transaction
     open suspend fun save(drafts: List<SongDraft>) = drafts.forEach { saveOne(it) }
 
@@ -240,7 +285,7 @@ abstract class SongDao {
     @Query(
         """UPDATE songs SET duration_ms = :durationMs, media_uri = :mediaUri, folder = :folder,
         size_bytes = :sizeBytes, modified_at = :modifiedAt, codec = :codec, bitrate = :bitrate,
-        cover_key = NULL, cover_color = NULL, missing = 0 WHERE id = :id""",
+        cover_key = NULL, cover_color = NULL, missing = 0, tagged_at = NULL WHERE id = :id""",
     )
     protected abstract suspend fun updateFile(
         id: Long,
@@ -269,9 +314,12 @@ abstract class SongDao {
     )
 
     private companion object {
+        const val TAG_COLUMNS = """SELECT s.id, s.title, s.title_raw, ar.name AS artist, al.name AS album, s.duration_ms,
+            COALESCE(s.cover_key, '') <> '' AS has_cover
+            FROM songs s LEFT JOIN artists ar ON ar.id = s.artist_id LEFT JOIN albums al ON al.id = s.album_id"""
         const val PLAYABLE_COLUMNS = """SELECT s.id, s.title, ar.name AS artist, al.name AS album, s.artist_id,
             s.duration_ms, s.media_uri, NULLIF(s.cover_key, '') AS cover_key, s.cover_color, s.missing, s.liked,
-            s.never_play, s.codec, s.bitrate, s.folder, s.size_bytes
+            s.never_play, s.codec, s.bitrate, s.folder, s.size_bytes, s.play_count, s.last_played_at, s.added_at
             FROM songs s LEFT JOIN artists ar ON ar.id = s.artist_id LEFT JOIN albums al ON al.id = s.album_id"""
     }
 }

@@ -1,5 +1,13 @@
 package com.eren.muzik.ui.player
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.slideInVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
@@ -90,18 +98,22 @@ data class LyricsActions(
     val nextVersion: () -> Unit,
     val shift: (deltaMs: Long) -> Unit,
     val hide: () -> Unit,
+    val translate: () -> Unit,
+    val downloadLanguages: () -> Unit,
+    val dismissLanguages: () -> Unit,
 )
 
 /** Ekrandaki bir satır; [line] null ise sözsüz ara. */
-internal class LyricRow(val startMs: Long, val endMs: Long, val line: LyricLine?)
+internal class LyricRow(val startMs: Long, val endMs: Long, val line: LyricLine?, val translation: String? = null)
 
 /** Uzun sözsüz bölümler (giriş dahil) üç nokta olur. */
-internal fun lyricRows(lyrics: Lyrics): List<LyricRow> = buildList {
+internal fun lyricRows(lyrics: Lyrics, translation: List<String>? = null): List<LyricRow> = buildList {
     val lines = lyrics.lines
     lines.firstOrNull()?.takeIf { it.startMs > 5_000 && it.text.isNotBlank() }?.let { add(LyricRow(0, it.startMs, null)) }
     lines.forEachIndexed { i, line ->
         val end = lines.getOrNull(i + 1)?.startMs ?: (line.startMs + 8_000)
-        if (line.text.isNotBlank()) add(LyricRow(line.startMs, end, line)) else if (i < lines.lastIndex && end - line.startMs > 4_000) add(LyricRow(line.startMs, end, null))
+        if (line.text.isNotBlank()) add(LyricRow(line.startMs, end, line, translation?.getOrNull(i)?.takeIf { it.isNotBlank() && it != line.text }))
+        else if (i < lines.lastIndex && end - line.startMs > 4_000) add(LyricRow(line.startMs, end, null))
     }
 }
 
@@ -110,9 +122,10 @@ internal fun activeRow(rows: List<LyricRow>, time: Long): Int = rows.indexOfLast
 
 /** Kapağın yerini alan sözler. [liveMs] her karede sorulan gerçek konum. */
 @Composable
-fun LyricsPanel(view: LyricsView, liveMs: () -> Long, isPlaying: Boolean, onSeek: (Long) -> Unit, actions: LyricsActions, modifier: Modifier = Modifier) {
+fun LyricsPanel(view: LyricsView, translation: TranslationView, liveMs: () -> Long, isPlaying: Boolean, onSeek: (Long) -> Unit, actions: LyricsActions, modifier: Modifier = Modifier) {
     val saved = view.saved
     val lyrics = saved?.lyrics
+    val turkish = saved?.translation?.takeIf { translation.on }
     val screen = LocalView.current
     DisposableEffect(isPlaying && lyrics != null) {
         screen.keepScreenOn = isPlaying && lyrics != null
@@ -120,10 +133,15 @@ fun LyricsPanel(view: LyricsView, liveMs: () -> Long, isPlaying: Boolean, onSeek
     }
     Box(modifier) {
         when {
-            lyrics != null && lyrics.timed -> Flowing(lyrics, saved.offsetMs, view.songId, liveMs, isPlaying, onSeek)
-            lyrics != null -> Column(Modifier.fillMaxSize().softEdges().verticalScroll(rememberScrollState()).padding(24.dp, 40.dp), Arrangement.spacedBy(18.dp)) {
+            lyrics != null && lyrics.timed -> Flowing(lyrics, turkish, saved.offsetMs, view.songId, liveMs, isPlaying, onSeek)
+            lyrics != null -> Column(Modifier.fillMaxSize().softEdges().verticalScroll(rememberScrollState()).padding(24.dp, 40.dp), Arrangement.spacedBy(10.dp)) {
                 Text(stringResource(R.string.lyrics_untimed), style = MaterialTheme.typography.labelMedium, color = Color.White.copy(alpha = 0.7f))
-                Text(lyrics.plain.orEmpty(), style = LyricStyle.copy(fontSize = 25.sp, lineHeight = 37.sp))
+                lyrics.plain.orEmpty().split('\n').forEachIndexed { i, line ->
+                    Column(Modifier.animateContentSize(Motion.defaultSpatial())) {
+                        Text(line, style = LyricStyle.copy(fontSize = 25.sp, lineHeight = 32.sp))
+                        turkish?.getOrNull(i)?.takeIf { it.isNotBlank() && it != line }?.let { Text(it, style = MaterialTheme.typography.titleMedium, color = Color.White.copy(alpha = 0.72f)) }
+                    }
+                }
             }
             else -> Column(
                 Modifier.fillMaxSize().padding(32.dp),
@@ -140,7 +158,12 @@ fun LyricsPanel(view: LyricsView, liveMs: () -> Long, isPlaying: Boolean, onSeek
                 if (!view.searching) TextButton(actions.search) { Text(stringResource(R.string.lyrics_search), color = Color.White) }
             }
         }
-        if (lyrics != null) LyricsMenu(saved, actions, Modifier.align(Alignment.BottomEnd))
+        if (lyrics != null) {
+            Row(Modifier.align(Alignment.BottomEnd).padding(end = 8.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
+                TranslateButton(translation, actions.translate)
+                LyricsMenu(saved, actions)
+            }
+        }
     }
 }
 
@@ -166,8 +189,8 @@ private class Move(val startMs: Long, val deltaPx: Float) {
 }
 
 @Composable
-private fun Flowing(lyrics: Lyrics, offsetMs: Long, songId: Long?, liveMs: () -> Long, isPlaying: Boolean, onSeek: (Long) -> Unit) {
-    val rows = remember(lyrics) { lyricRows(lyrics) }
+private fun Flowing(lyrics: Lyrics, translation: List<String>?, offsetMs: Long, songId: Long?, liveMs: () -> Long, isPlaying: Boolean, onSeek: (Long) -> Unit) {
+    val rows = remember(lyrics, translation) { lyricRows(lyrics, translation) }
     val live by rememberUpdatedState(liveMs)
     val offset by rememberUpdatedState(offsetMs)
     var time by remember(songId) { mutableLongStateOf(liveMs() + offsetMs) }
@@ -228,8 +251,7 @@ private fun Line(row: LyricRow, line: LyricLine, distance: Int, held: Boolean, m
     val blur by animateFloatAsState(if (held || isActive) 0f else (far * 1.1f).coerceAtMost(5f), tween(420), label = "bulanıklık")
     val rest by animateFloatAsState(if (held) 0.6f else if (far <= 1) 0.42f else 0.3f, tween(420), label = "solukluk")
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
-    Text(
-        line.text,
+    Column(
         modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
@@ -243,7 +265,11 @@ private fun Line(row: LyricRow, line: LyricLine, distance: Int, held: Boolean, m
                 transformOrigin = TransformOrigin(0f, 0.5f)
                 renderEffect = if (blur > 0.2f) BlurEffect(blur.dp.toPx(), blur.dp.toPx(), TileMode.Decal) else null
             }
-            .drawWithContent {
+            .animateContentSize(Motion.defaultSpatial()),
+    ) {
+        Text(
+            line.text,
+            Modifier.drawWithContent {
                 val text = layout
                 when {
                     text == null || glow <= 0f -> drawContent()
@@ -254,10 +280,34 @@ private fun Line(row: LyricRow, line: LyricLine, distance: Int, held: Boolean, m
                     else -> drawWords(text, line, row.endMs, time(), rest, glow)
                 }
             },
-        color = Color.White.copy(alpha = rest),
-        style = LyricStyle,
-        onTextLayout = { layout = it },
+            color = Color.White.copy(alpha = rest),
+            style = LyricStyle,
+            onTextLayout = { layout = it },
+        )
+        AnimatedVisibility(row.translation != null, enter = fadeIn(tween(420)) + slideInVertically(Motion.defaultSpatial()) { -it / 2 }) {
+            Text(
+                row.translation.orEmpty(),
+                Modifier.padding(top = 3.dp),
+                color = Color.White.copy(alpha = lerp(rest, 0.86f, glow)),
+                style = MaterialTheme.typography.titleMedium.copy(lineHeight = 23.sp),
+            )
+        }
+    }
+}
+
+/** Kapalıyken boş, açıkken dolu; dil eksikse köşesinde nokta. Söz zaten Türkçeyse soluk. */
+@Composable
+private fun TranslateButton(view: TranslationView, onClick: () -> Unit) = Box(contentAlignment = Alignment.Center) {
+    val filled = view.on && view.missing.isEmpty() && view.needed
+    IconAction(
+        R.drawable.ic_translate,
+        stringResource(if (view.on) R.string.translate_off else R.string.translate_on),
+        onClick,
+        if (filled) Modifier.background(Color.White, CircleShape) else Modifier,
+        tint = if (filled) Color.Black else Color.White.copy(alpha = if (view.on && !view.needed) 0.4f else 1f),
     )
+    if (view.working) CircularProgressIndicator(Modifier.size(44.dp), if (filled) Color.Black else Color.White, 2.dp)
+    if (view.on && view.missing.isNotEmpty()) Box(Modifier.align(Alignment.TopEnd).padding(9.dp).size(9.dp).background(Color.White, CircleShape))
 }
 
 /** Her kelime ayrı çizilir: söylenirken soldan sağa yumuşak kenarla dolar, hafifçe yükselir; uzun kelime ışıldar. */
@@ -320,9 +370,9 @@ private fun Modifier.softEdges() = graphicsLayer { compositingStrategy = Composi
 }
 
 @Composable
-private fun LyricsMenu(saved: SongLyrics, actions: LyricsActions, modifier: Modifier) {
+private fun LyricsMenu(saved: SongLyrics, actions: LyricsActions) {
     var open by remember { mutableStateOf(false) }
-    Box(modifier.padding(end = 8.dp)) {
+    Box {
         IconAction(R.drawable.ic_settings, stringResource(R.string.lyrics_options), { open = true })
         DropdownMenu(open, { open = false }) {
             if (saved.lyrics?.timed == true) {

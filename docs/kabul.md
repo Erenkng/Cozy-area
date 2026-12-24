@@ -82,3 +82,7 @@ Opus komutu bilgisayarda gerçek yt-dlp 2026.12.12 ile denendi: yeniden kodlamad
 ## Katalog araması ve hazır listeler (24.12.2026)
 
 Birim testler: gerçek Deezer ve Apple cevaplarından örnekler, 12 saatlik saklama, internetsiz açılma, video eşleştirme, harmanlama. Bilgisayarda gerçek servislerle bir kez: Ana ekranda 11 liste, Apple listesinde 50 şarkı, arama sonuçları geldi; katalog şarkısı indirilince aynı satır dosyaya döndü. Şarkının YouTube'daki karşılığını bulma ve motorla arama **telefonda denenmedi**.
+
+## Çeviri, kapak geçişi, karıştırma biçimleri, etiketleme (24.12.2026)
+
+Birim testler: çeviri akışı (sahte çevirmenle), istatistik parçalarının manifestte çıkarılması, beş karıştırma biçimi, ad temizleme, etiket eşleştirme. Bilgisayarda bir kez: gerçek Deezer ile dağınık adlı 6 dosyadan 5'i doğru etiketlendi, tanınmayan kayıt etiketsiz kaldı; sürüm 1 veritabanı sürüm 4'e yükseldi; gölgelendiriciler CanvasKit'te çizildi. **Telefonda denenmedi:** ML Kit'in dil indirmesi ve çevirisi, kapak efektlerinin akıcılığı ve pil etkisi.

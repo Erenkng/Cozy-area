@@ -22,6 +22,7 @@ data class LyricsEntity(
     val content: String? = null,
     @ColumnInfo(name = "offset_ms", defaultValue = "0") val offsetMs: Long = 0,
     @ColumnInfo(name = "fetched_at") val fetchedAt: Long,
+    val translation: String? = null,
 )
 
 /** Sözü aranacak şarkı. */
@@ -43,6 +44,9 @@ interface LyricsDao {
 
     @Upsert
     suspend fun save(lyrics: LyricsEntity)
+
+    @Query("UPDATE lyrics SET translation = :translation WHERE song_id = :songId")
+    suspend fun setTranslation(songId: Long, translation: String)
 
     @Query("UPDATE lyrics SET offset_ms = :offsetMs WHERE song_id = :songId")
     suspend fun setOffset(songId: Long, offsetMs: Long)

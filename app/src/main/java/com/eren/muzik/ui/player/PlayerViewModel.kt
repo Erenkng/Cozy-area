@@ -5,10 +5,13 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.eren.muzik.MuzikApp
 import com.eren.muzik.data.CollectionType
+import com.eren.muzik.data.Lyrics
 import com.eren.muzik.data.PlayableSong
+import com.eren.muzik.data.ShuffleMode
 import com.eren.muzik.player.NowPlaying
 import com.eren.muzik.player.PlayContext
 import com.eren.muzik.player.QueueState
+import com.eren.muzik.translate.LyricsTranslation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -22,8 +25,23 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.io.IOException
+
+/** Çeviri düğmesinin ve dil sorusunun hali. */
+data class TranslationView(
+    val on: Boolean = false,
+    /** Dil inmemiş; [asking] ise soru ekranda. */
+    val missing: List<String> = emptyList(),
+    val asking: Boolean = false,
+    val downloading: Boolean = false,
+    val working: Boolean = false,
+    val failed: Boolean = false,
+    /** false: söz zaten Türkçe. */
+    val needed: Boolean = true,
+    val justAsked: Boolean = false,
+)
 
 data class QueueView(val current: QueueEntry? = null, val upcoming: List<QueueEntry> = emptyList())
 
@@ -84,6 +102,71 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         val id = view.songId ?: return
         val offset = ((view.saved?.offsetMs ?: 0) + deltaMs).coerceIn(-30_000, 30_000)
         viewModelScope.launch { container.lyricsRepo.setOffset(id, offset) }
+    }
+
+    /** Karıştırma kapalıysa null. */
+    val shuffle: StateFlow<ShuffleMode?> = combine(connection.queueState.map { it.shuffle }, container.settings.shuffleMode) { on, mode -> mode.takeIf { on } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    val livingCover: StateFlow<Boolean> = container.settings.livingCover.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+
+    private val _translation = MutableStateFlow(TranslationView())
+    val translation: StateFlow<TranslationView> = _translation
+
+    /** Çeviri açıkken açılan her yabancı sözü çevirir; ekran görünürken çağrılır. */
+    suspend fun keepTranslated() = combine(lyrics, container.settings.translateLyrics) { view, on -> Triple(view.songId, view.saved?.lyrics, on) }
+        .distinctUntilChanged()
+        .collectLatest { (id, words, on) ->
+            _translation.update { it.copy(on = on, missing = emptyList(), asking = false, failed = false, needed = true) }
+            if (id != null && words != null && on) translate(id, words)
+        }
+
+    /** Düğme: kapalıysa açar, dil eksikse sorar, açıksa kapatır. */
+    fun tapTranslate() {
+        val now = _translation.value
+        viewModelScope.launch {
+            when {
+                now.missing.isNotEmpty() -> _translation.update { it.copy(asking = true) }
+                else -> {
+                    _translation.update { it.copy(justAsked = !now.on) }
+                    container.settings.setTranslateLyrics(!now.on)
+                }
+            }
+        }
+    }
+
+    fun dismissLanguages() = _translation.update { it.copy(asking = false) }
+
+    fun downloadLanguages() {
+        val languages = _translation.value.missing
+        val id = lyrics.value.songId ?: return
+        val words = lyrics.value.saved?.lyrics ?: return
+        viewModelScope.launch {
+            _translation.update { it.copy(downloading = true, failed = false) }
+            try {
+                languages.forEach { container.translator.download(it) }
+                _translation.update { it.copy(downloading = false, asking = false, missing = emptyList()) }
+                translate(id, words)
+            } catch (_: IOException) {
+                _translation.update { it.copy(downloading = false, failed = true) }
+            }
+        }
+    }
+
+    private suspend fun translate(id: Long, words: Lyrics) {
+        _translation.update { it.copy(working = true) }
+        try {
+            val result = container.lyricsTranslation.ensure(id, words)
+            _translation.update {
+                val missing = (result as? LyricsTranslation.Result.Missing)?.languages.orEmpty()
+                // Kullanıcı düğmeye yeni bastıysa soru kendiliğinden açılır; sonraki şarkılarda yalnız düğme işaretlenir.
+                it.copy(missing = missing, asking = missing.isNotEmpty() && it.justAsked, needed = result != LyricsTranslation.Result.NotNeeded)
+            }
+        } catch (_: IOException) {
+            _translation.update { it.copy(failed = true) }
+        } finally {
+            _translation.update { it.copy(working = false, justAsked = false) }
+        }
     }
 
     fun hideLyrics() {

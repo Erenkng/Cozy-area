@@ -9,7 +9,9 @@ import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.eren.muzik.data.LibraryRepo
+import com.eren.muzik.core.Clock
 import com.eren.muzik.data.PlayableSong
+import com.eren.muzik.data.ShuffleMode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -51,6 +53,10 @@ class PlayerConnection(
     private val queue: PlaybackQueue,
     private val mediaItems: MediaItems,
     private val scope: CoroutineScope,
+    /** Karıştırmanın biçimi; ayarlarda saklanır. */
+    private val shuffleMode: suspend () -> ShuffleMode,
+    private val saveShuffleMode: suspend (ShuffleMode) -> Unit,
+    private val clock: Clock,
     private val engine: QueueEngine = QueueEngine(),
 ) {
     private data class PlayerStatus(
@@ -111,7 +117,7 @@ class PlayerConnection(
     private fun start(songs: List<Long>, tapped: Long?, from: PlayContext, shuffle: Boolean) = command { player ->
         val playable = library.playable(songs)
         val before = UndoPoint(queue.state.value, positionMs)
-        val state = engine.playList(before.state, playable.map { it.toQueueSong() }, tapped, from, shuffle)
+        val state = engine.playList(before.state, playable.map { it.toQueueSong(clock.wallMs()) }, tapped, from, shuffle, shuffleMode())
         if (state === before.state) return@command
         load(player, state, 0, playable)
         player.play()
@@ -186,8 +192,16 @@ class PlayerConnection(
 
     fun toggleShuffle() = command { player ->
         val state = queue.state.value
-        val songs = library.playable(state.items.map { it.songId }).map { it.toQueueSong() }
-        rearrange(player, engine.setShuffle(state, !state.shuffle, songs))
+        val songs = library.playable(state.items.map { it.songId }).map { it.toQueueSong(clock.wallMs()) }
+        rearrange(player, engine.setShuffle(state, !state.shuffle, songs, shuffleMode()))
+    }
+
+    /** Biçimi değiştirir ve sıradakileri hemen yeniden karar; null ise karıştırma kapanır. Aynı biçim yeniden karar. */
+    fun shuffleAs(mode: ShuffleMode?) = command { player ->
+        if (mode != null) saveShuffleMode(mode)
+        val state = queue.state.value
+        val songs = library.playable(state.items.map { it.songId }).map { it.toQueueSong(clock.wallMs()) }
+        rearrange(player, engine.setShuffle(state, mode != null, songs, mode ?: ShuffleMode.SMART))
     }
 
     fun cycleRepeat() = command { player ->
@@ -278,4 +292,10 @@ class PlayerConnection(
     )
 }
 
-private fun PlayableSong.toQueueSong() = QueueSong(id, artistId, neverPlay, missing)
+private fun PlayableSong.toQueueSong(now: Long) = QueueSong(
+    id, artistId, neverPlay, missing, liked, playCount,
+    justPlayed = now - (lastPlayedAt ?: 0) < JUST_PLAYED_MS,
+    addedAt,
+)
+
+private const val JUST_PLAYED_MS = 6L * 60 * 60 * 1000

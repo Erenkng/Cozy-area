@@ -19,6 +19,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -56,6 +58,7 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -154,6 +157,8 @@ fun AppScreen(
     val sleepPlan by player.sleepTimer.plan.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableStateOf(Tab.LIBRARY) }
     val lyrics by player.lyrics.collectAsStateWithLifecycle()
+    val translation by player.translation.collectAsStateWithLifecycle()
+    val livingCover by player.livingCover.collectAsStateWithLifecycle()
     var lyricsOpen by rememberSaveable { mutableStateOf(false) }
     var queueOpen by rememberSaveable { mutableStateOf(false) }
     var sleepOpen by rememberSaveable { mutableStateOf(false) }
@@ -191,6 +196,7 @@ fun AppScreen(
         }
     }
     LaunchedEffect(Unit) { lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { player.prepareLyrics() } }
+    LaunchedEffect(Unit) { lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { player.keepTranslated() } }
     UndoMessage(player, snackbar)
     ProblemMessage(player, snackbar)
     BackHandler(selection.active && !sheet.expanded) { selection.clear() }
@@ -269,7 +275,14 @@ fun AppScreen(
         Box {
             Column {
                 // Ana ve Kütüphane'nin renkli zemini durum çubuğunun altına da uzanır; ötekiler altından başlar.
-                Box(Modifier.weight(1f).fillMaxWidth()) {
+                // Altındaki mini oynatıcı ve gezinmenin yüksekliği klavye payından düşülür; yoksa klavyenin üstünde boşluk kalır.
+                var below by remember { mutableIntStateOf(0) }
+                val window = LocalWindowInfo.current.containerSize.height
+                Box(
+                    Modifier.weight(1f).fillMaxWidth()
+                        .onGloballyPositioned { below = (window - it.positionInRoot().y - it.size.height).toInt().coerceAtLeast(0) }
+                        .consumeWindowInsets(WindowInsets(bottom = below)),
+                ) {
                     PageStack(
                         pages,
                         backEnabled = pages.isNotEmpty() && !sheet.expanded && !selection.active,
@@ -393,7 +406,7 @@ fun AppScreen(
                 FullPlayer(
                     song, now, queueState, player::song, listName, { position }, sheet, haptics,
                     rememberSleepMinutes(player.sleepTimer, sleepPlan), sleepPlan != null,
-                    lyrics, lyricsOpen, { connection.positionMs },
+                    lyrics, translation, lyricsOpen, livingCover, { connection.positionMs },
                     PlayerActions(
                         toggle = connection::togglePlay,
                         next = connection::next,
@@ -423,6 +436,9 @@ fun AppScreen(
                             nextVersion = { player.nextLyrics { tell(resources.getString(R.string.lyrics_no_other)) } },
                             shift = player::shiftLyrics,
                             hide = player::hideLyrics,
+                            translate = { haptics.click(); player.tapTranslate() },
+                            downloadLanguages = player::downloadLanguages,
+                            dismissLanguages = player::dismissLanguages,
                         ),
                     ),
                 )
@@ -486,8 +502,9 @@ fun AppScreen(
     if (sleepOpen) SleepSheet(player.sleepTimer, sleepPlan, onDismiss = { sleepOpen = false })
     if (queueOpen) {
         val queue by player.queue.collectAsStateWithLifecycle()
+        val shuffleMode by player.shuffle.collectAsStateWithLifecycle()
         QueueSheet(
-            queue, now.isPlaying, listName, { connection.jumpTo(it) }, connection::removeFromQueue, player::moveUpcoming,
+            queue, now.isPlaying, listName, shuffleMode, { haptics.click(); connection.shuffleAs(it) }, { connection.jumpTo(it) }, connection::removeFromQueue, player::moveUpcoming,
             onDismiss = { queueOpen = false },
         )
     }

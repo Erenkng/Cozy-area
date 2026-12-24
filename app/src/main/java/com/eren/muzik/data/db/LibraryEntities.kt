@@ -75,6 +75,7 @@ data class SongEntity(
     @ColumnInfo(name = "play_count", defaultValue = "0") val playCount: Int = 0,
     @ColumnInfo(name = "last_played_at") val lastPlayedAt: Long? = null,
     @ColumnInfo(name = "resume_ms", defaultValue = "0") val resumeMs: Long = 0,
+    @ColumnInfo(name = "tagged_at") val taggedAt: Long? = null,
 )
 
 @Fts4(contentEntity = SongEntity::class)

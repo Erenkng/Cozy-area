@@ -23,6 +23,8 @@ Eren'in seçimi, 24.12.2026 (25 seçenekli sayfadan, 2 numara). `ui/theme` ve bi
 | Karşılama | Üç adım: logo ve selam, müzik izni, çevrimiçi arama. Zeminde logonun renkleri; her adım atlanır. Ayarlar'dan yeniden açılır |
 | Ara | Kutu boşken: son aramalar, iri sıra numaralı "Şu an Türkiye bunu dinliyor", kendi renginde tür kartları. Yazınca: kapağının ışığında "En iyi sonuç" kartı, yuvarlak sanatçılar, telefondaki şarkılar, çevrimiçi şarkılar (katalog ve YouTube tek listede), albümler. Kutuda sanatçı adları sırayla önerilir. Bağlantı yapıştırınca video alt sayfası ya da liste ekranı |
 | Sözler | Oynatıcının altındaki söz düğmesi kapağı sözlere çevirir; kapak bulanık zeminde kalır. Outfit ExtraBold, 33 sp; söylenen beyaz, ötekiler uzaklaştıkça solar ve bulanıklaşır. Satıra dokununca oradan çalar. Sağ altta zaman ayarı ve başka sürüm |
+| Söz çevirisi | Sözlerin sağ altında çeviri düğmesi; Türkçesi her satırın altında küçük. Dil inmemişse düğmede nokta |
+| Karıştırma | Sıra ekranının üstünde haplar: Sırayla, Akıllı, Tam rastgele, Keşfet, Sevdiklerin, Yeniler; altında tek cümle açıklama |
 | Çevrimiçi şarkı | Satırda ve oynatıcıda küçük bulut. Ses beklenirken adın altında "Bağlanıyor…", çal düğmesinde dönen halka |
 | İndirilenler | İnen şarkı üstte kartta, adımı ve yüzdesiyle; altında sırada, inemeyen, biten. Hatalı satırda neden ve tek düğme. Sağ üstte Duraklat |
 | Hazır listeler | Ana ekranda yana kayan kapaklar; sayfasında sıra numarası, Çal, Karışık çal, Tümünü indir |
@@ -40,6 +42,9 @@ Yaylar ve süreler `ui/motion/Motion.kt` içinde. Sistem animasyonları kapalıy
 |---|---|---|
 | Uygulamaya giriş | Logonun çubukları ses gibi oynar, renkler açılır; kütüphane hazır olunca M'ye oturur, büyüyüp kaybolur, uygulama belirir | |
 | Sözler | Satırlar yaylanarak, alttakiler biraz geç, dalga gibi yükselir. Kelime zamanı varsa kelime yumuşak kenarla dolar, hafifçe kalkar, uzun kelime ışıldar. Sözsüz arada nefes alan üç nokta. Elle gezince netleşir ve 4 saniye bekler | M09 |
+| Şarkı geçişi | Sıradaki kapak sağ alttan sıvı gibi açılır, sınırı kırılarak akar; zemin rengi birlikte değişir | |
+| Canlı kapak | Çalarken kapak hafifçe dalgalanır, yaklaşıp uzaklaşır, 12 saniyede bir üstünden ışık geçer; bulanık zemin yavaşça döner. Ayardan kapanır | |
+| Dil sorusu | Yerden tümsek gibi kabarır, yayılır, yerden kopup karta dönüşür | |
 | Geri | Sayfa parmakla küçülür, köşeleri yuvarlanır, altından önceki sayfa kayarak aydınlanır; vazgeçince yaylanıp oturur. Geri düğmesinde aynı kayma | |
 | Sayfa açma | Sağdan kayar, alttaki geriye çekilip kararır | |
 | Mini ↔ tam ekran | Kapak mini yerinden çıkar, ortaya gelir, büyür; zemin alttan yükselir, yazılar sonra belirir. Parmak, dokunma ve geri jesti aynı değeri sürer | M01, M02 |

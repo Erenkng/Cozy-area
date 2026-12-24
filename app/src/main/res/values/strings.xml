@@ -172,6 +172,36 @@
     <string name="skip">Atla</string>
     <string name="key_privacy">Anahtar şifrelenip yalnız bu telefonda saklanır; Google’a yalnız YouTube’da ararken gider. Google hesabın uygulamaya girilmez.</string>
 
+    <!-- Karıştırma biçimleri -->
+    <string name="shuffle_none">Sırayla</string>
+    <string name="shuffle_smart">Akıllı</string>
+    <string name="shuffle_pure">Tam rastgele</string>
+    <string name="shuffle_discover">Keşfet</string>
+    <string name="shuffle_favorites">Sevdiklerin</string>
+    <string name="shuffle_fresh">Yeniler</string>
+    <string name="shuffle_none_detail">Şarkılar listedeki sırasıyla çalar.</string>
+    <string name="shuffle_smart_detail">Aynı sanatçı üst üste gelmez, az önce dinlediklerin sona kalır.</string>
+    <string name="shuffle_pure_detail">Hiç kural yok; aynı sanatçı üst üste gelebilir.</string>
+    <string name="shuffle_discover_detail">Az dinlediğin şarkılar öne çıkar.</string>
+    <string name="shuffle_favorites_detail">Beğendiklerin ve çok dinlediklerin öne çıkar.</string>
+    <string name="shuffle_fresh_detail">Son eklediklerin öne çıkar.</string>
+
+    <!-- Etiketleme -->
+    <string name="settings_tags">Şarkı bilgileri</string>
+    <string name="complete_tags">Eksik bilgileri tamamla</string>
+    <string name="complete_tags_note">Sanatçısı, albümü ya da kapağı olmayan şarkılar Deezer’da aranır; yalnız şarkının adı gider. Müzik dosyaların değişmez.</string>
+    <string name="tag_now">Şimdi tamamla</string>
+    <string name="tagging">Tamamlanıyor…</string>
+    <plurals name="untagged">
+        <item quantity="one">%d şarkının bilgisi eksik</item>
+        <item quantity="other">%d şarkının bilgisi eksik</item>
+    </plurals>
+
+    <!-- Oynatıcı ayarları -->
+    <string name="settings_player">Oynatıcı</string>
+    <string name="living_cover">Canlı kapak</string>
+    <string name="living_cover_note">Şarkı çalarken kapak ve zemin yavaşça hareket eder. Kapatınca pil biraz daha az harcanır.</string>
+
     <!-- Çevrimiçi kalite -->
     <string name="settings_quality">Çevrimiçi ses kalitesi</string>
     <string name="quality_wifi">Wi-Fi’de</string>
@@ -204,6 +234,19 @@
     <string name="lyrics_other">Başka sürümü dene</string>
     <string name="lyrics_no_other">Başka zamanlanmış söz bulunamadı</string>
     <string name="lyrics_wrong">Bu sözler yanlış, kaldır</string>
+
+    <!-- Söz çevirisi -->
+    <string name="translate_on">Türkçeye çevir</string>
+    <string name="translate_off">Çeviriyi kapat</string>
+    <string name="and">" ve "</string>
+    <string name="languages_title">Dil paketi gerekiyor</string>
+    <string name="languages_text">%1$s telefonuna insin mi? Yaklaşık %2$d MB. Bir kez iner, sonra sözler internetsiz çevrilir.</string>
+    <string name="languages_downloading">İniyor; bitince çeviri kendiliğinden açılır</string>
+    <string name="languages_failed">İnmedi. İnternetini kontrol edip yeniden dene.</string>
+    <string name="languages_installed">Çeviri dilleri</string>
+    <string name="languages_empty">Henüz inen dil yok</string>
+    <string name="languages_delete">İnen diller silinsin mi?</string>
+    <string name="languages_delete_text">Yapılmış çeviriler kalır. Yeni bir şarkı çevrilecekse dil yeniden iner.</string>
 
     <!-- YouTube -->
     <string name="youtube">YouTube</string>

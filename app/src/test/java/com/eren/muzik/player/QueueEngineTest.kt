@@ -1,5 +1,6 @@
 package com.eren.muzik.player
 
+import com.eren.muzik.data.ShuffleMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
@@ -154,5 +155,36 @@ class QueueEngineTest {
         assertEquals(4L, engine.remove(state, state.current!!.id).current?.songId)
         val last = state.copy(currentIndex = 3)
         assertEquals(3L, engine.remove(last, last.current!!.id).current?.songId)
+    }
+
+    private fun shuffled(songs: List<QueueSong>, mode: ShuffleMode) = engine.playList(QueueState(), songs, null, all, shuffle = true, mode).check()
+
+    @Test
+    fun `her bicim listedeki her sarkiyi bir kez calar`() {
+        val songs = songs(1..200) { (it % 7).toLong() }
+        ShuffleMode.entries.forEach { mode ->
+            assertEquals(mode.name, (1L..200).toList(), shuffled(songs, mode).ids().sorted())
+            assertNotEquals(mode.name, shuffled(songs, mode).ids(), shuffled(songs, mode).ids())
+        }
+    }
+
+    @Test
+    fun `akilli bicim sanatciyi yayar, az once dinleneni sona birakir`() {
+        // Şarkıların yarısı tek sanatçının.
+        val songs = songs(1..100) { if (it <= 50) 1L else it.toLong() }
+        val order = shuffled(songs, ShuffleMode.SMART).ids()
+        assertEquals("üst üste gelmez", 0, order.zipWithNext().count { (a, b) -> a <= 50 && b <= 50 }.coerceAtMost(3) / 4)
+        assertTrue("iki yarıda da var", order.take(50).count { it <= 50 } in 18..32)
+        val heard = songs(1..100).map { it.copy(justPlayed = it.id <= 10) }
+        assertTrue(shuffled(heard, ShuffleMode.SMART).ids().take(40).none { it <= 10 })
+    }
+
+    @Test
+    fun `kesfet, sevdiklerin ve yeniler one cikarir`() {
+        fun averagePlace(songs: List<QueueSong>, mode: ShuffleMode) = (1..30).map { shuffled(songs, mode).ids().withIndex().filter { it.value <= 20 }.map { it.index }.average() }.average()
+        val songs = songs(1..100)
+        assertTrue(averagePlace(songs.map { it.copy(playCount = if (it.id <= 20) 0 else 30) }, ShuffleMode.DISCOVER) < 20)
+        assertTrue(averagePlace(songs.map { it.copy(liked = it.id <= 20) }, ShuffleMode.FAVORITES) < 32)
+        assertTrue(averagePlace(songs.map { it.copy(addedAt = if (it.id <= 20) 100 else 1) }, ShuffleMode.FRESH) < 32)
     }
 }

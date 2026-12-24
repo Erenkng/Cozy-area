@@ -66,9 +66,23 @@ data class PlayableSong(
     val bitrate: Int?,
     val folder: String,
     @ColumnInfo(name = "size_bytes") val sizeBytes: Long,
+    @ColumnInfo(name = "play_count") val playCount: Int = 0,
+    @ColumnInfo(name = "last_played_at") val lastPlayedAt: Long? = null,
+    @ColumnInfo(name = "added_at") val addedAt: Long = 0,
 ) {
     val online: Boolean get() = OnlineUri.key(mediaUri) != null
 }
+
+/** Etiketi düzeltilebilecek şarkı. */
+data class TagTarget(
+    val id: Long,
+    val title: String,
+    @ColumnInfo(name = "title_raw") val titleRaw: String,
+    val artist: String?,
+    val album: String?,
+    @ColumnInfo(name = "duration_ms") val durationMs: Long,
+    @ColumnInfo(name = "has_cover") val hasCover: Boolean,
+)
 
 data class SongRef(val id: Long, val mediaUri: String)
 

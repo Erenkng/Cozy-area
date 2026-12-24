@@ -44,6 +44,17 @@ class LibraryRepo(private val dao: SongDao) : LibraryStore {
     /** 30 gündür dokunulmamış, beğenilmemiş ve listelenmemiş çevrimiçi satırları siler; müzik dosyası silmez. */
     suspend fun deleteOldOnline(now: Long) = dao.deleteOldOnline(now - FORGOTTEN_MS)
 
+    suspend fun tagTargets(): List<TagTarget> = dao.tagTargets()
+
+    /** Bulunamayanlar bir ay sonra yeniden denenir. */
+    suspend fun untagged(limit: Int, now: Long): List<TagTarget> = dao.untagged(now - FORGOTTEN_MS, limit)
+
+    fun untaggedCount(): Flow<Int> = dao.untaggedCount()
+
+    suspend fun markTagged(id: Long, at: Long) = dao.markTagged(id, at)
+
+    suspend fun retag(id: Long, title: String, artist: String?, album: String?) = dao.retag(id, title, artist, album)
+
     override suspend fun known() = dao.known()
 
     override suspend fun save(drafts: List<SongDraft>) = dao.save(drafts)

@@ -25,6 +25,18 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.eren.muzik.R
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import com.eren.muzik.data.ShuffleMode
+import com.eren.muzik.ui.motion.Motion
 import com.eren.muzik.data.PlayableSong
 import com.eren.muzik.player.Origin
 import com.eren.muzik.player.QueueItem
@@ -45,6 +57,9 @@ fun QueueSheet(
     queue: QueueView,
     isPlaying: Boolean,
     listName: String,
+    /** Karıştırma kapalıysa null. */
+    shuffle: ShuffleMode?,
+    onShuffle: (ShuffleMode?) -> Unit,
     onJump: (Long) -> Unit,
     onRemove: (Long) -> Unit,
     /** Sıradakiler içindeki yerler; 0 çalan şarkıdan sonraki ilk şarkı. */
@@ -65,6 +80,7 @@ fun QueueSheet(
             Entry(entry, false, false, onJump, onRemove) { DragHandle(reorder, entry.item.id, entry.song.title, onMove) }
         }
 
+        ShuffleChips(shuffle, onShuffle)
         LazyColumn(Modifier.fillMaxWidth(), reorder.list, userScrollEnabled = !still) {
             val current = queue.current
             if (current != null) {
@@ -140,3 +156,48 @@ private fun Entry(
         handle()
     }
 }
+
+/** Karıştırmanın biçimi; seçince sıradakiler hemen yeniden dizilir. Seçili olana yeniden dokunmak yeniden karar. */
+@Composable
+private fun ShuffleChips(selected: ShuffleMode?, onSelect: (ShuffleMode?) -> Unit) = Column(Modifier.padding(bottom = 6.dp)) {
+    val colors = MaterialTheme.colorScheme
+    LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        items(listOf<ShuffleMode?>(null) + ShuffleMode.entries) { mode ->
+            val isOn = mode == selected
+            val back by animateColorAsState(if (isOn) colors.onSurface else colors.surfaceContainerHighest, Motion.defaultEffects(), label = "biçim")
+            val front by animateColorAsState(if (isOn) colors.surface else colors.onSurface, Motion.defaultEffects(), label = "biçim yazısı")
+            Row(
+                Modifier.clip(CircleShape).background(back).selectable(isOn, role = Role.RadioButton) { onSelect(mode) }.padding(16.dp, 12.dp),
+                Arrangement.spacedBy(6.dp),
+                Alignment.CenterVertically,
+            ) {
+                if (isOn && mode != null) Icon(painterResource(R.drawable.ic_shuffle), null, Modifier.size(16.dp), tint = front)
+                Text(stringResource(mode.label), color = front, style = MaterialTheme.typography.labelLarge)
+            }
+        }
+    }
+    Text(
+        stringResource(selected.detail), Modifier.padding(20.dp, 8.dp),
+        style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant,
+    )
+}
+
+private val ShuffleMode?.label
+    get() = when (this) {
+        null -> R.string.shuffle_none
+        ShuffleMode.SMART -> R.string.shuffle_smart
+        ShuffleMode.PURE -> R.string.shuffle_pure
+        ShuffleMode.DISCOVER -> R.string.shuffle_discover
+        ShuffleMode.FAVORITES -> R.string.shuffle_favorites
+        ShuffleMode.FRESH -> R.string.shuffle_fresh
+    }
+
+private val ShuffleMode?.detail
+    get() = when (this) {
+        null -> R.string.shuffle_none_detail
+        ShuffleMode.SMART -> R.string.shuffle_smart_detail
+        ShuffleMode.PURE -> R.string.shuffle_pure_detail
+        ShuffleMode.DISCOVER -> R.string.shuffle_discover_detail
+        ShuffleMode.FAVORITES -> R.string.shuffle_favorites_detail
+        ShuffleMode.FRESH -> R.string.shuffle_fresh_detail
+    }

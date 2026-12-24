@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -32,6 +33,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -42,6 +44,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
@@ -58,6 +61,7 @@ import com.eren.muzik.ui.youtube.YouTubeViewModel
 import com.eren.muzik.ui.youtube.text
 import com.eren.muzik.youtube.YouTubeProblem
 import kotlinx.coroutines.launch
+import java.util.Locale
 
 /** Yalnız gerçekten var olan davranışların ayarları. */
 @Composable
@@ -73,6 +77,17 @@ fun SettingsScreen(
     val benchmark by library.benchmark.collectAsStateWithLifecycle()
     Group(stringResource(R.string.settings_youtube))
     Item(stringResource(R.string.key_title), stringResource(if (hasKey == true) R.string.key_set else R.string.key_unset), onKey)
+    Group(stringResource(R.string.settings_player))
+    val living by library.livingCover.collectAsStateWithLifecycle()
+    SwitchItem(stringResource(R.string.living_cover), stringResource(R.string.living_cover_note), living, library::setLivingCover)
+    Group(stringResource(R.string.settings_tags))
+    val completeTags by library.completeTags.collectAsStateWithLifecycle()
+    val untagged by library.untagged.collectAsStateWithLifecycle()
+    val tagging by library.tagging.collectAsStateWithLifecycle()
+    SwitchItem(stringResource(R.string.complete_tags), stringResource(R.string.complete_tags_note), completeTags, library::setCompleteTags)
+    if (completeTags && (untagged > 0 || tagging)) {
+        Item(stringResource(if (tagging) R.string.tagging else R.string.tag_now), pluralStringResource(R.plurals.untagged, untagged, untagged), library::tagAll)
+    }
     Group(stringResource(R.string.settings_quality))
     val wifi by library.wifiQuality.collectAsStateWithLifecycle()
     val mobile by library.mobileQuality.collectAsStateWithLifecycle()
@@ -85,6 +100,23 @@ fun SettingsScreen(
     Group(stringResource(R.string.settings_lyrics))
     val findLyrics by library.findLyrics.collectAsStateWithLifecycle()
     SwitchItem(stringResource(R.string.find_lyrics), stringResource(R.string.find_lyrics_note), findLyrics, library::setFindLyrics)
+    val languages by library.languages.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { library.loadLanguages() }
+    var deleting by remember { mutableStateOf(false) }
+    val turkish = Locale.forLanguageTag("tr")
+    Item(
+        stringResource(R.string.languages_installed),
+        languages.joinToString { Locale.forLanguageTag(it).getDisplayLanguage(turkish) }.ifEmpty { stringResource(R.string.languages_empty) },
+    ) { if (languages.isNotEmpty()) deleting = true }
+    if (deleting) {
+        AlertDialog(
+            onDismissRequest = { deleting = false },
+            title = { Text(stringResource(R.string.languages_delete)) },
+            text = { Text(stringResource(R.string.languages_delete_text)) },
+            confirmButton = { TextButton({ library.deleteLanguages(); deleting = false }) { Text(stringResource(R.string.delete)) } },
+            dismissButton = { TextButton({ deleting = false }) { Text(stringResource(R.string.dismiss)) } },
+        )
+    }
     Group(stringResource(R.string.settings_download))
     val downloadQuality by library.downloadQuality.collectAsStateWithLifecycle()
     ChoiceItem(
@@ -241,7 +273,7 @@ fun ApiKeyScreen(viewModel: YouTubeViewModel, onBack: () -> Unit) = PageColumn(s
 
 @Composable
 private fun PageColumn(title: String, onBack: () -> Unit, content: @Composable () -> Unit) =
-    Column(Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState()).padding(bottom = 28.dp)) {
+    Column(Modifier.fillMaxSize().statusBarsPadding().imePadding().verticalScroll(rememberScrollState()).padding(bottom = 28.dp)) {
         Box(Modifier.padding(6.dp, 4.dp)) { IconAction(R.drawable.ic_back, stringResource(R.string.back), onBack) }
         Text(title, Modifier.padding(16.dp, 4.dp, 16.dp, 14.dp), style = MaterialTheme.typography.headlineLarge)
         content()

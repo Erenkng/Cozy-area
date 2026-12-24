@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.eren.muzik.data.DownloadQuality
 import com.eren.muzik.data.OnlineQuality
+import com.eren.muzik.data.ShuffleMode
 import com.eren.muzik.data.SongSort
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -40,6 +41,33 @@ class SettingsStore(private val context: Context) {
 
     suspend fun setMobileQuality(quality: OnlineQuality) {
         context.settings.edit { it[MOBILE_QUALITY] = quality.name }
+    }
+
+    val shuffleMode: Flow<ShuffleMode> = read(SHUFFLE_MODE) { ShuffleMode.of(it) }
+
+    suspend fun setShuffleMode(mode: ShuffleMode) {
+        context.settings.edit { it[SHUFFLE_MODE] = mode.name }
+    }
+
+    /** Eksik sanatçı, albüm ve kapağı katalogdan tamamlama. */
+    val completeTags: Flow<Boolean> = read(COMPLETE_TAGS) { it != false }
+
+    suspend fun setCompleteTags(value: Boolean) {
+        context.settings.edit { it[COMPLETE_TAGS] = value }
+    }
+
+    /** Kapağın kendiliğinden hafifçe hareket etmesi. */
+    val livingCover: Flow<Boolean> = read(LIVING_COVER) { it != false }
+
+    suspend fun setLivingCover(value: Boolean) {
+        context.settings.edit { it[LIVING_COVER] = value }
+    }
+
+    /** Yabancı sözlerin altında Türkçesi görünsün mü? */
+    val translateLyrics: Flow<Boolean> = read(TRANSLATE) { it == true }
+
+    suspend fun setTranslateLyrics(value: Boolean) {
+        context.settings.edit { it[TRANSLATE] = value }
     }
 
     /** Yeniden eskiye son aramalar; yalnız telefonda durur. */
@@ -111,6 +139,10 @@ class SettingsStore(private val context: Context) {
         val SONG_SORT = stringPreferencesKey("song_sort")
         val WIFI_QUALITY = stringPreferencesKey("wifi_quality")
         val MOBILE_QUALITY = stringPreferencesKey("mobile_quality")
+        val SHUFFLE_MODE = stringPreferencesKey("shuffle_mode")
+        val COMPLETE_TAGS = booleanPreferencesKey("complete_tags")
+        val LIVING_COVER = booleanPreferencesKey("living_cover")
+        val TRANSLATE = booleanPreferencesKey("translate_lyrics")
         val RECENT_SEARCHES = stringPreferencesKey("recent_searches")
         val DOWNLOAD_QUALITY = stringPreferencesKey("download_quality")
         val DOWNLOAD_WIFI = booleanPreferencesKey("download_wifi_only")

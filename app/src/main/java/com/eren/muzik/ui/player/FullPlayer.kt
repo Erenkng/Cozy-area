@@ -159,7 +159,10 @@ fun FullPlayer(
     sleepMinutes: Int?,
     sleepOn: Boolean,
     lyrics: LyricsView,
+    translation: TranslationView,
     lyricsOpen: Boolean,
+    /** Canlı kapak ayarı. */
+    living: Boolean,
     /** Oynatıcının o anki konumu; [positionMs] saniyede dört kez yenilenir, söz için yetmez. */
     liveMs: () -> Long,
     actions: PlayerActions,
@@ -173,6 +176,18 @@ fun FullPlayer(
     val background = rememberFlowingColor(cover, Color(ReadableColor.ambient(song.coverColor ?: fallback))) { page ->
         items.getOrNull(page)?.let { pageColors[it.id] }
     }
+    FollowSongEnd(
+        cover.mix,
+        next = (queue.currentIndex + 1).takeIf { it in items.indices } ?: -1,
+        song.durationMs,
+        now.isPlaying,
+        // Şarkı bitince duracaksa ya da baştan çalacaksa sıradaki kapak belirmesin.
+        allowed = now.repeat != RepeatMode.ONE && !(sleepOn && sleepMinutes == null) && !lyricsOpen,
+        liveMs,
+    )
+    val clock = rememberCoverClock(living && now.isPlaying)
+    val coverLife = rememberLife(living && now.isPlaying && !lyricsOpen)
+    val ambientLife = rememberLife(living && now.isPlaying)
     CompositionLocalProvider(LocalContentColor provides Color.White) {
         BoxWithConstraints(modifier.fillMaxSize()) {
             // Kısa ekranda ya da büyük yazıda kapak küçülür, düğmeler hep görünür kalır.
@@ -193,7 +208,7 @@ fun FullPlayer(
                         shape = TopRounded(28.dp.toPx() * sin(p * PI).toFloat())
                         clip = true
                     }.drawBehind { drawRect(background.value) },
-                ) { Ambient(song.coverKey) }
+                ) { Ambient(song.coverKey, Modifier.driftingAmbient(clock, ambientLife)) }
                 Column(
                     Modifier.fillMaxSize().navigationBarsPadding().padding(top = MeltTop + side + MeltHeight).graphicsLayer {
                         val p = sheet.progress
@@ -214,13 +229,13 @@ fun FullPlayer(
                 // Sözler açılınca kapak zemindeki bulanık haline karışır.
                 val reading by animateFloatAsState(if (lyricsOpen) 1f else 0f, Motion.colorFlow(), label = "sözler")
                 Box(Modifier.graphicsLayer { alpha = 1f - reading }) {
-                    CoverArea(song, queue, songOf, side, width, sheet, cover, positionMs, haptics, actions) { itemId, color ->
+                    CoverArea(song, queue, songOf, side, width, sheet, cover, Modifier.livingCover(clock, coverLife), positionMs, haptics, actions) { itemId, color ->
                         pageColors[itemId] = Color(ReadableColor.ambient(color ?: fallback))
                     }
                 }
                 if (lyricsOpen || reading > 0f) {
                     LyricsPanel(
-                        lyrics, liveMs, now.isPlaying, actions.seek, actions.lyrics,
+                        lyrics, translation, liveMs, now.isPlaying, actions.seek, actions.lyrics,
                         Modifier.fillMaxWidth().statusBarsPadding().padding(top = 60.dp).height(MeltTop + side + MeltHeight - 84.dp)
                             .graphicsLayer { alpha = reading * segment(sheet.progress, 0.6f, 1f) },
                     )
@@ -234,6 +249,7 @@ fun FullPlayer(
                         translationY = sheet.miniTopPx.floatValue * (1 - sheet.progress)
                     },
                 )
+                LanguageBloom(translation, MaterialTheme.colorScheme.surfaceContainerHighest, actions.lyrics.downloadLanguages, actions.lyrics.dismissLanguages)
             }
         }
     }
@@ -249,6 +265,8 @@ private fun CoverArea(
     width: Dp,
     sheet: PlayerSheetState,
     cover: CoverPagerState,
+    /** Kapağın kendi hareketi; giden ve gelen kapakta aynı. */
+    modifier: Modifier,
     positionMs: () -> Long,
     haptics: Haptics,
     actions: PlayerActions,
@@ -303,6 +321,7 @@ private fun CoverArea(
     ) {
         HorizontalPager(
             cover.pager,
+            Modifier.sinkBehind { cover.mix.amount }.then(modifier),
             userScrollEnabled = false,
             beyondViewportPageCount = 1,
             key = { page -> queue.items.getOrNull(page)?.id ?: -page.toLong() },
@@ -312,6 +331,12 @@ private fun CoverArea(
                 .collectAsStateWithLifecycle(if (item?.songId == song.id) song else null)
             LaunchedEffect(item?.id, shown) { if (item != null && shown != null) onColor(item.id, shown?.coverColor) }
             MeltingCover(shown?.coverKey, shown?.coverColor, side, melt)
+        }
+        val coming = queue.items.getOrNull(cover.mix.page)
+        if (coming != null) {
+            val shown by remember(coming.songId) { songOf(coming.songId) }.collectAsStateWithLifecycle(null)
+            LaunchedEffect(coming.id, shown) { if (shown != null) onColor(coming.id, shown?.coverColor) }
+            if (shown != null) MeltingCover(shown?.coverKey, shown?.coverColor, side, melt, Modifier.liquidReveal { cover.mix.amount }.then(modifier))
         }
         SeekHint(
             { hint.value },
@@ -336,7 +361,8 @@ private fun rememberFlowingColor(cover: CoverPagerState, current: Color, colorOf
             val first = position.toInt()
             val from = colorOf(first) ?: fallback
             val color = if (position == first.toFloat()) from else lerp(from, colorOf(first + 1) ?: from, position - first)
-            color to pager.isScrollInProgress
+            val mix = cover.mix
+            if (mix.page >= 0) lerp(color, colorOf(mix.page) ?: color, mix.amount) to true else color to pager.isScrollInProgress
         }.collectLatest { (color, scrolling) ->
             if (scrolling || abs(cover.pager.currentPageOffsetFraction) > 0.001f) animated.snapTo(color) else animated.animateTo(color, Motion.colorFlow())
         }
@@ -379,9 +405,9 @@ private fun SongTitle(song: PlayableSong, now: NowPlaying, index: Int, onArtist:
 
 /** Kapağın bulanık hali bütün zemine yayılır; renk düz değil, kapağın dağılımındadır. */
 @Composable
-private fun Ambient(coverKey: String?) {
+private fun Ambient(coverKey: String?, modifier: Modifier) {
     val covers = LocalCovers.current
-    Crossfade(coverKey, Modifier.fillMaxSize(), Motion.colorFlow(), label = "bulanık zemin") { key ->
+    Crossfade(coverKey, modifier.fillMaxSize(), Motion.colorFlow(), label = "bulanık zemin") { key ->
         if (key != null) {
             AsyncImage(
                 covers.small(key),

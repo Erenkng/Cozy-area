@@ -58,6 +58,10 @@ import com.eren.muzik.stream.PlaybackSources
 import com.eren.muzik.stream.SearchException
 import com.eren.muzik.stream.VideoLocator
 import com.eren.muzik.stream.YouTubeSearch
+import com.eren.muzik.tags.SongTagger
+import com.eren.muzik.translate.LyricsTranslation
+import com.eren.muzik.translate.MlKitTranslator
+import com.eren.muzik.translate.Translator
 import com.eren.muzik.youtube.ApiKeyStore
 import com.eren.muzik.youtube.KeystoreApiKeyStore
 import com.eren.muzik.youtube.QuotaTracker
@@ -65,6 +69,7 @@ import com.eren.muzik.youtube.Thumbnails
 import com.eren.muzik.youtube.YouTubeApi
 import com.eren.muzik.youtube.YouTubeRepo
 import java.io.File
+import java.io.IOException
 
 /** Elle bağımlılık enjeksiyonu. */
 class AppContainer(private val context: Context) {
@@ -102,6 +107,8 @@ class AppContainer(private val context: Context) {
         .distinctUntilChanged()
         .collectLatest { ready ->
             if (!ready) return@collectLatest
+            // Önce etiket: sanatçısı düzelen şarkının sözü ve fotoğrafı da bulunabilsin.
+            songTagger.complete(if (isMetered()) 10 else 80)
             artistInfoRepo.refreshStale(if (isMetered()) 5 else 25)
             lyricsRepo.fill(if (isMetered()) 5 else 40)
         }
@@ -123,7 +130,9 @@ class AppContainer(private val context: Context) {
     private val queueRepo by lazy { QueueRepo(database.playbackDao(), clock) }
     val playbackQueue by lazy { PlaybackQueue(queueRepo, appScope) }
     val mediaItems by lazy { MediaItems(libraryRepo, coverStore) }
-    val playerConnection by lazy { PlayerConnection(context, libraryRepo, playbackQueue, mediaItems, appScope) }
+    val playerConnection by lazy { 
+        PlayerConnection(context, libraryRepo, playbackQueue, mediaItems, appScope, { settings.shuffleMode.first() }, settings::setShuffleMode, clock)
+    }
 
     val audioResolver by lazy { AudioResolver(motor, clock, context.cacheDir) }
 
@@ -135,6 +144,21 @@ class AppContainer(private val context: Context) {
     val catalogRepo by lazy { CatalogRepo(deezer, AppleCharts(http), database.youTubeDao(), clock) }
     val youTubeSearch by lazy { YouTubeSearch(motor, context.cacheDir) }
     val videoLocator by lazy { VideoLocator(libraryRepo, youTubeSearch) }
+    val songTagger by lazy {
+        SongTagger(
+            libraryRepo, catalogRepo, clock,
+            loadCover = { url ->
+                try {
+                    http.get(url, limit = 3_000_000).takeIf { it.code == 200 }?.let { answer -> withContext(Dispatchers.IO) { coverStore.makeFrom(answer.body) } }
+                } catch (_: IOException) {
+                    null
+                }
+            },
+            allowed = { settings.completeTags.first() },
+        )
+    }
+    val translator: Translator by lazy { MlKitTranslator(context) }
+    val lyricsTranslation by lazy { LyricsTranslation(database.lyricsDao(), translator) }
     val onlineSongs by lazy { OnlineSongs(libraryRepo, coverStore, thumbnails, http, deezer, clock) }
 
     val ytDlpRunner: YtDlpRunner by lazy { AndroidYtDlpRunner(context) }

@@ -67,7 +67,14 @@ data class Lyrics(val lines: List<LyricLine>, val plain: String?) {
 }
 
 /** Şarkının kayıtlı sözü. [offsetMs] artıysa söz erken gelir. */
-data class SongLyrics(val state: LyricsState, val lyrics: Lyrics?, val offsetMs: Long, val fromFile: Boolean)
+data class SongLyrics(
+    val state: LyricsState,
+    val lyrics: Lyrics?,
+    val offsetMs: Long,
+    val fromFile: Boolean,
+    /** Türkçesi, sözün satırlarıyla aynı sırada; çevrilmediyse null. */
+    val translation: List<String>? = null,
+)
 
 enum class LyricsState(val dbName: String) {
     FOUND("found"),

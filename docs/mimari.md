@@ -46,6 +46,8 @@ com.eren.muzik
 ├─ player/     PlaybackService, QueueEngine, PlayerConnection
 ├─ artist/     ArtistInfoRepo, WebArtistSource, ArtistMatcher (internetten sanatçı bilgisi)
 ├─ lyrics/     LyricsRepo, LrcLib, LyricsMatcher, LyricsFile (şarkı sözü)
+├─ tags/       SongTagger, NameCleaner, TagMatcher (eksik etiketleri tamamlama)
+├─ translate/  MlKitTranslator, LyricsTranslation (sözün telefonda çevirisi)
 ├─ catalog/    DeezerCatalog, AppleCharts, CatalogRepo (hazır listeler ve arama)
 ├─ stream/     AudioResolver, OnlineDataSource, PlaybackSources, OnlineSongs, VideoLocator, VideoMatcher, YouTubeSearch (çevrimiçi çalma)
 ├─ net/        Http (yalnız GET, günlüksüz), Json
@@ -102,7 +104,8 @@ Karıştırmayı ExoPlayer'a bırakma; `shuffleModeEnabled` hep kapalı. Sıray�
 - Dosyası açılamayan şarkı çalarken atlanır (üst üste en çok 5). Çalmıyorken atlanmaz ki açılışta ses kendiliğinden başlamasın.
 - Listeden bir şarkıya dokunulunca: sıra o listeyle baştan kurulur (`origin = context`), dokunulan şarkı hemen çalar. Eski sıra tamamen gider, 5 saniyelik "Geri al" çıkar.
 - "Sıraya ekle": çalan şarkıdan ve daha önce elle eklenenlerden sonra, listeden gelenlerden önce (`origin = user`).
-- Karıştır: çalan şarkı yerinde kalır, kalan `context` şarkıları karılır. Aynı sanatçı arka arkaya gelmesin diye bir düzeltme geçişi yap; olmuyorsa zorlama. Kapatınca `source_index` sırasına döner.
+- Karıştır: çalan şarkı yerinde kalır, kalan `context` şarkıları karılır. Kapatınca `source_index` sırasına döner.
+- Karıştırma biçimi (`ShuffleMode`) sıra ekranından seçilir ve saklanır: Akıllı (sanatçılar listeye eşit yayılır, son 6 saatte dinlenen ikinci yarıya kalır), Tam rastgele, Keşfet (az dinlenen), Sevdiklerin (beğenilen ve çok dinlenen), Yeniler. Son üçü ağırlıklı rastgeledir: öne çıkarır ama her seferinde sıra değişir. Hepsinde her şarkı bir kez gelir. Tam rastgele dışındakilerde aynı sanatçı arka arkaya gelmesin diye bir düzeltme geçişi yapılır; olmuyorsa zorlanmaz.
 - `never_play` ve `missing` şarkılar otomatik sıraya girmez. Doğrudan dokunulursa `never_play` yine çalar.
 - Sürükleme `position` değerini iki komşunun ortası yapar. Aralık 0,0001'in altına inerse tüm sırayı yeniden numarala.
 - Şarkı 30 saniyeden ya da süresinin yarısından fazla çaldıysa `play_count` artar. İlk 5 saniyede atlanırsa `play_events` içinde `skipped` olarak kalır.
@@ -153,6 +156,21 @@ Eren'in isteği, 24.12.2026. Kaynak LRCLIB: hesapsız, anahtarsız; yalnız şar
 - Zamanlı söz yalnız süre 3 saniyeden az farklıysa kullanılır; değilse düz metin. Aynı şarkının zamanı bozuk kopyaları olduğu için başlangıcı çoğunlukla uyuşan kayıt seçilir (`LyricsMatcher`).
 - Uygulama öne gelince eksik sözler toplanır: girişte en çok 40, mobil veride 5, 1,2 saniyede bir.
 - Panel konumu her karede oynatıcıdan sorar; saniyede dört kez yenilenen ilerleme değeri söze yetmez.
+
+### Söz çevirisi
+
+Eren 24.12.2026'da ML Kit Translation'ı istatistik göndermemesi şartıyla onayladı.
+
+- Dil tanıma ve çeviri telefonda yapılır; söz dışarı çıkmaz. Dil paketi (yaklaşık 30 MB) yalnız kullanıcı "İndir" deyince iner. Çeviriler İngilizce üzerinden geçer: İspanyolca söz için İspanyolca ve Türkçe paketi gerekir.
+- Kütüphanenin Google'a istatistik gönderen üç parçası (`com.google.android.datatransport…`) manifestte `tools:node="remove"` ile çıkarılır. Baytkoduna bakıldı: gönderici bulunamayınca olay ne saklanır ne gönderilir. Geri konmaması `LyricsTranslationTest` ile denetlenir. Kütüphane yükseltilirse bu yol yeniden doğrulanmalı.
+- ML Kit açılışta değil ilk çeviride kurulur.
+- Çeviri `lyrics.translation` içinde satır satır saklanır; söz değişince silinir.
+
+### Eksik etiketler
+
+- Taramadan sonra adlar internetsiz temizlenir (`NameCleaner`): sıra numarası, addaki sanatçı, "Sanatçı - Şarkı" biçimi, kütüphanede bilinen sanatçı adı.
+- Sanatçısı, albümü ya da kapağı eksik şarkı Deezer'da aranır (`TagMatcher`): sanatçı dosya adında geçiyor ve süre 4 saniyeden az farklıysa kesindir. Yalnız şarkı adı varsa ad birebir ve süre 2 saniye içinde tutmalı, o adda tek sanatçı olmalı. Yoksa etiketlenmez.
+- Yalnız veritabanı değişir, müzik dosyası değişmez. `title_raw` durur, `user_edited = 1` satırlara dokunulmaz. Bulunamayan bir ay sonra yeniden denenir (`tagged_at`).
 
 ### Sanatçı bilgisi (internet)
 
@@ -329,6 +347,8 @@ Hareket `ui/motion/Motion.kt` içinde tek yerde durur. Değerler Material 3 Expr
 Geri: açık sayfa parmağı izler, küçülür, altında önceki sayfa belirir (`ui/PageStack.kt`). Bırakınca kayıp gider, vazgeçince yerine oturur. Sayfalar bir yığındır; zaten açık olan sayfa yeniden istenirse ona dönülür.
 
 Açılış: sistemin açılış ekranındaki logo ile uygulamanınki aynı yerde ve boydadır (`ic_splash.xml`, `ui/onboarding/Intro.kt`). Kütüphane bu sırada altta okunur; hazır olsa da olmasa da en çok 2,5 saniye beklenir.
+
+Kapak geçişi: şarkının son 5,5 saniyesinde sıradaki kapak konumla birlikte belirir (`CoverMix`); durdurunca durur, geri sarınca geri gider. Düğmeyle geçince aynı efekt kısa sürede tamamlanır, parmakla kaydırınca kapaklar yan yana kayar. Efektler AGSL gölgelendiricidir; CanvasKit ile bilgisayarda çizilerek denendi.
 
 Mini oynatıcıdan tam ekrana geçiş parmağı izler, yarıda bırakılabilir ve geri jestiyle aynı ilerlemeyi kullanır. Sistem animasyonları kapalıysa hepsi 150 ms solmaya döner.
 

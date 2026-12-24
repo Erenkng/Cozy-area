@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.io.IOException
 
 data class ScanState(val progress: ScanProgress? = null, val failed: Boolean = false)
 
@@ -54,6 +55,35 @@ class LibraryViewModel(private val app: Application) : AndroidViewModel(app) {
 
     val wifiQuality: StateFlow<OnlineQuality> = container.settings.wifiQuality.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), OnlineQuality.HIGH)
     val mobileQuality: StateFlow<OnlineQuality> = container.settings.mobileQuality.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), OnlineQuality.HIGH)
+    val completeTags: StateFlow<Boolean> = container.settings.completeTags.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+    val untagged: StateFlow<Int> = container.libraryRepo.untaggedCount().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
+    private val _tagging = MutableStateFlow(false)
+    val tagging: StateFlow<Boolean> = _tagging
+
+    fun setCompleteTags(value: Boolean) {
+        viewModelScope.launch { container.settings.setCompleteTags(value) }
+    }
+
+    /** Eksiklerin hepsini şimdi arar; kalan sayısı ekranda azalır. */
+    fun tagAll() {
+        if (_tagging.value) return
+        _tagging.value = true
+        viewModelScope.launch {
+            try {
+                container.songTagger.cleanNames()
+                container.songTagger.complete(Int.MAX_VALUE)
+            } finally {
+                _tagging.value = false
+            }
+        }
+    }
+
+    val livingCover: StateFlow<Boolean> = container.settings.livingCover.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+
+    fun setLivingCover(value: Boolean) {
+        viewModelScope.launch { container.settings.setLivingCover(value) }
+    }
+
     val findLyrics: StateFlow<Boolean> = container.settings.findLyrics.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
 
     val downloadQuality: StateFlow<DownloadQuality> = container.settings.downloadQuality.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DownloadQuality.COMPATIBLE)
@@ -69,6 +99,32 @@ class LibraryViewModel(private val app: Application) : AndroidViewModel(app) {
             // Bekleyen iş yeni koşulla kurulsun.
             container.restartDownloads()
         }
+    }
+
+    private val _languages = MutableStateFlow<List<String>>(emptyList())
+
+    /** İnen dil paketleri; ayarlar açılınca sorulur. */
+    val languages: StateFlow<List<String>> = _languages
+
+    fun loadLanguages() {
+        viewModelScope.launch { _languages.value = languagesOrEmpty() }
+    }
+
+    fun deleteLanguages() {
+        viewModelScope.launch {
+            try {
+                _languages.value.forEach { container.translator.delete(it) }
+            } catch (_: IOException) {
+                // Kalanlar listede görünmeye devam eder.
+            }
+            _languages.value = languagesOrEmpty()
+        }
+    }
+
+    private suspend fun languagesOrEmpty() = try {
+        container.translator.downloaded()
+    } catch (_: IOException) {
+        emptyList()
     }
 
     fun setWifiQuality(quality: OnlineQuality) {
@@ -99,6 +155,7 @@ class LibraryViewModel(private val app: Application) : AndroidViewModel(app) {
             container.libraryScanner.scan()
                 .catch { _scan.value = ScanState(failed = true) }
                 .collect { _scan.value = ScanState(it) }
+            container.songTagger.cleanNames()
         }
     }
 

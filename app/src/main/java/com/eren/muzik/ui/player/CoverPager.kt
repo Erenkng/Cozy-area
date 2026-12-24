@@ -31,15 +31,18 @@ import kotlin.math.abs
 
 /**
  * Sıradaki kapakları yan yana dizer. Pager'ın kendi kaydırması kapalı: yön kararı [playerGestures]'ta verilir.
- * Şarkı başka yerden değişirse kapak kendiliğinden kayar.
+ * Şarkı başka yerden değişirse kapaklar birbirine karışır ([CoverMix]).
  */
 @Stable
 class CoverPagerState(val pager: PagerState, private val scope: CoroutineScope, private val haptics: Haptics) {
     private var startPage = 0
     private var draggedPx = 0f
     private var passed = false
+    val mix = CoverMix()
 
     internal fun start() {
+        // Parmak kapağı devraldı.
+        mix.clear()
         startPage = pager.currentPage
         draggedPx = 0f
         passed = false
@@ -73,11 +76,15 @@ fun rememberCoverPagerState(queue: QueueState, haptics: Haptics): CoverPagerStat
     LaunchedEffect(queue.current?.id, queue.currentIndex) {
         val index = queue.currentIndex
         if (index < 0 || pager.targetPage == index) return@LaunchedEffect
-        if (abs(pager.currentPage - index) == 1) {
-            pager.animateScrollToPage(index, animationSpec = Motion.pager())
-        } else {
+        if (!Motion.enabled) {
+            state.mix.clear()
             pager.scrollToPage(index)
+            return@LaunchedEffect
         }
+        // Art arda atlanırsa yarım kalan karışmanın kapağı alta alınır.
+        val halfway = state.mix.page
+        if (halfway in items.indices && halfway != index && state.mix.amount > 0.5f) pager.scrollToPage(halfway)
+        state.mix.finish(index) { pager.scrollToPage(index) }
     }
     return state
 }

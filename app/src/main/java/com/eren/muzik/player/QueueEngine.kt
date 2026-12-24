@@ -1,5 +1,8 @@
 package com.eren.muzik.player
 
+import com.eren.muzik.data.ShuffleMode
+import kotlin.math.exp
+import kotlin.math.ln
 import kotlin.random.Random
 
 enum class Origin(val dbName: String) {
@@ -16,7 +19,17 @@ enum class RepeatMode { OFF, ALL, ONE }
 data class PlayContext(val type: String, val id: String? = null)
 
 /** Sıra kurmak için şarkının bilinmesi gerekenleri. */
-data class QueueSong(val id: Long, val artistId: Long?, val neverPlay: Boolean = false, val missing: Boolean = false)
+data class QueueSong(
+    val id: Long,
+    val artistId: Long?,
+    val neverPlay: Boolean = false,
+    val missing: Boolean = false,
+    val liked: Boolean = false,
+    val playCount: Int = 0,
+    /** Son birkaç saatte dinlendi mi? */
+    val justPlayed: Boolean = false,
+    val addedAt: Long = 0,
+)
 
 data class QueueItem(
     val id: Long,
@@ -51,6 +64,7 @@ class QueueEngine(private val random: Random = Random.Default) {
         tapped: Long?,
         context: PlayContext,
         shuffle: Boolean,
+        mode: ShuffleMode = ShuffleMode.SMART,
     ): QueueState {
         // Kimlikler hiç tekrar etmesin ki oynatıcıdan geç gelen eski olay yeni sırayla karışmasın.
         val firstId = (previous.items.maxOfOrNull { it.id } ?: 0) + 1
@@ -61,8 +75,8 @@ class QueueEngine(private val random: Random = Random.Default) {
         if (items.isEmpty()) return previous
         val order = when {
             !shuffle -> items
-            tapped == null -> shuffled(items, null, songs.artists())
-            else -> listOf(items[start]) + shuffled(items - items[start], items[start], songs.artists())
+            tapped == null -> shuffled(items, null, songs, mode)
+            else -> listOf(items[start]) + shuffled(items - items[start], items[start], songs, mode)
         }
         return previous.copy(
             items = order.renumbered(),
@@ -84,7 +98,7 @@ class QueueEngine(private val random: Random = Random.Default) {
     }
 
     /** Çalan şarkı yerinde kalır. Açınca kalanlar karılır, kapatınca listenin asıl sırasına dönülür. */
-    fun setShuffle(state: QueueState, on: Boolean, songs: List<QueueSong>): QueueState {
+    fun setShuffle(state: QueueState, on: Boolean, songs: List<QueueSong>, mode: ShuffleMode = ShuffleMode.SMART): QueueState {
         val current = state.current ?: return state.copy(shuffle = on)
         val before = state.items.take(state.currentIndex)
         val after = state.items.drop(state.currentIndex + 1)
@@ -93,7 +107,7 @@ class QueueEngine(private val random: Random = Random.Default) {
         val tail: List<QueueItem>
         if (on) {
             head = before
-            tail = shuffled(waitingContext, waitingUser.lastOrNull() ?: current, songs.artists())
+            tail = shuffled(waitingContext, waitingUser.lastOrNull() ?: current, songs, mode)
         } else {
             // Elle eklenen bir şarkı çalıyorsa listede kalınan yer, ondan önce çalan liste şarkısıdır.
             val anchor = current.sourceIndex ?: before.lastOrNull { it.origin == Origin.CONTEXT }?.sourceIndex ?: -1
@@ -130,9 +144,48 @@ class QueueEngine(private val random: Random = Random.Default) {
         return if (index < 0) state else state.copy(currentIndex = index)
     }
 
-    /** Karıştırır, sonra aynı sanatçı arka arkaya gelmesin diye bir kez düzeltir; olmuyorsa zorlamaz. */
-    private fun shuffled(items: List<QueueItem>, before: QueueItem?, artists: Map<Long, Long?>): List<QueueItem> {
-        val order = items.shuffled(random).toMutableList()
+    private fun shuffled(items: List<QueueItem>, before: QueueItem?, songs: List<QueueSong>, mode: ShuffleMode): List<QueueItem> {
+        val known = songs.associateBy { it.id }
+        val artists = songs.associate { it.id to it.artistId }
+        val order = when (mode) {
+            ShuffleMode.PURE -> return items.shuffled(random)
+            ShuffleMode.SMART -> spread(items, known)
+            ShuffleMode.DISCOVER -> weighted(items) { 1.0 / (1 + (known[it.songId]?.playCount ?: 0)) }
+            ShuffleMode.FAVORITES -> weighted(items) { item -> known[item.songId]?.let { (if (it.liked) 6.0 else 1.0) + minOf(it.playCount, 40) / 5.0 } ?: 1.0 }
+            ShuffleMode.FRESH -> {
+                val newest = items.sortedByDescending { known[it.songId]?.addedAt ?: 0 }.withIndex().associate { it.value.id to it.index }
+                weighted(items) { exp(-4.0 * newest.getValue(it.id) / items.size) }
+            }
+        }
+        return apart(order, before, artists)
+    }
+
+    /**
+     * Her sanatçının şarkılarını listeye eşit aralıklarla serper; saf rastgelede olan "hep aynı sanatçı geldi"
+     * yığılmaları olmaz. Az önce dinlenenler ikinci yarıya kalır.
+     */
+    private fun spread(items: List<QueueItem>, known: Map<Long, QueueSong>): List<QueueItem> {
+        val places = HashMap<Long, Double>()
+        items.groupBy { known[it.songId]?.artistId ?: -it.songId }.values.forEach { group ->
+            val gap = 1.0 / group.size
+            val start = random.nextDouble() * gap
+            group.shuffled(random).forEachIndexed { i, item ->
+                val place = start + i * gap + (random.nextDouble() - 0.5) * gap * 0.4
+                places[item.id] = if (known[item.songId]?.justPlayed == true) 0.5 + place / 2 else place
+            }
+        }
+        return items.sortedBy { places.getValue(it.id) }
+    }
+
+    /** Ağırlıklı rastgele sıra: ağırlığı büyük olan öne düşmeye yatkındır ama her seferinde sıra değişir. */
+    private fun weighted(items: List<QueueItem>, weight: (QueueItem) -> Double): List<QueueItem> {
+        val keys = items.associate { it.id to ln(random.nextDouble().coerceAtLeast(1e-12)) / weight(it) }
+        return items.sortedByDescending { keys.getValue(it.id) }
+    }
+
+    /** Aynı sanatçı arka arkaya gelmesin diye bir kez düzeltir; olmuyorsa zorlamaz. */
+    private fun apart(items: List<QueueItem>, before: QueueItem?, artists: Map<Long, Long?>): List<QueueItem> {
+        val order = items.toMutableList()
         var last = before?.let { artists[it.songId] }
         for (i in order.indices) {
             if (last != null && artists[order[i].songId] == last) {
@@ -143,8 +196,6 @@ class QueueEngine(private val random: Random = Random.Default) {
         }
         return order
     }
-
-    private fun List<QueueSong>.artists() = associate { it.id to it.artistId }
 
     private fun List<QueueItem>.renumbered() = mapIndexed { index, item -> item.copy(position = index + 1.0) }
 
