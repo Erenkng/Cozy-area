@@ -132,7 +132,10 @@ fun AppScreen(onOpenEngineTest: () -> Unit) {
             Column(Modifier.statusBarsPadding()) {
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     when (tab) {
-                        Tab.HOME -> HomeScreen(now.song, songs, onContinue = { connection.togglePlay(); sheet.expand() })
+                        Tab.HOME -> HomeScreen(now.song, songs, onContinue = {
+                            if (!now.isPlaying) connection.togglePlay()
+                            sheet.expand()
+                        })
                         Tab.SEARCH -> SearchScreen(library, songs)
                         Tab.LIBRARY -> LibraryScreen(library, songs)
                         Tab.DOWNLOADS -> DownloadsScreen(library, onOpenEngineTest)

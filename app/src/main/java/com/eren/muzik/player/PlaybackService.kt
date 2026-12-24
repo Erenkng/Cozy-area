@@ -130,11 +130,10 @@ class PlaybackService : MediaLibraryService() {
             if (error.errorCode == PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND && songId != null) {
                 scope.launch { container.libraryRepo.setMissing(listOf(songId), true) }
             }
-            // Bozuk şarkıda takılıp kalma, sıradakine geç.
-            if (++failures <= MAX_FAILURES && player.hasNextMediaItem()) {
+            // Bozuk şarkıda takılıp kalma, sıradakine geç. Çalmıyorken dokunma: açılışta ses kendiliğinden başlamasın.
+            if (player.playWhenReady && ++failures <= MAX_FAILURES && player.hasNextMediaItem()) {
                 player.seekToNextMediaItem()
                 player.prepare()
-                player.play()
             }
         }
     }

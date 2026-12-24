@@ -69,7 +69,7 @@ Ekran durumu: her ekranda bir `ViewModel`, bir `StateFlow<UiState>`. Oynatıcı 
 - Media3 en az 1.11.2. ExoPlayer ayarları:
   - Ses odağı otomatik (`handleAudioFocus = true`), kulaklık çıkınca durakla (`setHandleAudioBecomingNoisy(true)`).
   - `setPreloadConfiguration` ile sıradaki parçayı hazırla; varsayılanı kapalıdır.
-  - İlerleme çubuğu sürüklenirken `setScrubbingModeEnabled(true)`, parmak kalkınca `false`.
+  - İlerleme çubuğu sürüklenirken yalnız gösterge oynar, sarma parmak kalkınca bir kez yapılır. Bu yüzden `setScrubbingModeEnabled` gerekmez.
 - Media3 duraklatmadan sonra servisi 10 dakika tutar, sonra bırakır. Bu yüzden `onPlaybackResumption` ve `MediaButtonReceiver` şart: 15 dakika sonra kulaklık düğmesine basınca kaldığı yerden sürmeli.
 - Konumu kaydet: çalarken 5 saniyede bir, ayrıca duraklatma, şarkı değişimi ve `onTaskRemoved` anında.
 - Android 17 kuralları (`minSdk 37` olduğu için baştan geçerli): çalmayı kullanıcı dokunuşu başlatır, telefon açılışında çalma yok, uyku zamanlayıcı sistem sesini değil `player.volume` değerini kısar. Ses odağı reddedilirse "Çalmak için dokun" göster.
@@ -78,6 +78,8 @@ Ekran durumu: her ekranda bir `ViewModel`, bir `StateFlow<UiState>`. Oynatıcı 
 
 Karıştırmayı ExoPlayer'a bırakma; `shuffleModeEnabled` hep kapalı. Sırayı uygulama kurar ve ExoPlayer'a düz liste verir. Böylece görünen sıra ile çalan sıra hep aynıdır.
 
+- Sıranın bellekteki tek kopyası `PlaybackQueue`. Oynatıcıdaki `mediaId` şarkının değil sıradaki öğenin kimliğidir; aynı şarkı sırada iki kez olabilir.
+- Dosyası açılamayan şarkı çalarken atlanır (üst üste en çok 5). Çalmıyorken atlanmaz ki açılışta ses kendiliğinden başlamasın.
 - Listeden bir şarkıya dokunulunca: sıra o listeyle baştan kurulur (`origin = context`), dokunulan şarkı hemen çalar. Eski sıra tamamen gider, 5 saniyelik "Geri al" çıkar.
 - "Sıraya ekle": çalan şarkıdan ve daha önce elle eklenenlerden sonra, listeden gelenlerden önce (`origin = user`).
 - Karıştır: çalan şarkı yerinde kalır, kalan `context` şarkıları karılır. Aynı sanatçı arka arkaya gelmesin diye bir düzeltme geçişi yap; olmuyorsa zorlama. Kapatınca `source_index` sırasına döner.
@@ -224,6 +226,8 @@ Alt gezinme: **Ana**, **Ara**, **Kütüphane**, **İndirilenler**. Üstünde min
 Dokunma alanı en az 48 dp, çal düğmesi 72 dp. Düğmeler arasında en az 8 dp tepkisiz boşluk. Titreşim yalnız sistem sabitleriyle; liste kaydırmada titreşim yok.
 
 ## 8. Görünüm
+
+Seçilen görünüm `docs/tasarim.md` içinde: Kapak Rengi, koyu.
 
 Yön: sade yüzey, tek ifadeli öğe. Rengi kapak verir; gürültüyü çal düğmesi dışında hiçbir şey yapmaz. Bu yönü değiştirmek istersen yalnız bu bölümü ve `ui/theme` paketini değiştir.
 
