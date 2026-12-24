@@ -9,6 +9,22 @@ class LibraryRepo(private val dao: SongDao) : LibraryStore {
     fun songs(query: String): Flow<List<SongListItem>> =
         TextKey.ftsQuery(query)?.let(dao::observeMatches) ?: dao.observeAll()
 
+    fun recentlyAdded(): Flow<List<SongListItem>> = dao.observeRecentlyAdded(SHELF_SIZE)
+
+    fun recentlyPlayed(): Flow<List<SongListItem>> = dao.observeRecentlyPlayed(SHELF_SIZE)
+
+    fun forgotten(now: Long): Flow<List<SongListItem>> = dao.observeForgotten(now - FORGOTTEN_MS, SHELF_SIZE)
+
+    /** Sonuç [ids] sırasındadır; veritabanında olmayanlar atlanır. */
+    suspend fun playable(ids: List<Long>): List<PlayableSong> {
+        val found = ids.distinct().chunked(500).flatMap { dao.playable(it) }.associateBy { it.id }
+        return ids.mapNotNull(found::get)
+    }
+
+    fun song(id: Long): Flow<PlayableSong?> = dao.observePlayable(id)
+
+    suspend fun toggleLiked(id: Long) = dao.toggleLiked(id)
+
     override suspend fun known() = dao.known()
 
     override suspend fun save(drafts: List<SongDraft>) = dao.save(drafts)
@@ -20,4 +36,9 @@ class LibraryRepo(private val dao: SongDao) : LibraryStore {
     override suspend fun withoutCover() = dao.withoutCover().map { SongRef(it.id, it.mediaUri) }
 
     override suspend fun setCovers(covers: List<CoverResult>) = dao.setCovers(covers)
+
+    private companion object {
+        const val SHELF_SIZE = 20
+        const val FORGOTTEN_MS = 30L * 24 * 60 * 60 * 1000
+    }
 }

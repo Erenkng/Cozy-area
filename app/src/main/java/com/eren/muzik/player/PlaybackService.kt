@@ -1,0 +1,235 @@
+package com.eren.muzik.player
+
+import android.app.PendingIntent
+import android.content.Intent
+import android.os.Bundle
+import android.util.Log
+import androidx.annotation.OptIn
+import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.session.CommandButton
+import androidx.media3.session.DefaultMediaNotificationProvider
+import androidx.media3.session.MediaLibraryService
+import androidx.media3.session.MediaSession
+import androidx.media3.session.MediaSession.MediaItemsWithStartPosition
+import androidx.media3.session.SessionCommand
+import androidx.media3.session.SessionResult
+import com.eren.muzik.MainActivity
+import com.eren.muzik.MuzikApp
+import com.eren.muzik.R
+import com.google.common.util.concurrent.Futures
+import com.google.common.util.concurrent.ListenableFuture
+import com.google.common.util.concurrent.SettableFuture
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+
+/** Müziği arka planda çalan servis. Sıranın kuralları burada değil, QueueEngine'dedir. */
+@OptIn(UnstableApi::class)
+class PlaybackService : MediaLibraryService() {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val container by lazy { (application as MuzikApp).container }
+    private val queue get() = container.playbackQueue
+    private val tracker by lazy { PlayTracker(container.clock) }
+
+    private lateinit var player: ExoPlayer
+    private lateinit var session: MediaLibrarySession
+
+    /** Üst üste açılamayan şarkı sayısı; hepsi bozuksa sonsuza dek atlamasın. */
+    private var failures = 0
+
+    override fun onCreate() {
+        super.onCreate()
+        val music = AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build()
+        player = ExoPlayer.Builder(this)
+            .setAudioAttributes(music, /* handleAudioFocus= */ true)
+            .setHandleAudioBecomingNoisy(true)
+            .setWakeMode(C.WAKE_MODE_LOCAL)
+            .build()
+        player.preloadConfiguration = ExoPlayer.PreloadConfiguration(PRELOAD_US)
+        player.addListener(PlayerEvents())
+
+        val openApp = PendingIntent.getActivity(
+            this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
+        )
+        session = MediaLibrarySession.Builder(this, player, SessionCallback())
+            .setSessionActivity(openApp)
+            .setMediaButtonPreferences(listOf(likeButton(false)))
+            .build()
+        setMediaNotificationProvider(
+            DefaultMediaNotificationProvider.Builder(this).build().apply { setSmallIcon(R.drawable.ic_notification) },
+        )
+
+        watchLiked()
+        scope.launch {
+            while (isActive) {
+                delay(SAVE_EVERY_MS)
+                if (player.isPlaying) queue.savePosition(player.currentPosition)
+            }
+        }
+    }
+
+    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo) = session
+
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        queue.savePosition(player.currentPosition)
+        super.onTaskRemoved(rootIntent)
+    }
+
+    override fun onDestroy() {
+        if (player.mediaItemCount > 0) queue.savePosition(player.currentPosition)
+        tracker.finish(completed = false)?.let(queue::record)
+        scope.cancel()
+        session.release()
+        player.release()
+        super.onDestroy()
+    }
+
+    private inner class PlayerEvents : Player.Listener {
+        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+            val finishedItself = reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO ||
+                reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT
+            tracker.finish(finishedItself)?.let(queue::record)
+            val itemId = mediaItem?.mediaId?.toLongOrNull() ?: return
+            queue.onCurrentChanged(itemId)
+            track()
+        }
+
+        override fun onIsPlayingChanged(isPlaying: Boolean) {
+            if (isPlaying) {
+                failures = 0
+                // Son şarkı bitip yeniden başlatıldıysa yeni bir dinlemedir.
+                if (!tracker.active) track()
+            } else if (player.mediaItemCount > 0) {
+                queue.savePosition(player.currentPosition)
+            }
+            tracker.setPlaying(isPlaying)
+        }
+
+        override fun onPlaybackStateChanged(playbackState: Int) {
+            if (playbackState == Player.STATE_ENDED) tracker.finish(completed = true)?.let(queue::record)
+        }
+
+        override fun onPlayerError(error: PlaybackException) {
+            Log.w("Oynatma", "Şarkı açılamadı: ${error.errorCodeName}")
+            val songId = queue.state.value.current?.songId
+            if (error.errorCode == PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND && songId != null) {
+                scope.launch { container.libraryRepo.setMissing(listOf(songId), true) }
+            }
+            // Bozuk şarkıda takılıp kalma, sıradakine geç.
+            if (++failures <= MAX_FAILURES && player.hasNextMediaItem()) {
+                player.seekToNextMediaItem()
+                player.prepare()
+                player.play()
+            }
+        }
+    }
+
+    private fun track() {
+        val current = queue.state.value.current ?: return
+        tracker.start(current.songId, player.duration.takeIf { it != C.TIME_UNSET } ?: 0, player.isPlaying)
+    }
+
+    /** Bildirimdeki kalp, çalan şarkının beğenisini göstersin; uygulamadan değişse de. */
+    @kotlin.OptIn(ExperimentalCoroutinesApi::class)
+    private fun watchLiked() = scope.launch {
+        queue.state.map { it.current?.songId }.distinctUntilChanged()
+            .flatMapLatest { id -> if (id == null) flowOf(null) else container.libraryRepo.song(id) }
+            .map { it?.liked == true }
+            .distinctUntilChanged()
+            .collect { liked -> session.setMediaButtonPreferences(listOf(likeButton(liked))) }
+    }
+
+    private fun likeButton(liked: Boolean) =
+        CommandButton.Builder(if (liked) CommandButton.ICON_HEART_FILLED else CommandButton.ICON_HEART_UNFILLED)
+            .setDisplayName(getString(if (liked) R.string.unlike else R.string.like))
+            .setSessionCommand(LIKE)
+            .build()
+
+    private inner class SessionCallback : MediaLibrarySession.Callback {
+        override fun onConnect(
+            session: MediaSession,
+            controller: MediaSession.ControllerInfo,
+        ): MediaSession.ConnectionResult = MediaSession.ConnectionResult.AcceptedResultBuilder(session)
+            .setAvailableSessionCommands(
+                MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS.buildUpon().add(LIKE).build(),
+            )
+            .build()
+
+        override fun onCustomCommand(
+            session: MediaSession,
+            controller: MediaSession.ControllerInfo,
+            customCommand: SessionCommand,
+            args: Bundle,
+        ): ListenableFuture<SessionResult> {
+            val songId = queue.state.value.current?.songId
+            if (customCommand.customAction != LIKE.customAction || songId == null) {
+                return super.onCustomCommand(session, controller, customCommand, args)
+            }
+            scope.launch { container.libraryRepo.toggleLiked(songId) }
+            return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+        }
+
+        /** Yalnız telefondaki müzik dosyaları; başka uygulama servise adres veremez. */
+        override fun onAddMediaItems(
+            mediaSession: MediaSession,
+            controller: MediaSession.ControllerInfo,
+            mediaItems: List<MediaItem>,
+        ): ListenableFuture<List<MediaItem>> = Futures.immediateFuture(
+            mediaItems.mapNotNull { item ->
+                val uri = item.requestMetadata.mediaUri?.takeIf { it.scheme == "content" && it.authority == "media" }
+                uri?.let { item.buildUpon().setUri(it).build() }
+            },
+        )
+
+        /** Uygulama kapalıyken kulaklık ya da sistem düğmesine basıldı: kaldığı yerden sür [Q27]. */
+        override fun onPlaybackResumption(
+            mediaSession: MediaSession,
+            controller: MediaSession.ControllerInfo,
+            isForPlayback: Boolean,
+        ): ListenableFuture<MediaItemsWithStartPosition> {
+            val result = SettableFuture.create<MediaItemsWithStartPosition>()
+            scope.launch {
+                try {
+                    val state = queue.restore()
+                    val current = checkNotNull(state.current) { "Kayıtlı sıra yok" }
+                    val items = container.mediaItems.of(state.items)
+                    val index = items.indexOfFirst { it.mediaId == current.id.toString() }
+                    check(index >= 0) { "Kaldığı şarkı kütüphanede yok" }
+                    player.repeatMode = state.repeat.toPlayer()
+                    result.set(MediaItemsWithStartPosition(items, index, queue.positionMs))
+                } catch (e: Exception) {
+                    result.setException(e)
+                }
+            }
+            return result
+        }
+    }
+
+    private companion object {
+        val LIKE = SessionCommand("com.eren.muzik.LIKE", Bundle.EMPTY)
+        const val SAVE_EVERY_MS = 5_000L
+        const val PRELOAD_US = 10_000_000L
+        const val MAX_FAILURES = 5
+    }
+}
+
+fun RepeatMode.toPlayer(): Int = when (this) {
+    RepeatMode.OFF -> Player.REPEAT_MODE_OFF
+    RepeatMode.ALL -> Player.REPEAT_MODE_ALL
+    RepeatMode.ONE -> Player.REPEAT_MODE_ONE
+}

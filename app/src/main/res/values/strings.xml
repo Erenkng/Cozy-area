@@ -2,12 +2,55 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">Müzik</string>
 
+    <!-- Oynatma -->
+    <string name="like">Beğen</string>
+    <string name="unlike">Beğeniyi kaldır</string>
+    <string name="play">Çal</string>
+    <string name="pause">Duraklat</string>
+    <string name="next">Sonraki</string>
+    <string name="previous">Önceki</string>
+    <string name="seek">İlerleme</string>
+    <string name="open_player">Oynatıcıyı aç</string>
+    <string name="collapse_player">Oynatıcıyı küçült</string>
+    <string name="tap_to_play">Çalmak için dokun</string>
+    <string name="shuffle_on">Karıştırma açık</string>
+    <string name="shuffle_off">Karıştırma kapalı</string>
+    <string name="repeat_off">Tekrar kapalı</string>
+    <string name="repeat_all">Listeyi tekrarla</string>
+    <string name="repeat_one">Şarkıyı tekrarla</string>
+    <string name="queue">Sıra</string>
+    <string name="queue_now">Şimdi</string>
+    <string name="queue_user">Sıraya eklediklerin</string>
+    <string name="queue_context">%1$s listesinden</string>
+    <string name="queue_end">Sırada başka şarkı yok</string>
+    <string name="add_to_queue">%1$s: sıraya ekle</string>
+    <string name="remove_from_queue">%1$s: sıradan çıkar</string>
+    <string name="added_to_queue">Sıraya eklendi</string>
+    <string name="queue_replaced">Sıra değişti</string>
+    <string name="undo">Geri al</string>
+    <string name="shuffle_play">Karışık çal</string>
+    <string name="context_all">Tüm şarkılar</string>
+    <string name="context_search">Arama sonuçları</string>
+    <string name="context_recent">Son eklenenler</string>
+    <string name="context_played">Son döndürdüklerin</string>
+    <string name="context_forgotten">Bir süredir çalmadın</string>
+
+    <!-- Gezinme ve ekranlar -->
+    <string name="tab_home">Ana</string>
+    <string name="tab_search">Ara</string>
+    <string name="tab_library">Kütüphane</string>
+    <string name="tab_downloads">İndirilenler</string>
+    <string name="continue_listening">Devam et</string>
+    <string name="home_empty">Henüz şarkı yok. Kütüphane sekmesinden taramayı başlat.</string>
+    <string name="downloads_empty">İndirme henüz hazır değil. Denemeler burada:</string>
+
     <!-- Kütüphane (Aşama 1, geçici ekran) -->
     <string name="search_label">Şarkı, sanatçı ya da albüm ara</string>
     <plurals name="song_count">
         <item quantity="one">%d şarkı</item>
         <item quantity="other">%d şarkı</item>
     </plurals>
+    <string name="clear_search">Aramayı temizle</string>
     <string name="no_match">Sonuç yok</string>
     <string name="permission_why">Telefondaki müziği listeleyebilmem için ses dosyalarına erişim izni gerekiyor. Dosyalar telefondan çıkmaz.</string>
     <string name="permission_refused">İzin verilmedi, bu yüzden şarkılar taranamıyor. “İzin ver” bir şey açmıyorsa Ayarlar’a gir, İzinler → Müzik ve ses → İzin ver’i seç.</string>

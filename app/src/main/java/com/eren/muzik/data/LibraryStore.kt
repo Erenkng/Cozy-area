@@ -44,6 +44,22 @@ data class SongListItem(
     val missing: Boolean,
 )
 
+/** Çalmak ve oynatıcıda göstermek için gereken her şey. */
+data class PlayableSong(
+    val id: Long,
+    val title: String,
+    val artist: String?,
+    val album: String?,
+    @ColumnInfo(name = "artist_id") val artistId: Long?,
+    @ColumnInfo(name = "duration_ms") val durationMs: Long,
+    @ColumnInfo(name = "media_uri") val mediaUri: String,
+    @ColumnInfo(name = "cover_key") val coverKey: String?,
+    @ColumnInfo(name = "cover_color") val coverColor: Int?,
+    val missing: Boolean,
+    val liked: Boolean,
+    @ColumnInfo(name = "never_play") val neverPlay: Boolean,
+)
+
 data class SongRef(val id: Long, val mediaUri: String)
 
 /** [key] null ise kapak arandı ve bulunamadı; dosya değişene dek yeniden aranmaz. */

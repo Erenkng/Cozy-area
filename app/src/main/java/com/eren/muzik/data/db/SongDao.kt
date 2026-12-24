@@ -8,6 +8,7 @@ import androidx.room.Transaction
 import com.eren.muzik.core.TextKey
 import com.eren.muzik.data.CoverResult
 import com.eren.muzik.data.KnownSong
+import com.eren.muzik.data.PlayableSong
 import com.eren.muzik.data.SongDraft
 import com.eren.muzik.data.SongListItem
 import kotlinx.coroutines.flow.Flow
@@ -23,6 +24,30 @@ abstract class SongDao {
 
     @Query("$LIST_COLUMNS WHERE s.id IN (SELECT docid FROM songs_fts WHERE songs_fts MATCH :fts) ORDER BY s.search_text, s.id")
     abstract suspend fun matches(fts: String): List<SongListItem>
+
+    /** "Son eklenenler" */
+    @Query("$LIST_COLUMNS WHERE s.missing = 0 ORDER BY s.added_at DESC, s.id DESC LIMIT :limit")
+    abstract fun observeRecentlyAdded(limit: Int): Flow<List<SongListItem>>
+
+    /** "Son döndürdüklerin" */
+    @Query("$LIST_COLUMNS WHERE s.missing = 0 AND s.last_played_at IS NOT NULL ORDER BY s.last_played_at DESC LIMIT :limit")
+    abstract fun observeRecentlyPlayed(limit: Int): Flow<List<SongListItem>>
+
+    /** "Bir süredir çalmadın": eskiden çok çalınan, [before]'dan beri çalınmayan. */
+    @Query(
+        """$LIST_COLUMNS WHERE s.missing = 0 AND s.never_play = 0 AND s.last_played_at < :before
+        ORDER BY s.play_count DESC, s.last_played_at LIMIT :limit""",
+    )
+    abstract fun observeForgotten(before: Long, limit: Int): Flow<List<SongListItem>>
+
+    @Query("$PLAYABLE_COLUMNS WHERE s.id IN (:ids)")
+    abstract suspend fun playable(ids: List<Long>): List<PlayableSong>
+
+    @Query("$PLAYABLE_COLUMNS WHERE s.id = :id")
+    abstract fun observePlayable(id: Long): Flow<PlayableSong?>
+
+    @Query("UPDATE songs SET liked = NOT liked WHERE id = :id")
+    abstract suspend fun toggleLiked(id: Long)
 
     @Query("SELECT id, media_uri, size_bytes, modified_at, duration_ms, missing FROM songs")
     abstract suspend fun known(): List<KnownSong>
@@ -137,6 +162,10 @@ abstract class SongDao {
     )
 
     private companion object {
+        const val PLAYABLE_COLUMNS = """SELECT s.id, s.title, ar.name AS artist, al.name AS album, s.artist_id,
+            s.duration_ms, s.media_uri, NULLIF(s.cover_key, '') AS cover_key, s.cover_color, s.missing, s.liked,
+            s.never_play
+            FROM songs s LEFT JOIN artists ar ON ar.id = s.artist_id LEFT JOIN albums al ON al.id = s.album_id"""
         const val LIST_COLUMNS = """SELECT s.id, s.title, ar.name AS artist, al.name AS album, s.duration_ms,
             NULLIF(s.cover_key, '') AS cover_key, s.cover_color, s.missing
             FROM songs s LEFT JOIN artists ar ON ar.id = s.artist_id LEFT JOIN albums al ON al.id = s.album_id"""
