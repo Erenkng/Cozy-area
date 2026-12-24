@@ -91,3 +91,7 @@ Yaylar ve süreler `ui/motion/Motion.kt` içinde. Sistem animasyonları kapalıy
 ## Albüm sayfası
 
 Kapak kenardan kenara, alt yarısı kapağın kendi renklerinden geçişe erir; ad ve düğmeler onun üstünde.
+
+## Yaklaştırıp paylaşma
+
+Telefonlar değince ekranın tam ortasında bembeyaz bir ışık açılır, ekran oradan içeri çekilir ve iki dalga geçer (2,1 saniye); sırtları iki telefonun kapak renklerinde, artlarında yanıp sönen taneler. Buluşma sürdükçe ışık plakların arkasında nefes alır, bağlanınca ve bitince bir kez parlar. Sonra ortada beliren plak ikiye ayrılır; bağlanınca iç içe geçer. Şarkılar giderken noktalar akar, alan plağın çevresi dolar. Al ve Gönder altta, 64 dp.

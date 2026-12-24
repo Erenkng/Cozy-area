@@ -80,6 +80,8 @@ internal fun ShelfSection(
     onOpen: (CollectionRef) -> Unit,
     /** Başka uygulamadan liste getirme. */
     onTransfer: () -> Unit,
+    /** Yanındaki telefonla paylaşma. */
+    onShare: () -> Unit,
 ) {
     val shelf by collections.shelf.collectAsStateWithLifecycle()
     val liked by collections.likedCount.collectAsStateWithLifecycle()
@@ -122,6 +124,7 @@ internal fun ShelfSection(
             Spacer(Modifier.weight(1f))
             if (type == CollectionType.PLAYLIST) {
                 TextButton(onTransfer) { Text(stringResource(R.string.transfer_short)) }
+                IconAction(R.drawable.ic_share_near, stringResource(R.string.share_title), onShare)
                 IconAction(R.drawable.ic_add, stringResource(R.string.new_playlist), { naming = true })
             }
             IconAction(if (grid) R.drawable.ic_list else R.drawable.ic_grid, stringResource(if (grid) R.string.library_list else R.string.library_grid), { library.setGrid(!grid) }, iconSize = 21.dp)

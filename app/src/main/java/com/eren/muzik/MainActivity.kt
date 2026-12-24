@@ -1,5 +1,11 @@
 package com.eren.muzik
 
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.collectLatest
+import androidx.core.content.IntentCompat
+import android.nfc.Tag
+import android.nfc.NfcAdapter
 import android.os.SystemClock
 import android.view.View
 import android.view.ViewTreeObserver
@@ -54,6 +60,26 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) readShared(intent)
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) { container.keepFresh() }
+        }
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) { container.findUpdate() }
+        }
+        // Yanına gelen telefonu yalnız ekrandayken dinler.
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                combine(container.settings.nearShare, container.settings.welcomed) { on, welcomed -> on && welcomed }.distinctUntilChanged().collectLatest { on ->
+                    if (!on) return@collectLatest
+                    try {
+                        while (true) {
+                            // NFC sonradan açılmış olabilir.
+                            container.shareRadar.start(this@MainActivity)
+                            delay(2_000)
+                        }
+                    } finally {
+                        container.shareRadar.stop(this@MainActivity)
+                    }
+                }
+            }
         }
         val covers = container.coverStore
         setContent {
@@ -115,6 +141,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        IntentCompat.getParcelableExtra(intent, NfcAdapter.EXTRA_TAG, Tag::class.java)?.let { return container.shareRadar.found(it) }
         readShared(intent)
     }
 
@@ -129,6 +156,12 @@ class MainActivity : ComponentActivity() {
         super.onStart()
         container.screenOpen = true
         container.playerConnection.connect()
+    }
+
+    override fun onPause() {
+        // Ekran henüz öndeyken bırakılmalı.
+        container.shareRadar.stop(this)
+        super.onPause()
     }
 
     override fun onStop() {

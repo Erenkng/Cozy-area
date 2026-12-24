@@ -1,5 +1,15 @@
 package com.eren.muzik
 
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.SharingStarted
+import com.eren.muzik.update.Updater
+import com.eren.muzik.share.WifiDirectLink
+import com.eren.muzik.share.ShareRadar
+import com.eren.muzik.share.ShareMeeting
+import com.eren.muzik.share.Peer
+import com.eren.muzik.share.PhoneShareLibrary
+import android.provider.Settings
+import android.os.Build
 import kotlinx.coroutines.launch
 import com.eren.muzik.widget.PlayerWidget
 import com.eren.muzik.data.PlayableSong
@@ -125,6 +135,9 @@ class AppContainer(private val context: Context) {
             lyricsRepo.fill(if (isMetered()) 5 else 40)
         }
 
+    /** Uygulama her öne geldiğinde; kütüphane boşken de. */
+    suspend fun findUpdate() = online.distinctUntilChanged().collectLatest { on -> if (on) updater.checkQuietly(isMetered()) }
+
     private fun isMetered() = context.getSystemService(ConnectivityManager::class.java).isActiveNetworkMetered
 
     val sleepTimer = SleepTimer(clock)
@@ -218,6 +231,26 @@ class AppContainer(private val context: Context) {
                 override suspend fun slowDown() = settings.setSlowUntil(clock.wallMs() + 24L * 60 * 60 * 1000)
             },
         )
+    }
+
+    val updater by lazy {
+        Updater(context, http, { settings.autoUpdate.first() }, { settings.updateCheckedAt.first() }, settings::setUpdateCheckedAt, clock::wallMs)
+    }
+
+    private val shareLibrary by lazy {
+        PhoneShareLibrary(context, libraryRepo, collectionRepo, coverStore, MediaStoreImporter(context, libraryRepo, coverStore), onlineSongs)
+    }
+    val shareMeeting by lazy { ShareMeeting(appScope, WifiDirectLink(context), shareLibrary, File(context.cacheDir, "paylas")) }
+
+    /** Çalan şarkının kapak rengi; dokunan telefon da görür. */
+    private val coverColor by lazy {
+        playbackQueue.state.map { it.current?.songId }.distinctUntilChanged().map { id -> id?.let { libraryRepo.song(it).first()?.coverColor } }.stateIn(appScope, SharingStarted.Eagerly, null)
+    }
+    val shareRadar by lazy {
+        coverColor
+        ShareRadar(context, appScope, shareMeeting) {
+            Peer(Settings.Global.getString(context.contentResolver, Settings.Global.DEVICE_NAME)?.ifBlank { null } ?: Build.MODEL, coverColor.value)
+        }
     }
 
     suspend fun wifiOnly(): Boolean = settings.downloadWifiOnly.first()

@@ -1,5 +1,12 @@
 package com.eren.muzik.ui
 
+import androidx.compose.animation.core.tween
+import com.eren.muzik.ui.theme.Brand
+import com.eren.muzik.ui.share.discColors
+import com.eren.muzik.ui.share.meetingWave
+import com.eren.muzik.ui.share.MeetingScreen
+import com.eren.muzik.ui.share.ShareScreen
+import com.eren.muzik.ui.share.ShareViewModel
 import com.eren.muzik.ui.cover.CoverDesignScreen
 import com.eren.muzik.ui.components.rememberCoverShade
 import com.eren.muzik.ui.tablet.rememberTabletShape
@@ -172,6 +179,8 @@ fun AppScreen(
     val collections: CollectionViewModel = viewModel()
     val youTube: YouTubeViewModel = viewModel()
     val home: HomeViewModel = viewModel()
+    val share: ShareViewModel = viewModel()
+    val meeting by share.meeting.state.collectAsStateWithLifecycle()
     val connection = player.connection
     val now by player.now.collectAsStateWithLifecycle()
     val playContext by player.playContext.collectAsStateWithLifecycle()
@@ -284,6 +293,7 @@ fun AppScreen(
         if (noticeSeen == true) enqueue(videos) else awaitingNotice = videos
     }
     val pending by youTube.pending.collectAsStateWithLifecycle()
+    val swipeMini by library.swipeMini.collectAsStateWithLifecycle()
     val swipeRows by library.swipeRows.collectAsStateWithLifecycle()
     var menu by remember { mutableStateOf<SongMenuTarget?>(null) }
     // Yalnız çalan şarkı değişince yenilenir; yoksa her durum değişiminde bütün satırlar yeniden kurulur.
@@ -386,7 +396,16 @@ fun AppScreen(
     )
 
     CompositionLocalProvider(LocalSongColor provides now.song?.coverColor) { SongAccent(now.song?.coverColor) {
-        Surface(Modifier.fillMaxSize()) {
+        // Telefonlar değince açık paneller kapanır; dalga onların altında kalmasın.
+        LaunchedEffect(meeting?.invite) {
+            if (meeting == null) return@LaunchedEffect
+            openVideo = null
+            menu = null
+            addingToPlaylist = null
+            sleepOpen = false
+            queueOpen = false
+        }
+        Surface(Modifier.fillMaxSize().meetingWave(meeting?.invite, discColors(now.song?.coverColor, Brand)[0], discColors(meeting?.peer?.color, Brand)[0])) {
             val mesh = rememberMeshColors(now.song?.coverKey, now.song?.coverColor)
             val glow = rememberCoverShade(now.song?.coverKey, now.song?.coverColor)
             val accent = if (now.song == null) MaterialTheme.colorScheme.surfaceContainerHighest else mesh[1].value
@@ -430,6 +449,7 @@ fun AppScreen(
                                                     onMessage = { tell(it) },
                                                     onSettings = { open(Page.Settings) },
                                                     onTransfer = { open(Page.Transfer("")) },
+                                                    onShare = { open(Page.Share) },
                                                     downloads = youTube,
                                                 )
                                                 Tab.DOWNLOADS -> Unit
@@ -461,6 +481,7 @@ fun AppScreen(
                                         onDownload = { download(it); goBack() },
                                     )
                                     is Page.CoverDesign -> CoverDesignScreen(page.playlistId, collections, ::goBack)
+                                    Page.Share -> ShareScreen(share, ::goBack)
                                     is Page.Transfer -> TransferScreen(
                                         page.text, ::goBack,
                                         onYouTube = { goBack(); openLink(it) },
@@ -486,6 +507,7 @@ fun AppScreen(
                                         onDeepL = { open(Page.DeepL) },
                                     onEngineTest = { open(Page.EngineTest) },
                                         onWelcome = onWelcome,
+                                        onShare = { open(Page.Share) },
                                         onBack = ::goBack,
                                     )
                                     Page.ApiKey -> ApiKeyScreen(youTube, ::goBack)
@@ -534,6 +556,11 @@ fun AppScreen(
                             onOpen = sheet::expand,
                             onToggle = { haptics.click(); connection.togglePlay() },
                             onNext = { haptics.click(); connection.next() },
+                            before = if (swipeMini) queueState.items.getOrNull(queueState.currentIndex - 1) else null,
+                            after = if (swipeMini) queueState.items.getOrNull(queueState.currentIndex + 1) else null,
+                            songOf = player::song,
+                            onSwipe = { connection.jumpTo(it, play = false) },
+                            haptics = haptics,
                             modifier = Modifier.onGloballyPositioned {
                                 sheet.miniTopPx.floatValue = it.positionInRoot().y.coerceAtLeast(1f)
                                 sheet.miniHeightPx.floatValue = it.size.height.toFloat()
@@ -587,6 +614,10 @@ fun AppScreen(
             }
         }
     } }
+    // Bitince son hali solarak kaybolur.
+    var lastMeeting by remember { mutableStateOf(meeting) }
+    LaunchedEffect(meeting) { if (meeting != null) lastMeeting = meeting }
+    AnimatedVisibility(meeting != null, enter = fadeIn(tween(0)), exit = fadeOut(Motion.colorFlow())) { (meeting ?: lastMeeting)?.let { MeetingScreen(it, now.song, share) } }
     CompositionLocalProvider(LocalSongColor provides now.song?.coverColor) {
         addingToPlaylist?.let { ids ->
             val playlists by collections.playlists.collectAsStateWithLifecycle()

@@ -421,3 +421,13 @@ Mini oynatıcıdan tam ekrana geçiş parmağı izler, yarıda bırakılabilir v
 - **Widget'lar** (`widget/`): "Şimdi çalan" (dört biçim) ve "Hızlı çal". `RemoteViews` ile, yeni kütüphane yok. Çizimi `PlaybackService` tetikler; düğmeler `WidgetButtons`'a gelir.
 - **Renk geçişleri** (`SHADE`): karışım algısal uzayda, bir tonun altında gürültüyle. Söz zemini ekranın kendi çözünürlüğünde çizilir; küçük çizilip büyütülünce kareler görünüyordu.
 - **Şarkı geçişi** (`CoverMix`): iki kapak aynı sınırla ve toplanarak çizilir, 1,75 saniye. Bulanık zemin aynı değerden okur.
+
+## Eren'in 24.12.2026'da istedikleri (0.20.0)
+
+- **Yaklaştırıp paylaşma** (`share/`, `ui/share/`): uygulama ekrandayken yanına gelen telefon NFC ile bulunur. Okuyan telefon bir kez kullanılacak ağ adı, parola ve gizli değer verir (`ShareCard`); öteki kart gibi cevap verir (`ShareCardService`, yalnız uygulama ekrandayken). Dosyalar o telefonun kurduğu Wi-Fi Direct ağından gider (`WifiDirectLink`), modem ve internet kullanılmaz. Bağlanan iki taraf gizli değeri HMAC ile kanıtlar (`ShareTalk`).
+  - Bir şey ancak bu telefonda "Al" denmişse ya da sorulup onaylanmışsa kaydedilir. Zaten olan şarkı yeniden gelmez. Çevrimiçi şarkının yalnız bilgisi gider.
+  - Android'in kendi okuma düzeni kullanılır ki temassız ödeme bozulmasın; okuma ve kart olma yalnız Paylaş sayfası açıkken elle sıralanır.
+  - Yön sezilmez: manyetik alandan yön denendi, Eren'in isteğiyle kaldırıldı. Animasyon ekranın ortasından açılır, sensör okunmaz.
+  - İzin: `NEARBY_WIFI_DEVICES` ve `ACCESS_LOCAL_NETWORK` (Android 17'de yerel soket için), ilk buluşmada tek soru. Ayarlardan kapanır.
+- **Otomatik güncelleme** (`update/`): GitHub'daki son yayın. Uygulama açılınca 12 saatte bir, arka planda günde bir ve yalnız Wi-Fi'de. Dosyanın SHA-256'sı, paket adı, sürüm kodu ve imzası denetlenir. İlk kurulumu kullanıcı onaylar; sonra uygulama ekranda değilken ve müzik çalmazken sorulmadan kurulur. Kapatılabilir. Kişisel hiçbir şey gönderilmez. Yayın etiketi `v0.20.0`, dosya `muzik-0.20.0.apk`; imza anahtarı değişirse güncelleme kurulmaz.
+- **Mini oynatıcıyı kaydırma** (`MiniSwipe`): sola sonraki, sağa önceki şarkı. Çalıyorsa çalmaya, duruyorsa durmaya devam eder. Listenin ucunda esner, başa dönmez. Ayarlardan kapanır.

@@ -1,5 +1,15 @@
 package com.eren.muzik.ui.player
 
+import kotlinx.coroutines.flow.Flow
+import com.eren.muzik.ui.gesture.Haptics
+import com.eren.muzik.player.QueueItem
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.graphics.GraphicsLayerScope
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.EnterTransition
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.CircleShape
@@ -78,8 +88,19 @@ fun MiniPlayer(
     onOpen: () -> Unit,
     onToggle: () -> Unit,
     onNext: () -> Unit,
+    /** Kaydırınca gelecek önceki ve sonraki; yoksa ya da kaydırma kapalıysa null. */
+    before: QueueItem?,
+    after: QueueItem?,
+    songOf: (Long) -> Flow<PlayableSong?>,
+    /** Sıradaki öğenin kimliği. */
+    onSwipe: (Long) -> Unit,
+    haptics: Haptics,
     modifier: Modifier = Modifier,
 ) {
+    val swipe = remember { MiniSwipe(haptics) }
+    LaunchedEffect(song.id) { swipe.arrived() }
+    val nextLabel = stringResource(R.string.next)
+    val previousLabel = stringResource(R.string.previous)
     val bump = remember { Animatable(1f) }
     LaunchedEffect(arrivals) {
         if (arrivals == 0) return@LaunchedEffect
@@ -98,39 +119,36 @@ fun MiniPlayer(
                 .border(1.dp, Color.White.copy(alpha = 0.10f), CircleShape)
                 .clickable(onClickLabel = stringResource(R.string.open_player), onClick = onOpen)
                 .heightIn(min = MiniHeight)
-                .padding(start = MiniCoverLeft - MiniMargin, end = 8.dp),
+                .padding(end = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Cover(
-                song.coverKey,
-                song.coverColor,
-                Modifier.size(MiniCoverSize).graphicsLayer {
-                    // Büyüme başlayınca yerini uçan kapağa bırakır.
-                    alpha = if (coverHidden()) 0f else 1f
-                    scaleX = bump.value
-                    scaleY = bump.value
-                },
-                shape = RoundedCornerShape(MiniCoverCorner),
-            )
-            AnimatedContent(
-                song,
-                Modifier.weight(1f).padding(start = 4.dp),
-                contentKey = { it.id },
-                transitionSpec = {
-                    (fadeIn(Motion.defaultEffects()) + slideInVertically(Motion.defaultSpatial()) { it / 2 }) togetherWith
-                        fadeOut(Motion.fade())
-                },
-                label = "mini ad",
-            ) { shown ->
-                Column {
-                    Text(shown.title, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(
-                        songLine(now, shown),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Color.White.copy(alpha = ReadableColor.SECONDARY_ALPHA),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+            Box(
+                Modifier.weight(1f).swipesSong(swipe, song.id, before, after, onSwipe).semantics {
+                    customActions = listOfNotNull(
+                        after?.let { CustomAccessibilityAction(nextLabel) { onSwipe(it.id); true } }, before?.let { CustomAccessibilityAction(previousLabel) { onSwipe(it.id); true } },
+                    )
+                }.sideFade { swipe.shift(song.id) != 0f },
+            ) {
+                MiniSong(
+                    song, songLine(now, song), Modifier.graphicsLayer { translationX = swipe.shift(song.id) }, plain = { swipe.swiped },
+                    coverLook = {
+                        // Büyüme başlayınca yerini uçan kapağa bırakır.
+                        alpha = if (coverHidden()) 0f else 1f
+                        scaleX = bump.value
+                        scaleY = bump.value
+                    },
+                )
+                // Komşular kenarda bekler, parmakla birlikte girer.
+                val (left, right) = swipe.held ?: (before to after)
+                listOf(-1 to left, 1 to right).forEach { (side, item) ->
+                    val neighbour = item?.let { remember(it.songId) { songOf(it.songId) }.collectAsStateWithLifecycle(null).value } ?: return@forEach
+                    MiniSong(
+                        neighbour, neighbour.artist ?: stringResource(R.string.unknown_artist),
+                        Modifier.matchParentSize().graphicsLayer {
+                            translationX = swipe.shift(song.id) + side * size.width
+                            alpha = if (swipe.shift(song.id) * side < 0f) 1f else 0f
+                        }.clearAndSetSemantics {},
                     )
                 }
             }
@@ -153,6 +171,29 @@ fun MiniPlayer(
                 }
             }
             IconAction(R.drawable.ic_next, stringResource(R.string.next), onNext)
+        }
+    }
+}
+
+/** Kapak, ad ve sanatçı. [plain]: kaydırarak gelindi, ad zaten yerinde; yeniden belirmez. */
+@Composable
+private fun MiniSong(song: PlayableSong, line: String, modifier: Modifier, plain: () -> Boolean = { true }, coverLook: GraphicsLayerScope.() -> Unit = {}) = Row(
+    modifier.fillMaxWidth().padding(start = MiniCoverLeft - MiniMargin), Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
+) {
+    Cover(song.coverKey, song.coverColor, Modifier.size(MiniCoverSize).graphicsLayer(coverLook), shape = RoundedCornerShape(MiniCoverCorner))
+    AnimatedContent(
+        song to line,
+        Modifier.weight(1f),
+        contentKey = { it.first.id },
+        transitionSpec = {
+            if (plain()) EnterTransition.None togetherWith ExitTransition.None
+            else (fadeIn(Motion.defaultEffects()) + slideInVertically(Motion.defaultSpatial()) { it / 2 }) togetherWith fadeOut(Motion.fade())
+        },
+        label = "mini ad",
+    ) { (shown, under) ->
+        Column {
+            Text(shown.title, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(under, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = ReadableColor.SECONDARY_ALPHA), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }

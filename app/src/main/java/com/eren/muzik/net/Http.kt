@@ -1,5 +1,7 @@
 package com.eren.muzik.net
 
+import java.security.MessageDigest
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runInterruptible
 import java.io.IOException
@@ -22,6 +24,42 @@ class Http(private val allowPlain: Boolean = false) {
 
     suspend fun post(url: String, json: String, headers: Map<String, String> = emptyMap(), limit: Int = 4_000_000): HttpResponse =
         runInterruptible(Dispatchers.IO) { request(url, headers, limit, json) }
+
+    /** Büyük dosyayı [to] içine indirir; tam [size] bayt değilse IOException. SHA-256'sını döndürür. */
+    suspend fun download(url: String, to: File, size: Long, onProgress: (Long) -> Unit): String = runInterruptible(Dispatchers.IO) {
+        require(url.startsWith("https://") || allowPlain) { "Yalnız https" }
+        val connection = URI(url).toURL().openConnection() as HttpURLConnection
+        try {
+            connection.connectTimeout = 10_000
+            connection.readTimeout = 30_000
+            connection.setRequestProperty("User-Agent", USER_AGENT)
+            if (connection.responseCode != 200) throw IOException("Cevap ${connection.responseCode}")
+            val digest = MessageDigest.getInstance("SHA-256")
+            var done = 0L
+            var told = 0L
+            connection.inputStream.use { from ->
+                to.outputStream().use { out ->
+                    val buffer = ByteArray(128 * 1024)
+                    while (true) {
+                        val count = from.read(buffer)
+                        if (count < 0) break
+                        done += count
+                        if (done > size || Thread.interrupted()) throw IOException("Beklenenden büyük ya da durduruldu")
+                        digest.update(buffer, 0, count)
+                        out.write(buffer, 0, count)
+                        if (done - told > size / 100) {
+                            told = done
+                            onProgress(done)
+                        }
+                    }
+                }
+            }
+            if (done != size) throw IOException("Eksik indi")
+            digest.digest().joinToString("") { "%02x".format(it) }
+        } finally {
+            connection.disconnect()
+        }
+    }
 
     private fun request(url: String, headers: Map<String, String>, limit: Int, json: String?): HttpResponse {
         require(url.startsWith("https://") || allowPlain) { "Yalnız https" }

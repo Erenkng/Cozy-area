@@ -12,6 +12,31 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- "Yakındaki cihazlar": yalnız bağlı kulaklığın şarjı; ses çıkışı kartı açılınca istenir. -->
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <!-- Yan yana gelen telefonla paylaşma: NFC tanıştırır, dosyalar Wi-Fi Direct ile gider. Aynı izin grubunda, ilk
+         buluşmada istenir. Konum çıkarılmaz. -->
+    <uses-permission android:name="android.permission.NFC" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
+    <uses-permission
+        android:name="android.permission.NEARBY_WIFI_DEVICES"
+        android:usesPermissionFlags="neverForLocation" />
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
+    <!-- Kendi yeni sürümünü kurma. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
+
+    <uses-feature
+        android:name="android.hardware.nfc"
+        android:required="false" />
+    <uses-feature
+        android:name="android.hardware.nfc.hce"
+        android:required="false" />
+    <uses-feature
+        android:name="android.hardware.wifi"
+        android:required="false" />
+    <uses-feature
+        android:name="android.hardware.wifi.direct"
+        android:required="false" />
 
     <application
         android:name=".MuzikApp"
@@ -77,6 +102,23 @@
         </receiver>
         <receiver
             android:name=".widget.WidgetButtons"
+            android:exported="false" />
+
+        <!-- Öteki telefonun NFC'de gördüğü kart; yalnız uygulama ekrandayken cevap verir. -->
+        <service
+            android:name=".share.ShareCardService"
+            android:exported="true"
+            android:permission="android.permission.BIND_NFC_SERVICE">
+            <intent-filter>
+                <action android:name="android.nfc.cardemulation.action.HOST_APDU_SERVICE" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <meta-data
+                android:name="android.nfc.cardemulation.host_apdu_service"
+                android:resource="@xml/share_card" />
+        </service>
+        <receiver
+            android:name=".update.InstallAnswer"
             android:exported="false" />
 
         <!-- İndirme işi bildirimle bu servis üzerinden çalışır. -->

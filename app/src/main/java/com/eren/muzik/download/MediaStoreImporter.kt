@@ -54,6 +54,19 @@ class MediaStoreImporter(private val context: Context, private val library: Libr
         }
     }
 
+    /** Başka telefondan gelen dosya. Adı, sanatçısı ve albümü orada düzeltilmiş haliyle; yılı ve sırası dosyanın etiketinden. */
+    suspend fun importShared(audio: File, title: String, artist: String?, album: String?, cover: ByteArray?): Long {
+        val details = withContext(Dispatchers.IO) { AudioInspector.inspect(audio) }
+        val duration = details?.durationMs?.takeIf { it > 0 } ?: throw ImportException(DownloadError.BOZUK)
+        val info = VideoInfo(title, null, title, artist, album, null, duration)
+        return withContext(NonCancellable) {
+            val id = withContext(Dispatchers.IO) { publish(audio, info) }
+            val songId = library.importFile(draft(id, info, duration))
+            withContext(Dispatchers.IO) { cover?.let { covers.makeFrom(it) } }?.let { library.setCovers(listOf(CoverResult(songId, it.key, it.color))) }
+            songId
+        }
+    }
+
     private fun publish(audio: File, info: VideoInfo): Long {
         deletePending()
         // Silinebilir önbellekler de boş yer sayılır; gerektiğinde Android onları boşaltır.
@@ -83,7 +96,7 @@ class MediaStoreImporter(private val context: Context, private val library: Libr
     /** Taramanın göreceği değerlerle; yoksa ilk taramada dosya "değişmiş" sayılırdı. */
     private suspend fun draft(id: Long, info: VideoInfo, durationMs: Long): SongDraft = withContext(Dispatchers.IO) {
         val uri = ContentUris.withAppendedId(Media.getContentUri(MediaStore.VOLUME_EXTERNAL), id)
-        val columns = arrayOf(Media.SIZE, Media.DATE_MODIFIED, Media.MIME_TYPE, Media.BITRATE, Media.DATE_ADDED, Media.RELATIVE_PATH)
+        val columns = arrayOf(Media.SIZE, Media.DATE_MODIFIED, Media.MIME_TYPE, Media.BITRATE, Media.DATE_ADDED, Media.RELATIVE_PATH, Media.YEAR, Media.TRACK)
         resolver.query(uri, columns, null, null, null).use { row ->
             val found = row != null && row.moveToFirst()
             SongDraft(
@@ -93,8 +106,8 @@ class MediaStoreImporter(private val context: Context, private val library: Libr
                 artist = info.artist,
                 album = info.album,
                 albumArtist = null,
-                year = info.year,
-                trackNo = null,
+                year = info.year ?: if (found) row.getInt(6).takeIf { it > 0 } else null,
+                trackNo = if (found) row.getInt(7).takeIf { it > 0 } else null,
                 durationMs = durationMs,
                 mediaUri = uri.toString(),
                 folder = (if (found) row.getString(5) else null)?.trimEnd('/') ?: FOLDER,

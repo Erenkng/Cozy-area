@@ -110,6 +110,18 @@ class LibraryViewModel(private val app: Application) : AndroidViewModel(app) {
 
     val swipeRows: StateFlow<Boolean> = container.settings.swipeRows.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
 
+    val swipeMini: StateFlow<Boolean> = container.settings.swipeMini.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+
+    fun setSwipeMini(value: Boolean) {
+        viewModelScope.launch { container.settings.setSwipeMini(value) }
+    }
+
+    val nearShare: StateFlow<Boolean> = container.settings.nearShare.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+
+    fun setNearShare(value: Boolean) {
+        viewModelScope.launch { container.settings.setNearShare(value) }
+    }
+
     fun setSwipeRows(value: Boolean) {
         viewModelScope.launch { container.settings.setSwipeRows(value) }
     }

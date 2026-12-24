@@ -1,5 +1,6 @@
 package com.eren.muzik
 
+import com.eren.muzik.update.UpdateWorker
 import android.app.Application
 import androidx.work.Configuration
 import coil3.ImageLoader
@@ -27,6 +28,7 @@ class MuzikApp : Application(), SingletonImageLoader.Factory, Configuration.Prov
         // Açılışı bekletmesin.
         CoroutineScope(Dispatchers.Default).launch {
             CacheCleanupWorker.schedule(this@MuzikApp)
+            UpdateWorker.schedule(this@MuzikApp)
             container.resumeDownloads()
         }
     }

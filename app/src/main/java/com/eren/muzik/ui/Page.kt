@@ -24,6 +24,11 @@ sealed interface Page {
         override fun save() = "m:$id"
     }
 
+    /** Yanındaki telefonla paylaşma. */
+    data object Share : Page {
+        override fun save() = "n:"
+    }
+
     /** Başka müzik uygulamasından liste. [text] paylaşılan bağlantı; elle girilecekse boş. */
     data class Transfer(val text: String) : Page {
         override fun save() = "t:$text"
@@ -62,6 +67,7 @@ sealed interface Page {
             text.startsWith("m:") -> Mix(text.drop(2))
             text.startsWith("k:") -> CoverDesign(text.drop(2).toLong())
             text.startsWith("t:") -> Transfer(text.drop(2))
+            text == "n:" -> Share
             text == "summary" -> Summary
             text == "key" -> ApiKey
             text == "deepl" -> DeepL

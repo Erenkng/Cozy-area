@@ -231,6 +231,9 @@ abstract class SongDao {
         return id
     }
 
+    @Transaction
+    open suspend fun importFile(draft: SongDraft): Long = saveOne(draft)
+
     @Query("SELECT id FROM songs WHERE media_uri = :uri")
     protected abstract suspend fun findUri(uri: String): Long?
 

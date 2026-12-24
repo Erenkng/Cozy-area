@@ -123,6 +123,7 @@ fun LibraryScreen(
     onMessage: (String) -> Unit,
     onSettings: () -> Unit,
     onTransfer: () -> Unit,
+    onShare: () -> Unit,
     downloads: YouTubeViewModel,
 ) {
     val active by downloads.active.collectAsStateWithLifecycle()
@@ -173,7 +174,7 @@ fun LibraryScreen(
                     Section.SONGS -> SongsSection(sorted, viewModel::setSort, songs)
                     Section.FOLDERS -> FoldersSection(collections, onOpen)
                     Section.DOWNLOADS -> DownloadsScreen(downloads)
-                    else -> ShelfSection(shown?.type, sorted?.songs?.size ?: 0, viewModel, collections, onSongs = { section = Section.SONGS }, onOpen, onTransfer)
+                    else -> ShelfSection(shown?.type, sorted?.songs?.size ?: 0, viewModel, collections, onSongs = { section = Section.SONGS }, onOpen, onTransfer, onShare)
                 }
             }
         }

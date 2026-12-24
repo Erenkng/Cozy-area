@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.settings
 
+import com.eren.muzik.ui.update.UpdateSection
 import com.eren.muzik.ui.tablet.rememberTabletShape
 import com.eren.muzik.ui.player.title
 import com.eren.muzik.ui.player.note
@@ -88,6 +89,7 @@ fun SettingsScreen(
     onDeepL: () -> Unit,
     onEngineTest: () -> Unit,
     onWelcome: () -> Unit,
+    onShare: () -> Unit,
     onBack: () -> Unit,
 ) = PageColumn(stringResource(R.string.settings), onBack) {
     val hasKey by youTube.hasKey.collectAsStateWithLifecycle()
@@ -98,11 +100,19 @@ fun SettingsScreen(
         ChoiceItem(stringResource(R.string.nav_labels), NavLabels.entries, navLabels, { it.label }, { it.detail }, library::setNavLabels)
         val swipe by library.swipeRows.collectAsStateWithLifecycle()
         SwitchItem(stringResource(R.string.swipe_rows), stringResource(R.string.swipe_rows_note), swipe, library::setSwipeRows)
+        val swipeMini by library.swipeMini.collectAsStateWithLifecycle()
+        SwitchItem(stringResource(R.string.swipe_mini), stringResource(R.string.swipe_mini_note), swipeMini, library::setSwipeMini)
         if (rememberTabletShape() != null) {
             val left by library.leftHanded.collectAsStateWithLifecycle()
             SwitchItem(stringResource(R.string.left_handed), stringResource(R.string.left_handed_note), left, library::setLeftHanded)
         }
         Item(stringResource(R.string.show_welcome), null, onWelcome)
+    }
+    UpdateSection()
+    Section(stringResource(R.string.share_title), R.drawable.ic_share_near) {
+        val near by library.nearShare.collectAsStateWithLifecycle()
+        SwitchItem(stringResource(R.string.share_setting), stringResource(R.string.share_setting_note), near, library::setNearShare)
+        Item(stringResource(R.string.share_title), stringResource(R.string.share_lead), onShare)
     }
     Section(stringResource(R.string.settings_player), R.drawable.ic_play) {
         val living by library.livingCover.collectAsStateWithLifecycle()
@@ -240,7 +250,7 @@ private val OnlineQuality.detail
     }
 
 @Composable
-private fun SwitchItem(title: String, detail: String, checked: Boolean, onChange: (Boolean) -> Unit) = Row(
+internal fun SwitchItem(title: String, detail: String, checked: Boolean, onChange: (Boolean) -> Unit) = Row(
     Modifier.fillMaxWidth().background(Tile).toggleable(checked, role = Role.Switch, onValueChange = onChange).heightIn(min = 64.dp).padding(18.dp, 10.dp),
     Arrangement.spacedBy(16.dp),
     Alignment.CenterVertically,
@@ -363,7 +373,7 @@ internal fun PageColumn(title: String, onBack: () -> Unit, content: @Composable 
 
 /** Simgeli başlık ve altında tek kart; satırların arasında ince boşluk kalır. */
 @Composable
-private fun Section(title: String, icon: Int, content: @Composable ColumnScope.() -> Unit) = Column(Modifier.padding(16.dp, 10.dp)) {
+internal fun Section(title: String, icon: Int, content: @Composable ColumnScope.() -> Unit) = Column(Modifier.padding(16.dp, 10.dp)) {
     Row(Modifier.padding(4.dp, 8.dp, 4.dp, 10.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
         Icon(painterResource(icon), null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(title, style = MaterialTheme.typography.titleMedium)
@@ -407,7 +417,7 @@ private fun LibraryCard(library: LibraryViewModel) {
 }
 
 @Composable
-private fun Item(title: String, detail: String?, onClick: () -> Unit) = Row(
+internal fun Item(title: String, detail: String?, onClick: () -> Unit) = Row(
     Modifier.fillMaxWidth().background(Tile).clickable(onClick = onClick).heightIn(min = 64.dp).padding(horizontal = 18.dp, vertical = 10.dp),
     verticalAlignment = Alignment.CenterVertically,
 ) {

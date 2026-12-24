@@ -203,6 +203,29 @@ class SettingsStore(private val context: Context) {
         context.settings.edit { it[FIND_LYRICS] = value }
     }
 
+    /** Yeni sürümü kendisi bulup indirir. */
+    val autoUpdate: Flow<Boolean> = read(AUTO_UPDATE) { it != false }
+    suspend fun setAutoUpdate(value: Boolean) {
+        context.settings.edit { it[AUTO_UPDATE] = value }
+    }
+
+    val updateCheckedAt: Flow<Long> = read(UPDATE_CHECKED) { it ?: 0 }
+    suspend fun setUpdateCheckedAt(at: Long) {
+        context.settings.edit { it[UPDATE_CHECKED] = at }
+    }
+
+    /** Mini oynatıcıyı sağa sola kaydırınca şarkı değişir. */
+    val swipeMini: Flow<Boolean> = read(SWIPE_MINI) { it != false }
+    suspend fun setSwipeMini(value: Boolean) {
+        context.settings.edit { it[SWIPE_MINI] = value }
+    }
+
+    /** Yanına gelen telefonu NFC ile bulma. */
+    val nearShare: Flow<Boolean> = read(NEAR_SHARE) { it != false }
+    suspend fun setNearShare(value: Boolean) {
+        context.settings.edit { it[NEAR_SHARE] = value }
+    }
+
     private fun <T, R> read(key: Preferences.Key<T>, convert: (T?) -> R): Flow<R> = context.settings.data.map { convert(it[key]) }
 
     private companion object {
@@ -235,6 +258,10 @@ class SettingsStore(private val context: Context) {
         val LEFT_HANDED = booleanPreferencesKey("left_handed")
         val COMPAT_DAY = stringPreferencesKey("compat_day")
         val FIND_LYRICS = booleanPreferencesKey("find_lyrics")
+        val AUTO_UPDATE = booleanPreferencesKey("auto_update")
+        val UPDATE_CHECKED = longPreferencesKey("update_checked_at")
+        val SWIPE_MINI = booleanPreferencesKey("swipe_mini")
+        val NEAR_SHARE = booleanPreferencesKey("near_share")
         val WELCOMED = booleanPreferencesKey("welcomed")
     }
 }

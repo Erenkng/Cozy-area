@@ -124,3 +124,9 @@ Birim testler: kapaktaki renklerin karışmadan gelmesi, zeminde beyaz yazının
 Birim testler: bağlantı tanıma, CSV ve metin okuma, Spotify ve Apple sayfası, sürüm seçimi. Bilgisayarda, gerçek veritabanı ve ağla: liste işlemleri, tasarlanan kapak, beğenme, arama, takip, karışımlar, Deezer listesi, radyo, keşif, metinden aktarma, sıra, karıştırma, tekrar, hızlı atlama, kaydırma. Spotify ve Apple Music sayfaları gerçek birer listeyle okundu. Şarkı geçişi kare kare ölçüldü: kareler arası en büyük değişim 10,1'den 2,9'a, son karedeki sıçrama 4,25'ten 0,05'e indi.
 
 **Denenmedi:** telefonda widget düğmeleri (uygulama kapalıyken de), geçişin akıcılığı, tam çözünürlükte söz zemininin pil ve ısı etkisi, gerçek tablet, kısaltılmış paylaşım bağlantıları, sürüm 6'dan 7'ye geçiş telefonda.
+
+## 0.20.0 (24.12.2026)
+
+Birim testler: NFC iletileri, iki telefonun bütün konuşması gerçek bir soketle (al, gönder, reddet, zaten olan, aktarılamayan, yabancı telefon, kopma), sürüm okuma ve karşılaştırma. Bilgisayarda: paylaşma ekranının bütün adımları, gelen listelerin kurulması, GitHub'a sürüm sorma.
+
+**Denenmedi, iki telefon gerekiyor:** NFC ile bulunma, Wi-Fi Direct bağlantısı ve hızı, dalganın akıcılığı. **Telefonda denenmedi:** güncellemenin inip kurulması; ancak 0.20.0'dan sonraki ilk sürümde görülür.

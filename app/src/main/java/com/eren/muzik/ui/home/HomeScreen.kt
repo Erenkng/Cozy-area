@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.home
 
+import com.eren.muzik.ui.update.UpdateCard
 import com.eren.muzik.data.RecentItem
 import com.eren.muzik.data.RecentAlbum
 import androidx.compose.ui.semantics.Role
@@ -121,6 +122,7 @@ fun HomeScreen(
                 IconAction(R.drawable.ic_settings, stringResource(R.string.settings), onSettings)
             }
         }
+        item("update") { UpdateCard() }
         now.song?.let { song -> item { ContinueCard(song, now.isPlaying, positionMs, onOpen, onToggle) } }
         val (library, yours) = mixes.partition { it.kind.fromLibrary }
         if (yours.isNotEmpty()) {
