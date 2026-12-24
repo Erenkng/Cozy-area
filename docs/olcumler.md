@@ -1,24 +1,24 @@
 # Ölçümler: Aşama 0, motor denemesi
 
-Durum, 24.12.2026: uygulama yazıldı ve derlendi, **telefonda henüz denenmedi**. Projenin asıl sorusu (yt-dlp bu telefonda hızlı ve kararlı mı?) hâlâ açık. Aşağıdaki telefon ölçümleri dolmadan Aşama 1'e geçme.
+Durum, 24.12.2026: motor telefonda çalıştı, ama elde **tek ölçüm** var (Uyumlu mod). Hızlı mod hiç denenmedi, yani projenin asıl sorusu hâlâ açık. Ölçütler dolmadan Aşama 1'e geçme.
 
 ## Kabul ölçütleri
 
 | Ölçüt | Sonuç | Not |
 |---|---|---|
-| Hızlı modda 10 linkin en az 9'u iniyor, ortanca 8 sn altı | denenemedi | Telefon gerekiyor. Uygulama oranı ve ortancayı kendisi hesaplıyor |
-| Uyumlu mod en az 3 linkte çalışıyor | denenemedi | Telefon gerekiyor |
+| Hızlı modda 10 linkin en az 9'u iniyor, ortanca 8 sn altı | denenmedi (0 / 10) | Uygulama oranı ve ortancayı kendisi hesaplıyor |
+| Uyumlu mod en az 3 linkte çalışıyor | sürüyor (1 / 3) | Çözümleme 24,8 sn; beklenen 15-20 sn, zaman aşımı 90 sn |
 | İptalden 3 sn sonra python süreci yok [Q16] | bilgisayarda geçti, telefonda denenemedi | Linux'ta gerçek yt-dlp 2026.12.12 ve onun alt süreci 30 ms'de öldü. Uygulama telefonda 3 sn sonra kendisi sayıp yazıyor |
-| Dosya m4a, kapak kare, etiketler dolu | denenemedi | Uygulama her indirmede ölçüp tabloya yazıyor. Kapak için aşağıdaki uyarıya bak |
-| Python ve QuickJS sürümü ekranda | denenemedi | Ekran yazıldı; pakette Python 3.12 ve QuickJS 2025-04-26 var |
+| Dosya m4a, kapak kare, etiketler dolu | 1 dosyada geçti | m4a, 720x720, ad ve sanatçı dolu. Kapak için aşağıdaki uyarıya bak |
+| Python ve QuickJS sürümü ekranda | onay bekliyor | Kullanıcı ekrana bakıp söyleyecek; pakette Python 3.12 ve QuickJS 2025-04-26 var |
 
 ## Telefon ölçümleri
 
-Uygulamadaki "CSV olarak paylaş" çıktısını Claude Code'a ver; bu tablo oradan doldurulacak.
+Uygulamadaki "CSV olarak paylaş" çıktısını Claude Code'a ver; bu tablo oradan doldurulacak. Depo herkese açık olduğu için video kimliği ve adı buraya yazılmaz.
 
 | Mod | Ağ | Video | Çözümleme | Toplam | Biçim | Boyut | Çıkış | Hata | Kapak |
 |---|---|---|---|---|---|---|---|---|---|
-| | | | | | | | | | |
+| Uyumlu | mobil | V1 | 24,8 sn | 27,8 sn | 140 m4a | 5,3 MB | 0 | – | 720x720 |
 
 ## Kütüphane neyi ekliyor, neyi bozuyor
 
@@ -49,3 +49,4 @@ yt-dlp 2026.12.12, uygulamanın süreç kodu ve yerel bir web sunucusu ile. YouT
 1. **Kapak her zaman kare olmayabilir.** Küçük resim jpg gelirse yt-dlp "already is in target format" deyip dönüştürmeyi, dolayısıyla kırpmayı atlıyor; bilgisayarda kapak 1280×720 kaldı. webp gelirse sorun yok. Telefonda kare olmayan kapak çıkarsa komutta `--convert-thumbnails png` denenebilir ya da kırpma içe aktarmada yapılır.
 2. **Canlı yayın linki hatasız ama dosyasız biter** (`!is_live` süzgeci). Şimdilik `BILINMEYEN` yazıyor; hata tablosuna ayrı satır gerekebilir.
 3. **Python 3.12'nin payı az.** yt-dlp 2026.12.12 en az 3.11 istiyor. Alt sınır 3.13'e çıkarsa kütüphane güncellenmeden motor güncellenemez (mimari bölüm 10, ikinci risk).
+4. **Sanatçı alanı kirli gelebiliyor.** V1'de sanatçının yanına kanal adı da eklenmiş, başlıkta "Official Music Video" kalmış. Beklenen durum; Aşama 5'te `track` / `artist` ve `TitleRules` kararı verilirken bu örnek hatırlanmalı.
