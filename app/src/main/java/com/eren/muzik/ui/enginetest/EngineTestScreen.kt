@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.enginetest
 
+import com.eren.muzik.ui.components.LocalBottomSpace
 import android.content.Context
 import android.content.Intent
 import androidx.compose.foundation.background
@@ -71,7 +72,8 @@ fun EngineTestScreen(viewModel: EngineTestViewModel = viewModel()) {
                 .padding(padding)
                 .imePadding()
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp),
+                .padding(16.dp)
+                .padding(bottom = LocalBottomSpace.current),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(stringResource(R.string.engine_test_title), style = MaterialTheme.typography.headlineSmall)

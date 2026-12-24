@@ -106,6 +106,7 @@ Karıştırmayı ExoPlayer'a bırakma; `shuffleModeEnabled` hep kapalı. Sıray�
 - "Sıraya ekle": çalan şarkıdan ve daha önce elle eklenenlerden sonra, listeden gelenlerden önce (`origin = user`).
 - Karıştır: çalan şarkı yerinde kalır, kalan `context` şarkıları karılır. Kapatınca `source_index` sırasına döner.
 - Karıştırma biçimi (`ShuffleMode`) sıra ekranından seçilir ve saklanır: Akıllı (sanatçılar listeye eşit yayılır, son 6 saatte dinlenen ikinci yarıya kalır), Tam rastgele, Keşfet (az dinlenen), Sevdiklerin (beğenilen ve çok dinlenen), Yeniler. Son üçü ağırlıklı rastgeledir: öne çıkarır ama her seferinde sıra değişir. Hepsinde her şarkı bir kez gelir. Tam rastgele dışındakilerde aynı sanatçı arka arkaya gelmesin diye bir düzeltme geçişi yapılır; olmuyorsa zorlanmaz.
+- Bildirim denetleyicisine `COMMAND_GET_TIMELINE` verilmez. Verilirse Media3 her şarkı geçişinde bütün sırayı ana iş parçacığında yeniden kurar; uzun sırada takılma yapar.
 - `never_play` ve `missing` şarkılar otomatik sıraya girmez. Doğrudan dokunulursa `never_play` yine çalar.
 - Sürükleme `position` değerini iki komşunun ortası yapar. Aralık 0,0001'in altına inerse tüm sırayı yeniden numarala.
 - Şarkı 30 saniyeden ya da süresinin yarısından fazla çaldıysa `play_count` artar. İlk 5 saniyede atlanırsa `play_events` içinde `skipped` olarak kalır.
@@ -178,6 +179,8 @@ Eren 24.12.2026'da ML Kit Translation'ı istatistik göndermemesi şartıyla ona
 - Yalnız veritabanı değişir, müzik dosyası değişmez. `title_raw` durur, `user_edited = 1` satırlara dokunulmaz. Bulunamayan bir ay sonra yeniden denenir (`tagged_at`).
 
 ### Sanatçı bilgisi (internet)
+
+- Bağlantı önceden sorulmaz, denenir; olmazsa nedeni yazar. Android'in `VALIDATED` işaretine güvenilmez: reklam engelleyen DNS'te internet çalışırken bile gelmez.
 
 Eren'in isteği, 24.12.2026. Sayfa her zaman telefondaki `artist_info` tablosundan ve kendi şarkılarından açılır; internet yalnız tazeler. Gerçek cevaplarla ayrıştırma denendi.
 
@@ -352,6 +355,14 @@ Hareket `ui/motion/Motion.kt` içinde tek yerde durur. Değerler Material 3 Expr
 Geri: açık sayfa parmağı izler, küçülür, altında önceki sayfa belirir (`ui/PageStack.kt`). Bırakınca kayıp gider, vazgeçince yerine oturur. Sayfalar bir yığındır; zaten açık olan sayfa yeniden istenirse ona dönülür.
 
 Açılış: sistemin açılış ekranındaki logo ile uygulamanınki aynı yerde ve boydadır (`ic_splash.xml`, `ui/onboarding/Intro.kt`). Kütüphane bu sırada altta okunur; hazır olsa da olmasa da en çok 2,5 saniye beklenir.
+
+Akıcılık kuralları (24.12.2026, telefonda takılma görülünce):
+
+- Telefona **release** APK kurulur (`assembleRelease`, aynı imza, küçültme kapalı). Debug sürümü Compose'u belirgin yavaşlatır.
+- Geniş bulanıklık `lightBlur` ile dörtte bir boyda çizilir. Oynatıcı tam açıkken altındaki ekran çizilmez.
+- Kapak geçişi resim yüklenmeden başlamaz ve geciken karede atlamaz.
+- Alttan açılan paneller `rememberWholeSheet` kullanır; yarım açılma yoktur, boyları sonradan gelen veriye bağlı değildir.
+- Mini oynatıcı ve gezinme içeriğin üstünde yüzer. Kaydırılan her ekran sonunda `LocalBottomSpace` kadar boşluk bırakır.
 
 Kapak geçişi: şarkının son 5,5 saniyesinde sıradaki kapak konumla birlikte belirir (`CoverMix`); durdurunca durur, geri sarınca geri gider. Düğmeyle geçince aynı efekt kısa sürede tamamlanır, parmakla kaydırınca kapaklar yan yana kayar. Efektler AGSL gölgelendiricidir; CanvasKit ile bilgisayarda çizilerek denendi.
 

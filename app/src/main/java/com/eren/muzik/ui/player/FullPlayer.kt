@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.player
 
+import com.eren.muzik.ui.components.lightBlur
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.Crossfade
@@ -53,9 +54,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
@@ -205,8 +204,13 @@ fun FullPlayer(
                         val p = sheet.progress
                         translationY = sheet.miniTopPx.floatValue * (1 - p)
                         alpha = segment(p, 0f, 0.12f)
-                        // Yolda köşeleri yuvarlanır, iki uçta düzdür.
-                        shape = TopRounded(28.dp.toPx() * sin(p * PI).toFloat())
+                        // Hapın yerinden ve biçiminden başlar, hızla ekranın enine açılır.
+                        val open = segment(p, 0f, 0.24f)
+                        shape = PlayerWindow(
+                            inset = lerp(MiniMargin.toPx(), 0f, open),
+                            bottom = lerp(sheet.miniHeightPx.floatValue, size.height + 32.dp.toPx(), open),
+                            radius = lerp(MiniHeight.toPx() / 2, 28.dp.toPx() * sin(p * PI).toFloat(), open),
+                        )
                         clip = true
                     }.drawBehind { drawRect(background.value) },
                 ) { Ambient(song.coverKey, Modifier.driftingAmbient(clock, ambientLife)) }
@@ -296,6 +300,8 @@ private fun CoverArea(
     val scope = rememberCoroutineScope()
     val hint = remember { Animatable(0f) }
     var hintSide by remember { mutableIntStateOf(1) }
+    // Yandaki kapaklar zaten yüklü; sıradakine geçerken veritabanı beklenmez.
+    val known = remember { HashMap<Long, PlayableSong>() }
     Box(
         Modifier
             .fillMaxWidth()
@@ -348,14 +354,19 @@ private fun CoverArea(
             val item = queue.items.getOrNull(page)
             val shown by remember(item?.songId) { songOf(item?.songId ?: -1) }
                 .collectAsStateWithLifecycle(if (item?.songId == song.id) song else null)
-            LaunchedEffect(item?.id, shown) { if (item != null && shown != null) onColor(item.id, shown?.coverColor) }
+            LaunchedEffect(item?.id, shown) {
+                if (item != null) shown?.let {
+                    onColor(item.id, it.coverColor)
+                    known[it.id] = it
+                }
+            }
             MeltingCover(shown?.coverKey, shown?.coverColor, side, melt)
         }
         val coming = queue.items.getOrNull(cover.mix.page)
         if (coming != null) {
-            val shown by remember(coming.songId) { songOf(coming.songId) }.collectAsStateWithLifecycle(null)
+            val shown by remember(coming.songId) { songOf(coming.songId) }.collectAsStateWithLifecycle(known[coming.songId])
             LaunchedEffect(coming.id, shown) { if (shown != null) onColor(coming.id, shown?.coverColor) }
-            if (shown != null) MeltingCover(shown?.coverKey, shown?.coverColor, side, melt, Modifier.liquidReveal { cover.mix.amount }.then(modifier))
+            if (shown != null) MeltingCover(shown?.coverKey, shown?.coverColor, side, melt, Modifier.liquidReveal { cover.mix.amount }.then(modifier)) { cover.mix.ready = true }
         }
         SeekHint(
             { hint.value },
@@ -431,7 +442,7 @@ private fun Ambient(coverKey: String?, modifier: Modifier) {
             AsyncImage(
                 covers.small(key),
                 null,
-                Modifier.fillMaxSize().alpha(ReadableColor.AMBIENT_ALPHA).blur(72.dp, BlurredEdgeTreatment.Rectangle),
+                Modifier.fillMaxSize().alpha(ReadableColor.AMBIENT_ALPHA).lightBlur(72.dp),
                 contentScale = ContentScale.FillBounds,
             )
         }
@@ -577,11 +588,10 @@ private fun Pill(icon: Int, text: String, modifier: Modifier, detail: String?, o
 
 private val PillColor = Color.White.copy(alpha = 0.12f)
 
-private class TopRounded(private val radius: Float) : Shape {
-    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
-        val corner = CornerRadius(radius)
-        return Outline.Rounded(RoundRect(0f, 0f, size.width, size.height, corner, corner, CornerRadius.Zero, CornerRadius.Zero))
-    }
+/** Oynatıcı zemininin görünen penceresi: miniyken hap, tam boyda ekranın tamamı. */
+private class PlayerWindow(private val inset: Float, private val bottom: Float, private val radius: Float) : Shape {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline =
+        Outline.Rounded(RoundRect(inset, 0f, size.width - inset, bottom, CornerRadius(radius)))
 }
 
 /** Kapak şeridinin görünen penceresi: miniyken yalnız kare kapak, tam boyda bütün şerit. */

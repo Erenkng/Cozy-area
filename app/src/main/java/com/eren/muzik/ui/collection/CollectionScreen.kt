@@ -1,11 +1,11 @@
 package com.eren.muzik.ui.collection
 
+import com.eren.muzik.ui.components.LocalBottomSpace
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -77,7 +77,7 @@ fun CollectionScreen(
     val title = if (ref.type == CollectionType.LIKED) stringResource(R.string.liked_songs) else name.orEmpty()
     val background = MaterialTheme.colorScheme.background
 
-    LazyColumn(Modifier.fillMaxSize(), reorder.list, PaddingValues(bottom = 24.dp), userScrollEnabled = reorder.draggedKey == null) {
+    LazyColumn(Modifier.fillMaxSize(), reorder.list, PaddingValues(bottom = 24.dp + LocalBottomSpace.current), userScrollEnabled = reorder.draggedKey == null) {
         item("header") {
             Header(
                 ref, title, all, onBack,

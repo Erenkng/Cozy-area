@@ -1,34 +1,31 @@
 package com.eren.muzik.ui
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.layout.onSizeChanged
+import com.eren.muzik.ui.components.LocalBottomSpace
+import com.eren.muzik.ui.player.MiniCoverSize
+import com.eren.muzik.ui.player.MiniHeight
+import com.eren.muzik.ui.player.rememberCoverClock
+import com.eren.muzik.ui.player.rememberMeshColors
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
-import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarDuration
@@ -58,10 +55,7 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.platform.LocalWindowInfo
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -116,13 +110,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
-
-private enum class Tab(@param:StringRes val label: Int, @param:DrawableRes val icon: Int) {
-    HOME(R.string.tab_home, R.drawable.ic_home),
-    SEARCH(R.string.tab_search, R.drawable.ic_search),
-    LIBRARY(R.string.tab_library, R.drawable.ic_library),
-    DOWNLOADS(R.string.tab_downloads, R.drawable.ic_download),
-}
 
 /** Alt sayfada açık video; [video] yoksa ayrıntısı getirilir. */
 private class OpenVideo(val id: String, val video: YouTubeVideo?, val playlistId: String?)
@@ -219,20 +206,23 @@ fun AppScreen(
             if (snackbar.showSnackbar(text, button, duration = SnackbarDuration.Short) == SnackbarResult.ActionPerformed) action?.invoke()
         }
     }
-    val songs = SongActions(
-        currentId = now.song?.id,
-        isPlaying = now.isPlaying,
-        selection = selection,
-        play = { list, song, from -> connection.play(list.map { it.id }, song.id, from) },
-        playInOrder = { list, from -> connection.playInOrder(list.map { it.id }, from) },
-        shuffle = { list, from -> connection.shuffleAll(list.map { it.id }, from) },
-        addToQueue = { song, from ->
-            haptics.click()
-            if (from != null && now.song != null && Motion.enabled) flight = Flight((flight?.id ?: 0) + 1, song, from)
-            connection.addToQueue(song.id)
-            tell(added)
-        },
-    )
+    // Yalnız çalan şarkı değişince yenilenir; yoksa her durum değişiminde bütün satırlar yeniden kurulur.
+    val songs = remember(now.song?.id, now.isPlaying, added) {
+        SongActions(
+            currentId = now.song?.id,
+            isPlaying = now.isPlaying,
+            selection = selection,
+            play = { list, song, from -> connection.play(list.map { it.id }, song.id, from) },
+            playInOrder = { list, from -> connection.playInOrder(list.map { it.id }, from) },
+            shuffle = { list, from -> connection.shuffleAll(list.map { it.id }, from) },
+            addToQueue = { song, from ->
+                haptics.click()
+                if (from != null && now.song != null && Motion.enabled) flight = Flight((flight?.id ?: 0) + 1, song, from)
+                connection.addToQueue(song.id)
+                tell(added)
+            },
+        )
+    }
     fun openLink(text: String) {
         val video = LinkParser.videoId(text)
         val list = LinkParser.playlistId(text)
@@ -273,16 +263,13 @@ fun AppScreen(
 
     Surface(Modifier.fillMaxSize()) {
         Box {
-            Column {
+            // Mini oynatıcı ve gezinme içeriğin üstünde yüzer; listeler sonlarında bu kadar boşluk bırakır.
+            var barHeight by remember { mutableIntStateOf(0) }
+            val bottomSpace = with(LocalDensity.current) { barHeight.toDp() }
+            CompositionLocalProvider(LocalBottomSpace provides bottomSpace) {
                 // Ana ve Kütüphane'nin renkli zemini durum çubuğunun altına da uzanır; ötekiler altından başlar.
-                // Altındaki mini oynatıcı ve gezinmenin yüksekliği klavye payından düşülür; yoksa klavyenin üstünde boşluk kalır.
-                var below by remember { mutableIntStateOf(0) }
-                val window = LocalWindowInfo.current.containerSize.height
-                Box(
-                    Modifier.weight(1f).fillMaxWidth()
-                        .onGloballyPositioned { below = (window - it.positionInRoot().y - it.size.height).toInt().coerceAtLeast(0) }
-                        .consumeWindowInsets(WindowInsets(bottom = below)),
-                ) {
+                // Oynatıcı her yeri kaplayınca altındaki çizilmez.
+                Box(Modifier.fillMaxSize().drawWithContent { if (sheet.progress < 1f) drawContent() }) {
                     PageStack(
                         pages,
                         backEnabled = pages.isNotEmpty() && !sheet.expanded && !selection.active,
@@ -351,17 +338,23 @@ fun AppScreen(
                             }
                         },
                     )
-                    SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter)) { data ->
-                        val colors = MaterialTheme.colorScheme
-                        Snackbar(
-                            data,
-                            shape = MaterialTheme.shapes.medium,
-                            containerColor = colors.surfaceContainerHighest,
-                            contentColor = colors.onSurface,
-                            actionColor = colors.primary,
-                        )
-                    }
                 }
+            }
+            val mesh = rememberMeshColors(now.song?.coverKey, now.song?.coverColor)
+            val meshClock = rememberCoverClock(livingCover && now.isPlaying && !sheet.expanded)
+            Box(Modifier.fillMaxSize().padding(bottom = bottomSpace)) {
+                SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter)) { data ->
+                    val colors = MaterialTheme.colorScheme
+                    Snackbar(
+                        data,
+                        shape = MaterialTheme.shapes.medium,
+                        containerColor = colors.surfaceContainerHighest,
+                        contentColor = colors.onSurface,
+                        actionColor = colors.primary,
+                    )
+                }
+            }
+            Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().onSizeChanged { barHeight = it.height }.bottomFade()) {
                 AnimatedVisibility(selection.active) {
                     val playlist = (pages.lastOrNull()?.let(Page::restore) as? Page.Collection)?.ref?.takeIf { it.type == CollectionType.PLAYLIST }?.id?.toLong()
                     SelectionBar(
@@ -381,6 +374,8 @@ fun AppScreen(
                         song, now, { position },
                         coverHidden = { sheet.visible },
                         arrivals = arrivals,
+                        mesh = mesh,
+                        clock = meshClock,
                         onOpen = sheet::expand,
                         onToggle = { haptics.click(); connection.togglePlay() },
                         onNext = { haptics.click(); connection.next() },
@@ -391,7 +386,8 @@ fun AppScreen(
                     )
                 }
                 // Oynatıcı yükselirken gezinme aşağı çekilir.
-                NavigationRow(tab, Modifier.graphicsLayer {
+                val accent by mesh[1]
+                NavigationRow(tab, if (now.song == null) MaterialTheme.colorScheme.primary.copy(alpha = 0.25f) else accent, Modifier.padding(top = 6.dp).graphicsLayer {
                     translationY = sheet.progress * size.height
                     alpha = 1f - segment(sheet.progress, 0f, 0.4f)
                 }) {
@@ -444,10 +440,11 @@ fun AppScreen(
                 )
             }
             val gap = with(LocalDensity.current) { MiniCoverLeft.toPx() }
+            val above = with(LocalDensity.current) { ((MiniHeight - MiniCoverSize) / 2).toPx() }
             flight?.let { current ->
                 FlyingCover(
                     current,
-                    to = { Offset(gap, sheet.miniTopPx.floatValue + gap) },
+                    to = { Offset(gap, sheet.miniTopPx.floatValue + above) },
                     onLanded = { arrivals++; if (flight == current) flight = null },
                 )
             }
@@ -547,33 +544,6 @@ private fun ProblemMessage(player: PlayerViewModel, snackbar: SnackbarHostState)
             }
             haptics.reject()
             snackbar.showSnackbar(resources.getString(text, problem.title), duration = SnackbarDuration.Long)
-        }
-    }
-}
-
-@Composable
-private fun NavigationRow(selected: Tab, modifier: Modifier, onSelect: (Tab) -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    Row(modifier.background(colors.background).navigationBarsPadding()) {
-        Tab.entries.forEach { tab ->
-            val tint by animateColorAsState(
-                if (tab == selected) colors.primary else colors.onSurfaceVariant, Motion.defaultEffects(), label = "sekme rengi",
-            )
-            val scale by animateFloatAsState(if (tab == selected) 1.14f else 1f, Motion.fastSpatial(), label = "sekme boyu")
-            Box(
-                Modifier
-                    .weight(1f)
-                    .selectable(tab == selected, role = Role.Tab) { onSelect(tab) }
-                    .padding(vertical = 16.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    painterResource(tab.icon),
-                    stringResource(tab.label),
-                    Modifier.graphicsLayer { scaleX = scale; scaleY = scale },
-                    tint = tint,
-                )
-            }
         }
     }
 }

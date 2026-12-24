@@ -1,10 +1,12 @@
 package com.eren.muzik.ui.player
 
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import android.graphics.RenderEffect
 import android.graphics.RuntimeShader
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -35,7 +37,11 @@ class CoverMix {
     var amount by mutableFloatStateOf(0f)
         private set
 
+    /** Beliren kapağın resmi yüklendi. */
+    var ready by mutableStateOf(false)
+
     internal fun follow(target: Int, value: Float) {
+        if (page != target) ready = false
         page = target
         amount = value
     }
@@ -48,7 +54,18 @@ class CoverMix {
     /** Kaldığı yerden tamamlar; [onCovered] beliren kapak her yeri kaplayınca. */
     internal suspend fun finish(target: Int, onCovered: suspend () -> Unit) {
         if (page != target) follow(target, 0f)
-        animate(amount, 1f, animationSpec = tween(lerp(780f, 260f, amount).toInt(), easing = FastOutSlowInEasing)) { value, _ -> amount = value }
+        // Resim gelmeden başlarsa geçişin yarısı boş kapakla geçer.
+        withTimeoutOrNull(READY_MS) { snapshotFlow { ready }.first { it } }
+        val start = amount
+        val length = lerp(780f, 260f, start)
+        var passed = 0f
+        var last = withFrameMillis { it }
+        while (passed < length) withFrameMillis { now ->
+            // Yeni şarkı kurulurken bir kare gecikirse hareket atlamaz, kaldığı yerden sürer.
+            passed += (now - last).coerceAtMost(MAX_STEP_MS)
+            last = now
+            amount = lerp(start, 1f, FastOutSlowInEasing.transform((passed / length).coerceIn(0f, 1f)))
+        }
         onCovered()
         // Alttaki sayfa çizilsin, sonra kaldır; arada boş kare görünmez.
         repeat(2) { withFrameMillis {} }
@@ -83,6 +100,8 @@ internal fun FollowSongEnd(mix: CoverMix, next: Int, durationMs: Long, isPlaying
 }
 
 private const val MIX_MS = 5_500L
+private const val READY_MS = 350L
+private const val MAX_STEP_MS = 28L
 
 /**
  * Beliren kapak: sınırı düz değil, dalgalı bir sıvı gibi ilerler; sınıra yakın yerler kırılarak akar. Gidenin üstünde

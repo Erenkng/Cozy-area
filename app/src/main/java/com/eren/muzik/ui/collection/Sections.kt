@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.collection
 
+import com.eren.muzik.ui.components.LocalBottomSpace
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -140,7 +141,7 @@ private fun NewPlaylistTile(onClick: () -> Unit) {
 private fun TileGrid(content: LazyGridScope.() -> Unit) = LazyVerticalGrid(
     GridCells.Adaptive(150.dp),
     Modifier.fillMaxSize(),
-    contentPadding = PaddingValues(16.dp, 12.dp, 16.dp, 28.dp),
+    contentPadding = PaddingValues(16.dp, 12.dp, 16.dp, 28.dp + LocalBottomSpace.current),
     horizontalArrangement = Arrangement.spacedBy(14.dp),
     verticalArrangement = Arrangement.spacedBy(18.dp),
     content = content,
@@ -192,7 +193,7 @@ fun ArtistsSection(viewModel: CollectionViewModel, onOpen: (CollectionRef) -> Un
     LazyVerticalGrid(
         GridCells.Adaptive(104.dp),
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp, 12.dp, 16.dp, 28.dp),
+        contentPadding = PaddingValues(16.dp, 12.dp, 16.dp, 28.dp + LocalBottomSpace.current),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
@@ -226,7 +227,7 @@ fun FoldersSection(viewModel: CollectionViewModel, onOpen: (CollectionRef) -> Un
     val folders by viewModel.folders.collectAsStateWithLifecycle()
     if (folders?.isEmpty() == true) return EmptySection()
     val colors = MaterialTheme.colorScheme
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 8.dp, bottom = 28.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 8.dp, bottom = 28.dp + LocalBottomSpace.current)) {
         items(folders.orEmpty(), key = { it.id }) { folder ->
             val count = pluralStringResource(R.plurals.song_count, folder.count, folder.count)
             val parent = folder.title.substringBeforeLast('/', "")

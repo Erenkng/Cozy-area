@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.collection
 
+import com.eren.muzik.ui.components.LocalBottomSpace
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
@@ -97,12 +98,13 @@ fun ArtistScreen(
     val albums by remember(artistId) { viewModel.albums(artistId) }.collectAsStateWithLifecycle(emptyList())
     val online by viewModel.online.collectAsStateWithLifecycle()
     val loading by viewModel.loading.collectAsStateWithLifecycle()
-    LaunchedEffect(artistId, online) { if (online) viewModel.refresh(artistId) }
+    val problem by viewModel.problem.collectAsStateWithLifecycle()
+    LaunchedEffect(artistId, online) { viewModel.refresh(artistId) }
 
     val all = list.orEmpty()
     val state = rememberLazyListState()
     var allReleases by remember(artistId) { mutableStateOf(false) }
-    LazyColumn(Modifier.fillMaxSize(), state, PaddingValues(bottom = 28.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), state, PaddingValues(bottom = 28.dp + LocalBottomSpace.current)) {
         item("hero") {
             Hero(name.orEmpty(), info, all, scrolled = { if (state.firstVisibleItemIndex == 0) state.firstVisibleItemScrollOffset.toFloat() else 0f })
         }
@@ -136,12 +138,12 @@ fun ArtistScreen(
                 }
             }
         }
-        item("source") { SourceNote(info, online, loading) }
+        item("source") { SourceNote(info, problem, loading) { viewModel.refreshNow(artistId) } }
     }
     Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 6.dp), Arrangement.SpaceBetween) {
         val scrim = Modifier.background(Color.Black.copy(alpha = 0.4f), CircleShape)
         IconAction(R.drawable.ic_back, stringResource(R.string.back), onBack, scrim, tint = Color.White)
-        ArtistMenu(info != null, online, { viewModel.refreshNow(artistId) }, { viewModel.hide(artistId) }, scrim)
+        ArtistMenu(info != null, { viewModel.refreshNow(artistId) }, { viewModel.hide(artistId) }, scrim)
     }
 }
 
@@ -274,28 +276,31 @@ private fun Release(release: ReleaseInfo, owned: Boolean) = Row(
 
 /** Bilginin nereden ve ne zaman geldiği; yoksa ne zaman geleceği. */
 @Composable
-private fun SourceNote(info: ArtistInfo?, online: Boolean, loading: Boolean) {
+private fun SourceNote(info: ArtistInfo?, problem: Int?, loading: Boolean, onRetry: () -> Unit) {
     val text = when {
         info != null -> {
             val date = Instant.ofEpochMilli(info.fetchedAt).atZone(ZoneId.systemDefault()).format(DATE)
             stringResource(R.string.artist_source, date)
         }
         loading -> stringResource(R.string.artist_loading)
-        !online -> stringResource(R.string.artist_offline)
+        problem != null -> stringResource(problem)
         else -> stringResource(R.string.artist_unknown)
     }
-    Text(text, Modifier.padding(16.dp, 24.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Column(Modifier.padding(vertical = 24.dp)) {
+        Text(text, Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (info == null && problem != null && !loading) TextButton(onRetry, Modifier.padding(horizontal = 4.dp)) { Text(stringResource(R.string.retry)) }
+    }
 }
 
 private val DATE = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.forLanguageTag("tr"))
 
 @Composable
-private fun ArtistMenu(hasInfo: Boolean, online: Boolean, onRefresh: () -> Unit, onHide: () -> Unit, modifier: Modifier) {
+private fun ArtistMenu(hasInfo: Boolean, onRefresh: () -> Unit, onHide: () -> Unit, modifier: Modifier) {
     var open by remember { mutableStateOf(false) }
     Box {
         IconAction(R.drawable.ic_more, stringResource(R.string.more), { open = true }, modifier, tint = Color.White)
         DropdownMenu(open, { open = false }) {
-            DropdownMenuItem({ Text(stringResource(R.string.artist_refresh)) }, { open = false; onRefresh() }, enabled = online)
+            DropdownMenuItem({ Text(stringResource(R.string.artist_refresh)) }, { open = false; onRefresh() })
             if (hasInfo) DropdownMenuItem({ Text(stringResource(R.string.artist_wrong)) }, { open = false; onHide() })
         }
     }

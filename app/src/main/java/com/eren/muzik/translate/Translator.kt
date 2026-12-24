@@ -1,5 +1,7 @@
 package com.eren.muzik.translate
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import android.content.Context
 import com.google.android.gms.tasks.Task
 import com.google.mlkit.common.MlKit
@@ -31,7 +33,7 @@ interface Translator {
 
 /**
  * Google ML Kit. Metin telefondan çıkmaz; yalnız dil paketleri bir kez iner. Kütüphanenin istatistik gönderen
- * servisleri AndroidManifest'te çıkarıldı. İlk kullanımda kurulur, uygulamanın açılışını yavaşlatmaz.
+ * servisleri AndroidManifest'te çıkarıldı. İlk kullanımda, arka planda kurulur; ne açılışı ne şarkı geçişini yavaşlatır.
  */
 class MlKitTranslator(context: Context) : Translator {
     private val models by lazy {
@@ -43,8 +45,9 @@ class MlKitTranslator(context: Context) : Translator {
         LanguageIdentification.getClient()
     }
 
-    override suspend fun languageOf(text: String): String? =
+    override suspend fun languageOf(text: String): String? = background {
         identifier.identifyLanguage(text.take(2_000)).await().takeIf { it != "und" }?.let(TranslateLanguage::fromLanguageTag)
+    }
 
     override suspend fun missing(from: String, to: String): List<String> {
         val have = downloaded()
@@ -52,29 +55,33 @@ class MlKitTranslator(context: Context) : Translator {
         return listOf(from, to).distinct().filter { it != TranslateLanguage.ENGLISH && it !in have }
     }
 
-    override suspend fun download(language: String) {
+    override suspend fun download(language: String) = background<Unit> {
         models.download(TranslateRemoteModel.Builder(language).build(), DownloadConditions.Builder().build()).await()
     }
 
-    override suspend fun translate(lines: List<String>, from: String, to: String): List<String> {
+    override suspend fun translate(lines: List<String>, from: String, to: String): List<String> = background {
         models
         val client = Translation.getClient(TranslatorOptions.Builder().setSourceLanguage(from).setTargetLanguage(to).build())
         client.use { translator ->
             // Nakarat bir kez çevrilir.
             val done = HashMap<String, String>()
-            return lines.map { line -> if (line.isBlank()) "" else done.getOrPut(line) { translator.translate(line).await() } }
+            lines.map { line -> if (line.isBlank()) "" else done.getOrPut(line) { translator.translate(line).await() } }
         }
     }
 
-    override suspend fun downloaded(): List<String> =
+    override suspend fun downloaded(): List<String> = background {
         models.getDownloadedModels(TranslateRemoteModel::class.java).await().map { it.language }.filter { it != TranslateLanguage.ENGLISH }
+    }
 
-    override suspend fun delete(language: String) {
+    override suspend fun delete(language: String) = background<Unit> {
         models.deleteDownloadedModel(TranslateRemoteModel.Builder(language).build()).await()
     }
 
+    private suspend fun <T> background(work: suspend () -> T): T = withContext(Dispatchers.Default) { work() }
+
     private suspend fun <T> Task<T>.await(): T = suspendCancellableCoroutine { waiting ->
-        addOnCompleteListener { task ->
+        // Sonuç ana iş parçacığına uğramadan döner.
+        addOnCompleteListener(Runnable::run) { task ->
             val error = task.exception
             when {
                 task.isCanceled -> waiting.cancel()

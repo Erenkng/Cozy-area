@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.library
 
+import com.eren.muzik.ui.components.LocalBottomSpace
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -235,7 +236,7 @@ private fun SongsSection(sorted: SortedSongs?, onSort: (SongSort) -> Unit, songs
         LazyColumn(
             Modifier.fillMaxSize(),
             list,
-            contentPadding = PaddingValues(top = 10.dp, end = if (letters.isEmpty()) 0.dp else LetterBarWidth, bottom = 24.dp),
+            contentPadding = PaddingValues(top = 10.dp, end = if (letters.isEmpty()) 0.dp else LetterBarWidth, bottom = 24.dp + LocalBottomSpace.current),
         ) {
             if (all.isNotEmpty() && sort != null) {
                 item("bar") {
@@ -255,7 +256,7 @@ private fun SongsSection(sorted: SortedSongs?, onSort: (SongSort) -> Unit, songs
             }
             items(all, key = { it.id }) { song -> SongRow(song, songs, { songs.play(all, song, PlayContext("all")) }) }
         }
-        if (letters.isNotEmpty()) LetterBar(letters, list, headerItems = 1, Modifier.align(Alignment.CenterEnd).padding(vertical = 8.dp))
+        if (letters.isNotEmpty()) LetterBar(letters, list, headerItems = 1, Modifier.align(Alignment.TopEnd).padding(top = 8.dp, bottom = 8.dp + LocalBottomSpace.current))
     }
 }
 

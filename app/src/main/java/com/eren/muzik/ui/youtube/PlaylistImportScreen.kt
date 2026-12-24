@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.youtube
 
+import com.eren.muzik.ui.components.LocalBottomSpace
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -54,7 +55,7 @@ fun PlaylistImportScreen(
     val pickable = list.videos.filter { it.available && it.id !in known }
     val picked = pickable.filter { it.id !in removed }
 
-    Column(Modifier.fillMaxSize().statusBarsPadding()) {
+    Column(Modifier.fillMaxSize().statusBarsPadding().padding(bottom = LocalBottomSpace.current)) {
         Row(Modifier.fillMaxWidth().padding(6.dp, 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconAction(R.drawable.ic_back, stringResource(R.string.back), onBack)
             Text(stringResource(R.string.youtube_list), Modifier.weight(1f).padding(start = 4.dp), style = MaterialTheme.typography.titleMedium)

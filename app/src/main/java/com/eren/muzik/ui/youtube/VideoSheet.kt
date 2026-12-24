@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.youtube
 
+import com.eren.muzik.ui.components.rememberWholeSheet
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -52,7 +53,7 @@ fun VideoSheet(
     }
     val known by viewModel.known.collectAsStateWithLifecycle()
     val browser = LocalUriHandler.current
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = MaterialTheme.colorScheme.surfaceContainer) {
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberWholeSheet(), containerColor = MaterialTheme.colorScheme.surfaceContainer) {
         Column(Modifier.navigationBarsPadding().padding(20.dp, 0.dp, 20.dp, 12.dp), Arrangement.spacedBy(12.dp)) {
             val shown = loaded
             if (shown == null) {

@@ -131,6 +131,8 @@
     <string name="artist_source">Bilgiler MusicBrainz ve Vikipedi’den (CC BY-SA), %1$s tarihinde alındı. Bunun için internete yalnız sanatçının adı gönderilir.</string>
     <string name="artist_loading">Sanatçı bilgisi getiriliyor</string>
     <string name="artist_offline">İnternete bağlanınca sanatçının fotoğrafı ve bilgileri burada görünecek; sonra çevrimdışı da açılır.</string>
+    <string name="artist_failed">Sanatçı bilgisi alınamadı; MusicBrainz ya da Vikipedi’ye ulaşılamadı.</string>
+    <string name="artist_busy">Bilgi sunucusu şu an yoğun, birazdan yeniden dene.</string>
     <string name="artist_unknown">Bu sanatçı için kesin eşleşen bir bilgi bulunamadı.</string>
     <string name="artist_refresh">Bilgileri yenile</string>
     <string name="artist_wrong">Bu bilgi yanlış, kaldır</string>

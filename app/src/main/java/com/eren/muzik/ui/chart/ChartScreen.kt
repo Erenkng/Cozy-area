@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.chart
 
+import com.eren.muzik.ui.components.LocalBottomSpace
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -64,7 +65,7 @@ fun ChartScreen(
     val have by viewModel.have.collectAsStateWithLifecycle()
     val list = loaded.chart?.first
     val songs = loaded.chart?.second.orEmpty()
-    LazyColumn(Modifier.fillMaxSize().statusBarsPadding(), contentPadding = PaddingValues(bottom = 28.dp)) {
+    LazyColumn(Modifier.fillMaxSize().statusBarsPadding(), contentPadding = PaddingValues(bottom = 28.dp + LocalBottomSpace.current)) {
         item("top") {
             Row(Modifier.fillMaxWidth().padding(6.dp, 4.dp), Arrangement.SpaceBetween) {
                 IconAction(R.drawable.ic_back, stringResource(R.string.back), onBack)

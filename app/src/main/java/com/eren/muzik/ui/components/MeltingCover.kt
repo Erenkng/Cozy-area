@@ -10,8 +10,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.BlurredEdgeTreatment
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.BlendMode
@@ -36,7 +34,7 @@ val MeltHeight = 44.dp
  * [melt] 0 iken sade, keskin kenarlı kapaktır (mini oynatıcı), 1 iken tamamen erir.
  */
 @Composable
-fun MeltingCover(coverKey: String?, color: Int?, side: Dp, melt: () -> Float, modifier: Modifier = Modifier) {
+fun MeltingCover(coverKey: String?, color: Int?, side: Dp, melt: () -> Float, modifier: Modifier = Modifier, onReady: () -> Unit = {}) {
     Box(modifier.fillMaxWidth().height(MeltTop + side + MeltHeight), contentAlignment = Alignment.TopCenter) {
         if (coverKey != null) {
             Box(
@@ -51,7 +49,7 @@ fun MeltingCover(coverKey: String?, color: Int?, side: Dp, melt: () -> Float, mo
                         drawRect(fadeEdges(top = 0f, bottom = 0.42f, strength = 1f), blendMode = BlendMode.DstIn)
                     }
                     .clipToBounds()
-                    .blur(40.dp, BlurredEdgeTreatment.Rectangle),
+                    .lightBlur(40.dp),
             ) {
                 // Kapağın kendisi, üstünde ve altında ayna görüntüsü: kenarda renkler birebir sürer, hayalet şekil çıkmaz.
                 for (copy in -1..1) {
@@ -62,9 +60,9 @@ fun MeltingCover(coverKey: String?, color: Int?, side: Dp, melt: () -> Float, mo
                         contentScale = ContentScale.FillBounds,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .requiredHeight(side)
+                            .requiredHeight(side / BLUR_SHRINK)
                             .graphicsLayer {
-                                translationY = (MeltTop + side * copy).toPx()
+                                translationY = ((MeltTop + side * copy) / BLUR_SHRINK).toPx()
                                 scaleY = if (copy == 0) 1f else -1f
                             },
                     )
@@ -85,6 +83,7 @@ fun MeltingCover(coverKey: String?, color: Int?, side: Dp, melt: () -> Float, mo
                 },
             large = true,
             shape = RectangleShape,
+            onReady = onReady,
         )
     }
 }

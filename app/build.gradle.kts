@@ -30,8 +30,8 @@ android {
         applicationId = "com.eren.muzik"
         minSdk = 37
         targetSdk = 37
-        versionCode = 19
-        versionName = "0.12.1"
+        versionCode = 20
+        versionName = "0.13.0"
         ndk { abiFilters += "arm64-v8a" }
     }
 
@@ -49,7 +49,9 @@ android {
     buildTypes {
         val shared = signingConfigs.findByName("muzik")
         debug { if (shared != null) signingConfig = shared }
-        release { signingConfig = shared }
+        // Telefona bu kurulur: debug sürümde Android kodu en hızlı haliyle çalıştırmaz, animasyonlar takılır.
+        // Anahtar tanımlı değilse debug ile aynı imza; böylece telefondakinin üstüne kurulur.
+        release { signingConfig = shared ?: signingConfigs.getByName("debug") }
     }
 
     if (keystorePath == null) {

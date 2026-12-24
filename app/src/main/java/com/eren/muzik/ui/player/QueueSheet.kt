@@ -1,5 +1,7 @@
 package com.eren.muzik.ui.player
 
+import androidx.compose.foundation.layout.fillMaxHeight
+import com.eren.muzik.ui.components.rememberWholeSheet
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -70,7 +72,7 @@ fun QueueSheet(
     // Satır taşınırken panel ve liste yerinde durur.
     val still = reorder.draggedKey != null
     val color = MaterialTheme.colorScheme.surfaceContainer
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = color, sheetGesturesEnabled = !still) {
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberWholeSheet(), containerColor = color, sheetGesturesEnabled = !still) {
         val upcoming = reorder.entries
         val user = upcoming.takeWhile { it.item.origin == Origin.USER }
         val rest = upcoming.drop(user.size)
@@ -81,7 +83,8 @@ fun QueueSheet(
         }
 
         ShuffleChips(shuffle, onShuffle)
-        LazyColumn(Modifier.fillMaxWidth(), reorder.list, userScrollEnabled = !still) {
+        // Boyu listeden bağımsız: liste sonradan dolunca panel yer değiştirmez.
+        LazyColumn(Modifier.fillMaxWidth().fillMaxHeight(0.68f), reorder.list, userScrollEnabled = !still) {
             val current = queue.current
             if (current != null) {
                 heading("now") { stringResource(R.string.queue_now) }

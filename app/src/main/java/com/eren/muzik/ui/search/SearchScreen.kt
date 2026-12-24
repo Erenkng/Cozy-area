@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.search
 
+import com.eren.muzik.ui.components.LocalBottomSpace
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -60,7 +61,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.compose.AsyncImage
@@ -144,7 +144,7 @@ fun SearchScreen(
         val list = rememberLazyListState()
         // Yeni aramada en iyi sonuç görünsün.
         LaunchedEffect(query) { list.scrollToItem(0) }
-        LazyColumn(Modifier.fillMaxSize(), list, contentPadding = PaddingValues(bottom = 28.dp)) {
+        LazyColumn(Modifier.fillMaxSize(), list, contentPadding = PaddingValues(bottom = 28.dp + LocalBottomSpace.current)) {
             // Liste ilk görünen satıra tutunur; hep duran bu satır, sonradan gelen bölümler onu aşağı itmesin diye.
             item("top") { Spacer(Modifier.height(1.dp)) }
             if (query.isBlank()) {

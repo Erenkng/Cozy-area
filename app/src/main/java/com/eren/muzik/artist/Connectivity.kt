@@ -9,12 +9,18 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 
-/** İnternet gerçekten çalışıyor mu? Uçak modundan çıkınca kendiliğinden true olur. */
+/**
+ * İnternet veren bir ağa bağlı mı? Uçak modundan çıkınca kendiliğinden true olur. Android'in "doğrulandı" işaretine
+ * bakılmaz: reklam engelleyen DNS Google'ın deneme adresini kapatınca internet çalışsa da o işaret gelmez.
+ */
 fun onlineFlow(context: Context): Flow<Boolean> = callbackFlow {
     val manager = context.getSystemService(ConnectivityManager::class.java)
     val callback = object : ConnectivityManager.NetworkCallback() {
         override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
-            trySend(capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED))
+            trySend(
+                capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+                    !capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_CAPTIVE_PORTAL),
+            )
         }
 
         override fun onLost(network: Network) {

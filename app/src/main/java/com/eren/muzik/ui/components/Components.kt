@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.components
 
+import androidx.compose.runtime.LaunchedEffect
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.fadeIn
@@ -65,6 +66,8 @@ fun Cover(
     shape: Shape = CoverShape,
     /** Yalnız sanatçı fotoğrafında: alanı doldurur, kenarı kırpılabilir. */
     crop: Boolean = false,
+    /** Resim çizilmeye hazır, ya da resim yok. */
+    onReady: () -> Unit = {},
 ) {
     val covers = LocalCovers.current
     val background = color?.let(::Color) ?: MaterialTheme.colorScheme.surfaceVariant
@@ -75,9 +78,12 @@ fun Cover(
                 contentDescription = null,
                 contentScale = if (crop) ContentScale.Crop else ContentScale.Fit,
                 alignment = if (crop) BiasAlignment(0f, -0.5f) else Alignment.Center,
+                onSuccess = { onReady() },
+                onError = { onReady() },
                 modifier = Modifier.fillMaxSize(),
             )
         } else {
+            LaunchedEffect(Unit) { onReady() }
             Icon(
                 painterResource(R.drawable.ic_note),
                 contentDescription = null,

@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.downloads
 
+import com.eren.muzik.ui.components.LocalBottomSpace
 import android.content.Intent
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
@@ -60,7 +61,7 @@ fun DownloadsScreen(viewModel: YouTubeViewModel) {
     val done = list.filter { it.state == DownloadState.DONE }.asReversed()
     val busy = current != null || waiting.isNotEmpty()
 
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 28.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 28.dp + LocalBottomSpace.current)) {
         item("title") {
             Row(Modifier.padding(16.dp, 16.dp, 8.dp, 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.tab_downloads), Modifier.weight(1f), style = MaterialTheme.typography.headlineLarge)

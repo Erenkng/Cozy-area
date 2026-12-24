@@ -1,5 +1,7 @@
 package com.eren.muzik.lyrics
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.flowOn
 import com.eren.muzik.core.Clock
 import com.eren.muzik.data.Lyrics
 import com.eren.muzik.data.LyricsState
@@ -29,7 +31,7 @@ class LyricsRepo(
         val state = LyricsState.entries.find { it.dbName == row?.state }
         if (row == null || state == null) null
         else SongLyrics(state, row.content?.let(Lyrics::parse), row.offsetMs, row.source == FILE, row.translation?.split('\n'))
-    }
+    }.flowOn(Dispatchers.Default)
 
     /** Gerekiyorsa arar. Bağlantı yoksa IOException; kayıtlı söz bozulmaz. [force] kullanıcı istediyse. */
     suspend fun fetch(songId: Long, force: Boolean = false) = turn.withLock {

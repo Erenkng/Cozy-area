@@ -1,5 +1,7 @@
 package com.eren.muzik.ui.collection
 
+import com.eren.muzik.R
+import com.eren.muzik.artist.TooManyRequests
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -21,6 +23,10 @@ class ArtistViewModel(app: Application) : AndroidViewModel(app) {
     private val _loading = MutableStateFlow(false)
 
     val loading: StateFlow<Boolean> = _loading
+    private val _problem = MutableStateFlow<Int?>(null)
+
+    /** Son denemenin neden olmadığı; başarılıysa null. */
+    val problem: StateFlow<Int?> = _problem
     val online: StateFlow<Boolean> = container.online.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
     fun info(artistId: Long): Flow<ArtistInfo?> = repo.info(artistId)
@@ -29,13 +35,16 @@ class ArtistViewModel(app: Application) : AndroidViewModel(app) {
 
     fun albums(artistId: Long): Flow<List<CollectionRow>> = container.collectionRepo.albumsOf(artistId)
 
-    /** Olmazsa sessiz kalır: eldeki bilgi ekranda, bağlantı gelince yeniden denenir. */
+    /** Bağlantıyı önceden sormaz, dener. Olmazsa eldeki bilgi ekranda kalır, nedeni altta yazar. */
     suspend fun refresh(artistId: Long, force: Boolean = false) {
         _loading.value = true
         try {
             repo.refresh(artistId, force)
+            _problem.value = null
+        } catch (_: TooManyRequests) {
+            _problem.value = R.string.artist_busy
         } catch (_: IOException) {
-            // Çevrimdışı ya da sunucu meşgul.
+            _problem.value = if (online.value) R.string.artist_failed else R.string.artist_offline
         } finally {
             _loading.value = false
         }

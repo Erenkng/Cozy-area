@@ -1,5 +1,7 @@
 package com.eren.muzik.ui.components
 
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -39,7 +41,7 @@ class Selection {
 fun SelectionBar(selection: Selection, onQueue: () -> Unit, onPlaylist: () -> Unit, onRemove: (() -> Unit)?, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     Row(
-        modifier.fillMaxWidth().background(colors.surfaceContainerHigh).heightIn(min = 56.dp).padding(horizontal = 8.dp),
+        modifier.padding(12.dp, 0.dp, 12.dp, 8.dp).fillMaxWidth().clip(CircleShape).background(colors.surfaceContainerHighest).heightIn(min = 56.dp).padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconAction(R.drawable.ic_close, stringResource(R.string.selection_clear), selection::clear)

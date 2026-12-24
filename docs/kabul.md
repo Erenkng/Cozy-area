@@ -90,3 +90,7 @@ Birim testler: çeviri akışı (sahte çevirmenle), istatistik parçalarının 
 ## Büyüyen düğmeler ve kulaklık şarjı (24.12.2026)
 
 Bilgisayarda ekran görüntüsüyle görüldü: üç düğmenin büyüyüp kapanması, geri tuşu, şarjlı ve şarjı okunamayan kulaklık kartı (değerler elle verildi). **Telefonda denenmedi:** izin sorusu, gerçek kulaklığın şarjının okunması, animasyonun akıcılığı.
+
+## Takılma, sıra paneli, yüzen mini oynatıcı, sanatçı sayfası (24.12.2026)
+
+Bilgisayarda: sıra panelinin önce tam ekran açılıp yarıya düştüğü görüldü, düzeltmeden sonra tek yönde açıldı. Kapak geçişi, hapın ekrana büyümesi ve dört ekran görüntüyle denetlendi; renk ağı CanvasKit'te çizildi. 1000 şarkılık sırada uzun karelerin %96'sı çizim çıktı, uygulama kodunda tıkanma yok. **Telefonda denenmedi:** gerçek kare hızı, release sürümün kurulması ve motorun onda çalışması, sanatçı bilgisinin gelmesi.
