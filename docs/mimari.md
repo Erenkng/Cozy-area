@@ -431,3 +431,15 @@ Mini oynatıcıdan tam ekrana geçiş parmağı izler, yarıda bırakılabilir v
   - İzin: `NEARBY_WIFI_DEVICES` ve `ACCESS_LOCAL_NETWORK` (Android 17'de yerel soket için), ilk buluşmada tek soru. Ayarlardan kapanır.
 - **Otomatik güncelleme** (`update/`): GitHub'daki son yayın. Uygulama açılınca 12 saatte bir, arka planda günde bir ve yalnız Wi-Fi'de. Dosyanın SHA-256'sı, paket adı, sürüm kodu ve imzası denetlenir. İlk kurulumu kullanıcı onaylar; sonra uygulama ekranda değilken ve müzik çalmazken sorulmadan kurulur. Kapatılabilir. Kişisel hiçbir şey gönderilmez. Yayın etiketi `v0.20.0`, dosya `muzik-0.20.0.apk`; imza anahtarı değişirse güncelleme kurulmaz.
 - **Mini oynatıcıyı kaydırma** (`MiniSwipe`): sola sonraki, sağa önceki şarkı. Çalıyorsa çalmaya, duruyorsa durmaya devam eder. Listenin ucunda esner, başa dönmez. Ayarlardan kapanır.
+
+### Gece eklenenler (25.12.2026, yine 0.20.0)
+
+- **Yedek** (`backup/`): Aşama 6'daki tanım. Tek JSON dosyası, sistemin dosya seçicisiyle. İçinde listeler, beğeniler, "bir daha çalma", geçmiş, elle düzenlenen adlar, takip ve `SettingsStore.PORTABLE`'daki ayarlar. Müzik, kapak ve anahtar yok. Geri yükleme yalnız ekler; iki kez yüklenince çoğalmaz.
+- **Eşitleyici** (`EqualizerProcessor`): Android'in ekolayzırı telefondan telefona değiştiği için hesap uygulamada. Kapalıyken örnekler hiç değişmeden geçer. Yükseltilen bant taşmasın diye bütün ses o kadar kısılır.
+- **Çalma hızı:** kalıcı değildir, servis kapanınca 1 olur.
+- **Kopya şarkılar** (`Twins`): ad ve sanatçı aynı, süre 2,5 saniye yakın. Dosyayı Android'in kendi onay penceresi siler; sonra listeler ve geçmiş kalan şarkıya geçer (`CareDao.merge`).
+- **Elle düzenleme:** `user_edited = 1`; tarama ve etiket tamamlama o şarkıya bir daha dokunmaz. Dosyaya yazılmaz.
+- **Söz dosyası:** .lrc alma ve verme. Kaydırılmış zaman dosyaya işlenir.
+- **Sözlerde arama:** en az 4 harf; sözcük başından eşleşir.
+- **Akıllı listeler** (`CollectionType.SMART`): sorgudur, veritabanında satırı yoktur.
+- **Ayarlar** sekiz bölüme ayrıldı, her biri kendi sayfasında.

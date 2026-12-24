@@ -124,7 +124,7 @@ fun <T> rememberReorderState(source: List<T>, key: (T) -> Long, group: (T) -> An
     val haptics = rememberHaptics()
     val list = rememberLazyListState()
     val state = remember { ReorderState(list, haptics, key, group) }
-    remember(state, source) { state.follow(source) }
+    state.follow(source)
     LaunchedEffect(state.draggedKey) {
         if (state.draggedKey == null) return@LaunchedEffect
         var last = withFrameMillis { it }

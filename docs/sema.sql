@@ -94,7 +94,7 @@ CREATE TABLE player_state (
   position_ms INTEGER NOT NULL DEFAULT 0,
   shuffle INTEGER NOT NULL DEFAULT 0,
   repeat_mode INTEGER NOT NULL DEFAULT 0,
-  context_type TEXT,                       -- 'all','album','artist','playlist','folder','liked','search','recent','played','forgotten'
+  context_type TEXT,                       -- 'all','album','artist','playlist','folder','liked','search','recent','played','forgotten','mix','youtube','downloads','smart'
   context_id TEXT,
   updated_at INTEGER NOT NULL
 );

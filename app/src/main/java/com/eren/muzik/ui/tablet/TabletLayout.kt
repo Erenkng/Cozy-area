@@ -287,11 +287,11 @@ internal fun LyricsStage(
     beatPercent: Int,
     left: Boolean,
     actions: PlayerActions,
-) = BoxWithConstraints(Modifier.padding(vertical = Gap).fillMaxSize().clip(RoundedCornerShape(PanelCorner)).background(Color(ReadableColor.ambient(song.coverColor ?: MaterialTheme.colorScheme.surfaceVariant.toArgb())))) {
+) = BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(vertical = Gap).clip(RoundedCornerShape(PanelCorner)).background(Color(ReadableColor.ambient(song.coverColor ?: MaterialTheme.colorScheme.surfaceVariant.toArgb())))) {
     CompositionLocalProvider(LocalContentColor provides Color.White) {
         LiquidGround(rememberMeshColors(song.coverKey, song.coverColor, exact = true), rememberCoverClock(living && isPlaying), rememberBeatFlow(beat, beatPercent, isPlaying)) { 1f }
         LyricsPanel(
-            lyrics, translation, liveMs, isPlaying, actions.seek, actions.lyrics, above = maxHeight * 0.3f, bottomPx = { 0f },
+            lyrics, translation, liveMs, isPlaying, actions.seek, actions.lyrics, above = maxHeight * 0.3f, bottomPx = { constraints.maxHeight.toFloat() },
             Modifier.fillMaxSize().padding(horizontal = ((maxWidth - 720.dp) / 2).coerceAtLeast(12.dp)),
         )
         val saved = lyrics.saved

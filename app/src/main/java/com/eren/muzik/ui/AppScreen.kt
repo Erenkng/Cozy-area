@@ -795,5 +795,6 @@ private fun contextName(type: String?): Int = when (type) {
     "liked" -> R.string.liked_songs
     "youtube" -> R.string.youtube
     "downloads" -> R.string.context_downloads
+    "smart" -> R.string.kind_smart
     else -> R.string.context_all
 }

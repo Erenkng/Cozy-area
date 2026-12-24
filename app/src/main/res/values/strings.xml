@@ -286,6 +286,14 @@
     <string name="part_share">Yanındaki telefonla müzik alıp ver</string>
     <string name="part_update">Yeni sürüm ve otomatik kurulum</string>
     <string name="part_other">Ölçümler ve YouTube anahtarı</string>
+    <string name="kind_smart">Akıllı liste</string>
+    <string name="smart_about">Akıllı liste · kendini günceller</string>
+    <string name="smart_top">En çok çaldıkların</string>
+    <string name="smart_month">Son 30 günde eklenenler</string>
+    <string name="smart_unheard">Hiç çalınmayanlar</string>
+    <string name="smart_forgotten">Beğenip unuttukların</string>
+    <string name="smart_lossless">Kayıpsız kalitedekiler</string>
+    <string name="smart_empty">Şimdilik bu listeye giren şarkı yok.</string>
     <string name="sound_title">Ses ve hız</string>
     <string name="sound_note">Bas, tiz ve çalma hızı</string>
     <string name="eq_on">Eşitleyici</string>

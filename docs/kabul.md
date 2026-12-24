@@ -130,3 +130,11 @@ Birim testler: bağlantı tanıma, CSV ve metin okuma, Spotify ve Apple sayfası
 Birim testler: NFC iletileri, iki telefonun bütün konuşması gerçek bir soketle (al, gönder, reddet, zaten olan, aktarılamayan, yabancı telefon, kopma), sürüm okuma ve karşılaştırma. Bilgisayarda: paylaşma ekranının bütün adımları, gelen listelerin kurulması, GitHub'a sürüm sorma.
 
 **Denenmedi, iki telefon gerekiyor:** NFC ile bulunma, Wi-Fi Direct bağlantısı ve hızı, dalganın akıcılığı. **Telefonda denenmedi:** güncellemenin inip kurulması; ancak 0.20.0'dan sonraki ilk sürümde görülür.
+
+### Gece eklenenler (25.12.2026)
+
+Birim testler: yedeğin yazılıp okunması ve eşleşmesi, eşitleyicinin her bandı ve taşmaması, kopya bulma, ay ve yıl özeti. Bilgisayarda gerçek veritabanıyla: yedekle, sil, geri yükle, iki kez yükle; düzenleme, birleştirme, silme, sözlerde arama, söz dosyası. Uygulamada rastgele 700'den çok dokunuş ve kaydırma, telefon ve tablet boyunda.
+
+**Bulunup düzeltilen:** sıra paneli açıkken şarkı değişince çökme; şarkı taşınırken sıra ilerlerse yanlış şarkının taşınması; tablette sözlerin hiç görünmemesi.
+
+**Denenmedi:** ekolayzırın kulaktaki sesi, dosya seçici, Android'in silme onayı, telefonda hız ayarı.

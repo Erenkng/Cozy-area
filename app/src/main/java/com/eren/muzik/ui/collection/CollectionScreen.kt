@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.collection
 
+import com.eren.muzik.data.SmartList
 import com.eren.muzik.ui.components.CoverHero
 import com.eren.muzik.ui.components.MenuSheet
 import com.eren.muzik.ui.components.SheetLine
@@ -84,7 +85,8 @@ fun CollectionScreen(
     val from = PlayContext(ref.type.dbName, ref.id)
     var editing by remember(ref) { mutableStateOf(false) }
     val reorder = rememberReorderState(all, SongListItem::id)
-    val title = if (ref.type == CollectionType.LIKED) stringResource(R.string.liked_songs) else name.orEmpty()
+    val smart = SmartList.entries.find { ref.type == CollectionType.SMART && it.name == ref.id }
+    val title = if (ref.type == CollectionType.LIKED) stringResource(R.string.liked_songs) else if (smart != null) stringResource(smart.title) else name.orEmpty()
     val covers = LocalCovers.current
     val ownCover by remember(ref) { viewModel.ownCover(ref) }.collectAsStateWithLifecycle(null)
     val keys = remember(list, ownCover) { ownCover?.let(::listOf) ?: all.mapNotNull { it.coverKey }.distinct().take(if (ref.type == CollectionType.ALBUM) 1 else 4) }
@@ -128,7 +130,7 @@ fun CollectionScreen(
             if (list != null && all.isEmpty()) {
                 item("empty") {
                     Text(
-                        stringResource(if (isPlaylist) R.string.playlist_empty else R.string.liked_empty),
+                        stringResource(if (isPlaylist) R.string.playlist_empty else if (smart != null) R.string.smart_empty else R.string.liked_empty),
                         Modifier.fillMaxWidth().padding(32.dp),
                         textAlign = TextAlign.Center,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -228,7 +230,7 @@ private fun PlaylistMenu(
                     name,
                     listOf(SheetLine(R.drawable.ic_queue_add, stringResource(R.string.queue_all), onClick = onQueue)) + if (id == null) emptyList() else listOf(
                         SheetLine(R.drawable.ic_drag, stringResource(R.string.edit_playlist)) { if (!editing) onEdit() },
-                        SheetLine(R.drawable.ic_heart, stringResource(R.string.design_cover), onClick = onDesign),
+                        SheetLine(R.drawable.ic_palette, stringResource(R.string.design_cover), onClick = onDesign),
                         SheetLine(R.drawable.ic_playlist_add, stringResource(R.string.rename)) { naming = true },
                         SheetLine(R.drawable.ic_remove, stringResource(R.string.delete_playlist)) { deleting = true },
                     ),

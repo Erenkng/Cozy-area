@@ -13,12 +13,18 @@ import kotlinx.coroutines.flow.flowOf
 
 /** [dbName] sıranın nereden geldiği olarak player_state'e de yazılır. */
 enum class CollectionType(val dbName: String) {
-    PLAYLIST("playlist"), LIKED("liked"), ALBUM("album"), ARTIST("artist"), FOLDER("folder");
+    PLAYLIST("playlist"), LIKED("liked"), ALBUM("album"), ARTIST("artist"), FOLDER("folder"),
+
+    /** Kendini güncelleyen liste; kimliği [SmartList] adı. */
+    SMART("smart");
 
     companion object {
         fun of(dbName: String?): CollectionType? = entries.find { it.dbName == dbName }
     }
 }
+
+/** İçeriği dinledikçe değişen hazır listeler; elle düzenlenmez. */
+enum class SmartList { TOP, MONTH, UNHEARD, FORGOTTEN, LOSSLESS }
 
 data class CollectionRow(
     val id: String,
@@ -91,6 +97,14 @@ class CollectionRepo(private val dao: CollectionDao, private val clock: Clock) {
         CollectionType.ALBUM -> dao.albumSongs(id.toLong())
         CollectionType.ARTIST -> dao.artistSongs(id.toLong())
         CollectionType.FOLDER -> dao.folderSongs(id)
+        CollectionType.SMART -> when (SmartList.entries.find { it.name == id }) {
+            SmartList.TOP -> dao.mostPlayed(100)
+            SmartList.MONTH -> dao.addedSince(clock.wallMs() - 30 * DAY_MS)
+            SmartList.UNHEARD -> dao.unheard()
+            SmartList.FORGOTTEN -> dao.likedBefore(clock.wallMs() - 60 * DAY_MS)
+            SmartList.LOSSLESS -> dao.lossless()
+            null -> flowOf(emptyList())
+        }
     }
 
     /** Çalma listesinin en son kaç gün önce değiştiği; ötekilerde null. */
@@ -103,7 +117,7 @@ class CollectionRepo(private val dao: CollectionDao, private val clock: Clock) {
         CollectionType.ALBUM -> dao.albumName(id?.toLongOrNull() ?: -1)
         CollectionType.ARTIST -> dao.artistName(id?.toLongOrNull() ?: -1)
         CollectionType.FOLDER -> flowOf(id?.substringAfterLast('/'))
-        CollectionType.LIKED -> flowOf(null)
+        CollectionType.LIKED, CollectionType.SMART -> flowOf(null)
     }
 
     suspend fun create(name: String): Long =

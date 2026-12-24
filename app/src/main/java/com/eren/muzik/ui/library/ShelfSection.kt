@@ -1,5 +1,7 @@
 package com.eren.muzik.ui.library
 
+import com.eren.muzik.ui.collection.title
+import com.eren.muzik.data.SmartList
 import androidx.compose.material3.TextButton
 import com.eren.muzik.ui.theme.Brand
 import com.eren.muzik.ui.theme.BrandInk
@@ -104,13 +106,17 @@ internal fun ShelfSection(
             .filter { if (type == null) it.type == CollectionType.PLAYLIST || it.count > 1 else it.type == type }
             .let { list -> if (byName) list.sortedBy { TextKey.norm(it.title) } else list }
     }
-    val items = fixed + shown.map { entry ->
+    val own = fixed + shown.map { entry ->
         val kind = kinds.getValue(entry.type)
         val detail = when (entry.type) {
             CollectionType.ALBUM -> entry.owner?.let { "$kind · $it" } ?: kind
             else -> "$kind · " + songs(entry.count)
         }
         ShelfItem("${entry.type}${entry.id}", entry.title, detail, false, entry, null) { onOpen(CollectionRef(entry.type, entry.id)) }
+    }
+    // Kendi listelerinin altında; onları aşağı itmesin.
+    val smart = if (type != CollectionType.PLAYLIST) emptyList() else SmartList.entries.map { list ->
+        ShelfItem("smart${list.name}", stringResource(list.title), stringResource(R.string.smart_about), false, null, R.drawable.ic_smart) { onOpen(CollectionRef(CollectionType.SMART, list.name)) }
     }
     val bar = @Composable {
         Row(Modifier.fillMaxWidth().padding(start = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -130,6 +136,7 @@ internal fun ShelfSection(
             IconAction(if (grid) R.drawable.ic_list else R.drawable.ic_grid, stringResource(if (grid) R.string.library_list else R.string.library_grid), { library.setGrid(!grid) }, iconSize = 21.dp)
         }
     }
+    val items = own + smart
     val bottom = 28.dp + LocalBottomSpace.current
     Crossfade(grid, animationSpec = Motion.fade(), label = "görünüm") { asGrid ->
         if (asGrid) {
@@ -144,7 +151,7 @@ internal fun ShelfSection(
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = bottom)) {
                 item("bar") { bar() }
                 items(items, key = { it.key }) { Line(it, Modifier.animateItem()) }
-                if (type != null && shelf != null && items.isEmpty()) {
+                if (type != null && shelf != null && own.isEmpty()) {
                     item("empty") { Text(stringResource(R.string.section_empty), Modifier.padding(16.dp, 24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 }
             }

@@ -75,6 +75,21 @@ abstract class CollectionDao {
     @Query("$SONG_LIST_COLUMNS WHERE s.liked = 1 ORDER BY s.search_text, s.id")
     abstract fun likedSongs(): Flow<List<SongListItem>>
 
+    @Query("$SONG_LIST_COLUMNS WHERE s.missing = 0 AND s.play_count > 1 ORDER BY s.play_count DESC, s.last_played_at DESC LIMIT :limit")
+    abstract fun mostPlayed(limit: Int): Flow<List<SongListItem>>
+
+    @Query("$SONG_LIST_COLUMNS WHERE $LOCAL AND s.missing = 0 AND s.added_at > :since ORDER BY s.added_at DESC, s.id DESC")
+    abstract fun addedSince(since: Long): Flow<List<SongListItem>>
+
+    @Query("$SONG_LIST_COLUMNS WHERE $LOCAL AND s.missing = 0 AND s.never_play = 0 AND s.last_played_at IS NULL AND s.play_count = 0 ORDER BY s.added_at DESC, s.id DESC")
+    abstract fun unheard(): Flow<List<SongListItem>>
+
+    @Query("$SONG_LIST_COLUMNS WHERE s.missing = 0 AND s.liked = 1 AND (s.last_played_at IS NULL OR s.last_played_at < :before) ORDER BY s.last_played_at, s.id")
+    abstract fun likedBefore(before: Long): Flow<List<SongListItem>>
+
+    @Query("$SONG_LIST_COLUMNS WHERE $LOCAL AND s.missing = 0 AND (s.codec LIKE '%flac%' OR s.codec LIKE '%wav%' OR s.codec LIKE '%alac%') ORDER BY s.search_text, s.id")
+    abstract fun lossless(): Flow<List<SongListItem>>
+
     @Query("$SONG_LIST_COLUMNS JOIN playlist_songs ps ON ps.song_id = s.id WHERE ps.playlist_id = :id ORDER BY ps.position")
     abstract fun playlistSongs(id: Long): Flow<List<SongListItem>>
 
