@@ -62,3 +62,7 @@ Gerçek bir anahtarla **hiç arama yapılmadı**: anahtar Eren'de. Anahtarın Ke
 ## Çevrimiçi çalma (24.12.2026)
 
 Birim testler: Hızlı ve Uyumlu mod sırası, geri çevrilen adres, motor güncelleme, hız sınırında bekleme. Bilgisayarda bir kez, gerçek Media3 ve yerel sunucuyla denendi: parça parça okuma, ortadan başlama, 403'te yenileme, internetsiz önbellekten okuma, sıraya ve listeye girme, kütüphanede görünmeme. **YouTube'dan hiç ses çalınmadı**: bu ortamdan YouTube'a ulaşılamıyor. Aşama 0'daki Hızlı mod 403'ü burada da görülebilir; o zaman Uyumlu moda geçilir ve başlama yaklaşık 25 saniye sürer.
+
+## Şarkı sözü ve çevrimiçi kalite (24.12.2026)
+
+Birim testler: LRC ve LRCLIB biçimleri, eşleştirme, süre denetimi, çevrimdışı okuma, izin kapalıyken istek gitmemesi, kelime dolumu, etiketteki söz. Bilgisayarda bir kez: 153 gerçek LRCLIB kaydının hepsi okundu, canlı aramada üç şarkının sözü bulundu, olmayan şarkıya söz yakıştırılmadı, sürüm 1 veritabanı sürüm 3'e yükseldi. Sözün sesle aynı anda aktığı ve kalite seçiminin gerçek YouTube'da çalıştığı **telefonda denenmedi**.

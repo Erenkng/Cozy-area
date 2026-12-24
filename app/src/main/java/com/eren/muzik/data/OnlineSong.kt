@@ -11,3 +11,19 @@ object OnlineUri {
 
     fun videoId(uri: String): String? = uri.takeIf { it.startsWith("$SCHEME:") }?.substring(SCHEME.length + 1)
 }
+
+/** Çevrimiçi dinleme kalitesi. YouTube hesapsız en çok yaklaşık 160 kbps Opus verir; kayıpsız ses yoktur. */
+enum class OnlineQuality {
+    /** Videonun en iyi sesi. */
+    HIGH,
+
+    /** AAC, yaklaşık 128 kbps. */
+    NORMAL,
+
+    /** Yaklaşık 50-70 kbps. */
+    LOW;
+
+    companion object {
+        fun of(name: String?): OnlineQuality = entries.find { it.name == name } ?: HIGH
+    }
+}

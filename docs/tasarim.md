@@ -22,6 +22,7 @@ Eren'in seçimi, 24.12.2026 (25 seçenekli sayfadan, 2 numara). `ui/theme` ve bi
 | Logo | Ses çubuklarından M; zeminde uygulamanın fikri olan akan kapak rengi (mavi, mor, şeftali). Tek renkli hali Samsung'un tema renklerine uyar; bildirim simgesi de aynı M. `docs/ekranlar/logo.png` |
 | Karşılama | Üç adım: logo ve selam, müzik izni, isteğe bağlı YouTube anahtarı. Zeminde logonun renkleri; her adım atlanır. Ayarlar'dan yeniden açılır |
 | Ara | Üstte telefondaki şarkılar, altında ayrı YouTube bölümü: yatay resim, süre, kanal, indirme düğmesi. Bağlantı yapıştırınca video alt sayfası ya da liste ekranı |
+| Sözler | Oynatıcının altındaki söz düğmesi kapağı sözlere çevirir; kapak bulanık zeminde kalır. Büyük kalın satırlar, söylenen beyaz, ötekiler soluk. Satıra dokununca oradan çalar. Sağ altta zaman ayarı ve başka sürüm |
 | Çevrimiçi şarkı | Satırda ve oynatıcıda küçük bulut. Ses beklenirken adın altında "Bağlanıyor…", çal düğmesinde dönen halka |
 | Ayarlar | Ana ve Kütüphane'de sağ üstte. Şimdilik YouTube anahtarı ve denemeler |
 | Seçim | Uzun bas: satır vurgulanır, altta işlem çubuğu (sıraya ekle, listeye ekle, listeden çıkar) |
@@ -36,6 +37,7 @@ Yaylar ve süreler `ui/motion/Motion.kt` içinde. Sistem animasyonları kapalıy
 | Nerede | Ne olur | Kayıt |
 |---|---|---|
 | Uygulamaya giriş | Logonun çubukları ses gibi oynar, renkler açılır; kütüphane hazır olunca M'ye oturur, büyüyüp kaybolur, uygulama belirir | |
+| Sözler | Söylenen satır yukarıdan üçte bire kayar; kelime zamanı varsa kelimeler soldan sağa dolar; sözsüz arada üç nokta. Elle gezince 4 saniye bekler | M09 |
 | Geri | Sayfa parmakla küçülür, köşeleri yuvarlanır, altından önceki sayfa kayarak aydınlanır; vazgeçince yaylanıp oturur. Geri düğmesinde aynı kayma | |
 | Sayfa açma | Sağdan kayar, alttaki geriye çekilip kararır | |
 | Mini ↔ tam ekran | Kapak mini yerinden çıkar, ortaya gelir, büyür; zemin alttan yükselir, yazılar sonra belirir. Parmak, dokunma ve geri jesti aynı değeri sürer | M01, M02 |

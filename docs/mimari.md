@@ -45,6 +45,7 @@ com.eren.muzik
 ├─ library/    MediaStore tarama, içe aktarma, kapaklar
 ├─ player/     PlaybackService, QueueEngine, PlayerConnection
 ├─ artist/     ArtistInfoRepo, WebArtistSource, ArtistMatcher (internetten sanatçı bilgisi)
+├─ lyrics/     LyricsRepo, LrcLib, LyricsMatcher, LyricsFile (şarkı sözü)
 ├─ stream/     AudioResolver, OnlineDataSource, PlaybackSources, OnlineSongs (YouTube şarkısını çevrimiçi çalma)
 ├─ net/        Http (yalnız GET, günlüksüz), Json
 ├─ youtube/    ApiKeyStore, YouTubeApi, YouTubeRepo, QuotaTracker, LinkParser
@@ -53,7 +54,7 @@ com.eren.muzik
 └─ ui/         theme, motion, gesture, components, ekranlar
 ```
 
-Bağımlılık yönü: `ui → stream → player, library, artist, youtube, download → data → core`. `player` ve `library`, internete çıkan `artist`, `youtube`, `download`, `stream` ve `net` paketlerini hiç görmez; çevrimiçi ses ona `DataSource.Factory` olarak verilir. Böylece YouTube tarafı bozulunca müzik çalmaya devam eder.
+Bağımlılık yönü: `ui → stream → player, library, artist, lyrics, youtube, download → data → core`. `player` ve `library`, internete çıkan `artist`, `youtube`, `download`, `stream` ve `net` paketlerini hiç görmez; çevrimiçi ses ona `DataSource.Factory` olarak verilir. Böylece YouTube tarafı bozulunca müzik çalmaya devam eder.
 
 ```
 MediaStore ──► library ──► Room ◄── download ◄── yt-dlp
@@ -125,8 +126,19 @@ Eren'in isteği, 24.12.2026.
 - Ses adresini yt-dlp verir (`YtDlpCommand.address`): önce Hızlı, olmazsa Uyumlu, o da olmazsa motor bir kez güncellenir. Adres birkaç saat bellekte tutulur, saklanmaz ve günlüğe yazılmaz. Sunucu 403 derse bir kez yenisi alınır.
 - Sıradaki şarkı ExoPlayer'ın ön yüklemesiyle önceden çözülür. Arama yapınca motor arkada açılır.
 - Hız sınırı ya da bot kontrolünde 10 dakika yeni istek gönderilmez.
-- Dinlenen ses `cache/cevrimici` içinde en çok 400 MB tutulur; tamamı oradaysa internetsiz de çalar. Yalnız 140 biçimi önbelleğe girer, çünkü yarım dosya başka biçimle tamamlanamaz.
+- Kalite Wi-Fi ve mobil veri için ayrı seçilir (`OnlineQuality`), varsayılan ikisinde de en yüksek: hesapsız YouTube en çok yaklaşık 160 kbps Opus verir.
+- Dinlenen ses `cache/cevrimici` içinde en çok 400 MB tutulur; tamamı oradaysa internetsiz de çalar. Önbellek anahtarında biçim numarası vardır, 403 sonrası adres de aynı biçimde istenir; yoksa iki biçimin parçaları karışır.
 - Beğenilmemiş, listede ve sırada olmayan çevrimiçi satır 30 gün sonra silinir. Bu bir müzik dosyası değildir.
+
+### Şarkı sözü
+
+Eren'in isteği, 24.12.2026. Kaynak LRCLIB: hesapsız, anahtarsız; yalnız şarkının ve sanatçının adı gider, ayardan kapanır.
+
+- Sıra: `lyrics` tablosu, dosyanın etiketine gömülü söz (USLT, ©lyr, LYRICS), sonra internet. Bulunan söz tabloda LRC olarak kalır ve internetsiz açılır. Müzik dosyasına yazılmaz: Android her dosya için ayrı onay ister, etiket yazmak yeni kütüphane gerektirir ve dosya bozma riski taşır.
+- LRCLIB cevabındaki `lyricsfile` alanı bazı şarkılarda kelime zamanı taşır; varsa kelimeler söylendikçe dolar, yoksa satır satır akar. Kelime zamanı uydurulmaz.
+- Zamanlı söz yalnız süre 3 saniyeden az farklıysa kullanılır; değilse düz metin. Aynı şarkının zamanı bozuk kopyaları olduğu için başlangıcı çoğunlukla uyuşan kayıt seçilir (`LyricsMatcher`).
+- Uygulama öne gelince eksik sözler toplanır: girişte en çok 40, mobil veride 5, 1,2 saniyede bir.
+- Panel konumu her karede oynatıcıdan sorar; saniyede dört kez yenilenen ilerleme değeri söze yetmez.
 
 ### Sanatçı bilgisi (internet)
 

@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.eren.muzik.MuzikApp
+import com.eren.muzik.data.OnlineQuality
 import com.eren.muzik.data.SongListItem
 import com.eren.muzik.data.SongSort
 import com.eren.muzik.library.ScanProgress
@@ -49,6 +50,22 @@ class LibraryViewModel(private val app: Application) : AndroidViewModel(app) {
     val results: StateFlow<List<SongListItem>?> = _query.flatMapLatest { text ->
         if (text.isBlank()) flowOf(emptyList()) else container.libraryRepo.songs(text)
     }.shared()
+
+    val wifiQuality: StateFlow<OnlineQuality> = container.settings.wifiQuality.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), OnlineQuality.HIGH)
+    val mobileQuality: StateFlow<OnlineQuality> = container.settings.mobileQuality.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), OnlineQuality.HIGH)
+    val findLyrics: StateFlow<Boolean> = container.settings.findLyrics.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+
+    fun setWifiQuality(quality: OnlineQuality) {
+        viewModelScope.launch { container.settings.setWifiQuality(quality) }
+    }
+
+    fun setMobileQuality(quality: OnlineQuality) {
+        viewModelScope.launch { container.settings.setMobileQuality(quality) }
+    }
+
+    fun setFindLyrics(value: Boolean) {
+        viewModelScope.launch { container.settings.setFindLyrics(value) }
+    }
 
     fun setSort(sort: SongSort) {
         viewModelScope.launch { container.settings.setSongSort(sort) }

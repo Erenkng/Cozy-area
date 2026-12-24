@@ -253,7 +253,7 @@ Bir haftalık kullanımdan sonra seç. Her biri ayrı oturum:
 | İş | Kapsam | Kayıt |
 |---|---|---|
 | Uyku zamanlayıcı | Süre ya da şarkı sonu, son 30 saniyede `player.volume` ile kıs | F15 |
-| Senkron şarkı sözü | LRCLIB, .lrc dosyası, elle kaydırma; ad ve süre dışarı gider, ayarda yazsın | F12 |
+| Senkron şarkı sözü | Yapıldı (0.8.0). Kalan: .lrc dosyası içe ve dışa aktarma | F12 |
 | Etiket düzenleme | Ad, sanatçı, albüm, kapak; dosyaya yaz | F11 |
 | Yumuşak geçiş | İkinci ExoPlayer; albüm çalarken kapalı. En riskli iş, önce kısa deneme yap | F24 |
 | Ses eşitleme | ffmpeg `ebur128=peak=true`, hedef -14 LUFS, tepe -1 dB'yi geçmesin | F13 |

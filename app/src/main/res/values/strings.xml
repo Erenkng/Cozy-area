@@ -170,6 +170,39 @@
     <string name="skip">Atla</string>
     <string name="key_privacy">Anahtar şifrelenip yalnız bu telefonda saklanır; Google’a yalnız YouTube’da ararken gider. Google hesabın uygulamaya girilmez.</string>
 
+    <!-- Çevrimiçi kalite -->
+    <string name="settings_quality">Çevrimiçi ses kalitesi</string>
+    <string name="quality_wifi">Wi-Fi’de</string>
+    <string name="quality_mobile">Mobil veride</string>
+    <string name="quality_high">En yüksek</string>
+    <string name="quality_high_detail">Videonun en iyi sesi, çoğunlukla Opus 160 kbps. Dakikada yaklaşık 1,2 MB</string>
+    <string name="quality_normal">Dengeli</string>
+    <string name="quality_normal_detail">AAC 128 kbps. Dakikada yaklaşık 1 MB</string>
+    <string name="quality_low">Veri tasarrufu</string>
+    <string name="quality_low_detail">50–70 kbps. Dakikada yaklaşık 0,5 MB</string>
+    <string name="quality_note">Sonraki çalınan şarkıdan başlayarak geçerli olur. YouTube kayıpsız ses vermez.</string>
+
+    <!-- Şarkı sözleri -->
+    <string name="settings_lyrics">Şarkı sözleri</string>
+    <string name="find_lyrics">Sözleri internetten bul</string>
+    <string name="find_lyrics_note">lrclib.net’e yalnız şarkının ve sanatçının adı gider. Bulunan söz telefona kaydedilir, internetsiz de açılır.</string>
+    <string name="lyrics_open">Sözleri göster</string>
+    <string name="lyrics_close">Kapağı göster</string>
+    <string name="lyrics_untimed">Bu sözlerin zamanlaması yok; kendin kaydırabilirsin.</string>
+    <string name="lyrics_searching">Söz aranıyor</string>
+    <string name="lyrics_instrumental">Bu parça sözsüz</string>
+    <string name="lyrics_offline">Söz için internet gerekiyor. Bir kez bulununca telefonda kalır.</string>
+    <string name="lyrics_none">Bu şarkının sözü bulunamadı</string>
+    <string name="lyrics_search">Yeniden ara</string>
+    <string name="lyrics_jump">Buradan çal</string>
+    <string name="lyrics_options">Söz seçenekleri</string>
+    <string name="lyrics_later">Geciktir</string>
+    <string name="lyrics_earlier">Öne al</string>
+    <string name="seconds">%1$s sn</string>
+    <string name="lyrics_other">Başka sürümü dene</string>
+    <string name="lyrics_no_other">Başka zamanlanmış söz bulunamadı</string>
+    <string name="lyrics_wrong">Bu sözler yanlış, kaldır</string>
+
     <!-- YouTube -->
     <string name="youtube">YouTube</string>
     <string name="search_hint">Şarkı ara ya da bağlantı yapıştır</string>

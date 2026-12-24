@@ -81,6 +81,7 @@ import com.eren.muzik.ui.library.LibraryViewModel
 import com.eren.muzik.ui.motion.Motion
 import com.eren.muzik.ui.motion.segment
 import com.eren.muzik.ui.player.FullPlayer
+import com.eren.muzik.ui.player.LyricsActions
 import com.eren.muzik.ui.player.MiniCoverLeft
 import com.eren.muzik.ui.player.MiniPlayer
 import com.eren.muzik.ui.player.PlayerActions
@@ -143,6 +144,8 @@ fun AppScreen(
     val contextTitle by player.contextTitle.collectAsStateWithLifecycle()
     val sleepPlan by player.sleepTimer.plan.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableStateOf(Tab.LIBRARY) }
+    val lyrics by player.lyrics.collectAsStateWithLifecycle()
+    var lyricsOpen by rememberSaveable { mutableStateOf(false) }
     var queueOpen by rememberSaveable { mutableStateOf(false) }
     var sleepOpen by rememberSaveable { mutableStateOf(false) }
     // Sekmenin üstüne açılan sayfalar, en üstteki sonda; metin olarak ki ekran yeniden kurulunca kaybolmasın.
@@ -178,6 +181,7 @@ fun AppScreen(
             } while (true)
         }
     }
+    LaunchedEffect(Unit) { lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { player.prepareLyrics() } }
     UndoMessage(player, snackbar)
     ProblemMessage(player, snackbar)
     BackHandler(selection.active && !sheet.expanded) { selection.clear() }
@@ -363,6 +367,7 @@ fun AppScreen(
                 FullPlayer(
                     song, now, queueState, player::song, listName, { position }, sheet, haptics,
                     rememberSleepMinutes(player.sleepTimer, sleepPlan), sleepPlan != null,
+                    lyrics, lyricsOpen, { connection.positionMs },
                     PlayerActions(
                         toggle = connection::togglePlay,
                         next = connection::next,
@@ -380,6 +385,13 @@ fun AppScreen(
                         neverPlay = player::toggleNeverPlay,
                         collapse = sheet::collapse,
                         showItem = { connection.jumpTo(it, play = false) },
+                        toggleLyrics = { haptics.click(); lyricsOpen = !lyricsOpen },
+                        lyrics = LyricsActions(
+                            search = player::searchLyrics,
+                            nextVersion = { player.nextLyrics { tell(resources.getString(R.string.lyrics_no_other)) } },
+                            shift = player::shiftLyrics,
+                            hide = player::hideLyrics,
+                        ),
                     ),
                 )
             }

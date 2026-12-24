@@ -17,6 +17,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -133,6 +134,8 @@ data class PlayerActions(
     val collapse: () -> Unit,
     /** Sıradaki öğeye geç; çalıyorsa çalmaya, duruyorsa durmaya devam eder. */
     val showItem: (Long) -> Unit,
+    val toggleLyrics: () -> Unit,
+    val lyrics: LyricsActions,
 )
 
 /**
@@ -152,6 +155,10 @@ fun FullPlayer(
     haptics: Haptics,
     sleepMinutes: Int?,
     sleepOn: Boolean,
+    lyrics: LyricsView,
+    lyricsOpen: Boolean,
+    /** Oynatıcının o anki konumu; [positionMs] saniyede dört kez yenilenir, söz için yetmez. */
+    liveMs: () -> Long,
     actions: PlayerActions,
     modifier: Modifier = Modifier,
 ) {
@@ -170,7 +177,7 @@ fun FullPlayer(
             val side = minOf(width, (maxHeight - MeltTop) * 0.5f)
             val coverHeight = with(LocalDensity.current) { (MeltTop + side).toPx() }
             Box(
-                Modifier.fillMaxSize().playerGestures(sheet, cover, coverHeight) { page ->
+                Modifier.fillMaxSize().playerGestures(sheet, cover, if (lyricsOpen) 0f else coverHeight) { page ->
                     items.getOrNull(page)?.let { actions.showItem(it.id) }
                 },
             ) {
@@ -199,10 +206,21 @@ fun FullPlayer(
                     }
                     ProgressLine(positionMs, song.durationMs, now.isPlaying, Color.White, actions.seek) { QualityChip(song, now.quality) }
                     MainControls(now, background, haptics, actions)
-                    BottomPills(sleepMinutes, sleepOn, actions)
+                    BottomPills(sleepMinutes, sleepOn, lyricsOpen, lyrics.saved?.lyrics != null, actions)
                 }
-                CoverArea(song, queue, songOf, side, width, sheet, cover, positionMs, haptics, actions) { itemId, color ->
-                    pageColors[itemId] = Color(ReadableColor.ambient(color ?: fallback))
+                // Sözler açılınca kapak zemindeki bulanık haline karışır.
+                val reading by animateFloatAsState(if (lyricsOpen) 1f else 0f, Motion.colorFlow(), label = "sözler")
+                Box(Modifier.graphicsLayer { alpha = 1f - reading }) {
+                    CoverArea(song, queue, songOf, side, width, sheet, cover, positionMs, haptics, actions) { itemId, color ->
+                        pageColors[itemId] = Color(ReadableColor.ambient(color ?: fallback))
+                    }
+                }
+                if (lyricsOpen || reading > 0f) {
+                    LyricsPanel(
+                        lyrics, liveMs, now.isPlaying, actions.seek, actions.lyrics,
+                        Modifier.fillMaxWidth().statusBarsPadding().padding(top = 60.dp).height(MeltTop + side + MeltHeight - 84.dp)
+                            .graphicsLayer { alpha = reading * segment(sheet.progress, 0.6f, 1f) },
+                    )
                 }
                 TopBar(
                     song,
@@ -485,7 +503,7 @@ private fun MainControls(now: NowPlaying, background: State<Color>, haptics: Hap
 
 /** Altta iki hap: ses çıkışı; uyku zamanlayıcı ve sıra. */
 @Composable
-private fun BottomPills(sleepMinutes: Int?, sleepOn: Boolean, actions: PlayerActions) {
+private fun BottomPills(sleepMinutes: Int?, sleepOn: Boolean, lyricsOpen: Boolean, hasLyrics: Boolean, actions: PlayerActions) {
     val context = LocalContext.current
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Pill(R.drawable.ic_speaker, rememberOutputName() ?: stringResource(R.string.audio_output), Modifier.weight(1f)) { openOutputSwitcher(context) }
@@ -493,6 +511,13 @@ private fun BottomPills(sleepMinutes: Int?, sleepOn: Boolean, actions: PlayerAct
             Modifier.clip(CircleShape).background(PillColor).heightIn(min = 52.dp).padding(horizontal = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            IconAction(
+                R.drawable.ic_lyrics,
+                stringResource(if (lyricsOpen) R.string.lyrics_close else R.string.lyrics_open),
+                actions.toggleLyrics,
+                if (lyricsOpen) Modifier.background(Color.White, CircleShape) else Modifier,
+                tint = if (lyricsOpen) Color.Black else Color.White.copy(alpha = if (hasLyrics) 1f else 0.55f),
+            )
             val sleep = stringResource(R.string.sleep_timer)
             Row(
                 Modifier

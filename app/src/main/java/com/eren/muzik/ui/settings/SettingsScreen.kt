@@ -13,16 +13,22 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -37,12 +43,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.eren.muzik.R
+import com.eren.muzik.data.OnlineQuality
 import com.eren.muzik.ui.components.IconAction
 import com.eren.muzik.ui.library.LibraryViewModel
 import com.eren.muzik.ui.youtube.YouTubeViewModel
@@ -64,6 +72,28 @@ fun SettingsScreen(
     val benchmark by library.benchmark.collectAsStateWithLifecycle()
     Group(stringResource(R.string.settings_youtube))
     Item(stringResource(R.string.key_title), stringResource(if (hasKey == true) R.string.key_set else R.string.key_unset), onKey)
+    Group(stringResource(R.string.settings_quality))
+    val wifi by library.wifiQuality.collectAsStateWithLifecycle()
+    val mobile by library.mobileQuality.collectAsStateWithLifecycle()
+    QualityItem(stringResource(R.string.quality_wifi), wifi, library::setWifiQuality)
+    QualityItem(stringResource(R.string.quality_mobile), mobile, library::setMobileQuality)
+    Text(
+        stringResource(R.string.quality_note), Modifier.padding(16.dp, 4.dp),
+        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    Group(stringResource(R.string.settings_lyrics))
+    val findLyrics by library.findLyrics.collectAsStateWithLifecycle()
+    Row(
+        Modifier.fillMaxWidth().toggleable(findLyrics, role = Role.Switch, onValueChange = library::setFindLyrics).padding(16.dp, 10.dp),
+        Arrangement.spacedBy(16.dp),
+        Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(R.string.find_lyrics), style = MaterialTheme.typography.bodyLarge)
+            Text(stringResource(R.string.find_lyrics_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Switch(findLyrics, null)
+    }
     Group(stringResource(R.string.settings_other))
     Item(stringResource(R.string.show_welcome), null, onWelcome)
     Item(stringResource(R.string.engine_test_title), stringResource(R.string.engine_test_about), onEngineTest)
@@ -72,6 +102,49 @@ fun SettingsScreen(
         stringResource(if (benchmark.running) R.string.benchmark_running else R.string.benchmark_run),
         result?.let { stringResource(R.string.benchmark_result, it.medianMs, it.slowestMs) },
         library::runBenchmark,
+    )
+}
+
+private val OnlineQuality.label
+    get() = when (this) {
+        OnlineQuality.HIGH -> R.string.quality_high
+        OnlineQuality.NORMAL -> R.string.quality_normal
+        OnlineQuality.LOW -> R.string.quality_low
+    }
+
+private val OnlineQuality.detail
+    get() = when (this) {
+        OnlineQuality.HIGH -> R.string.quality_high_detail
+        OnlineQuality.NORMAL -> R.string.quality_normal_detail
+        OnlineQuality.LOW -> R.string.quality_low_detail
+    }
+
+@Composable
+private fun QualityItem(title: String, chosen: OnlineQuality, onChoose: (OnlineQuality) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Item(title, stringResource(chosen.label)) { open = true }
+    if (!open) return
+    AlertDialog(
+        onDismissRequest = { open = false },
+        confirmButton = { TextButton({ open = false }) { Text(stringResource(R.string.close)) } },
+        title = { Text(title) },
+        text = {
+            Column(Modifier.selectableGroup()) {
+                OnlineQuality.entries.forEach { quality ->
+                    Row(
+                        Modifier.fillMaxWidth().selectable(quality == chosen, role = Role.RadioButton) { onChoose(quality); open = false }.padding(vertical = 10.dp),
+                        Arrangement.spacedBy(12.dp),
+                        Alignment.CenterVertically,
+                    ) {
+                        RadioButton(quality == chosen, null)
+                        Column {
+                            Text(stringResource(quality.label), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+                            Text(stringResource(quality.detail), style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+            }
+        },
     )
 }
 

@@ -14,6 +14,7 @@ class JsonObject internal constructor(private val fields: Map<String, Any?>) {
 
     /** Boş metin de null sayılır. */
     fun text(name: String): String? = (fields[name] as? String)?.ifEmpty { null }
+    fun bool(name: String): Boolean = fields[name] == true
     fun int(name: String): Int? = (fields[name] as? Double)?.toInt()
 }
 

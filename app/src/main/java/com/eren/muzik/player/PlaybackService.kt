@@ -152,7 +152,12 @@ class PlaybackService : MediaLibraryService() {
             skipBroken(ProblemKind.of(error.errorCode, error.cause))
         }
 
-        override fun onTracksChanged(tracks: Tracks) = skipIfSilent()
+        override fun onTracksChanged(tracks: Tracks) {
+            skipIfSilent()
+            val song = queue.state.value.current?.songId ?: return
+            val text = EmbeddedLyrics.of(tracks) ?: return
+            scope.launch { container.lyricsRepo.saveEmbedded(song, text) }
+        }
 
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
             if (reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM) container.sleepTimer.cancel()

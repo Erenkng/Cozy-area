@@ -1,6 +1,7 @@
 package com.eren.muzik.stream
 
 import com.eren.muzik.core.Clock
+import com.eren.muzik.data.OnlineQuality
 import com.eren.muzik.download.DownloadError
 import com.eren.muzik.download.ErrorMap
 import com.eren.muzik.download.ResolveMode
@@ -43,24 +44,26 @@ class AudioResolver(private val runner: YtDlpRunner, private val clock: Clock, p
         }
     }
 
-    /** [rejected]: bu adres çalışmadı, yenisini bul. */
-    suspend fun resolve(videoId: String, rejected: AudioAddress? = null): AudioAddress = turn.withLock {
-        found[videoId]?.takeIf { it !== rejected && it.validUntil > clock.wallMs() }?.let { return@withLock it }
-        found.remove(videoId)
+    /** [rejected]: bu adres çalışmadı, yenisini bul; dosyanın ortasında değişmesin diye aynı biçimde. */
+    suspend fun resolve(videoId: String, quality: OnlineQuality, rejected: AudioAddress? = null): AudioAddress = turn.withLock {
+        val key = "$videoId|$quality"
+        val formats = rejected?.format ?: quality.formats()
+        found[key]?.takeIf { it !== rejected && it.validUntil > clock.wallMs() }?.let { return@withLock it }
+        found.remove(key)
         if (clock.elapsedMs() < restUntil) throw OnlineAudioException(ProblemKind.ONLINE_BUSY)
         prepare()
         // Hızlı modun adresi geri çevrildiyse aynı yolu deneme.
         val modes = if (rejected == null) listOf(ResolveMode.FAST, ResolveMode.COMPAT) else listOf(ResolveMode.COMPAT)
         var error = DownloadError.BILINMEYEN
         for (mode in modes) {
-            val result = run(videoId, mode)
-            result.address?.let { found[videoId] = it; return@withLock it }
+            val result = run(videoId, mode, formats)
+            result.address?.let { found[key] = it; return@withLock it }
             error = result.error
             if (error in FINAL) break
         }
         if (error !in FINAL && !updated) {
             update()
-            run(videoId, ResolveMode.FAST).address?.let { found[videoId] = it; return@withLock it }
+            run(videoId, ResolveMode.FAST, formats).address?.let { found[key] = it; return@withLock it }
         }
         if (error == DownloadError.HIZ_SINIRI || error == DownloadError.BOT_KONTROLU) restUntil = clock.elapsedMs() + REST_MS
         throw OnlineAudioException(error.toKind())
@@ -68,12 +71,12 @@ class AudioResolver(private val runner: YtDlpRunner, private val clock: Clock, p
 
     private class Result(val address: AudioAddress?, val error: DownloadError)
 
-    private suspend fun run(videoId: String, mode: ResolveMode): Result {
+    private suspend fun run(videoId: String, mode: ResolveMode, formats: String): Result {
         val id = "dinle-${count++}"
         val lines = mutableListOf<String>()
         try {
             withTimeout(if (mode == ResolveMode.FAST) 45_000 else 90_000) {
-                runner.run(YtDlpCommand.address(mode, cacheDir) + "https://www.youtube.com/watch?v=$videoId", id) {
+                runner.run(YtDlpCommand.address(mode, cacheDir, formats) + "https://www.youtube.com/watch?v=$videoId", id) {
                     synchronized(lines) { lines += it }
                 }
             }
@@ -140,6 +143,12 @@ class AudioResolver(private val runner: YtDlpRunner, private val clock: Clock, p
                 format = json.text("format_id").orEmpty(),
                 validUntil = if (expire != null) expire - 10 * 60 * 1000 else now + 60 * 60 * 1000,
             )
+        }
+
+        private fun OnlineQuality.formats() = when (this) {
+            OnlineQuality.HIGH -> "ba[protocol=https]"
+            OnlineQuality.NORMAL -> "140/ba[protocol=https][abr<=140]/ba[protocol=https]"
+            OnlineQuality.LOW -> "250/249/139/wa[protocol=https]"
         }
 
         private fun DownloadError.toKind() = when (this) {

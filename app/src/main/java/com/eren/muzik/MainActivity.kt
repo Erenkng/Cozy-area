@@ -41,7 +41,7 @@ class MainActivity : ComponentActivity() {
         splashScreen.setOnExitAnimationListener { it.remove() }
         if (savedInstanceState == null) readShared(intent)
         lifecycleScope.launch {
-            repeatOnLifecycle(Lifecycle.State.STARTED) { container.keepArtistsFresh() }
+            repeatOnLifecycle(Lifecycle.State.STARTED) { container.keepFresh() }
         }
         val covers = container.coverStore
         setContent {

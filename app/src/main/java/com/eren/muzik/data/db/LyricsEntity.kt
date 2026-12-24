@@ -1,0 +1,61 @@
+package com.eren.muzik.data.db
+
+import androidx.room.ColumnInfo
+import androidx.room.Dao
+import androidx.room.Entity
+import androidx.room.ForeignKey
+import androidx.room.PrimaryKey
+import androidx.room.Query
+import androidx.room.Upsert
+import kotlinx.coroutines.flow.Flow
+
+/** Şarkının sözü; bir kez bulununca internetsiz okunur. */
+@Entity(
+    tableName = "lyrics",
+    foreignKeys = [ForeignKey(SongEntity::class, ["id"], ["song_id"], onDelete = ForeignKey.CASCADE)],
+)
+data class LyricsEntity(
+    @PrimaryKey @ColumnInfo(name = "song_id") val songId: Long,
+    val state: String,
+    val source: String,
+    @ColumnInfo(name = "source_id") val sourceId: Long? = null,
+    val content: String? = null,
+    @ColumnInfo(name = "offset_ms", defaultValue = "0") val offsetMs: Long = 0,
+    @ColumnInfo(name = "fetched_at") val fetchedAt: Long,
+)
+
+/** Sözü aranacak şarkı. */
+data class LyricsTarget(
+    val id: Long,
+    val title: String,
+    @ColumnInfo(name = "title_raw") val titleRaw: String,
+    val artist: String?,
+    @ColumnInfo(name = "duration_ms") val durationMs: Long,
+)
+
+@Dao
+interface LyricsDao {
+    @Query("SELECT * FROM lyrics WHERE song_id = :songId")
+    fun observe(songId: Long): Flow<LyricsEntity?>
+
+    @Query("SELECT * FROM lyrics WHERE song_id = :songId")
+    suspend fun get(songId: Long): LyricsEntity?
+
+    @Upsert
+    suspend fun save(lyrics: LyricsEntity)
+
+    @Query("UPDATE lyrics SET offset_ms = :offsetMs WHERE song_id = :songId")
+    suspend fun setOffset(songId: Long, offsetMs: Long)
+
+    @Query("SELECT s.id, s.title, s.title_raw, ar.name AS artist, s.duration_ms FROM songs s LEFT JOIN artists ar ON ar.id = s.artist_id WHERE s.id = :songId")
+    suspend fun target(songId: Long): LyricsTarget?
+
+    /** Sözü hiç aranmamış şarkılar; çok dinlenen önce. Konuşma kaydı ve çok uzun parça aranmaz. */
+    @Query(
+        """SELECT s.id, s.title, s.title_raw, ar.name AS artist, s.duration_ms FROM songs s JOIN artists ar ON ar.id = s.artist_id
+        LEFT JOIN lyrics l ON l.song_id = s.id
+        WHERE l.song_id IS NULL AND s.missing = 0 AND s.duration_ms BETWEEN 40000 AND 900000
+        ORDER BY s.liked DESC, s.play_count DESC, s.added_at DESC LIMIT :limit""",
+    )
+    suspend fun unsearched(limit: Int): List<LyricsTarget>
+}

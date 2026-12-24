@@ -36,8 +36,11 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
+import com.eren.muzik.lyrics.LrcLib
+import com.eren.muzik.lyrics.LyricsRepo
 import com.eren.muzik.net.Http
 import com.eren.muzik.settings.SettingsStore
 import com.eren.muzik.stream.AudioResolver
@@ -80,15 +83,18 @@ class AppContainer(private val context: Context) {
     val online: Flow<Boolean> = onlineFlow(context)
 
     /**
-     * Uygulama her öne geldiğinde: çevrimiçiyse ya da olunca, kütüphane dolduktan sonra sanatçı bilgilerini tazeler.
+     * Uygulama her öne geldiğinde: çevrimiçiyse ya da olunca, kütüphane dolduktan sonra sanatçı bilgilerini tazeler, eksik sözleri toplar.
      * Mobil veride daha az.
      */
-    suspend fun keepArtistsFresh() = combine(online, collectionRepo.artists.map { it.isNotEmpty() }) { on, any -> on && any }
+    suspend fun keepFresh() = combine(online, collectionRepo.artists.map { it.isNotEmpty() }) { on, any -> on && any }
         .distinctUntilChanged()
         .collectLatest { ready ->
-            val metered = context.getSystemService(ConnectivityManager::class.java).isActiveNetworkMetered
-            if (ready) artistInfoRepo.refreshStale(if (metered) 5 else 25)
+            if (!ready) return@collectLatest
+            artistInfoRepo.refreshStale(if (isMetered()) 5 else 25)
+            lyricsRepo.fill(if (isMetered()) 5 else 40)
         }
+
+    private fun isMetered() = context.getSystemService(ConnectivityManager::class.java).isActiveNetworkMetered
 
     val sleepTimer = SleepTimer(clock)
     val settings = SettingsStore(context)
@@ -111,7 +117,8 @@ class AppContainer(private val context: Context) {
 
     /** Oynatıcının okuduğu yer; player paketi ağ kodunu görmesin diye arayüzü verilir. */
     @get:OptIn(UnstableApi::class)
-    val playbackSources: DataSource.Factory by lazy { PlaybackSources(context) { audioResolver } }
+    val playbackSources: DataSource.Factory by lazy { PlaybackSources(context, { (if (isMetered()) settings.mobileQuality else settings.wifiQuality).first() }) { audioResolver } }
+    val lyricsRepo by lazy { LyricsRepo(database.lyricsDao(), LrcLib(http), clock) { settings.findLyrics.first() } }
     val onlineSongs by lazy { OnlineSongs(libraryRepo, coverStore, thumbnails, http, clock) }
 
     val ytDlpRunner: YtDlpRunner by lazy { AndroidYtDlpRunner(context) }

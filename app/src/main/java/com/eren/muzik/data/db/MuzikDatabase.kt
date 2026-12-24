@@ -5,9 +5,9 @@ import androidx.room.Database
 import androidx.room.RoomDatabase
 
 @Database(
-    version = 2,
-    // 2: artist_info eklendi; var olan satırlara dokunulmaz.
-    autoMigrations = [AutoMigration(from = 1, to = 2)],
+    version = 3,
+    // 2: artist_info, 3: lyrics eklendi; var olan satırlara dokunulmaz.
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
     entities = [
         ArtistEntity::class,
         AlbumEntity::class,
@@ -22,6 +22,7 @@ import androidx.room.RoomDatabase
         SearchCacheEntity::class,
         ApiUsageEntity::class,
         ArtistInfoEntity::class,
+        LyricsEntity::class,
     ],
 )
 abstract class MuzikDatabase : RoomDatabase() {
@@ -30,4 +31,5 @@ abstract class MuzikDatabase : RoomDatabase() {
     abstract fun collectionDao(): CollectionDao
     abstract fun artistInfoDao(): ArtistInfoDao
     abstract fun youTubeDao(): YouTubeDao
+    abstract fun lyricsDao(): LyricsDao
 }

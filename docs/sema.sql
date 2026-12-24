@@ -1,4 +1,4 @@
--- Muzik uygulaması veritabanı, sürüm 2. Sürüm 2: artist_info eklendi (Room AutoMigration).
+-- Muzik uygulaması veritabanı, sürüm 3. Sürüm 2: artist_info, sürüm 3: lyrics eklendi (Room AutoMigration).
 -- Room varlıkları bu şemayı birebir karşılamalı. SQLite üzerinde denendi (FTS4).
 
 CREATE TABLE artists (
@@ -153,5 +153,15 @@ CREATE TABLE artist_info (                 -- internetten alınan sanatçı bilg
   discography TEXT,                        -- satır satır: yıl, sekme, albüm adı
   image_key TEXT,                          -- files/covers içindeki anahtar
   image_color INTEGER,
+  fetched_at INTEGER NOT NULL
+);
+
+CREATE TABLE lyrics (                      -- şarkı sözü; bir kez bulununca internetsiz okunur
+  song_id INTEGER PRIMARY KEY NOT NULL REFERENCES songs(id) ON DELETE CASCADE,
+  state TEXT NOT NULL,                     -- 'found', 'none', 'instrumental', 'hidden' (kullanıcı yanlış dedi)
+  source TEXT NOT NULL,                    -- 'file' (etikete gömülü), 'lrclib'
+  source_id INTEGER,                       -- LRCLIB kaydı
+  content TEXT,                            -- LRC; kelime zamanı varsa <dd:ss.xxx>, zamansızsa düz metin
+  offset_ms INTEGER NOT NULL DEFAULT 0,    -- söz bu kadar erken gelir
   fetched_at INTEGER NOT NULL
 );
