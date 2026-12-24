@@ -1,5 +1,9 @@
 package com.eren.muzik.ui.player
 
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.animation.core.Easing
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.snapshotFlow
 import kotlinx.coroutines.flow.first
@@ -40,6 +44,9 @@ class CoverMix {
     /** Beliren kapağın resmi yüklendi. */
     var ready by mutableStateOf(false)
 
+    /** Şeritteki kapaklardan resmi çizilmeye hazır olanlar, sıra öğesinin kimliğiyle. */
+    internal val landed = mutableStateMapOf<Long, Unit>()
+
     internal fun follow(target: Int, value: Float) {
         if (page != target) ready = false
         page = target
@@ -51,25 +58,46 @@ class CoverMix {
         amount = 0f
     }
 
-    /** Kaldığı yerden tamamlar; [onCovered] beliren kapak her yeri kaplayınca. */
-    internal suspend fun finish(target: Int, onCovered: suspend () -> Unit) {
+    /**
+     * Kaldığı yerden tamamlar; [onCovered] beliren kapak her yeri kaplayınca şeridi oraya götürür. [itemId] beliren
+     * öğe: üstteki, şeritteki aynı kapağın resmi çizilmeden kaldırılmaz.
+     */
+    internal suspend fun finish(target: Int, itemId: Long, onCovered: suspend () -> Unit) {
         if (page != target) follow(target, 0f)
         // Resim gelmeden başlarsa geçişin yarısı boş kapakla geçer.
         withTimeoutOrNull(READY_MS) { snapshotFlow { ready }.first { it } }
+        run(1f, lerp(FULL_MS, 520f, amount), Ease)
+        onCovered()
+        withTimeoutOrNull(LAND_MS) { snapshotFlow { itemId in landed }.first { it } }
+        // Alttaki sayfa çizilsin, sonra kaldır; arada boş kare görünmez.
+        repeat(2) { withFrameMillis {} }
+        clear()
+    }
+
+    /** Art arda atlanınca yarım kalan karışma: yakın olan uca hızla gider, sıçramaz. Tamamlandıysa true. */
+    internal suspend fun hurry(): Boolean {
+        val forward = amount > 0.45f
+        run(if (forward) 1f else 0f, 190f, FastOutSlowInEasing)
+        return forward
+    }
+
+    private suspend fun run(to: Float, length: Float, easing: Easing) {
         val start = amount
-        val length = lerp(1_250f, 420f, start)
         var passed = 0f
         var last = withFrameMillis { it }
         while (passed < length) withFrameMillis { now ->
             // Yeni şarkı kurulurken bir kare gecikirse hareket atlamaz, kaldığı yerden sürer.
             passed += (now - last).coerceAtMost(MAX_STEP_MS)
             last = now
-            amount = lerp(start, 1f, FastOutSlowInEasing.transform((passed / length).coerceIn(0f, 1f)))
+            amount = lerp(start, to, easing.transform((passed / length).coerceIn(0f, 1f)))
         }
-        onCovered()
-        // Alttaki sayfa çizilsin, sonra kaldır; arada boş kare görünmez.
-        repeat(2) { withFrameMillis {} }
-        clear()
+    }
+
+    private companion object {
+        const val FULL_MS = 1_750f
+
+        /** Hızı bütün yola yayılır; kapağın çoğu birkaç karede değişip gerisi boş geçmesin. */
+        val Ease = CubicBezierEasing(0.33f, 0.06f, 0.6f, 0.96f)
     }
 }
 
@@ -101,37 +129,32 @@ internal fun FollowSongEnd(mix: CoverMix, next: Int, durationMs: Long, isPlaying
 
 private const val MIX_MS = 5_500L
 private const val READY_MS = 350L
+private const val LAND_MS = 800L
 private const val MAX_STEP_MS = 28L
 
 /**
- * Beliren kapak: sınırı düz değil, dalgalı bir sıvı gibi ilerler; sınıra yakın yerler kırılarak akar. Gidenin üstünde
- * çizilir.
+ * Karışan iki kapaktan biri. [coming] beliren, değilse giden. İkisi aynı dalgalı sınırı kullanır ve toplanarak çizilir
+ * ([BlendMode.Plus]): sınırın bir yanında biri ne kadar açılıyorsa öteki o kadar kapanır. Üst üste konsaydı eriyen alt
+ * kenarda giden kapak sonuna dek görünür, son karede birden yok olurdu. Büyüme de gölgelendiricinin içindedir ki sınır
+ * ikisinde aynı yerde kalsın.
  */
 @Composable
-internal fun Modifier.liquidReveal(amount: () -> Float): Modifier {
+internal fun Modifier.mixes(coming: Boolean, amount: () -> Float): Modifier {
     val shader = remember { RuntimeShader(LIQUID) }
     return graphicsLayer {
         val t = amount()
-        val scale = lerp(1.14f, 1f, segment(t, 0f, 1f))
-        scaleX = scale
-        scaleY = scale
-        if (t >= 1f) {
+        blendMode = BlendMode.Plus
+        if (t <= 0f && !coming || t >= 1f && coming) {
             renderEffect = null
-        } else {
-            shader.setFloatUniform("size", size.width, size.height)
-            shader.setFloatUniform("t", t)
-            shader.setFloatUniform("wave", 46.dp.toPx())
-            renderEffect = RenderEffect.createRuntimeShaderEffect(shader, "content").asComposeRenderEffect()
+            return@graphicsLayer
         }
+        shader.setFloatUniform("size", size.width, size.height)
+        shader.setFloatUniform("t", t)
+        shader.setFloatUniform("wave", 46.dp.toPx())
+        shader.setFloatUniform("side", if (coming) 1f else 0f)
+        shader.setFloatUniform("zoom", if (coming) lerp(1.10f, 1f, t) else lerp(1f, 1.06f, t))
+        renderEffect = RenderEffect.createRuntimeShaderEffect(shader, "content").asComposeRenderEffect()
     }
-}
-
-/** Giden kapak hafifçe büyüyüp geride kalır. */
-internal fun Modifier.sinkBehind(amount: () -> Float): Modifier = graphicsLayer {
-    val t = amount()
-    val scale = lerp(1f, 1.07f, t)
-    scaleX = scale
-    scaleY = scale
 }
 
 private const val LIQUID = """
@@ -139,6 +162,8 @@ uniform shader content;
 uniform float2 size;
 uniform float t;
 uniform float wave;
+uniform float side;
+uniform float zoom;
 
 float hash(float2 p) { return fract(sin(dot(p, float2(127.1, 311.7))) * 43758.5453); }
 float noise(float2 p) {
@@ -153,12 +178,16 @@ half4 main(float2 at) {
     // Sağ alttan sol üste ilerler.
     float front = (1.0 - uv.x) * 0.38 + (1.0 - uv.y) * 0.62;
     float field = front * 0.62 + n * 0.38;
-    float edge = t * 1.34 - 0.17;
-    float open = 1.0 - smoothstep(edge - 0.17, edge + 0.17, field);
+    // Alanın değerleri 0,2 ile 0,78 arasında toplanır; sınır oradan geçer ki başta ve sonda bekleme olmasın.
+    field = clamp((field - 0.20) / 0.58, 0.0, 1.0);
+    float edge = t * 1.44 - 0.22;
+    float open = 1.0 - smoothstep(edge - 0.22, edge + 0.22, field);
     float bend = open * (1.0 - open) * 4.0;
-    float2 push = float2(noise(uv * 5.0 + 9.0) - 0.5, n - 0.5) * wave * (1.0 - open);
-    half4 color = content.eval(clamp(at + push * bend, float2(0.5), size - 0.5));
+    float mine = mix(1.0 - open, open, side);
+    float2 push = float2(noise(uv * 5.0 + 9.0) - 0.5, n - 0.5) * wave * (1.0 - mine);
+    float2 from = (at - size * 0.5) / zoom + size * 0.5 + push * bend;
+    half4 color = content.eval(clamp(from, float2(0.5), size - 0.5));
     // Sınırda ince bir ışık.
-    return color * half(open) + half4(half3(0.10 * bend * open), 0.0) * color.a;
+    return color * half(mine) + half4(half3(0.05 * bend * side), 0.0) * color.a;
 }
 """

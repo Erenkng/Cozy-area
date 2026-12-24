@@ -1,5 +1,6 @@
 package com.eren.muzik.catalog
 
+import kotlin.random.Random
 import com.eren.muzik.net.Json.quote
 import com.eren.muzik.data.ArtistShelf
 import com.eren.muzik.data.CatalogRelease
@@ -63,10 +64,45 @@ class DeezerCatalog(private val http: Http, private val base: String = "https://
         val number = id.substringAfter('-')
         return when {
             id.startsWith("artist-") -> artist(number)
+            id.startsWith(RADIO) -> """{"list":${get("artist/$number")},"tracks":${slim(radio(number), withCover = true)}}"""
+            id.startsWith(DISCOVERY) -> discovery(number.substringBefore('-'), number.substringAfter('-').split('_'))
             id.startsWith("album-") -> get("album/$number").let { """{"list":$it}""" }
             id.startsWith("chart-") -> """{"tracks":${get("chart/$number/tracks?limit=100")}}"""
             else -> get("playlist/$id").let { """{"list":$it}""" }
         }
+    }
+
+    /** Sanatçının ve ona benzeyenlerin karışığı; her soruşta başka. */
+    private suspend fun radio(number: String): List<JsonObject> = Json.parse(get("artist/$number/radio?limit=50")).objects("data")
+
+    /** Birkaç sanatçının radyosundan, o sanatçıların kendileri çıkarılarak. Aynı [week] aynı sıra. */
+    private suspend fun discovery(week: String, artists: List<String>): String {
+        val known = artists.mapNotNull { it.toLongOrNull() }.toSet()
+        val found = artists.flatMap { number ->
+            try {
+                radio(number)
+            } catch (_: IOException) {
+                emptyList()
+            }
+        }.filter { it.obj("artist")?.long("id") !in known }.distinctBy { it.long("id") }.shuffled(Random(week.hashCode()))
+        if (found.isEmpty()) throw IOException("Keşif boş")
+        // Bir sanatçıdan en çok iki şarkı.
+        val counts = HashMap<Long?, Int>()
+        val some = found.filter { counts.merge(it.obj("artist")?.long("id"), 1, Int::plus)!! <= 2 }.take(40)
+        return """{"list":{"title":"","picture_big":${quote(some.first().obj("album")?.text("cover_big"))}},"tracks":${slim(some, withCover = true)}}"""
+    }
+
+    /** Herkese açık listenin adı ve bütün şarkıları. */
+    suspend fun playlist(number: String): Pair<String, List<CatalogTrack>> {
+        val head = Json.parse(get("playlist/$number?limit=1"))
+        val tracks = mutableListOf<CatalogTrack>()
+        while (tracks.size < MAX_LIST) {
+            val page = Json.parse(get("playlist/$number/tracks?limit=100&index=${tracks.size}")).objects("data")
+            tracks += page.mapNotNull(::track)
+            if (page.size < 100) break
+            delay(120)
+        }
+        return head.text("title").orEmpty() to tracks
     }
 
     /** Sanatçının en çok dinlenenleri, arkasından bütün albümleri: "top" listesi şarkıların yalnız bir bölümünü verir. */
@@ -100,13 +136,19 @@ class DeezerCatalog(private val http: Http, private val base: String = "https://
         val answer = http.get("$base/$path")
         if (answer.code != 200) throw IOException("Katalog: ${answer.code}")
         // Hatayı da 200 ile verir.
-        if (answer.text.startsWith("{\"error\"")) throw IOException("Katalog hatası")
+        if (answer.text.startsWith("{\"error\"")) throw RefusedException()
         return answer.text
     }
+
+    /** Servis cevap verdi ama istenen yok ya da gizli. */
+    class RefusedException : IOException("Katalog hatası")
 
     companion object {
         const val PAGE = 30
         private const val MAX_ALBUMS = 40
+        private const val MAX_LIST = 3_000
+        const val RADIO = "radio-"
+        const val DISCOVERY = "kesif-"
 
         /** Cevabın yalnız okunan alanları; yüzlerce şarkının tam cevabı veritabanının satır sınırını aşar. */
         private fun slim(tracks: List<JsonObject>, withCover: Boolean): String = tracks.joinToString(",", """{"data":[""", "]}") { track ->

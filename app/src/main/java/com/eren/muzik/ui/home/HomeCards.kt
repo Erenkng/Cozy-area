@@ -1,5 +1,7 @@
 package com.eren.muzik.ui.home
 
+import com.eren.muzik.ui.components.cardShade
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
@@ -82,6 +84,20 @@ fun Mix.title(): String = when (kind) {
     MixKind.HOURS -> stringResource(R.string.mix_hours)
     MixKind.UNHEARD -> stringResource(R.string.mix_unheard)
     MixKind.ARTIST -> stringResource(R.string.mix_artist, name.orEmpty())
+    MixKind.REPEAT -> stringResource(R.string.mix_repeat)
+    MixKind.LIKED -> stringResource(R.string.mix_liked)
+    MixKind.CAPSULE -> stringResource(R.string.mix_capsule)
+    MixKind.ADDED -> stringResource(R.string.mix_added)
+    MixKind.DECADE -> decadeName(name.orEmpty())
+    MixKind.SHORT -> stringResource(R.string.mix_short)
+    MixKind.LONG -> stringResource(R.string.mix_long)
+}
+
+/** "90'lar", "2010'lar": ek okunuşa göre değişir. */
+@Composable
+private fun decadeName(from: String): String {
+    val short = if (from.startsWith("19")) from.drop(2) else from
+    return stringResource(if (from.endsWith("00") || from.takeLast(2) in setOf("10", "30", "40", "60", "90")) R.string.mix_decade_a else R.string.mix_decade_e, short)
 }
 
 @Composable
@@ -91,10 +107,17 @@ private fun Mix.about(): String = stringResource(
         MixKind.HOURS -> R.string.mix_hours_about
         MixKind.UNHEARD -> R.string.mix_unheard_about
         MixKind.ARTIST -> R.string.mix_artist_about
+        MixKind.REPEAT -> R.string.mix_repeat_about
+        MixKind.LIKED -> R.string.mix_liked_about
+        MixKind.CAPSULE -> R.string.mix_capsule_about
+        MixKind.ADDED -> R.string.mix_added_about
+        MixKind.DECADE -> R.string.mix_decade_about
+        MixKind.SHORT -> R.string.mix_short_about
+        MixKind.LONG -> R.string.mix_long_about
     },
 )
 
-/** Sana özel karışımlar: her biri kendi kapaklarının renginde, düz zeminli büyük kart. Köşe 28, boşluk 14, kapakların köşesi 14. */
+/** Sana özel karışımlar: her biri kendi kapaklarının renklerinde büyük kart. Köşe 28, boşluk 14, kapakların köşesi 14. */
 @Composable
 fun MixShelf(mixes: List<Mix>, onOpen: (String) -> Unit) = LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
     items(mixes, key = { it.id }) { mix ->
@@ -104,7 +127,7 @@ fun MixShelf(mixes: List<Mix>, onOpen: (String) -> Unit) = LazyRow(contentPaddin
         val source = remember { MutableInteractionSource() }
         Column(
             Modifier.size(212.dp, 236.dp).pressScale(source).clip(RoundedCornerShape(28.dp))
-                .background(lerp(colors.ground, colors.mesh[0], 0.16f))
+                .cardShade(colors)
                 .clickable(source, null, role = Role.Button) { onOpen(mix.id) }.padding(14.dp),
             Arrangement.SpaceBetween,
         ) {
@@ -119,6 +142,39 @@ fun MixShelf(mixes: List<Mix>, onOpen: (String) -> Unit) = LazyRow(contentPaddin
                 Text(mix.title(), color = Color.White, style = MaterialTheme.typography.titleMedium.copy(fontSize = 20.sp, lineHeight = 23.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(
                     if (mix.kind == MixKind.ARTIST) pluralStringResource(R.plurals.song_count, mix.songs.size, mix.songs.size) else mix.about(),
+                    color = Color.White.copy(alpha = ReadableColor.SECONDARY_ALPHA), style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
+/** İnternetten gelen karışımlar; [MixShelf] ile aynı kart. Şarkılar kitaplıkta yoktur, çalınca bulunur. */
+@Composable
+fun DiscoveryShelf(discoveries: List<Discovery>, load: suspend (String) -> File?, onOpen: (String) -> Unit) = LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    items(discoveries, key = { it.id }) { item ->
+        val files by produceState(emptyList<File>(), item) { value = item.covers.mapNotNull { load(it) } }
+        val colors = rememberListColors(files)
+        val source = remember { MutableInteractionSource() }
+        Column(
+            Modifier.size(212.dp, 236.dp).pressScale(source).clip(RoundedCornerShape(28.dp))
+                .cardShade(colors)
+                .clickable(source, null, role = Role.Button) { onOpen(item.id) }.padding(14.dp),
+            Arrangement.SpaceBetween,
+        ) {
+            Box(Modifier.fillMaxWidth().height(112.dp)) {
+                item.covers.reversed().forEachIndexed { i, url ->
+                    val place = item.covers.size - 1 - i
+                    RemoteImage(url, load, Modifier.padding(start = 34.dp * place, top = 8.dp * place).size(112.dp - 16.dp * place).clip(RoundedCornerShape(14.dp)))
+                }
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    item.artist?.let { stringResource(R.string.artist_radio, it) } ?: stringResource(R.string.discovery),
+                    color = Color.White, style = MaterialTheme.typography.titleMedium.copy(fontSize = 20.sp, lineHeight = 23.sp), maxLines = 2, overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    stringResource(if (item.artist == null) R.string.discovery_about else R.string.artist_radio_about),
                     color = Color.White.copy(alpha = ReadableColor.SECONDARY_ALPHA), style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 )
             }

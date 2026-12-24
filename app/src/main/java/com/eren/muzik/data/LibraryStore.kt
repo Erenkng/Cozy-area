@@ -52,6 +52,17 @@ data class SongListItem(
 )
 
 /** Çalmak ve oynatıcıda göstermek için gereken her şey. */
+/** En az iki şarkısı telefonda olan albüm; "Son eklenenler"de şarkıları yerine kendisi durur. */
+data class RecentAlbum(
+    val id: Long,
+    val title: String,
+    val artist: String?,
+    val count: Int,
+    @ColumnInfo(name = "cover_key") val coverKey: String?,
+    @ColumnInfo(name = "cover_color") val coverColor: Int?,
+    @ColumnInfo(name = "added_at") val addedAt: Long,
+)
+
 data class PlayableSong(
     val id: Long,
     val title: String,

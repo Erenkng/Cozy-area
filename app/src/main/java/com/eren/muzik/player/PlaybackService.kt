@@ -1,5 +1,6 @@
 package com.eren.muzik.player
 
+import kotlinx.coroutines.flow.combine
 import android.content.Context
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.audio.AudioSink
@@ -96,6 +97,7 @@ class PlaybackService : MediaLibraryService() {
         watchLiked()
         watchSleepTimer()
         watchOnlineSong()
+        watchWidget()
         scope.launch {
             while (isActive) {
                 delay(SAVE_EVERY_MS)
@@ -112,6 +114,8 @@ class PlaybackService : MediaLibraryService() {
     }
 
     override fun onDestroy() {
+        container.playing.value = false
+        container.refreshWidget()
         if (player.mediaItemCount > 0) queue.savePosition(player.currentPosition)
         tracker.finish(completed = false)?.let(queue::record)
         scope.cancel()
@@ -139,6 +143,7 @@ class PlaybackService : MediaLibraryService() {
                 queue.savePosition(player.currentPosition)
             }
             tracker.setPlaying(isPlaying)
+            container.playing.value = isPlaying
         }
 
         override fun onPlaybackStateChanged(playbackState: Int) {
@@ -220,6 +225,13 @@ class PlaybackService : MediaLibraryService() {
                 player.replaceMediaItem(player.currentMediaItemIndex, container.mediaItems.of(item, fresh))
             }
         }
+    }
+
+    @kotlin.OptIn(ExperimentalCoroutinesApi::class)
+    private fun watchWidget() = scope.launch {
+        queue.state.map { it.current?.songId }.distinctUntilChanged().flatMapLatest { id -> if (id == null) flowOf(null) else container.libraryRepo.song(id) }
+            .combine(container.playing) { song, playing -> song to playing }.distinctUntilChanged()
+            .collectLatest { (song, playing) -> container.showWidget(song, playing) }
     }
 
     private fun watchSleepTimer() = scope.launch {

@@ -127,10 +127,12 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        container.screenOpen = true
         container.playerConnection.connect()
     }
 
     override fun onStop() {
+        container.screenOpen = false
         container.playerConnection.release()
         super.onStop()
     }

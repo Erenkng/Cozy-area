@@ -1,5 +1,15 @@
 package com.eren.muzik.ui.components
 
+import com.eren.muzik.ui.theme.BrandInk
+import com.eren.muzik.ui.motion.Motion
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.draw.clip
+import androidx.compose.runtime.getValue
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.border
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.animateContentSize
 import androidx.compose.ui.unit.em
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -59,6 +69,8 @@ fun ArtistHero(
     scrolled: () -> Float,
     onPlay: () -> Unit,
     onShuffle: () -> Unit,
+    following: Boolean,
+    onFollow: () -> Unit,
     extra: @Composable () -> Unit,
 ) = Box(Modifier.fillMaxWidth(), Alignment.BottomCenter) {
     if (photo != null) {
@@ -96,6 +108,17 @@ fun ArtistHero(
             autoSize = TextAutoSize.StepBased(22.sp, 52.sp, 1.sp),
         )
         if (facts.isNotEmpty()) Text(facts, Modifier.padding(24.dp, 2.dp), style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.85f), textAlign = TextAlign.Center)
+        // Takipteyken dolu; dokununca bırakılır.
+        val fill by animateFloatAsState(if (following) 1f else 0f, Motion.defaultEffects(), label = "takip")
+        Row(
+            Modifier.padding(top = 12.dp).height(40.dp).clip(CircleShape).background(Color.White.copy(alpha = fill)).border(1.5.dp, Color.White.copy(alpha = 0.7f), CircleShape)
+                .toggleable(following, role = Role.Switch) { onFollow() }.padding(horizontal = 18.dp).animateContentSize(Motion.defaultSpatial()),
+            Arrangement.spacedBy(7.dp), Alignment.CenterVertically,
+        ) {
+            val ink = lerp(Color.White, BrandInk, fill)
+            if (following) Icon(painterResource(R.drawable.ic_check), null, Modifier.size(17.dp), tint = ink)
+            Text(stringResource(if (following) R.string.following else R.string.follow), style = MaterialTheme.typography.labelLarge, color = ink)
+        }
         Row(Modifier.padding(top = 16.dp, bottom = 22.dp), Arrangement.spacedBy(28.dp), Alignment.CenterVertically) {
             RoundAction(R.drawable.ic_shuffle, stringResource(R.string.shuffle_play), enabled, onShuffle)
             val source = remember { MutableInteractionSource() }

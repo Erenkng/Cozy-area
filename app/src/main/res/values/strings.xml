@@ -151,12 +151,23 @@
     <string name="welcome_swipe_liked">Böyle beğenilir.</string>
     <string name="welcome_swipe_song">Örnek şarkı</string>
     <string name="welcome_swipe_artist">Yalnız deneme, bir şey değişmez</string>
+    <string name="welcome_lists_title">Listelerin de gelsin.</string>
+    <string name="welcome_lists_text">Başka uygulamadaki listenin bağlantısını yapıştır, şarkıları bulalım. İstersen sonra da yaparsın.</string>
+    <string name="welcome_lists_from">Spotify, Apple Music, Deezer ya da CSV</string>
+    <plurals name="welcome_lists_done">
+        <item quantity="one">%d liste kitaplığında. Bir tane daha getirebilirsin.</item>
+        <item quantity="other">%d liste kitaplığında. Bir tane daha getirebilirsin.</item>
+    </plurals>
+    <string name="welcome_keys_title">Daha iyisi için.</string>
+    <string name="welcome_keys_text">İkisi de isteğe bağlı ve ücretsiz. Girmesen de her şey çalışır, Ayarlar’dan sonra da eklenir.</string>
+    <string name="welcome_deepl">Şarkı sözlerinde çok daha doğal çeviri</string>
+    <string name="welcome_youtube">YouTube listelerini açmak için</string>
     <string name="welcome_online_title">Aklına gelen şarkı.</string>
     <string name="welcome_online_text">Ara, hemen dinle, beğendiğini telefonuna indir. Hesap da anahtar da gerekmez.</string>
     <string name="welcome_finish">Dinlemeye başla</string>
     <string name="dismiss">Vazgeç</string>
     <string name="not_now">Şimdi değil</string>
-    <string name="show_welcome">Karşılamayı yeniden göster</string>
+    <string name="show_welcome">Karşılamayı baştan oynat</string>
 
     <!-- Ayarlar ve API anahtarı -->
     <string name="settings">Ayarlar</string>
@@ -220,6 +231,8 @@
     <string name="fact_format">Biçim</string>
     <string name="fact_played">Çalınma</string>
     <string name="fact_times">%1$d kez</string>
+    <string name="left_handed">Kadran solda</string>
+    <string name="left_handed_note">Çalma kadranı sol köşeye, sekmeler sağa geçer.</string>
     <string name="swipe_rows">Şarkıyı sağa sola çekme</string>
     <string name="swipe_rows_note">Sağa çekince sıraya ekler, sola çekince beğenir. İkisi üç nokta menüsünde de var.</string>
 
@@ -232,6 +245,55 @@
     <string name="edit_translation_hint">Türkçesi</string>
     <string name="edit_translation_note">Yazdığın bu telefonda kalır, üstüne yazılmaz. Boş bırakırsan bu satırın çevirisi görünmez.</string>
     <string name="lyrics_timing">Sözün zamanı</string>
+
+    <!-- Kapak tasarlama -->
+    <string name="design_cover">Kapağını tasarla</string>
+    <string name="design_pattern">Desen</string>
+    <string name="design_ground">Zemin</string>
+    <string name="design_accent">Desenin rengi</string>
+    <string name="design_text">Listenin adı yazsın</string>
+    <string name="design_photo">Fotoğraf seç</string>
+    <string name="design_save">Kapağı kaydet</string>
+    <string name="design_reset">Şarkıların kapaklarına dön</string>
+    <string name="pattern_plain">Düz</string>
+    <string name="pattern_record">Plak</string>
+    <string name="pattern_arcs">Yaylar</string>
+    <string name="pattern_bars">Çubuklar</string>
+    <string name="pattern_rays">Işınlar</string>
+    <string name="pattern_dots">Noktalar</string>
+    <string name="pattern_wave">Dalga</string>
+    <string name="pattern_covers">Kapaklar</string>
+    <string name="pattern_photo">Fotoğraf</string>
+
+    <!-- Ana ekran widget'ları -->
+    <string name="widget_player">Şimdi çalan</string>
+    <string name="widget_player_about">Çalan şarkının kapağı ve düğmeleri. Boyuna göre biçim değiştirir.</string>
+    <string name="widget_quick">Hızlı çal</string>
+    <string name="widget_quick_about">Tek dokunuşla günün karışımı, beğendiklerin ya da bütün şarkıların.</string>
+    <string name="widget_empty">Müzik’i aç, bir şarkı seç</string>
+    <string name="widget_all">Hepsi, karışık</string>
+
+    <!-- Liste aktarma -->
+    <string name="transfer_title">Listeni getir</string>
+    <string name="transfer_short">Listeni getir</string>
+    <string name="transfer_about">Başka bir uygulamadaki listenin paylaşım bağlantısını yapıştır. Liste herkese açık olmalı.</string>
+    <string name="transfer_field">Bağlantı ya da şarkı listesi</string>
+    <string name="transfer_go">Listeyi oku</string>
+    <string name="transfer_file">Dosyadan al</string>
+    <string name="transfer_other">Bağlantısı olmayan liste için şarkıları her satıra “Sanatçı - Şarkı” diye yapıştır ya da CSV dosyası seç.</string>
+    <string name="transfer_reading">Liste okunuyor</string>
+    <string name="transfer_matching">Şarkılar bulunuyor, %1$d / %2$d</string>
+    <string name="transfer_found">%2$d şarkının %1$d tanesi bulundu</string>
+    <string name="transfer_owned">Telefonunda</string>
+    <string name="transfer_missing">Bulunamadı</string>
+    <string name="transfer_name">Listenin adı</string>
+    <string name="transfer_default">Aktarılan liste</string>
+    <string name="transfer_save">Kitaplığa ekle</string>
+    <string name="transfer_part">Bağlantıdan yalnız ilk %1$d şarkı okunabildi. Tamamı için listeyi CSV olarak dışa aktarıp dosyadan al.</string>
+    <string name="transfer_unknown">Bu bağlantı tanınmadı. Spotify, Apple Music, Deezer ve YouTube listeleri okunur.</string>
+    <string name="transfer_private">Liste açılamadı. Gizli olabilir; paylaşım ayarını herkese açık yapıp yeniden dene.</string>
+    <string name="transfer_offline">Ulaşılamadı. İnterneti denetleyip yeniden dene.</string>
+    <string name="transfer_empty">Okunacak şarkı bulunamadı.</string>
 
     <!-- Çeviriyi yenile -->
     <string name="redo_translation">Çeviriyi yenile</string>
@@ -272,6 +334,31 @@
     <string name="mix_unheard_about">Telefonunda duruyor, sırasını bekliyor</string>
     <string name="mix_artist">%1$s karışımı</string>
     <string name="mix_artist_about">Onu dinlediğin günlerde yanında çalanlarla</string>
+    <string name="mix_repeat">Dilinden düşmeyenler</string>
+    <string name="mix_repeat_about">Son iki haftada en çok döndüklerin</string>
+    <string name="mix_liked">Beğendiklerin, karışık</string>
+    <string name="mix_liked_about">Kalp verdiklerinden her gün başka bir sıra</string>
+    <string name="mix_capsule">Zaman kapsülü</string>
+    <string name="mix_capsule_about">Bir zamanlar severdin, iki aydır açmadın</string>
+    <string name="mix_added">Yeni gelenler</string>
+    <string name="mix_added_about">Son haftalarda kitaplığına eklenenler</string>
+    <string name="mix_decade_a">%1$s’lar</string>
+    <string name="mix_decade_e">%1$s’ler</string>
+    <string name="mix_decade_about">Kitaplığındaki o yılların şarkıları</string>
+    <string name="mix_short">Yarım saatlik mola</string>
+    <string name="mix_short_about">Sevdiklerinden tam 30 dakika</string>
+    <string name="mix_long">Uzun yol</string>
+    <string name="mix_long_about">İki buçuk saat, hiç dokunmadan</string>
+    <string name="follow">Takip et</string>
+    <string name="following">Takiptesin</string>
+    <string name="following_shelf">Takip ettiklerin</string>
+    <string name="nothing_playing">Bir şarkı seç, burada çalsın.</string>
+    <string name="from_library">Kitaplığından</string>
+    <string name="discover_new">Keşfet</string>
+    <string name="discovery">Haftanın keşfi</string>
+    <string name="discovery_about">Zevkine yakın başka sanatçılar. Her hafta yenilenir.</string>
+    <string name="artist_radio">%1$s radyosu</string>
+    <string name="artist_radio_about">O ve ona benzeyenler, hep başka bir sıra</string>
     <string name="mix_keep">Liste olarak sakla</string>
     <string name="fresh_releases">Sanatçılarından yeni</string>
     <string name="new_artists">Bunları da sevebilirsin</string>
@@ -384,6 +471,7 @@
 
     <!-- Şarkı sözleri -->
     <string name="settings_lyrics">Şarkı sözleri</string>
+    <string name="main_translator">Ana çeviri motoru</string>
     <string name="find_lyrics">Sözleri internetten bul</string>
     <string name="find_lyrics_note">lrclib.net’e yalnız şarkının ve sanatçının adı gider. Bulunan söz telefona kaydedilir, internetsiz de açılır.</string>
     <string name="lyrics_open">Sözleri göster</string>
@@ -478,7 +566,7 @@
     <string name="added_to_downloads">İndirme sırasına eklendi</string>
     <string name="already_in_queue">Bu video zaten sırada</string>
     <string name="already_owned">Bu şarkı zaten kitaplığında</string>
-    <string name="not_youtube_link">Paylaşılan metinde YouTube bağlantısı bulunamadı</string>
+    <string name="not_youtube_link">Paylaşılan metinde tanınan bir müzik bağlantısı yok</string>
     <plurals name="downloading_songs">
         <item quantity="one">%d şarkı iniyor</item>
         <item quantity="other">%d şarkı iniyor</item>

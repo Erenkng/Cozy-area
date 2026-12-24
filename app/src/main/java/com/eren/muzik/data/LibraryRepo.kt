@@ -1,5 +1,6 @@
 package com.eren.muzik.data
 
+import kotlinx.coroutines.flow.combine
 import com.eren.muzik.core.TextKey
 import com.eren.muzik.data.db.SongDao
 import kotlinx.coroutines.flow.Flow
@@ -9,7 +10,10 @@ class LibraryRepo(private val dao: SongDao) : LibraryStore {
     fun songs(query: String): Flow<List<SongListItem>> =
         TextKey.ftsQuery(query)?.let(dao::observeMatches) ?: dao.observeAll()
 
-    fun recentlyAdded(): Flow<List<SongListItem>> = dao.observeRecentlyAdded(SHELF_SIZE)
+    /** Yeniden eskiye; birden çok şarkısı inmiş albüm tek parça. */
+    fun recentlyAdded(): Flow<List<RecentItem>> = combine(dao.observeRecentAlbums(SHELF_SIZE), dao.observeRecentlyAdded(SHELF_SIZE)) { albums, songs ->
+        (albums.map { RecentItem.Album(it) } + songs.map { RecentItem.Song(it) }).sortedByDescending { it.addedAt }.take(SHELF_SIZE)
+    }
 
     fun recentlyPlayed(): Flow<List<SongListItem>> = dao.observeRecentlyPlayed(SHELF_SIZE)
 
@@ -32,6 +36,9 @@ class LibraryRepo(private val dao: SongDao) : LibraryStore {
     suspend fun saveOnline(songs: List<OnlineSong>, now: Long): List<Long> = dao.saveOnline(songs, now)
 
     suspend fun importDownload(draft: SongDraft, key: String, channel: String?): Long = dao.importDownload(draft, key, channel)
+
+    /** Şarkının albümünün yılı; bilinenler. */
+    suspend fun years(): Map<Long, Int> = dao.years().associate { it.id to it.year }
 
     suspend fun onlineRow(uri: String): OnlineRow? = dao.onlineRow(uri)
 
@@ -72,5 +79,17 @@ class LibraryRepo(private val dao: SongDao) : LibraryStore {
     private companion object {
         const val SHELF_SIZE = 20
         const val FORGOTTEN_MS = 30L * 24 * 60 * 60 * 1000
+    }
+}
+
+sealed interface RecentItem {
+    val addedAt: Long
+
+    data class Album(val album: RecentAlbum) : RecentItem {
+        override val addedAt get() = album.addedAt
+    }
+
+    data class Song(val song: SongListItem) : RecentItem {
+        override val addedAt get() = song.addedAt
     }
 }

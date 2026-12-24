@@ -81,12 +81,14 @@ fun rememberListColors(covers: List<File>): ListColors {
             val each = covers.take(4).mapNotNull { MeshColors.read(it) }
             when {
                 each.isEmpty() -> CALM
-                each.size == 1 -> each[0]
+                // Tek kapak: kapakta gerçekten görünen renkler.
+                each.size == 1 -> CoverPalette.read(covers.first()) ?: each[0]
                 else -> List(4) { i -> each[i % each.size][i] }
             }
         }
     }
-    val family = remember(found) { Harmony.of(found) }
+    // Birkaç kapağın renkleri çatışabilir, tek kapağınkiler zaten bir aradadır.
+    val family = remember(found) { if (covers.size == 1) found.map(ReadableColor::behindLyrics) else Harmony.of(found) }
     val mesh = List(4) { animateColorAsState(Color(family[it]), Motion.colorFlow(), label = "liste rengi").value }
     val ground = remember(mesh) { Color(ReadableColor.mix(NIGHT, ReadableColor.background(mesh[3].toArgb()), 0.5)) }
     return remember(mesh, ground) { ListColors(mesh, ground, found.map(::Color)) }
@@ -184,7 +186,7 @@ internal fun Modifier.listMesh(colors: ListColors): Modifier {
     }
 }
 
-private const val HERO = """
+private const val HERO = SHADE + """
 uniform float2 size;
 layout(color) uniform half4 c0;
 layout(color) uniform half4 c1;
@@ -203,9 +205,9 @@ half4 main(float2 p) {
     float w1 = near(uv, float2(0.98, 0.10));
     float w2 = near(uv, float2(0.25, 0.62));
     float w3 = near(uv, float2(0.95, 0.60));
-    half3 color = half3((c0.rgb * w0 + c1.rgb * w1 + c2.rgb * w2 + c3.rgb * w3) / (w0 + w1 + w2 + w3));
+    float3 color = (toEye(c0.rgb) * w0 + toEye(c1.rgb) * w1 + toEye(c2.rgb) * w2 + toEye(c3.rgb) * w3) / (w0 + w1 + w2 + w3);
     // Alta doğru zemine karışır; sınır düz değil, hafif eğik.
     float down = p.y / size.y + 0.06 * (uv.x - 0.5);
-    return half4(mix(color, ground.rgb, half(smoothstep(0.36, 0.80, down))), 1.0);
+    return half4(fromEye(mix(color, toEye(ground.rgb), smoothstep(0.30, 0.92, down))) + half(grain(p)), 1.0);
 }
 """

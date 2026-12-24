@@ -174,6 +174,7 @@ Eren 24.12.2026'da ML Kit Translation'ı istatistik göndermemesi şartıyla ona
 - Ayarlardan bütün diller sırayla indirilebilir; önce boyut söylenir, boş yer denetlenir.
 - Satıra basılı tutunca çeviri elle düzeltilir (`translation_edited`); böyle sözün çevirisi kendiliğinden silinmez.
 - DeepL (Eren istedi, 24.12.2026): kullanıcı kendi ücretsiz anahtarını girerse çeviri oradan gelir (`DeepL`). Dışarı giden yalnız sözlerdir. Anahtar telefonda şifreli durur, yalnız istek başlığına konur. Anahtar yoksa, internet yoksa ya da hak bittiyse telefondaki çevirmen sürer; hak bitince altı saat sorulmaz. Elle düzeltilmiş çeviriye kendiliğinden dokunulmaz.
+- Ana çeviri motoru Ayarlar'dan da seçilir.
 - "Çeviriyi yenile": kullanıcı DeepL en iyi, DeepL hızlı ya da telefon arasından seçer (`TranslationModel`); seçtiği sonraki şarkılarda da kullanılır. Yenisi gelmezse eskisi kalır, gelirse elle düzeltilenler dahil yerini alır (ekranda yazar). Neyle çevrildiği `translation_source` içindedir. Çeviri sözle birlikte saklanır, internetsiz okunur.
 - Çeviri `lyrics.translation` içinde satır satır saklanır; söz değişince silinir.
 
@@ -408,3 +409,15 @@ Mini oynatıcıdan tam ekrana geçiş parmağı izler, yarıda bırakılabilir v
 | Samsung uygulamayı uyutur | Çalma ortasında kesinti | Kesinti algılanınca "Hiç uyumayan uygulamalar" ayarına götüren ipucu |
 | Android 17 sesi susturur | `logcat` içinde `AudioHardening` | Bölüm 3 kuralları; `adb shell cmd audio set-enable-hardening throw` |
 | API projesi kapatılır | 403 | Link yapıştırma ve yerel müzik etkilenmez |
+
+## Eren'in 24.12.2026'da istedikleri (0.19.0)
+
+- **Sekmeler:** Ana, Ara, Kitaplık. İndirilenler Kitaplık'ın bir bölümü; inerken orada şerit durur.
+- **Karışımlar** (`DailyMixes`): "Sana özel" dinlediklerinden, "Kitaplığından" yıllar, zaman kapsülü, yarım saat, uzun yol gibi. "Keşfet" internetten: haftanın keşfi ve sanatçı radyoları Deezer'ın herkese açık radyo ucundan, yalnız sanatçı numarasıyla (`deezer/kesif-…`, `deezer/radio-…`).
+- **Takip** (`followed_artists`): telefonda durur, bir yere gönderilmez; yeni yayınları Ana ekranda önde.
+- **Liste aktarma** (`transfer/`): Deezer açık servisten; Spotify (gömülü oynatıcı sayfası, en çok 100 şarkı) ve Apple Music (liste sayfası) herkese açık sayfanın içindeki veriden. Resmî bir uç değildir, biçimi değişirse "metin ya da CSV" yolu kalır. Hesap, giriş ve çerez yok. Şarkılar önce telefonda, sonra Deezer'da aranır; emin olunmayan "bulunamadı" görünür.
+- **Tasarlanan liste kapağı** (`ui/cover`): `playlists.cover_*`; çizim önizlemeyle aynı koddan 1080 piksel kaydedilir.
+- **Tablet** (`ui/tablet`): kısa kenarı 600 dp ve üstü. Alt köşelerin birinde `ThumbTabs`, ötekinde `ThumbDial`; "Kadran solda" ayarı yer değiştirir. Uygulama yine Android 17 ister.
+- **Widget'lar** (`widget/`): "Şimdi çalan" (dört biçim) ve "Hızlı çal". `RemoteViews` ile, yeni kütüphane yok. Çizimi `PlaybackService` tetikler; düğmeler `WidgetButtons`'a gelir.
+- **Renk geçişleri** (`SHADE`): karışım algısal uzayda, bir tonun altında gürültüyle. Söz zemini ekranın kendi çözünürlüğünde çizilir; küçük çizilip büyütülünce kareler görünüyordu.
+- **Şarkı geçişi** (`CoverMix`): iki kapak aynı sınırla ve toplanarak çizilir, 1,75 saniye. Bulanık zemin aynı değerden okur.

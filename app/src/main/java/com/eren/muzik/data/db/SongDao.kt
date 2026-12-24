@@ -1,5 +1,6 @@
 package com.eren.muzik.data.db
 
+import com.eren.muzik.data.RecentAlbum
 import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Insert
@@ -19,6 +20,8 @@ import com.eren.muzik.data.TagTarget
 import kotlinx.coroutines.flow.Flow
 import kotlin.math.abs
 
+data class SongYear(val id: Long, val year: Int)
+
 @Dao
 abstract class SongDao {
     // cover_key '' : kapak arandı, yok.
@@ -31,8 +34,16 @@ abstract class SongDao {
     @Query("$SONG_LIST_COLUMNS WHERE $LOCAL AND s.id IN (SELECT docid FROM songs_fts WHERE songs_fts MATCH :fts) ORDER BY s.search_text, s.id")
     abstract suspend fun matches(fts: String): List<SongListItem>
 
-    /** "Son eklenenler" */
-    @Query("$SONG_LIST_COLUMNS WHERE $LOCAL AND s.missing = 0 ORDER BY s.added_at DESC, s.id DESC LIMIT :limit")
+    @Query(
+        """SELECT al.id, al.name AS title, ar.name AS artist, COUNT(*) AS count, MAX(NULLIF(s.cover_key, '')) AS cover_key, s.cover_color,
+        (SELECT MAX(x.added_at) FROM songs x WHERE x.album_id = al.id AND x.missing = 0) AS added_at
+        FROM songs s JOIN albums al ON al.id = s.album_id LEFT JOIN artists ar ON ar.id = al.artist_id
+        WHERE $LOCAL AND s.missing = 0 GROUP BY al.id HAVING COUNT(*) >= 2 ORDER BY added_at DESC LIMIT :limit""",
+    )
+    abstract fun observeRecentAlbums(limit: Int): Flow<List<RecentAlbum>>
+
+    /** "Son eklenenler"in tek duran şarkıları: albümünden telefonda başka şarkı olmayanlar. */
+    @Query("$SONG_LIST_COLUMNS WHERE $LOCAL AND s.missing = 0 AND (s.album_id IS NULL OR (SELECT COUNT(*) FROM songs x WHERE x.album_id = s.album_id AND x.missing = 0 AND x.media_uri NOT LIKE 'youtube:%') < 2) ORDER BY s.added_at DESC, s.id DESC LIMIT :limit")
     abstract fun observeRecentlyAdded(limit: Int): Flow<List<SongListItem>>
 
     /** "Son döndürdüklerin" */
@@ -73,6 +84,9 @@ abstract class SongDao {
     @Transaction
     open suspend fun setCovers(covers: List<CoverResult>) =
         covers.forEach { setCover(it.songId, it.key.orEmpty(), it.color) }
+
+    @Query("SELECT s.id, al.year FROM songs s JOIN albums al ON al.id = s.album_id WHERE al.year BETWEEN 1900 AND 2100")
+    abstract suspend fun years(): List<SongYear>
 
     /**
      * Aynı video ya da katalog şarkısı varsa onun kimliği verilir, satır bozulmaz. Katalog şarkısı telefonda dosya

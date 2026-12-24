@@ -1,5 +1,19 @@
 package com.eren.muzik.ui
 
+import com.eren.muzik.ui.cover.CoverDesignScreen
+import com.eren.muzik.ui.components.rememberCoverShade
+import com.eren.muzik.ui.tablet.rememberTabletShape
+import com.eren.muzik.ui.tablet.ThumbTabs
+import com.eren.muzik.ui.tablet.TabletShape
+import com.eren.muzik.ui.tablet.TabletPlayer
+import com.eren.muzik.ui.tablet.TabletFrame
+import com.eren.muzik.ui.tablet.LyricsStage
+import com.eren.muzik.data.PlayableSong
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.animation.fadeOut
+import com.eren.muzik.ui.transfer.TransferScreen
+import com.eren.muzik.transfer.TransferLink
 import com.eren.muzik.translate.DeepLProblem
 import com.eren.muzik.ui.settings.DeepLScreen
 import com.eren.muzik.ui.theme.SongAccent
@@ -90,7 +104,6 @@ import com.eren.muzik.ui.components.Flight
 import com.eren.muzik.ui.components.FlyingCover
 import com.eren.muzik.ui.components.Selection
 import com.eren.muzik.ui.components.SelectionBar
-import com.eren.muzik.ui.downloads.DownloadsScreen
 import com.eren.muzik.ui.enginetest.EngineTestScreen
 import com.eren.muzik.ui.gesture.rememberHaptics
 import com.eren.muzik.ui.home.HomeScreen
@@ -165,6 +178,7 @@ fun AppScreen(
     val contextTitle by player.contextTitle.collectAsStateWithLifecycle()
     val sleepPlan by player.sleepTimer.plan.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableStateOf(Tab.LIBRARY) }
+    if (tab !in Tab.shown) tab = Tab.LIBRARY
     val lyrics by player.lyrics.collectAsStateWithLifecycle()
     val translation by player.translation.collectAsStateWithLifecycle()
     val navLabels by library.navLabels.collectAsStateWithLifecycle()
@@ -188,6 +202,13 @@ fun AppScreen(
     var addingToPlaylist by remember { mutableStateOf<List<Long>?>(null) }
     var position by remember { mutableLongStateOf(connection.positionMs) }
     val sheet = rememberPlayerSheetState()
+    val tablet = rememberTabletShape()
+    val leftHanded by library.leftHanded.collectAsStateWithLifecycle()
+    LaunchedEffect(tablet) { if (tablet != null) sheet.collapse() }
+    // Tablette oynatıcı hep açıktır; kapak yerine sözler açılır.
+    fun openPlayer() {
+        if (tablet == null) sheet.expand() else lyricsOpen = true
+    }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val haptics = rememberHaptics()
@@ -211,6 +232,7 @@ fun AppScreen(
     UndoMessage(player, snackbar)
     ProblemMessage(player, snackbar)
     BackHandler(selection.active && !sheet.expanded) { selection.clear() }
+    BackHandler(tablet != null && lyricsOpen) { lyricsOpen = false }
     PredictiveBackHandler(sheet.expanded) { events ->
         try {
             events.collect { sheet.followBack(it.progress) }
@@ -236,6 +258,7 @@ fun AppScreen(
         when {
             video != null -> openVideo = OpenVideo(video, null, list)
             list != null -> open(Page.YouTubeList(list))
+            TransferLink.find(text) != null -> open(Page.Transfer(text))
             else -> tell(resources.getString(R.string.not_youtube_link))
         }
     }
@@ -264,7 +287,7 @@ fun AppScreen(
     val swipeRows by library.swipeRows.collectAsStateWithLifecycle()
     var menu by remember { mutableStateOf<SongMenuTarget?>(null) }
     // Yalnız çalan şarkı değişince yenilenir; yoksa her durum değişiminde bütün satırlar yeniden kurulur.
-    val songs = remember(now.song?.id, now.isPlaying, added, pending, swipeRows) {
+    val songs = remember(now.song?.id, now.isPlaying, added, pending, swipeRows, tablet) {
         SongActions(
             currentId = now.song?.id,
             isPlaying = now.isPlaying,
@@ -287,7 +310,7 @@ fun AppScreen(
             },
             addToQueue = { song, from ->
                 haptics.click()
-                if (from != null && now.song != null && Motion.enabled) flight = Flight((flight?.id ?: 0) + 1, song, from)
+                if (from != null && now.song != null && Motion.enabled && tablet == null) flight = Flight((flight?.id ?: 0) + 1, song, from)
                 connection.addToQueue(song.id)
                 tell(added)
             },
@@ -309,9 +332,71 @@ fun AppScreen(
     }
     val listName = contextTitle ?: stringResource(contextName(playContext?.type))
 
+    fun playerActions(song: PlayableSong) = PlayerActions(
+        toggle = connection::togglePlay,
+        next = connection::next,
+        previous = connection::previous,
+        seek = { position = it; connection.seekTo(it) },
+        like = player::toggleLiked,
+        shuffle = connection::toggleShuffle,
+        repeat = connection::cycleRepeat,
+        openQueue = { queueOpen = true },
+        openSleep = { sleepOpen = true },
+        addToPlaylist = { addingToPlaylist = listOf(song.id) },
+        openArtist = {
+            song.artistId?.let { open(Page.Collection(CollectionRef(CollectionType.ARTIST, it.toString()))); sheet.collapse() }
+        },
+        neverPlay = player::toggleNeverPlay,
+        download = {
+            OnlineUri.key(song.mediaUri)?.let { key ->
+                val image = if (OnlineUri.isCatalog(key)) null else "https://i.ytimg.com/vi/$key/mqdefault.jpg"
+                download(listOf(YouTubeVideo(key, song.title, song.artist, image, song.durationMs, album = song.album)))
+            }
+        },
+        collapse = sheet::collapse,
+        showItem = { connection.jumpTo(it, play = false) },
+        toggleLyrics = { haptics.click(); lyricsOpen = !lyricsOpen },
+        lyrics = LyricsActions(
+            search = player::searchLyrics,
+            nextVersion = { player.nextLyrics { tell(resources.getString(R.string.lyrics_no_other)) } },
+            shift = player::shiftLyrics,
+            hide = player::hideLyrics,
+            translate = { haptics.click(); player.tapTranslate() },
+            downloadLanguages = player::downloadLanguages,
+            dismissLanguages = player::dismissLanguages,
+            translationFirst = player::setTranslationFirst,
+            beat = player::setBeatPercent,
+            editLine = player::editTranslation,
+            redo = { model ->
+                player.redoTranslation(model) { problem ->
+                    tell(
+                        resources.getString(
+                            when (problem) {
+                                null -> R.string.redo_done
+                                DeepLProblem.QUOTA -> R.string.redo_quota
+                                DeepLProblem.BAD_KEY, DeepLProblem.NO_KEY -> R.string.deepl_bad
+                                DeepLProblem.OFFLINE -> R.string.deepl_offline
+                            },
+                        ),
+                    )
+                }
+            },
+            deepL = { open(Page.DeepL); sheet.collapse() },
+        ),
+    )
+
     CompositionLocalProvider(LocalSongColor provides now.song?.coverColor) { SongAccent(now.song?.coverColor) {
         Surface(Modifier.fillMaxSize()) {
-            Box {
+            val mesh = rememberMeshColors(now.song?.coverKey, now.song?.coverColor)
+            val glow = rememberCoverShade(now.song?.coverKey, now.song?.coverColor)
+            val accent = if (now.song == null) MaterialTheme.colorScheme.surfaceContainerHighest else mesh[1].value
+            fun select(next: Tab) {
+                tab = next
+                pages = listOf()
+                selection.clear()
+                if (tablet != null) lyricsOpen = false
+            }
+            val main = @Composable { Box(Modifier.fillMaxSize()) {
                 // Mini oynatıcı ve gezinme içeriğin üstünde yüzer; listeler sonlarında bu kadar boşluk bırakır.
                 var barHeight by remember { mutableIntStateOf(0) }
                 val bottomSpace = with(LocalDensity.current) { barHeight.toDp() }
@@ -329,7 +414,7 @@ fun AppScreen(
                                     tabs.SaveableStateProvider(shown) {
                                         Box(if (shown == Tab.HOME || shown == Tab.LIBRARY) Modifier.fillMaxSize() else Modifier.fillMaxSize().statusBarsPadding()) {
                                             when (shown) {
-                                                Tab.HOME -> HomeScreen(now, { position }, songs, onOpen = sheet::expand, onToggle = connection::togglePlay, onSettings = { open(Page.Settings) }, onChart = { open(Page.Chart(it)) }, onMix = { open(Page.Mix(it)) }, onSummary = { open(Page.Summary) }, home)
+                                                Tab.HOME -> HomeScreen(now, glow, { position }, songs, onOpen = ::openPlayer, onToggle = connection::togglePlay, onSettings = { open(Page.Settings) }, onChart = { open(Page.Chart(it)) }, onMix = { open(Page.Mix(it)) }, onSummary = { open(Page.Summary) }, onAlbum = { open(Page.Collection(CollectionRef(CollectionType.ALBUM, it.toString()))) }, home)
                                                 Tab.SEARCH -> SearchScreen(
                                                     library, youTube, songs,
                                                     onLink = ::openLink,
@@ -340,12 +425,14 @@ fun AppScreen(
                                                     swipe = videoSwipe,
                                                 )
                                                 Tab.LIBRARY -> LibraryScreen(
-                                                    library, collections, songs, now.song?.coverColor,
+                                                    library, collections, songs, glow,
                                                     onOpen = { open(Page.Collection(it)) },
                                                     onMessage = { tell(it) },
                                                     onSettings = { open(Page.Settings) },
+                                                    onTransfer = { open(Page.Transfer("")) },
+                                                    downloads = youTube,
                                                 )
-                                                Tab.DOWNLOADS -> DownloadsScreen(youTube)
+                                                Tab.DOWNLOADS -> Unit
                                             }
                                         }
                                     }
@@ -365,12 +452,19 @@ fun AppScreen(
                                             onRemoved = { id, before, title ->
                                                 tell(resources.getString(R.string.removed_from_playlist, title)) { collections.restore(id, before) }
                                             },
+                                            onDesign = { open(Page.CoverDesign(page.ref.id.toLong())) },
                                         )
                                     }
                                     is Page.YouTubeList -> PlaylistImportScreen(
                                         page.id, youTube, ::goBack,
                                         onPlay = { list -> list.firstOrNull { it.available }?.let { youTube.play(list, it, page.id) } },
                                         onDownload = { download(it); goBack() },
+                                    )
+                                    is Page.CoverDesign -> CoverDesignScreen(page.playlistId, collections, ::goBack)
+                                    is Page.Transfer -> TransferScreen(
+                                        page.text, ::goBack,
+                                        onYouTube = { goBack(); openLink(it) },
+                                        onDone = { id -> goBack(); open(Page.Collection(CollectionRef(CollectionType.PLAYLIST, id.toString()))) },
                                     )
                                     is Page.Chart -> ChartScreen(
                                         page.id, youTube, ::goBack,
@@ -402,7 +496,6 @@ fun AppScreen(
                         )
                     }
                 }
-                val mesh = rememberMeshColors(now.song?.coverKey, now.song?.coverColor)
                 val meshClock = rememberCoverClock(livingCover && now.isPlaying && !sheet.expanded)
                 Box(Modifier.fillMaxSize().padding(bottom = bottomSpace)) {
                     SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter)) { data ->
@@ -416,7 +509,7 @@ fun AppScreen(
                         )
                     }
                 }
-                Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().onSizeChanged { barHeight = it.height }.bottomFade(navLabels)) {
+                Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().onSizeChanged { barHeight = it.height }.then(if (tablet != null) Modifier else Modifier.bottomFade(navLabels))) {
                     AnimatedVisibility(selection.active) {
                         val playlist = (pages.lastOrNull()?.let(Page::restore) as? Page.Collection)?.ref?.takeIf { it.type == CollectionType.PLAYLIST }?.id?.toLong()
                         SelectionBar(
@@ -430,7 +523,7 @@ fun AppScreen(
                             onRemove = playlist?.let { id -> { collections.remove(id, selection.ids); selection.clear() } },
                         )
                     }
-                    AnimatedVisibility(now.song != null, enter = expandVertically(Motion.defaultSpatial()) + fadeIn(Motion.fade())) {
+                    AnimatedVisibility(now.song != null && tablet == null, enter = expandVertically(Motion.defaultSpatial()) + fadeIn(Motion.fade())) {
                         val song = now.song ?: return@AnimatedVisibility
                         MiniPlayer(
                             song, now, { position },
@@ -448,14 +541,13 @@ fun AppScreen(
                         )
                     }
                     // Oynatıcı yükselirken gezinme aşağı çekilir.
-                    val accent by mesh[1]
-                    NavigationRow(tab, if (now.song == null) MaterialTheme.colorScheme.surfaceContainerHighest else accent, navLabels, Modifier.padding(top = 6.dp).graphicsLayer {
-                        translationY = sheet.progress * size.height
-                        alpha = 1f - segment(sheet.progress, 0f, 0.4f)
-                    }) {
-                        tab = it
-                        pages = listOf()
-                        selection.clear()
+                    if (tablet == null) {
+                        NavigationRow(tab, accent, navLabels, Modifier.padding(top = 6.dp).graphicsLayer {
+                            translationY = sheet.progress * size.height
+                            alpha = 1f - segment(sheet.progress, 0f, 0.4f)
+                        }, ::select)
+                    } else if (tablet == TabletShape.LANDSCAPE) {
+                        Spacer(Modifier.navigationBarsPadding())
                     }
                 }
                 val song = now.song
@@ -465,58 +557,7 @@ fun AppScreen(
                         song, now, queueState, player::song, listName, { position }, sheet, haptics,
                         rememberSleepMinutes(player.sleepTimer, sleepPlan), sleepPlan != null,
                         lyrics, translation, lyricsOpen, livingCover, { connection.positionMs }, player.beatMeter, beatPercent,
-                        PlayerActions(
-                            toggle = connection::togglePlay,
-                            next = connection::next,
-                            previous = connection::previous,
-                            seek = { position = it; connection.seekTo(it) },
-                            like = player::toggleLiked,
-                            shuffle = connection::toggleShuffle,
-                            repeat = connection::cycleRepeat,
-                            openQueue = { queueOpen = true },
-                            openSleep = { sleepOpen = true },
-                            addToPlaylist = { addingToPlaylist = listOf(song.id) },
-                            openArtist = {
-                                song.artistId?.let { open(Page.Collection(CollectionRef(CollectionType.ARTIST, it.toString()))); sheet.collapse() }
-                            },
-                            neverPlay = player::toggleNeverPlay,
-                            download = {
-                                OnlineUri.key(song.mediaUri)?.let { key ->
-                                    val image = if (OnlineUri.isCatalog(key)) null else "https://i.ytimg.com/vi/$key/mqdefault.jpg"
-                                    download(listOf(YouTubeVideo(key, song.title, song.artist, image, song.durationMs, album = song.album)))
-                                }
-                            },
-                            collapse = sheet::collapse,
-                            showItem = { connection.jumpTo(it, play = false) },
-                            toggleLyrics = { haptics.click(); lyricsOpen = !lyricsOpen },
-                            lyrics = LyricsActions(
-                                search = player::searchLyrics,
-                                nextVersion = { player.nextLyrics { tell(resources.getString(R.string.lyrics_no_other)) } },
-                                shift = player::shiftLyrics,
-                                hide = player::hideLyrics,
-                                translate = { haptics.click(); player.tapTranslate() },
-                                downloadLanguages = player::downloadLanguages,
-                                dismissLanguages = player::dismissLanguages,
-                                translationFirst = player::setTranslationFirst,
-                                beat = player::setBeatPercent,
-                                editLine = player::editTranslation,
-                                redo = { model ->
-                                    player.redoTranslation(model) { problem ->
-                                        tell(
-                                            resources.getString(
-                                                when (problem) {
-                                                    null -> R.string.redo_done
-                                                    DeepLProblem.QUOTA -> R.string.redo_quota
-                                                    DeepLProblem.BAD_KEY, DeepLProblem.NO_KEY -> R.string.deepl_bad
-                                                    DeepLProblem.OFFLINE -> R.string.deepl_offline
-                                                },
-                                            ),
-                                        )
-                                    }
-                                },
-                                deepL = { open(Page.DeepL); sheet.collapse() },
-                            ),
-                        ),
+                        playerActions(song),
                     )
                 }
                 val gap = with(LocalDensity.current) { MiniCoverLeft.toPx() }
@@ -527,6 +568,21 @@ fun AppScreen(
                         to = { Offset(gap, sheet.miniTopPx.floatValue + above) },
                         onLanded = { arrivals++; if (flight == current) flight = null },
                     )
+                }
+            } }
+            if (tablet == null) main() else TabletFrame(
+                tablet, leftHanded,
+                tabs = { ThumbTabs(tab, accent, if (lyricsOpen) ({ lyricsOpen = false }) else if (pages.isNotEmpty()) ::goBack else null, ::select) },
+                player = { place ->
+                    val song = now.song
+                    TabletPlayer(song, now, { position }, leftHanded, lyricsOpen, sleepPlan != null, haptics, song?.let(::playerActions), place)
+                },
+            ) {
+                main()
+                AnimatedVisibility(lyricsOpen && now.song != null, enter = fadeIn(Motion.colorFlow()), exit = fadeOut(Motion.colorFlow())) {
+                    now.song?.let { song ->
+                        LyricsStage(song, now.isPlaying, livingCover, lyrics, translation, { connection.positionMs }, player.beatMeter, beatPercent, leftHanded, playerActions(song))
+                    }
                 }
             }
         }

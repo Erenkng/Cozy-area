@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.player
 
+import androidx.compose.animation.core.spring
 import com.eren.muzik.translate.TranslationModel
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.imePadding
@@ -290,9 +291,11 @@ private fun Flowing(lyrics: Lyrics, translation: List<String>?, swapped: Boolean
         LazyColumn(Modifier.fillMaxSize(), list, PaddingValues(top = above, bottom = maxHeight * 0.7f)) {
             itemsIndexed(rows) { i, row ->
                 val distance = i - active
+                // Söylenen satırın çevresi açılır: üsttekiler biraz yukarı, alttakiler biraz aşağı çekilir.
+                val apart by animateFloatAsState(distance.sign.toFloat(), if (Motion.enabled) spring(dampingRatio = 0.9f, stiffness = 90f) else tween(0), label = "aralık")
                 val place = Modifier.graphicsLayer {
                     // Her karede yenilensin diye kare saati okunur.
-                    if (frame >= 0) translationY = springs.offset(i)
+                    if (frame >= 0) translationY = springs.offset(i) + apart * FOCUS_GAP.dp.toPx()
                 }
                 if (row.line == null) Gap(row, distance == 0, place) { time }
                 else Line(row, row.line, distance, held, place, { time }, { onEdit(row.index) }) { onSeek((row.startMs - offset).coerceAtLeast(0)) }
@@ -307,6 +310,8 @@ private fun Line(row: LyricRow, line: LyricLine, distance: Int, held: Boolean, m
     val isActive = distance == 0
     val glow by animateFloatAsState(if (isActive) 1f else 0f, tween(if (isActive) 260 else 520), label = "satır")
     val far = abs(distance)
+    // Sıradakiler söylenmişlerden biraz daha küçük; öne gelen büyür.
+    val size by animateFloatAsState(if (isActive) 1f else if (distance > 0) 0.84f else 0.9f, if (Motion.enabled) spring(dampingRatio = 0.9f, stiffness = 90f) else tween(0), label = "boy")
     val blur by animateFloatAsState(if (held || isActive) 0f else (far * 1.2f).coerceAtMost(3.6f), tween(420), label = "bulanıklık")
     val rest by animateFloatAsState(if (held) 0.6f else if (far <= 1) 0.42f else 0.3f, tween(420), label = "solukluk")
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
@@ -323,9 +328,8 @@ private fun Line(row: LyricRow, line: LyricLine, distance: Int, held: Boolean, m
             .semantics { selected = isActive }
             .padding(horizontal = 24.dp, vertical = 11.dp)
             .graphicsLayer {
-                val scale = lerp(0.93f, 1f, glow)
-                scaleX = scale
-                scaleY = scale
+                scaleX = size
+                scaleY = size
                 transformOrigin = TransformOrigin(0f, 0.5f)
                 // Basamak basamak: her karede yeni bulanıklık hesaplanmaz, aynı basamakta hazır resim kullanılır.
                 val level = (blur / BLUR_STEP).roundToInt() * BLUR_STEP
@@ -433,6 +437,9 @@ private fun smooth(t: Float) = t * t * (3 - 2 * t)
 
 private const val BLUR_STEP = 1.2f
 
+/** Söylenen satırın üstünde ve altında fazladan boşluk (dp). */
+private const val FOCUS_GAP = 14
+
 /** Bundan uzaktaki satıra önce yaklaşılır, sonra kayılır. */
 private const val FAR_ROWS = 24
 
@@ -527,20 +534,6 @@ private fun RedoSheet(saved: SongLyrics, cloud: Boolean, onDismiss: () -> Unit, 
         )
     }
 }
-
-private val TranslationModel.title: Int
-    get() = when (this) {
-        TranslationModel.QUALITY -> R.string.model_quality
-        TranslationModel.FAST -> R.string.model_fast
-        TranslationModel.PHONE -> R.string.model_phone
-    }
-
-private val TranslationModel.note: Int
-    get() = when (this) {
-        TranslationModel.QUALITY -> R.string.model_quality_note
-        TranslationModel.FAST -> R.string.model_fast_note
-        TranslationModel.PHONE -> R.string.model_phone_note
-    }
 
 /** Büyük yazılan hangisi: iki yarımlı hap, seçilenin altındaki beyaz parça kayar. Hap 48, parça 40, boşluk 4. */
 @Composable

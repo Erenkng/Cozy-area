@@ -1,5 +1,9 @@
 package com.eren.muzik.ui.settings
 
+import com.eren.muzik.ui.tablet.rememberTabletShape
+import com.eren.muzik.ui.player.title
+import com.eren.muzik.ui.player.note
+import com.eren.muzik.translate.TranslationModel
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -94,6 +98,11 @@ fun SettingsScreen(
         ChoiceItem(stringResource(R.string.nav_labels), NavLabels.entries, navLabels, { it.label }, { it.detail }, library::setNavLabels)
         val swipe by library.swipeRows.collectAsStateWithLifecycle()
         SwitchItem(stringResource(R.string.swipe_rows), stringResource(R.string.swipe_rows_note), swipe, library::setSwipeRows)
+        if (rememberTabletShape() != null) {
+            val left by library.leftHanded.collectAsStateWithLifecycle()
+            SwitchItem(stringResource(R.string.left_handed), stringResource(R.string.left_handed_note), left, library::setLeftHanded)
+        }
+        Item(stringResource(R.string.show_welcome), null, onWelcome)
     }
     Section(stringResource(R.string.settings_player), R.drawable.ic_play) {
         val living by library.livingCover.collectAsStateWithLifecycle()
@@ -104,6 +113,12 @@ fun SettingsScreen(
         val findLyrics by library.findLyrics.collectAsStateWithLifecycle()
         SwitchItem(stringResource(R.string.find_lyrics), stringResource(R.string.find_lyrics_note), findLyrics, library::setFindLyrics)
         val hasDeepL by library.hasDeepL.collectAsStateWithLifecycle()
+        val model by library.translationModel.collectAsStateWithLifecycle()
+        // Anahtar yokken DeepL seçilse de telefonda çevrilir; ekranda olan yazsın.
+        ChoiceItem(
+            stringResource(R.string.main_translator), TranslationModel.entries, if (hasDeepL == true) model else TranslationModel.PHONE,
+            { it.title }, { if (it != TranslationModel.PHONE && hasDeepL != true) R.string.model_locked else it.note },
+        ) { if (it != TranslationModel.PHONE && hasDeepL != true) onDeepL() else library.setTranslationModel(it) }
         Item(stringResource(R.string.deepl_title), stringResource(if (hasDeepL == true) R.string.deepl_on else R.string.deepl_off), onDeepL)
         val languages by library.languages.collectAsStateWithLifecycle()
         LaunchedEffect(Unit) { library.loadLanguages() }
@@ -185,7 +200,6 @@ fun SettingsScreen(
         )
     }
     Section(stringResource(R.string.settings_other), R.drawable.ic_settings) {
-        Item(stringResource(R.string.show_welcome), null, onWelcome)
         val result = benchmark.result
         Item(
             stringResource(if (benchmark.running) R.string.benchmark_running else R.string.benchmark_run),

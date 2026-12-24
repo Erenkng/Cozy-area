@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.library
 
+import com.eren.muzik.translate.TranslationModel
 import com.eren.muzik.translate.DeepLException
 import com.eren.muzik.translate.DeepLProblem
 import com.eren.muzik.translate.DeepLUsage
@@ -171,6 +172,18 @@ class LibraryViewModel(private val app: Application) : AndroidViewModel(app) {
             // Bekleyen iş yeni koşulla kurulsun.
             container.restartDownloads()
         }
+    }
+
+    val leftHanded: StateFlow<Boolean> = container.settings.leftHanded.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    fun setLeftHanded(value: Boolean) {
+        viewModelScope.launch { container.settings.setLeftHanded(value) }
+    }
+
+    val translationModel: StateFlow<TranslationModel> = container.settings.translationModel.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TranslationModel.QUALITY)
+
+    fun setTranslationModel(value: TranslationModel) {
+        viewModelScope.launch { container.settings.setTranslationModel(value) }
     }
 
     val hasDeepL: StateFlow<Boolean?> = container.deepLKeys.hasKey.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)

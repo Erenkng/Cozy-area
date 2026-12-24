@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.player
 
+import com.eren.muzik.ui.components.SHADE
 import android.graphics.BitmapFactory
 import android.graphics.RuntimeShader
 import androidx.compose.animation.animateColorAsState
@@ -54,7 +55,7 @@ internal fun Modifier.risingMesh(colors: List<State<Color>>, clock: State<Float>
     }
 }
 
-private const val MESH = """
+private const val MESH = SHADE + """
 uniform float2 size;
 uniform float time;
 layout(color) uniform half4 c0;
@@ -73,7 +74,7 @@ half4 main(float2 p) {
     float w1 = near(uv, float2(0.38 + 0.13 * cos(time * 0.23), 0.95 + 0.20 * sin(time * 0.35)));
     float w2 = near(uv, float2(0.68 + 0.12 * sin(time * 0.29 + 2.0), 0.65 + 0.30 * cos(time * 0.21)));
     float w3 = near(uv, float2(0.96 + 0.08 * cos(time * 0.33), 0.90 + 0.25 * sin(time * 0.25 + 1.0)));
-    half3 color = half3((c0.rgb * w0 + c1.rgb * w1 + c2.rgb * w2 + c3.rgb * w3) / (w0 + w1 + w2 + w3));
+    half3 color = fromEye((toEye(c0.rgb) * w0 + toEye(c1.rgb) * w1 + toEye(c2.rgb) * w2 + toEye(c3.rgb) * w3) / (w0 + w1 + w2 + w3));
     float up = 1.0 - p.y / size.y;
     float crest = 0.82 + 0.09 * sin(uv.x * 4.2 + time * 0.55) + 0.05 * sin(uv.x * 9.0 - time * 0.42);
     float full = 1.0 - smoothstep(crest - 0.62, crest, up);

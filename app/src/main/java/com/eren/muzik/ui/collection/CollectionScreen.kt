@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.collection
 
+import com.eren.muzik.ui.components.CoverHero
 import com.eren.muzik.ui.components.MenuSheet
 import com.eren.muzik.ui.components.SheetLine
 import com.eren.muzik.ui.components.DownloadLook
@@ -73,6 +74,8 @@ fun CollectionScreen(
     songs: SongActions,
     onBack: () -> Unit,
     onRemoved: (playlistId: Long, before: List<Long>, title: String) -> Unit,
+    /** Çalma listesinin kapağını tasarlama. */
+    onDesign: () -> Unit,
 ) {
     val list by remember(ref) { viewModel.songs(ref) }.collectAsStateWithLifecycle(null)
     val name by remember(ref) { viewModel.name(ref) }.collectAsStateWithLifecycle(null)
@@ -83,7 +86,8 @@ fun CollectionScreen(
     val reorder = rememberReorderState(all, SongListItem::id)
     val title = if (ref.type == CollectionType.LIKED) stringResource(R.string.liked_songs) else name.orEmpty()
     val covers = LocalCovers.current
-    val keys = remember(list) { all.mapNotNull { it.coverKey }.distinct().take(if (ref.type == CollectionType.ALBUM) 1 else 4) }
+    val ownCover by remember(ref) { viewModel.ownCover(ref) }.collectAsStateWithLifecycle(null)
+    val keys = remember(list, ownCover) { ownCover?.let(::listOf) ?: all.mapNotNull { it.coverKey }.distinct().take(if (ref.type == CollectionType.ALBUM) 1 else 4) }
     val colors = rememberListColors(remember(keys) { keys.map(covers.small) })
 
     ListTheme(colors) {
@@ -92,26 +96,34 @@ fun CollectionScreen(
             item("header") {
                 val days by remember(ref) { viewModel.updatedDaysAgo(ref) }.collectAsStateWithLifecycle(null)
                 val artist = all.firstOrNull()?.artist.takeIf { ref.type == CollectionType.ALBUM }
-                ListHero(
-                    title,
-                    line = listOfNotNull(
+                val line = listOfNotNull(
                         artist, pluralStringResource(R.plurals.song_count, all.size, all.size), durationText(all.sumOf { it.durationMs }).takeIf { all.isNotEmpty() },
-                    ).joinToString(" · "),
+                    ).joinToString(" · ")
+                val download = @Composable {
+                    val online = all.filter { it.online }
+                    val look = DownloadLook(all.size, all.size - online.size, online.any { it.onlineKey in songs.pending })
+                    DownloadRound(look, stringResource(if (look.done) R.string.list_downloaded else R.string.chart_download), colors.ground) { songs.download(online) }
+                }
+                val menu = @Composable {
+                    PlaylistMenu(ref.id.toLongOrNull().takeIf { isPlaylist }, title, editing, { editing = !editing }, { songs.queueAll(all) }, viewModel, onBack, onDesign)
+                }
+                val picture = if (ref.type == CollectionType.ALBUM) all.firstNotNullOfOrNull { it.coverKey } else ownCover
+                if (picture != null) {
+                    CoverHero(
+                        title, line, days?.let { if (it == 0) stringResource(R.string.updated_today) else pluralStringResource(R.plurals.updated_days, it, it) }, covers.large(picture), colors, all.isNotEmpty(),
+                        scrolled = { if (reorder.list.firstVisibleItemIndex == 0) reorder.list.firstVisibleItemScrollOffset.toFloat() else 0f },
+                        onBack, { songs.playInOrder(all, from) }, { songs.shuffle(all, from) }, download, menu,
+                    )
+                    return@item
+                }
+                ListHero(
+                    title, line,
                     detail = days?.let { if (it == 0) stringResource(R.string.updated_today) else pluralStringResource(R.plurals.updated_days, it, it) },
                     colors, enabled = all.isNotEmpty(), onBack,
                     onPlay = { songs.playInOrder(all, from) },
                     onShuffle = { songs.shuffle(all, from) },
-                    art = if (ref.type != CollectionType.ALBUM) null else {
-                        { Cover(all.firstOrNull()?.coverKey, all.firstOrNull()?.coverColor, Modifier.size(224.dp), large = true, shape = MaterialTheme.shapes.large) }
-                    },
-                    extra = {
-                    val online = all.filter { it.online }
-                    val look = DownloadLook(all.size, all.size - online.size, online.any { it.onlineKey in songs.pending })
-                    DownloadRound(look, stringResource(if (look.done) R.string.list_downloaded else R.string.chart_download), colors.ground) { songs.download(online) }
-                },
-                ) {
-                    PlaylistMenu(ref.id.toLongOrNull().takeIf { isPlaylist }, title, editing, { editing = !editing }, { songs.queueAll(all) }, viewModel, onBack)
-                }
+                    extra = download, menu = menu,
+                )
             }
             if (list != null && all.isEmpty()) {
                 item("empty") {
@@ -201,6 +213,7 @@ private fun PlaylistMenu(
     onQueue: () -> Unit,
     viewModel: CollectionViewModel,
     onDeleted: () -> Unit,
+    onDesign: () -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
     var naming by remember { mutableStateOf(false) }
@@ -215,6 +228,7 @@ private fun PlaylistMenu(
                     name,
                     listOf(SheetLine(R.drawable.ic_queue_add, stringResource(R.string.queue_all), onClick = onQueue)) + if (id == null) emptyList() else listOf(
                         SheetLine(R.drawable.ic_drag, stringResource(R.string.edit_playlist)) { if (!editing) onEdit() },
+                        SheetLine(R.drawable.ic_heart, stringResource(R.string.design_cover), onClick = onDesign),
                         SheetLine(R.drawable.ic_playlist_add, stringResource(R.string.rename)) { naming = true },
                         SheetLine(R.drawable.ic_remove, stringResource(R.string.delete_playlist)) { deleting = true },
                     ),

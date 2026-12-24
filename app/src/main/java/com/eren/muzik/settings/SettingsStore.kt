@@ -73,6 +73,13 @@ class SettingsStore(private val context: Context) {
         context.settings.edit { it[NAV_LABELS] = value.name }
     }
 
+    /** Tablette kadran sol köşede. */
+    val leftHanded: Flow<Boolean> = read(LEFT_HANDED) { it == true }
+
+    suspend fun setLeftHanded(value: Boolean) {
+        context.settings.edit { it[LEFT_HANDED] = value }
+    }
+
     /** Kitaplık ızgara mı, liste mi; ada göre mi, son kullanılana göre mi? */
     val libraryGrid: Flow<Boolean> = read(LIBRARY_GRID) { it == true }
     val libraryByName: Flow<Boolean> = read(LIBRARY_BY_NAME) { it == true }
@@ -225,6 +232,7 @@ class SettingsStore(private val context: Context) {
         val FAST_FAILURES = intPreferencesKey("fast_failures")
         val SLOW_UNTIL = longPreferencesKey("slow_until")
         val TRANSLATION_MODEL = stringPreferencesKey("translation_model")
+        val LEFT_HANDED = booleanPreferencesKey("left_handed")
         val COMPAT_DAY = stringPreferencesKey("compat_day")
         val FIND_LYRICS = booleanPreferencesKey("find_lyrics")
         val WELCOMED = booleanPreferencesKey("welcomed")

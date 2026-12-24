@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.library
 
+import androidx.compose.material3.TextButton
 import com.eren.muzik.ui.theme.Brand
 import com.eren.muzik.ui.theme.BrandInk
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -77,6 +78,8 @@ internal fun ShelfSection(
     collections: CollectionViewModel,
     onSongs: () -> Unit,
     onOpen: (CollectionRef) -> Unit,
+    /** Başka uygulamadan liste getirme. */
+    onTransfer: () -> Unit,
 ) {
     val shelf by collections.shelf.collectAsStateWithLifecycle()
     val liked by collections.likedCount.collectAsStateWithLifecycle()
@@ -117,7 +120,10 @@ internal fun ShelfSection(
                 Text(stringResource(if (byName) R.string.sort_title else R.string.library_recent), style = MaterialTheme.typography.labelLarge)
             }
             Spacer(Modifier.weight(1f))
-            if (type == CollectionType.PLAYLIST) IconAction(R.drawable.ic_add, stringResource(R.string.new_playlist), { naming = true })
+            if (type == CollectionType.PLAYLIST) {
+                TextButton(onTransfer) { Text(stringResource(R.string.transfer_short)) }
+                IconAction(R.drawable.ic_add, stringResource(R.string.new_playlist), { naming = true })
+            }
             IconAction(if (grid) R.drawable.ic_list else R.drawable.ic_grid, stringResource(if (grid) R.string.library_list else R.string.library_grid), { library.setGrid(!grid) }, iconSize = 21.dp)
         }
     }

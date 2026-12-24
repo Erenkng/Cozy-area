@@ -56,17 +56,24 @@ data class ListeningSummary(
     }
 }
 
-enum class MixKind { DAILY, HOURS, UNHEARD, ARTIST }
+enum class MixKind {
+    DAILY, HOURS, REPEAT, ARTIST, LIKED,
 
-/** Telefondaki şarkılardan o güne özel karışım. [name] sanatçı karışımında sanatçının adı. */
+    /** Buradan sonrakiler dinlediğinden çok kitaplığından: ayrı rafta durur. */
+    CAPSULE, UNHEARD, ADDED, DECADE, SHORT, LONG;
+
+    val fromLibrary get() = this >= CAPSULE
+}
+
+/** Telefondaki şarkılardan o güne özel karışım. [name] sanatçı karışımında sanatçının adı, on yıl karışımında "1990". */
 data class Mix(val id: String, val kind: MixKind, val name: String?, val songs: List<SongListItem>)
 
 object DailyMixes {
     private const val DAY_MS = 24 * 60 * 60 * 1000L
     private const val LEAST = 8
 
-    /** Aynı gün hep aynı karışımlar, ertesi gün yenileri. [plays] son dört ayın dinlemeleri. */
-    fun of(songs: List<SongListItem>, plays: List<PlayRow>, now: Long, zone: ZoneId): List<Mix> {
+    /** Aynı gün hep aynı karışımlar, ertesi gün yenileri. [plays] son dört ayın dinlemeleri, [years] şarkının albümünün yılı. */
+    fun of(songs: List<SongListItem>, plays: List<PlayRow>, now: Long, zone: ZoneId, years: Map<Long, Int> = emptyMap()): List<Mix> {
         val today = Instant.ofEpochMilli(now).atZone(zone)
         val seed = today.toLocalDate().toEpochDay()
         val local = songs.filter { !it.online && !it.missing && it.durationMs in 60_000..900_000 }
@@ -105,11 +112,42 @@ object DailyMixes {
                 Mix("sanatci-$name", MixKind.ARTIST, name, (own + rest).shuffled(random)).takeIf { it.songs.size >= LEAST }
             }
         }
-        return listOfNotNull(
+
+        fun simple(id: String, kind: MixKind, songs: List<SongListItem>, most: Int, name: String? = null): Mix? {
+            val some = songs.shuffled(Random(seed + id.hashCode())).take(most)
+            return if (some.size < LEAST) null else Mix(id, kind, name, apart(some))
+        }
+
+        // Son iki haftada en az iki kez.
+        val repeated = plays.filter { it.startedAt > start - 14 * DAY_MS }.groupingBy { it.songId }.eachCount().filterValues { it >= 2 }
+        val repeat = local.filter { it.id in repeated }.sortedByDescending { repeated.getValue(it.id) }.take(25)
+        val capsule = local.filter { (it.liked || it.playCount >= 2) && start - (last[it.id] ?: 0) > 60 * DAY_MS }
+        // İlk kurulumda bütün kitaplık "yeni"dir; o zaman anlamı yok.
+        val added = local.filter { it.addedAt > start - 45 * DAY_MS }.takeIf { it.size < local.size * 0.6 }.orEmpty()
+
+        /** Yaklaşık [minutes] dakikalık, sevilenleri önde. */
+        fun lasting(id: String, kind: MixKind, minutes: Int): Mix? {
+            val random = Random(seed + id.hashCode())
+            var left = minutes * 60_000L
+            val picked = (local.filter { it.liked || it.playCount >= 2 }.shuffled(random) + local.shuffled(random)).distinctBy { it.id }
+                .takeWhile { song -> (left > 60_000).also { left -= song.durationMs } }
+            return Mix(id, kind, null, apart(picked)).takeIf { left <= 5 * 60_000 }
+        }
+
+        fun decades() = local.filter { it.id in years }.groupBy { years.getValue(it.id) / 10 * 10 }.filterValues { it.size >= 12 }
+            .entries.sortedByDescending { it.value.size }.take(4).mapNotNull { (from, songs) -> simple("yil-$from", MixKind.DECADE, songs, 30, "$from") }
+
+        val yours = listOfNotNull(
             Mix("gun", MixKind.DAILY, null, apart(daily())),
             hours().takeIf { it.size >= LEAST }?.let { Mix("saat", MixKind.HOURS, null, apart(it)) },
-            local.filter { it.playCount == 0 }.shuffled(Random(seed + 3)).take(30).takeIf { it.size >= LEAST }?.let { Mix("yeni", MixKind.UNHEARD, null, apart(it)) },
-        ) + artists().map { it.copy(songs = apart(it.songs)) }
+            simple("tekrar", MixKind.REPEAT, repeat, 25),
+        ) + artists().map { it.copy(songs = apart(it.songs)) } + listOfNotNull(simple("begeni", MixKind.LIKED, local.filter { it.liked }, 40))
+        val library = listOfNotNull(
+            simple("kapsul", MixKind.CAPSULE, capsule, 30),
+            simple("yeni", MixKind.UNHEARD, local.filter { it.playCount == 0 }, 30),
+            simple("gelen", MixKind.ADDED, added, 40),
+        ) + decades() + listOfNotNull(lasting("yarim", MixKind.SHORT, 30), lasting("yol", MixKind.LONG, 150))
+        return yours + library
     }
 
     private fun part(hour: Int) = when (hour) {

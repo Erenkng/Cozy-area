@@ -48,6 +48,15 @@ class ListeningTest {
     }
 
     @Test
+    fun `yillar, kapsul ve sureli karisimlar`() {
+        val old = songs.map { if (it.id > 40) it.copy(playCount = 4) else it }
+        val mixes = DailyMixes.of(old, plays, now, zone, old.associate { it.id to if (it.id <= 30) 1994 else 2011 })
+        assertEquals(setOf("1990", "2010"), mixes.filter { it.kind == MixKind.DECADE }.map { it.name }.toSet())
+        assertTrue(mixes.first { it.kind == MixKind.CAPSULE }.songs.all { it.id > 30 })
+        assertTrue(mixes.first { it.kind == MixKind.SHORT }.songs.sumOf { it.durationMs } in 28 * 60_000L..34 * 60_000L)
+    }
+
+    @Test
     fun `az sarkiyla karisim onerilmez, cevrimici ve dosyasi olmayan girmez`() {
         assertEquals(emptyList<Mix>(), DailyMixes.of(songs.take(5), plays, now, zone))
         val some = songs.map { if (it.id > 30) it.copy(missing = true) else if (it.id > 20) it.copy(online = true) else it }

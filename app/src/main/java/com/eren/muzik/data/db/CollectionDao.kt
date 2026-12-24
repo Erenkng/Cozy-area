@@ -79,7 +79,7 @@ abstract class CollectionDao {
     abstract fun playlistSongs(id: Long): Flow<List<SongListItem>>
 
     @Query(
-        """SELECT p.id, p.name, COUNT(ps.song_id) AS count FROM playlists p
+        """SELECT p.id, p.name, COUNT(ps.song_id) AS count, p.cover_key, p.cover_color FROM playlists p
         LEFT JOIN playlist_songs ps ON ps.playlist_id = p.id GROUP BY p.id ORDER BY p.updated_at DESC""",
     )
     abstract fun playlists(): Flow<List<PlaylistRow>>
@@ -92,6 +92,15 @@ abstract class CollectionDao {
 
     @Query("SELECT updated_at FROM playlists WHERE id = :id")
     abstract fun playlistUpdated(id: Long): Flow<Long?>
+
+    @Query("SELECT cover_key FROM playlists WHERE id = :id")
+    abstract fun playlistCover(id: Long): Flow<String?>
+
+    @Query("SELECT cover_design FROM playlists WHERE id = :id")
+    abstract suspend fun playlistDesign(id: Long): String?
+
+    @Query("UPDATE playlists SET cover_key = :key, cover_color = :color, cover_design = :design WHERE id = :id")
+    abstract suspend fun setPlaylistCover(id: Long, key: String?, color: Int?, design: String?)
 
     @Query("SELECT name FROM playlists WHERE id = :id")
     abstract fun playlistName(id: Long): Flow<String?>

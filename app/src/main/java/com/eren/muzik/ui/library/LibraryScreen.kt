@@ -1,5 +1,12 @@
 package com.eren.muzik.ui.library
 
+import com.eren.muzik.ui.youtube.YouTubeViewModel
+import com.eren.muzik.ui.downloads.DownloadsScreen
+import com.eren.muzik.download.ActiveDownload
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.activity.compose.BackHandler
 import com.eren.muzik.data.CollectionType
 import com.eren.muzik.ui.components.LocalBottomSpace
@@ -98,6 +105,7 @@ private enum class Section(@param:StringRes val label: Int, val type: Collection
     SONGS(R.string.section_songs),
     ALBUMS(R.string.section_albums, CollectionType.ALBUM),
     ARTISTS(R.string.section_artists, CollectionType.ARTIST),
+    DOWNLOADS(R.string.tab_downloads),
     FOLDERS(R.string.section_folders),
 }
 
@@ -110,11 +118,14 @@ fun LibraryScreen(
     viewModel: LibraryViewModel,
     collections: CollectionViewModel,
     songs: SongActions,
-    coverColor: Int?,
+    glow: List<Color>,
     onOpen: (CollectionRef) -> Unit,
     onMessage: (String) -> Unit,
     onSettings: () -> Unit,
+    onTransfer: () -> Unit,
+    downloads: YouTubeViewModel,
 ) {
+    val active by downloads.active.collectAsStateWithLifecycle()
     val scan by viewModel.scan.collectAsStateWithLifecycle()
     val sorted by viewModel.songs.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -133,7 +144,7 @@ fun LibraryScreen(
     val header = remember { CollapsingHeader() }
     BackHandler(section != null && !songs.selection.active) { section = null }
 
-    Column(Modifier.fillMaxSize().coverGlow(coverColor).statusBarsPadding().nestedScroll(header)) {
+    Column(Modifier.fillMaxSize().coverGlow(glow, MaterialTheme.colorScheme.background).statusBarsPadding().nestedScroll(header)) {
         Row(
             Modifier.collapse(header).fillMaxWidth().padding(start = 16.dp, end = 6.dp, top = 14.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -149,6 +160,10 @@ fun LibraryScreen(
             IconAction(R.drawable.ic_settings, stringResource(R.string.settings), onSettings)
         }
         SectionChips(section) { section = it }
+        // İndirme sürerken her bölümde görünür; dokununca sırası açılır.
+        AnimatedVisibility(active.isNotEmpty() && section != Section.DOWNLOADS) {
+            DownloadStrip(active) { section = Section.DOWNLOADS }
+        }
         ScanLine(scan)
         if (!granted) Box(Modifier.padding(16.dp, 8.dp)) { PermissionNotice(onResult = { granted = it }) }
         Crossfade(section, Modifier.weight(1f).softTop(), Motion.fade(), label = "bölüm") { shown ->
@@ -157,7 +172,8 @@ fun LibraryScreen(
                 when (shown) {
                     Section.SONGS -> SongsSection(sorted, viewModel::setSort, songs)
                     Section.FOLDERS -> FoldersSection(collections, onOpen)
-                    else -> ShelfSection(shown?.type, sorted?.songs?.size ?: 0, viewModel, collections, onSongs = { section = Section.SONGS }, onOpen)
+                    Section.DOWNLOADS -> DownloadsScreen(downloads)
+                    else -> ShelfSection(shown?.type, sorted?.songs?.size ?: 0, viewModel, collections, onSongs = { section = Section.SONGS }, onOpen, onTransfer)
                 }
             }
         }
@@ -175,6 +191,23 @@ private fun subtitle(section: Section?, scan: ScanState, sorted: SortedSongs?): 
     }
     val list = sorted?.songs?.takeIf { section == Section.SONGS && it.isNotEmpty() } ?: return ""
     return pluralStringResource(R.plurals.song_count, list.size, list.size) + " · " + durationText(list.sumOf { it.durationMs })
+}
+
+/** İnen şarkılar: sayısı, adları ve toplam ilerleme. */
+@Composable
+private fun DownloadStrip(active: List<ActiveDownload>, onOpen: () -> Unit) {
+    val share by animateFloatAsState(active.map { it.progress ?: 0f }.average().toFloat().takeIf { !it.isNaN() } ?: 0f, Motion.colorFlow(), label = "inen")
+    val fill = MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)
+    Row(
+        Modifier.padding(16.dp, 8.dp).fillMaxWidth().clip(CircleShape).background(MaterialTheme.colorScheme.onBackground.copy(alpha = 0.08f))
+            .drawBehind { drawRect(fill, size = Size(size.width * share, size.height)) }
+            .clickable(role = Role.Button, onClick = onOpen).heightIn(min = 48.dp).padding(horizontal = 16.dp),
+        Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
+    ) {
+        Icon(painterResource(R.drawable.ic_download), null, Modifier.size(20.dp))
+        Text(pluralStringResource(R.plurals.downloading_songs, active.size, active.size), style = MaterialTheme.typography.labelLarge)
+        Text(active.joinToString { it.title }, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
 }
 
 /** Biri seçilince ötekiler çekilir, başına kaldırma düğmesi gelir. */

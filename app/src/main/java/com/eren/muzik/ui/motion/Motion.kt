@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.motion
 
+import androidx.compose.animation.core.CubicBezierEasing
 import android.animation.ValueAnimator
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.spring
@@ -18,6 +19,11 @@ object Motion {
 
     /** Kapak rengi değişimi [M07]. */
     fun <T> colorFlow(): FiniteAnimationSpec<T> = tween(if (enabled) 450 else 150)
+
+    /** Şarkı değişince ad: kapağın karışmasıyla aynı ağırlıkta, eskisi sönmeden yenisi binmez. */
+    fun <T> songIn(): FiniteAnimationSpec<T> = tween(if (enabled) 620 else 150, if (enabled) 200 else 0)
+    fun <T> songOut(): FiniteAnimationSpec<T> = tween(if (enabled) 300 else 150)
+    fun <T> songSlide(): FiniteAnimationSpec<T> = tween(if (enabled) 820 else 0, easing = CubicBezierEasing(0.3f, 0f, 0.2f, 1f))
 
     /** Çal ve duraklat simgesinin dönüşümü [M04]. */
     fun <T> iconMorph(): FiniteAnimationSpec<T> = tween(if (enabled) 200 else 0)

@@ -1,5 +1,10 @@
 package com.eren.muzik.ui.collection
 
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.Dispatchers
+import java.io.IOException
+import android.net.Uri
 import kotlinx.coroutines.flow.first
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
@@ -24,6 +29,7 @@ data class CollectionRef(val type: CollectionType, val id: String = "") {
 
 class CollectionViewModel(app: Application) : AndroidViewModel(app) {
     private val repo = (app as MuzikApp).container.collectionRepo
+    private val covers = (app as MuzikApp).container.coverStore
 
     val playlists = repo.playlists.shared()
     val albums = repo.albums.shared()
@@ -47,6 +53,28 @@ class CollectionViewModel(app: Application) : AndroidViewModel(app) {
 
     /** [onDone] eklenen şarkı sayısını alır; zaten listede olanlar sayılmaz. */
     fun add(playlistId: Long, songIds: List<Long>, onDone: (Int) -> Unit) = launch { onDone(repo.add(playlistId, songIds)) }
+
+    fun ownCover(ref: CollectionRef): Flow<String?> = if (ref.type == CollectionType.PLAYLIST) repo.ownCover(ref.id.toLong()) else flowOf(null)
+
+    suspend fun design(playlistId: Long): String? = repo.design(playlistId)
+
+    /** Galeriden seçilen resmi saklar; açılamazsa null. */
+    suspend fun keepPhoto(uri: Uri): String? = withContext(Dispatchers.IO) {
+        try {
+            getApplication<Application>().contentResolver.openInputStream(uri)?.use { it.readBytes() }?.let { covers.makeFrom(it, square = true)?.key }
+        } catch (_: IOException) {
+            null
+        } catch (_: SecurityException) {
+            null
+        }
+    }
+
+    /** [png] null ise tasarım kaldırılır. */
+    fun saveCover(playlistId: Long, png: ByteArray?, design: String?, onDone: () -> Unit) = launch {
+        val cover = png?.let { withContext(Dispatchers.IO) { covers.makeFrom(it) } }
+        repo.setCover(playlistId, cover?.key, cover?.color, design.takeIf { cover != null })
+        onDone()
+    }
 
     fun rename(playlistId: Long, name: String) = launch { repo.rename(playlistId, name) }
 

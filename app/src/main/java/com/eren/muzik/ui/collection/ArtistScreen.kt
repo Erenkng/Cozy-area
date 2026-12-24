@@ -120,6 +120,8 @@ fun ArtistScreen(
     val key = info?.imageKey ?: all.firstNotNullOfOrNull { it.coverKey }
     val colors = rememberListColors(remember(key) { listOfNotNull(key?.let(covers.small)) })
     val shelf by produceState<ArtistShelf?>(null, name) { value = name?.let { youTube.artistShelf(it) } }
+    val followed by youTube.followed.collectAsStateWithLifecycle()
+    val isFollowed = name?.let { TextKey.norm(it) in followed } == true
     var allSongs by remember(artistId) { mutableStateOf(false) }
     var allReleases by remember(artistId) { mutableStateOf(false) }
     Box(Modifier.fillMaxSize()) {
@@ -131,6 +133,7 @@ fun ArtistScreen(
                         name.orEmpty(), facts.filter { it.isNotEmpty() }.joinToString(" · "), info?.imageKey?.let(covers.large), colors, all.isNotEmpty(),
                         scrolled = { if (state.firstVisibleItemIndex == 0) state.firstVisibleItemScrollOffset.toFloat() else 0f },
                         onPlay = { songs.playInOrder(all, from) }, onShuffle = { songs.shuffle(all, from) },
+                        following = isFollowed, onFollow = { name?.let { youTube.setFollowed(it, shelf?.id?.substringAfterLast('-'), !isFollowed) } },
                     ) { RoundAction(R.drawable.ic_queue_add, stringResource(R.string.queue_all), all.isNotEmpty()) { songs.queueAll(all) } }
                     AnimatedVisibility(loading && info == null) {
                         LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(3.dp))

@@ -1,4 +1,4 @@
--- Muzik uygulaması veritabanı, sürüm 6. Sürüm 2: artist_info, sürüm 3: lyrics, sürüm 4: lyrics.translation ve songs.tagged_at, sürüm 5: lyrics.translation_edited, sürüm 6: lyrics.translation_source eklendi (Room AutoMigration).
+-- Muzik uygulaması veritabanı, sürüm 7. Sürüm 2: artist_info, sürüm 3: lyrics, sürüm 4: lyrics.translation ve songs.tagged_at, sürüm 5: lyrics.translation_edited, sürüm 6: lyrics.translation_source, sürüm 7: followed_artists ve playlists.cover_* eklendi (Room AutoMigration).
 -- Room varlıkları bu şemayı birebir karşılamalı. SQLite üzerinde denendi (FTS4).
 
 CREATE TABLE artists (
@@ -63,7 +63,10 @@ CREATE TABLE playlists (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   name TEXT NOT NULL,
   created_at INTEGER NOT NULL,
-  updated_at INTEGER NOT NULL
+  updated_at INTEGER NOT NULL,
+  cover_key TEXT,                          -- tasarlanan kapak; NULL: şarkıların kapaklarından
+  cover_color INTEGER,
+  cover_design TEXT                        -- yeniden düzenlemek için seçimler
 );
 
 CREATE TABLE playlist_songs (
@@ -168,4 +171,11 @@ CREATE TABLE lyrics (                      -- şarkı sözü; bir kez bulununca 
   translation TEXT,                        -- Türkçesi; satır satır, sözün satırlarıyla aynı sırada
   translation_edited INTEGER NOT NULL DEFAULT 0, -- 1: kullanıcı en az bir satırı elle düzeltti
   translation_source TEXT                  -- 'deepl', 'deepl-fast', 'phone'; NULL: telefon kendiliğinden
+);
+
+CREATE TABLE followed_artists (            -- takip edilen sanatçılar; kitaplıkta şarkısı olmayabilir
+  name_key TEXT PRIMARY KEY NOT NULL,      -- TextKey.norm(name)
+  name TEXT NOT NULL,
+  number TEXT,                             -- katalogdaki numarası; bilinmiyorsa NULL
+  followed_at INTEGER NOT NULL
 );

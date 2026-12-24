@@ -7,7 +7,8 @@ import java.net.HttpURLConnection
 import java.net.URI
 import java.net.URLEncoder
 
-class HttpResponse(val code: Int, val body: ByteArray) {
+/** [url]: yönlendirmelerden sonraki son adres. */
+class HttpResponse(val code: Int, val body: ByteArray, val url: String = "") {
     val text: String get() = body.decodeToString()
 }
 
@@ -42,7 +43,7 @@ class Http(private val allowPlain: Boolean = false) {
             val stream = if (code < 400) connection.inputStream else connection.errorStream
             val body = stream?.use { it.readNBytes(limit + 1) } ?: ByteArray(0)
             if (body.size > limit) throw IOException("Beklenenden büyük cevap")
-            return HttpResponse(code, body)
+            return HttpResponse(code, body, connection.url.toString())
         } finally {
             connection.disconnect()
         }

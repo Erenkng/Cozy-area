@@ -5,9 +5,9 @@ import androidx.room.Database
 import androidx.room.RoomDatabase
 
 @Database(
-    version = 6,
-    // 2: artist_info, 3: lyrics, 4: lyrics.translation ve songs.tagged_at, 5: lyrics.translation_edited, 6: lyrics.translation_source eklendi; var olan satırlara dokunulmaz.
-    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4), AutoMigration(from = 4, to = 5), AutoMigration(from = 5, to = 6)],
+    version = 7,
+    // 2: artist_info, 3: lyrics, 4: lyrics.translation ve songs.tagged_at, 5: lyrics.translation_edited, 6: lyrics.translation_source, 7: followed_artists ve playlists.cover_key, cover_color, cover_design eklendi; var olan satırlara dokunulmaz.
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4), AutoMigration(from = 4, to = 5), AutoMigration(from = 5, to = 6), AutoMigration(from = 6, to = 7)],
     entities = [
         ArtistEntity::class,
         AlbumEntity::class,
@@ -23,6 +23,7 @@ import androidx.room.RoomDatabase
         ApiUsageEntity::class,
         ArtistInfoEntity::class,
         LyricsEntity::class,
+        FollowedArtistEntity::class,
     ],
 )
 abstract class MuzikDatabase : RoomDatabase() {
@@ -31,6 +32,7 @@ abstract class MuzikDatabase : RoomDatabase() {
     abstract fun collectionDao(): CollectionDao
     abstract fun artistInfoDao(): ArtistInfoDao
     abstract fun youTubeDao(): YouTubeDao
+    abstract fun followedArtistDao(): FollowedArtistDao
     abstract fun lyricsDao(): LyricsDao
     abstract fun downloadDao(): DownloadDao
 }

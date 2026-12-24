@@ -1,5 +1,23 @@
 package com.eren.muzik.ui.onboarding
 
+import kotlin.math.PI
+import com.eren.muzik.ui.theme.ReadableColor
+import com.eren.muzik.ui.components.SHADE
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.ShaderBrush
+import android.graphics.RuntimeShader
+import com.eren.muzik.ui.youtube.YouTubeViewModel
+import com.eren.muzik.ui.transfer.TransferScreen
+import com.eren.muzik.ui.settings.DeepLScreen
+import com.eren.muzik.ui.settings.ApiKeyScreen
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.res.painterResource
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Icon
+import androidx.compose.foundation.clickable
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.foundation.layout.widthIn
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -91,33 +109,56 @@ import com.eren.muzik.ui.motion.Motion
 import com.eren.muzik.ui.theme.BrandInk
 import kotlinx.coroutines.delay
 
-private const val STEPS = 4
+private const val STEPS = 6
 private const val MUSIC = 1
 private const val SWIPE = 2
+private const val LISTS = 3
+private const val KEYS = 4
 
 /** Plağın yeri: çapı ve merkezi, ekran enine ve boyuna göre. */
 private class Place(val size: Float, val x: Float, val y: Float)
 
-private val PLACES = listOf(Place(1.5f, 0.42f, 0.2f), Place(0.62f, 0.5f, 0.29f), Place(0.86f, 0.98f, 0.06f), Place(2.1f, 0.5f, 0f))
+private val PLACES = listOf(Place(1.5f, 0.42f, 0.2f), Place(0.62f, 0.5f, 0.29f), Place(0.86f, 0.98f, 0.06f), Place(0.9f, 0.04f, 0.1f), Place(0.72f, 0.9f, 0.05f), Place(2.1f, 0.5f, 0f))
 
 /**
- * İlk açılış: selam, müziğini bul, çekme jestini dene, çevrimiçi arama. Aynı plak bütün adımlarda ekrandadır, adımdan
+ * İlk açılış: selam, müziğini bul, çekme jestini dene, listelerini getir, istersen anahtarlar, çevrimiçi arama. Aynı plak bütün adımlarda ekrandadır, adımdan
  * adıma yer ve boy değiştirir. İzin verilince tarama hemen başlar ve bulunan gerçek kapaklar plağın çevresine dizilir.
  * İzin atlanabilir, sonradan da verilir.
  */
 @Composable
-fun WelcomeScreen(onDone: () -> Unit, library: LibraryViewModel = viewModel()) {
+fun WelcomeScreen(onDone: () -> Unit, library: LibraryViewModel = viewModel(), youTube: YouTubeViewModel = viewModel()) {
     var step by rememberSaveable { mutableIntStateOf(0) }
     BackHandler(step > 0) { step-- }
+    // Karşılamadan çıkmadan açılan sayfa: liste aktarma ya da anahtar.
+    var extra by rememberSaveable { mutableStateOf<Extra?>(null) }
+    var listsBrought by rememberSaveable { mutableIntStateOf(0) }
+    val hasDeepL by library.hasDeepL.collectAsStateWithLifecycle()
+    val hasKey by youTube.hasKey.collectAsStateWithLifecycle()
     val scan by library.scan.collectAsStateWithLifecycle()
     val sorted by library.songs.collectAsStateWithLifecycle()
     val songs = sorted?.songs.orEmpty()
     val covers = remember(songs) { songs.filter { it.coverKey != null }.distinctBy { it.coverKey }.take(COVERS.size) }
-    WelcomeContent(step, { step = it }, scan, songs.size, covers, library::startScan, onDone)
+    WelcomeContent(step, { step = it }, scan, songs.size, covers, library::startScan, onDone, { extra = it }, listsBrought, hasDeepL == true, hasKey == true)
+    AnimatedVisibility(extra != null, enter = fadeIn(Motion.fade()) + slideInVertically(Motion.defaultSpatial()) { it / 8 }, exit = fadeOut(Motion.fade()) + slideOutVertically(Motion.defaultSpatial()) { it / 8 }) {
+        // Kapanırken de içeriği dursun.
+        val shown = remember { extra } ?: return@AnimatedVisibility
+        BackHandler { extra = null }
+        Surface(Modifier.fillMaxSize()) {
+            Box(Modifier.fillMaxSize()) {
+                when (shown) {
+                    Extra.LISTS -> TransferScreen("", { extra = null }, onYouTube = null, onDone = { listsBrought++; extra = null })
+                    Extra.DEEPL -> DeepLScreen(library) { extra = null }
+                    Extra.YOUTUBE -> ApiKeyScreen(youTube) { extra = null }
+                }
+            }
+        }
+    }
 }
 
+internal enum class Extra { LISTS, DEEPL, YOUTUBE }
+
 @Composable
-internal fun WelcomeContent(step: Int, onStep: (Int) -> Unit, scan: ScanState, found: Int, covers: List<SongListItem>, onScan: () -> Unit, onDone: () -> Unit) {
+internal fun WelcomeContent(step: Int, onStep: (Int) -> Unit, scan: ScanState, found: Int, covers: List<SongListItem>, onScan: () -> Unit, onDone: () -> Unit, onExtra: (Extra) -> Unit, listsBrought: Int, hasDeepL: Boolean, hasKey: Boolean) {
     val context = LocalContext.current
     val permission = Manifest.permission.READ_MEDIA_AUDIO
     var allowed by remember { mutableStateOf(context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED) }
@@ -128,7 +169,14 @@ internal fun WelcomeContent(step: Int, onStep: (Int) -> Unit, scan: ScanState, f
         if (given) onScan()
     }
     BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        Stage(step)
+        val level = when (val progress = scan.progress) {
+            null -> if (found > 0 && allowed) 1f else 0f
+            ScanProgress.Listing -> 0.06f
+            is ScanProgress.Songs -> 0.08f + 0.5f * progress.done / progress.total.coerceAtLeast(1)
+            is ScanProgress.Covers -> 0.58f + 0.42f * progress.done / progress.total.coerceAtLeast(1)
+            is ScanProgress.Done -> if (found > 0) 1f else 0f
+        }
+        Stage(step, if (step == 0) 0f else level, covers.mapNotNull { it.coverColor })
         AnimatedVisibility(step == MUSIC, enter = fadeIn(Motion.fade()), exit = fadeOut(Motion.fade())) { Sleeves(covers, maxWidth, maxHeight) }
         var tried by remember { mutableStateOf<Int?>(null) }
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 28.dp)) {
@@ -146,6 +194,8 @@ internal fun WelcomeContent(step: Int, onStep: (Int) -> Unit, scan: ScanState, f
                     0 -> Words(stringResource(R.string.welcome_title), stringResource(R.string.welcome_text))
                     MUSIC -> MusicWords(allowed, refused, scan, found)
                     SWIPE -> Words(stringResource(R.string.welcome_swipe_title), stringResource(tried ?: R.string.welcome_swipe_text))
+                    LISTS -> Words(stringResource(R.string.welcome_lists_title), if (listsBrought == 0) stringResource(R.string.welcome_lists_text) else pluralStringResource(R.plurals.welcome_lists_done, listsBrought, listsBrought))
+                    KEYS -> Words(stringResource(R.string.welcome_keys_title), stringResource(R.string.welcome_keys_text))
                     else -> Words(stringResource(R.string.welcome_online_title), stringResource(R.string.welcome_online_text))
                 }
             }
@@ -191,6 +241,17 @@ internal fun WelcomeContent(step: Int, onStep: (Int) -> Unit, scan: ScanState, f
         AnimatedVisibility(step == SWIPE, enter = fadeIn(tween(260, 160)), exit = fadeOut(Motion.fade())) {
             Box(Modifier.offset(y = maxHeight * 0.36f)) { TryRow(covers.firstOrNull()) { tried = it } }
         }
+        AnimatedVisibility(step == LISTS, enter = fadeIn(tween(260, 160)), exit = fadeOut(Motion.fade())) {
+            Column(Modifier.offset(y = maxHeight * 0.36f).padding(horizontal = 20.dp).widthIn(max = 560.dp)) {
+                ExtraCard(R.drawable.ic_playlist_add, stringResource(R.string.transfer_title), stringResource(R.string.welcome_lists_from), listsBrought > 0) { onExtra(Extra.LISTS) }
+            }
+        }
+        AnimatedVisibility(step == KEYS, enter = fadeIn(tween(260, 160)), exit = fadeOut(Motion.fade())) {
+            Column(Modifier.offset(y = maxHeight * 0.29f).padding(horizontal = 20.dp).widthIn(max = 560.dp), Arrangement.spacedBy(10.dp)) {
+                ExtraCard(R.drawable.ic_translate, stringResource(R.string.deepl_title), stringResource(R.string.welcome_deepl), hasDeepL) { onExtra(Extra.DEEPL) }
+                ExtraCard(R.drawable.ic_search, stringResource(R.string.key_title), stringResource(R.string.welcome_youtube), hasKey) { onExtra(Extra.YOUTUBE) }
+            }
+        }
     }
 }
 
@@ -221,9 +282,12 @@ private fun Words(title: String, text: String) = Column(
     Text(text, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp, lineHeight = 25.sp), color = MaterialTheme.colorScheme.onSurfaceVariant, minLines = 3)
 }
 
-/** Dönen plak; adım değişince yeni yerine yaylanır. Bütün değerler yalnız çizimde okunur. */
+/**
+ * Dönen plak; adım değişince yeni yerine yaylanır. Şarkılar bulundukça bulunan kapakların renkleri alttan sıvı gibi
+ * dolar; [level] 0-1. Bütün değerler yalnız çizimde okunur.
+ */
 @Composable
-private fun Stage(step: Int) {
+private fun Stage(step: Int, level: Float, colors: List<Int>) {
     val place = PLACES[step]
     val size = moving(place.size)
     val x = moving(place.x)
@@ -234,14 +298,54 @@ private fun Stage(step: Int) {
     } else {
         null
     }
+    val filled by animateFloatAsState(level, if (Motion.enabled) spring(dampingRatio = 1f, stiffness = 22f) else tween(0), label = "dolma")
+    // Kapaklar gelene dek logonun yanında duracak sakin renkler.
+    val shades = List(4) { i -> animateColorAsState(Color(ReadableColor.behindLyrics(colors.getOrElse(i) { colors.getOrElse(0) { 0xFF8A8172.toInt() } }, 2.2)), tween(900), label = "dolan renk") }
+    val shader = remember { RuntimeShader(FILL) }
+    val brush = remember(shader) { ShaderBrush(shader) }
     Canvas(Modifier.fillMaxSize()) {
-        drawRecord(Offset(this.size.width * x.value, this.size.height * y.value), this.size.width * size.value / 2, ground, turn?.value ?: 0f)
+        // Yatay tablette ene göre çizilse ekranı kaplar.
+        val unit = minOf(this.size.width, this.size.height * 0.62f)
+        val at = Offset(this.size.width * x.value, this.size.height * y.value)
+        val radius = unit * size.value / 2
+        if (filled > 0.001f) {
+            shader.setFloatUniform("center", at.x, at.y)
+            shader.setFloatUniform("radius", radius)
+            shader.setFloatUniform("level", filled)
+            shader.setFloatUniform("time", (turn?.value ?: 0f) / 360f * 2f * PI.toFloat())
+            shades.forEachIndexed { i, shade -> shader.setColorUniform("c$i", shade.value.toArgb()) }
+        }
+        drawRecord(at, radius, ground, turn?.value ?: 0f, paint = if (filled > 0.001f) brush else null)
     }
 }
 
 @Composable
 private fun moving(target: Float): State<Float> =
     animateFloatAsState(target, if (Motion.enabled) spring(dampingRatio = 0.82f, stiffness = 110f) else tween(0), label = "plak")
+
+/** Yüzeyi dalgalı, içi kapakların renklerinde sıvı; plağın dairesine göre ölçülür. Zaman bir turda başa döner. */
+private const val FILL = SHADE + """
+uniform float2 center;
+uniform float radius;
+uniform float level;
+uniform float time;
+layout(color) uniform half4 c0;
+layout(color) uniform half4 c1;
+layout(color) uniform half4 c2;
+layout(color) uniform half4 c3;
+
+half4 main(float2 at) {
+    float2 p = (at - center) / radius;
+    float wave = 0.045 * sin(p.x * 4.0 + time * 3.0) + 0.03 * sin(p.x * 7.0 - time * 2.0);
+    float top = 1.12 - 2.24 * level + wave * (1.0 - smoothstep(0.92, 1.0, level));
+    float wet = smoothstep(top - 0.012, top + 0.012, p.y);
+    float2 q = p + 0.35 * float2(sin(p.y * 2.3 + time), cos(p.x * 2.1 - time));
+    float a = smoothstep(-0.9, 0.9, q.x);
+    float b = smoothstep(-0.9, 0.9, q.y);
+    float3 color = mix(mix(toEye(c0.rgb), toEye(c1.rgb), a), mix(toEye(c2.rgb), toEye(c3.rgb), a), b);
+    return half4(fromEye(color) + half(grain(at)), 1.0) * half(wet);
+}
+"""
 
 /** Kapağın plağın çevresindeki yeri (ekran enine göre), eni ve eğikliği. */
 private class Spot(val x: Float, val y: Float, val size: Dp, val tilt: Float)
@@ -266,8 +370,8 @@ private fun Sleeves(covers: List<SongListItem>, width: Dp, height: Dp) {
             Modifier
                 .offset(width * place.x - spot.size / 2, height * place.y - spot.size / 2)
                 .graphicsLayer {
-                    translationX = spot.x * width.toPx() * out.value
-                    translationY = spot.y * width.toPx() * out.value
+                    translationX = spot.x * minOf(width, height * 0.62f).toPx() * out.value
+                    translationY = spot.y * minOf(width, height * 0.62f).toPx() * out.value
                     rotationZ = spot.tilt * out.value
                     val scale = 0.3f + 0.7f * out.value
                     scaleX = scale
@@ -290,7 +394,7 @@ private fun TryRow(song: SongListItem?, onTried: (Int) -> Unit) {
         enabled = true, liked = liked,
         onQueue = { onTried(R.string.welcome_swipe_queued) },
         onLike = { liked = !liked; if (liked) onTried(R.string.welcome_swipe_liked) },
-        modifier = Modifier.padding(horizontal = 20.dp).shadow(24.dp, shape).clip(shape),
+        modifier = Modifier.padding(horizontal = 20.dp).widthIn(max = 560.dp).shadow(24.dp, shape).clip(shape),
         peek = true,
     ) {
         Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(12.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
@@ -302,6 +406,21 @@ private fun TryRow(song: SongListItem?, onTried: (Int) -> Unit) {
             }
         }
     }
+}
+
+/** Dokununca sayfasını açan kart; bittiyse tikli. */
+@Composable
+private fun ExtraCard(icon: Int, title: String, text: String, done: Boolean, onClick: () -> Unit) = Row(
+    Modifier.fillMaxWidth().shadow(20.dp, RoundedCornerShape(24.dp)).clip(RoundedCornerShape(24.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh)
+        .clickable(role = Role.Button, onClick = onClick).padding(18.dp, 16.dp),
+    Arrangement.spacedBy(16.dp), Alignment.CenterVertically,
+) {
+    Icon(painterResource(if (done) R.drawable.ic_check else icon), null, Modifier.size(26.dp), tint = Color.White)
+    Column(Modifier.weight(1f)) {
+        Text(title, style = MaterialTheme.typography.titleMedium, color = Color.White)
+        Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+    Icon(painterResource(R.drawable.ic_forward), null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 @Composable

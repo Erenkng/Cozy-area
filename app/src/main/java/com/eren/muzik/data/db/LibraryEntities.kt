@@ -90,6 +90,11 @@ data class PlaylistEntity(
     val name: String,
     @ColumnInfo(name = "created_at") val createdAt: Long,
     @ColumnInfo(name = "updated_at") val updatedAt: Long,
+    /** Tasarlanan kapak; yoksa şarkıların kapaklarından oluşur. */
+    @ColumnInfo(name = "cover_key") val coverKey: String? = null,
+    @ColumnInfo(name = "cover_color") val coverColor: Int? = null,
+    /** CoverDesign.save(); yeniden düzenlemek için. */
+    @ColumnInfo(name = "cover_design") val coverDesign: String? = null,
 )
 
 @Entity(

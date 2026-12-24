@@ -118,3 +118,9 @@ Birim testler: üç şarkının birlikte inmesi, dördüncünün yer açılınca
 Birim testler: kapaktaki renklerin karışmadan gelmesi, zeminde beyaz yazının okunması, yenilemenin seçilen modelle yapılması, olmazsa eski çevirinin kalması. Zeminin rengi sekiz örnek kapakla, yenileme paneli bilgisayarda görüldü.
 
 **Denenmedi:** gerçek kapaklarda ve telefonda zeminin rengi, vuruşun yüzde 25 hissi, DeepL'in iki modeli gerçek anahtarla.
+
+## 0.19.0 (24.12.2026)
+
+Birim testler: bağlantı tanıma, CSV ve metin okuma, Spotify ve Apple sayfası, sürüm seçimi. Bilgisayarda, gerçek veritabanı ve ağla: liste işlemleri, tasarlanan kapak, beğenme, arama, takip, karışımlar, Deezer listesi, radyo, keşif, metinden aktarma, sıra, karıştırma, tekrar, hızlı atlama, kaydırma. Spotify ve Apple Music sayfaları gerçek birer listeyle okundu. Şarkı geçişi kare kare ölçüldü: kareler arası en büyük değişim 10,1'den 2,9'a, son karedeki sıçrama 4,25'ten 0,05'e indi.
+
+**Denenmedi:** telefonda widget düğmeleri (uygulama kapalıyken de), geçişin akıcılığı, tam çözünürlükte söz zemininin pil ve ısı etkisi, gerçek tablet, kısaltılmış paylaşım bağlantıları, sürüm 6'dan 7'ye geçiş telefonda.

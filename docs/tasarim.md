@@ -83,3 +83,11 @@ Yaylar ve süreler `ui/motion/Motion.kt` içinde. Sistem animasyonları kapalıy
 - Söz zemini dışında bir ağdaki renkler tek aileden olur: en baskın kapak rengi kalır, ötekiler ona 38 dereceye kadar yaklaştırılır (`Harmony`).
 - Kapağı olmayan yerde zemin gridir. Krem yalnız logoda ve "Beğendiklerim" kapağındadır.
 - Yeşil, kırmızı ve sarı yalnız anlam taşıdığında: sıraya ekle, beğen, pil.
+
+## Tablet
+
+İki elle, alt köşelerinden tutarken: bir köşede sekmeler ve geri (76 x 68 dp), ötekinde kadran. Kadranda çal 100 dp, çevresinde sürüklenen ilerleme yayı, dışında sıra, önceki, beğen, sonraki, söz; hepsi köşeden ölçülür. Yukarısı yalnız bakmak içindir. Sözler ortadaki sayfanın yerinde açılır. Dik tutulunca oynatıcı altta banttır.
+
+## Albüm sayfası
+
+Kapak kenardan kenara, alt yarısı kapağın kendi renklerinden geçişe erir; ad ve düğmeler onun üstünde.

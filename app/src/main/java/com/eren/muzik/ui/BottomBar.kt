@@ -45,7 +45,13 @@ internal enum class Tab(@param:StringRes val label: Int, @param:DrawableRes val 
     HOME(R.string.tab_home, R.drawable.ic_home),
     SEARCH(R.string.tab_search, R.drawable.ic_search),
     LIBRARY(R.string.tab_library, R.drawable.ic_library),
-    DOWNLOADS(R.string.tab_downloads, R.drawable.ic_download),
+
+    /** Artık çubukta değil, Kitaplık'ta. Güncellemeden önceki ekranın kaydı okunabilsin diye adı duruyor. */
+    DOWNLOADS(R.string.tab_downloads, R.drawable.ic_download);
+
+    companion object {
+        val shown = listOf(HOME, SEARCH, LIBRARY)
+    }
 }
 
 private fun rowHeight(labels: NavLabels) = if (labels == NavLabels.NEVER) 56.dp else 66.dp
@@ -63,7 +69,7 @@ internal fun Modifier.bottomFade(labels: NavLabels): Modifier {
     }
 }
 
-/** Dört sekme. Seçilenin arkasındaki hap sekmeden sekmeye kayar ve çalan şarkının rengini alır. */
+/** Üç sekme. Seçilenin arkasındaki hap sekmeden sekmeye kayar ve çalan şarkının rengini alır. */
 @Composable
 internal fun NavigationRow(selected: Tab, accent: Color, labels: NavLabels, modifier: Modifier, onSelect: (Tab) -> Unit) {
     val colors = MaterialTheme.colorScheme
@@ -73,14 +79,14 @@ internal fun NavigationRow(selected: Tab, accent: Color, labels: NavLabels, modi
     val iconRow = if (labels == NavLabels.NEVER) height else 42.dp
     Row(
         modifier.fillMaxWidth().navigationBarsPadding().height(height).drawBehind {
-            val cell = size.width / Tab.entries.size
+            val cell = size.width / Tab.shown.size
             val pill = Size(60.dp.toPx(), 34.dp.toPx())
             val at = Offset(cell * (place + 0.5f) - pill.width / 2, (iconRow.toPx() - pill.height) / 2)
             drawRoundRect(accent, at, pill, CornerRadius(pill.height / 2))
             drawRoundRect(Color.White.copy(alpha = 0.10f), at, pill, CornerRadius(pill.height / 2))
         },
     ) {
-        Tab.entries.forEach { tab ->
+        Tab.shown.forEach { tab ->
             val isOn = tab == selected
             val tint by animateColorAsState(if (isOn) Color.White else colors.onSurfaceVariant, Motion.defaultEffects(), label = "sekme rengi")
             val scale by animateFloatAsState(if (isOn) 1.06f else 1f, Motion.fastSpatial(), label = "sekme boyu")

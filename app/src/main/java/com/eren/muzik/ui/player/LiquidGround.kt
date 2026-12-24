@@ -1,5 +1,7 @@
 package com.eren.muzik.ui.player
 
+import kotlin.math.cbrt
+import com.eren.muzik.ui.components.SHADE
 import android.os.SystemClock
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -27,9 +29,10 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
 
 /**
- * Sözlerin arkasında kapağın renkleri: birbirinin içine ağır ağır akan sıvı. Sekizde bir boyda çizilip büyütülür;
- * geçişler zaten yumuşak olduğu için fark edilmez, ekran kartının işi 64'te bire iner. [clock] durunca o da durur.
- * [beat] vuruşlarda sıvıyı kabartır ve ileri iter.
+ * Sözlerin arkasında kapağın renkleri: birbirinin içine ağır ağır akan sıvı. Ekranın kendi çözünürlüğünde çizilir:
+ * küçük çizilip büyütülünce koyu renklerde 8 bitlik basamaklar iri kareler gibi görünüyordu. İşi hafif tutan, renklerin
+ * her pikselde değil karede bir kez çevrilmesidir ([eye]). [clock] durunca o da durur. [beat] vuruşlarda sıvıyı kabartır
+ * ve ileri iter.
  */
 @Composable
 internal fun LiquidGround(colors: List<State<Color>>, clock: State<Float>, beat: BeatFlow, amount: () -> Float) {
@@ -39,22 +42,11 @@ internal fun LiquidGround(colors: List<State<Color>>, clock: State<Float>, beat:
         Modifier
             .fillMaxSize()
             .graphicsLayer { alpha = amount() }
-            .layout { measurable, limits ->
-                val small = measurable.measure(Constraints.fixed(limits.maxWidth / SHRINK + 1, limits.maxHeight / SHRINK + 1))
-                layout(limits.maxWidth, limits.maxHeight) {
-                    small.placeWithLayer(0, 0) {
-                        scaleX = SHRINK.toFloat()
-                        scaleY = SHRINK.toFloat()
-                        transformOrigin = TransformOrigin(0f, 0f)
-                    }
-                }
-            }
-            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
             .drawBehind {
                 shader.setFloatUniform("size", size.width, size.height)
                 shader.setFloatUniform("time", clock.value + beat.push.floatValue)
                 shader.setFloatUniform("pulse", beat.pulse.floatValue)
-                colors.forEachIndexed { i, color -> shader.setColorUniform("c$i", color.value.toArgb()) }
+                colors.forEachIndexed { i, color -> eye(color.value).let { shader.setFloatUniform("c$i", it[0], it[1], it[2]) } }
                 drawRect(brush)
             },
     )
@@ -92,16 +84,14 @@ internal fun rememberBeatFlow(meter: BeatMeter, percent: Int, running: Boolean):
     return flow
 }
 
-private const val SHRINK = 8
-
-private const val LIQUID_GROUND = """
+private const val LIQUID_GROUND = SHADE + """
 uniform float2 size;
 uniform float time;
 uniform float pulse;
-layout(color) uniform half4 c0;
-layout(color) uniform half4 c1;
-layout(color) uniform half4 c2;
-layout(color) uniform half4 c3;
+uniform float3 c0;
+uniform float3 c1;
+uniform float3 c2;
+uniform float3 c3;
 
 half4 main(float2 at) {
     // Vuruşta ortadan dışa kabarır.
@@ -114,9 +104,17 @@ half4 main(float2 at) {
     p += 0.18 * float2(sin(p.y * 4.7 + t * 1.6), cos(p.x * 4.3 - t * 1.4 + 2.0));
     float a = smoothstep(0.08, 0.92, 0.5 + 0.5 * sin(p.x * 1.9 + t * 0.7));
     float b = smoothstep(0.08, 0.92, 0.5 + 0.5 * cos(p.y * 1.4 - t * 0.5));
-    half3 color = mix(mix(c0.rgb, c1.rgb, half(a)), mix(c2.rgb, c3.rgb, half(a)), half(b));
+    half3 color = fromEye(mix(mix(c0, c1, a), mix(c2, c3, a), b));
     // Renk kapağınkiyle aynı kalsın diye ışık az oynar.
     float light = 0.90 + 0.09 * sin(p.x * 1.3 - p.y * 1.7 + t) + 0.12 * pulse;
-    return half4(color * half(light), 1.0);
+    return half4(color * half(light) + half(grain(at)), 1.0);
 }
 """
+
+/** Gölgelendiricideki toEye'ın aynısı. */
+private fun eye(color: Color): FloatArray {
+    val r = color.red * color.red
+    val g = color.green * color.green
+    val b = color.blue * color.blue
+    return floatArrayOf(cbrt(0.4122f * r + 0.5363f * g + 0.0515f * b), cbrt(0.2119f * r + 0.6807f * g + 0.1074f * b), cbrt(0.0883f * r + 0.2817f * g + 0.63f * b))
+}

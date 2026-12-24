@@ -1,5 +1,9 @@
 package com.eren.muzik.ui.player
 
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.runtime.key
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.DisposableEffect
 import com.eren.muzik.player.BeatMeter
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityManager
@@ -182,6 +186,7 @@ fun FullPlayer(
     val fallback = MaterialTheme.colorScheme.surfaceVariant.toArgb()
     // Sayfaların zemin rengi; kapaklar yüklendikçe dolar.
     val pageColors = remember { mutableStateMapOf<Long, Color>() }
+    val pageCovers = remember { mutableStateMapOf<Long, String>() }
     val background = rememberFlowingColor(cover, Color(ReadableColor.ambient(song.coverColor ?: fallback))) { page ->
         items.getOrNull(page)?.let { pageColors[it.id] }
     }
@@ -250,12 +255,13 @@ fun FullPlayer(
                         clip = true
                     }.drawBehind { drawRect(background.value) },
                 ) {
-                    Ambient(song.coverKey, Modifier.driftingAmbient(clock, ambientLife))
+                    Ambient(cover, { page -> items.getOrNull(page)?.let { pageCovers[it.id] } }, song.coverKey, Modifier.driftingAmbient(clock, ambientLife))
                     if (lyricsOpen || reading > 0f) LiquidGround(rememberMeshColors(song.coverKey, song.coverColor, exact = true), clock, rememberBeatFlow(beat, beatPercent, lyricsOpen && now.isPlaying)) { reading }
                 }
                 Box(Modifier.graphicsLayer { alpha = 1f - reading }) {
-                    CoverArea(song, queue, songOf, side, width, sheet, cover, Modifier.livingCover(clock, coverLife), positionMs, haptics, actions) { itemId, color ->
-                        pageColors[itemId] = Color(ReadableColor.ambient(color ?: fallback))
+                    CoverArea(song, queue, songOf, side, width, sheet, cover, Modifier.livingCover(clock, coverLife), positionMs, haptics, actions) { itemId, shown ->
+                        pageColors[itemId] = Color(ReadableColor.ambient(shown.coverColor ?: fallback))
+                        pageCovers[itemId] = shown.coverKey.orEmpty()
                     }
                 }
                 if (lyricsOpen || reading > 0f) {
@@ -377,7 +383,7 @@ private fun CoverArea(
     positionMs: () -> Long,
     haptics: Haptics,
     actions: PlayerActions,
-    onColor: (itemId: Long, color: Int?) -> Unit,
+    onShown: (itemId: Long, song: PlayableSong) -> Unit,
 ) {
     val melt = remember(sheet) { { segment(sheet.progress, 0.72f, 1f) } }
     val duration by rememberUpdatedState(song.durationMs)
@@ -428,9 +434,11 @@ private fun CoverArea(
                 )
             },
     ) {
+        // İki kapak kendi katmanında toplanır.
+        Box(Modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }) {
         HorizontalPager(
             cover.pager,
-            Modifier.sinkBehind { cover.mix.amount }.then(modifier),
+            Modifier.mixes(coming = false) { cover.mix.amount }.then(modifier),
             userScrollEnabled = false,
             beyondViewportPageCount = 1,
             key = { page -> queue.items.getOrNull(page)?.id ?: -page.toLong() },
@@ -440,17 +448,19 @@ private fun CoverArea(
                 .collectAsStateWithLifecycle(if (item?.songId == song.id) song else null)
             LaunchedEffect(item?.id, shown) {
                 if (item != null) shown?.let {
-                    onColor(item.id, it.coverColor)
+                    onShown(item.id, it)
                     known[it.id] = it
                 }
             }
-            MeltingCover(shown?.coverKey, shown?.coverColor, side, melt)
+            DisposableEffect(item?.id) { onDispose { item?.let { cover.mix.landed -= it.id } } }
+            MeltingCover(shown?.coverKey, shown?.coverColor, side, melt) { if (item != null && shown != null) cover.mix.landed[item.id] = Unit }
         }
         val coming = queue.items.getOrNull(cover.mix.page)
         if (coming != null) {
             val shown by remember(coming.songId) { songOf(coming.songId) }.collectAsStateWithLifecycle(known[coming.songId])
-            LaunchedEffect(coming.id, shown) { if (shown != null) onColor(coming.id, shown?.coverColor) }
-            if (shown != null) MeltingCover(shown?.coverKey, shown?.coverColor, side, melt, Modifier.liquidReveal { cover.mix.amount }.then(modifier)) { cover.mix.ready = true }
+            LaunchedEffect(coming.id, shown) { shown?.let { onShown(coming.id, it) } }
+            if (shown != null) MeltingCover(shown?.coverKey, shown?.coverColor, side, melt, Modifier.mixes(coming = true) { cover.mix.amount }.then(modifier)) { cover.mix.ready = true }
+        }
         }
         SeekHint(
             { hint.value },
@@ -498,8 +508,8 @@ private fun SongTitle(song: PlayableSong, now: NowPlaying, index: Int, onArtist:
         modifier,
         contentKey = { it.id },
         transitionSpec = {
-            (fadeIn(Motion.defaultEffects()) + slideInHorizontally(Motion.defaultSpatial()) { direction * it / 6 }) togetherWith
-                (fadeOut(Motion.fade()) + slideOutHorizontally(Motion.defaultSpatial()) { -direction * it / 6 })
+            (fadeIn(Motion.songIn()) + slideInHorizontally(Motion.songSlide()) { direction * it / 9 }) togetherWith
+                (fadeOut(Motion.songOut()) + slideOutHorizontally(Motion.songSlide()) { -direction * it / 9 })
         },
         label = "ad",
     ) { shown ->
@@ -517,18 +527,40 @@ private fun SongTitle(song: PlayableSong, now: NowPlaying, index: Int, onArtist:
     }
 }
 
-/** Kapağın bulanık hali bütün zemine yayılır; renk düz değil, kapağın dağılımındadır. */
+/**
+ * Kapağın bulanık hali bütün zemine yayılır; renk düz değil, kapağın dağılımındadır. Kapaklarla aynı anda, aynı oranda
+ * değişir: kaydırırken parmakla, karışırken [CoverMix] ile.
+ */
 @Composable
-private fun Ambient(coverKey: String?, modifier: Modifier) {
+private fun Ambient(cover: CoverPagerState, coverOf: (Int) -> String?, current: String?, modifier: Modifier) {
     val covers = LocalCovers.current
-    Crossfade(coverKey, modifier.fillMaxSize(), Motion.colorFlow(), label = "bulanık zemin") { key ->
-        if (key != null) {
-            AsyncImage(
-                covers.small(key),
-                null,
-                Modifier.fillMaxSize().alpha(ReadableColor.AMBIENT_ALPHA).lightBlur(72.dp),
-                contentScale = ContentScale.FillBounds,
-            )
+    val fallback by rememberUpdatedState(current)
+    // Sayfa ve payı; yalnız çizerken okunur.
+    fun share(page: Int): Float {
+        val position = (cover.pager.currentPage + cover.pager.currentPageOffsetFraction).coerceAtLeast(0f)
+        val own = (1f - abs(position - page)).coerceIn(0f, 1f)
+        val mix = cover.mix
+        if (mix.page < 0) return own
+        return own * (1f - mix.amount) + if (mix.page == page) mix.amount else 0f
+    }
+    val pages by remember(cover) {
+        derivedStateOf {
+            val at = cover.pager.currentPage
+            listOf(at - 1, at, at + 1, cover.mix.page).filter { it >= 0 }.distinct()
+        }
+    }
+    Box(modifier.fillMaxSize()) {
+        pages.forEach { page ->
+            key(page) {
+                val shown = coverOf(page) ?: fallback.takeIf { page == cover.pager.currentPage }
+                if (!shown.isNullOrEmpty()) {
+                    AsyncImage(
+                        covers.small(shown), null,
+                        Modifier.fillMaxSize().graphicsLayer { alpha = ReadableColor.AMBIENT_ALPHA * share(page) }.lightBlur(72.dp),
+                        contentScale = ContentScale.FillBounds,
+                    )
+                }
+            }
         }
     }
 }

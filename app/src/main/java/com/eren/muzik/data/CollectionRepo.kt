@@ -43,7 +43,7 @@ data class ShelfEntry(
     val usedAt: Long,
 )
 
-data class PlaylistRow(val id: Long, val name: String, val count: Int)
+data class PlaylistRow(val id: Long, val name: String, val count: Int, @ColumnInfo(name = "cover_key") val coverKey: String?, @ColumnInfo(name = "cover_color") val coverColor: Int?)
 
 data class PlaylistCover(
     @ColumnInfo(name = "playlist_id") val playlistId: Long,
@@ -64,7 +64,10 @@ class CollectionRepo(private val dao: CollectionDao, private val clock: Clock) {
     /** Son değişen üstte; her birinin ilk dört kapağıyla. */
     val playlists: Flow<List<Playlist>> = combine(dao.playlists(), dao.playlistCovers()) { rows, covers ->
         val byList = covers.groupBy { it.playlistId }
-        rows.map { Playlist(it.id, it.name, it.count, byList[it.id].orEmpty().distinctBy(PlaylistCover::coverKey).take(4)) }
+        rows.map { row ->
+            val own = row.coverKey?.let { listOf(PlaylistCover(row.id, it, row.coverColor)) }
+            Playlist(row.id, row.name, row.count, own ?: byList[row.id].orEmpty().distinctBy(PlaylistCover::coverKey).take(4))
+        }
     }
 
     /** Listeler, albümler ve sanatçılar bir arada; son çalınan üstte. */
@@ -107,6 +110,14 @@ class CollectionRepo(private val dao: CollectionDao, private val clock: Clock) {
         clock.wallMs().let { now -> dao.insert(PlaylistEntity(name = name.trim(), createdAt = now, updatedAt = now)) }
 
     suspend fun rename(id: Long, name: String) = dao.rename(id, name.trim(), clock.wallMs())
+
+    /** Tasarlanan kapağın anahtarı; yoksa null. */
+    fun ownCover(id: Long): Flow<String?> = dao.playlistCover(id)
+
+    suspend fun design(id: Long): String? = dao.playlistDesign(id)
+
+    /** Hepsi null ise kapak yeniden şarkılardan oluşur. */
+    suspend fun setCover(id: Long, key: String?, color: Int?, design: String?) = dao.setPlaylistCover(id, key, color, design)
 
     /** Yalnız liste silinir; şarkılar ve dosyaları kalır. */
     suspend fun delete(id: Long) = dao.delete(id)

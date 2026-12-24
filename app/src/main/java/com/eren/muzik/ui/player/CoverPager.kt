@@ -81,10 +81,13 @@ fun rememberCoverPagerState(queue: QueueState, haptics: Haptics): CoverPagerStat
             pager.scrollToPage(index)
             return@LaunchedEffect
         }
-        // Art arda atlanırsa yarım kalan karışmanın kapağı alta alınır.
+        // Art arda atlanırsa yarım kalan karışma önce hızla biter; kapak sıçramaz.
         val halfway = state.mix.page
-        if (halfway in items.indices && halfway != index && state.mix.amount > 0.5f) pager.scrollToPage(halfway)
-        state.mix.finish(index) { pager.scrollToPage(index) }
+        if (halfway in items.indices && halfway != index && state.mix.amount > 0f) {
+            if (state.mix.hurry()) pager.scrollToPage(halfway)
+        }
+        val item = items.getOrNull(index) ?: return@LaunchedEffect
+        state.mix.finish(index, item.id) { pager.scrollToPage(index) }
     }
     return state
 }

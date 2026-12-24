@@ -1,5 +1,8 @@
 package com.eren.muzik.ui.chart
 
+import com.eren.muzik.ui.components.CoverHero
+import com.eren.muzik.core.TextKey
+import com.eren.muzik.catalog.DeezerCatalog
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.ui.graphics.Color
 import com.eren.muzik.ui.components.ArtistHero
@@ -85,10 +88,13 @@ fun ChartScreen(
     // Birkaç kapağın rengi; listenin kendi resmi çoğu zaman yazılı bir afiştir.
     val files by produceState(emptyList<File>(), songs) { value = songs.mapNotNull { it.thumbnail }.distinct().take(4).mapNotNull { viewModel.thumbnail(it) } }
     val isArtist = "/artist-" in id
+    val isAlbum = "/album-" in id
     // Fotoğraf ekranı enine kaplar; katalogdaki en büyüğü istenir.
-    val photo by produceState<File?>(null, list?.coverUrl) { value = if (isArtist) list?.coverUrl?.let { viewModel.thumbnail(it.replace("500x500", "1000x1000")) } else null }
+    val photo by produceState<File?>(null, list?.coverUrl) { value = if (isArtist || isAlbum) (list?.coverUrl ?: loaded.chart?.second?.firstOrNull()?.thumbnail)?.let { viewModel.thumbnail(it.replace("500x500", "1000x1000")) } else null }
     val colors = rememberListColors(photo?.let(::listOf) ?: files)
     val shelf by produceState<ArtistShelf?>(null, id) { value = if (isArtist) viewModel.artistShelf(id) else null }
+    val followed by viewModel.followed.collectAsStateWithLifecycle()
+    val isFollowed = list != null && isArtist && TextKey.norm(list.title) in followed
     var showAll by remember(id) { mutableStateOf(!isArtist) }
     ListTheme(colors) {
         val state = rememberLazyListState()
@@ -106,10 +112,19 @@ fun ChartScreen(
                             ArtistHero(
                                 list.title, pluralStringResource(R.plurals.song_count, songs.size, songs.size), photo ?: files.firstOrNull(), colors, songs.isNotEmpty(),
                                 scrolled = { if (state.firstVisibleItemIndex == 0) state.firstVisibleItemScrollOffset.toFloat() else 0f },
-                                onPlay = { onPlay(songs, songs.first()) }, onShuffle = { onShuffle(songs) }, download,
+                                onPlay = { onPlay(songs, songs.first()) }, onShuffle = { onShuffle(songs) },
+                                following = isFollowed, onFollow = { viewModel.setFollowed(list.title, id.substringAfterLast('-'), !isFollowed) }, download,
                             )
                             IconAction(R.drawable.ic_back, stringResource(R.string.back), onBack, Modifier.statusBarsPadding().padding(12.dp, 6.dp).onMesh(), tint = Color.White)
                         }
+                        return@item
+                    }
+                    if (isAlbum) {
+                        CoverHero(
+                            list.title, pluralStringResource(R.plurals.song_count, songs.size, songs.size), list.subtitle, photo ?: files.firstOrNull(), colors, songs.isNotEmpty(),
+                            scrolled = { if (state.firstVisibleItemIndex == 0) state.firstVisibleItemScrollOffset.toFloat() else 0f },
+                            onBack, { onPlay(songs, songs.first()) }, { onShuffle(songs) }, download,
+                        ) {}
                         return@item
                     }
                     ListHero(
@@ -119,9 +134,6 @@ fun ChartScreen(
                         colors, enabled = songs.isNotEmpty(), onBack,
                         onPlay = { onPlay(songs, songs.first()) },
                         onShuffle = { onShuffle(songs) },
-                        art = if ("/album-" !in id) null else {
-                            { ChartCover(list.coverUrl ?: songs.firstOrNull()?.thumbnail, viewModel::thumbnail, Modifier.size(210.dp), MaterialTheme.shapes.large) }
-                        },
                         extra = download,
                     ) {}
                 }
@@ -188,7 +200,11 @@ private fun CatalogList.shownTitle(): String = when (id) {
     CatalogRepo.APPLE_TR -> stringResource(R.string.chart_apple_tr)
     CatalogRepo.DEEZER_TR -> stringResource(R.string.chart_deezer_tr)
     CatalogRepo.DEEZER_WORLD -> stringResource(R.string.chart_deezer_world)
-    else -> genreTitle(id)?.let { stringResource(it) } ?: title
+    else -> when {
+        "/${DeezerCatalog.RADIO}" in id -> stringResource(R.string.artist_radio, title)
+        "/${DeezerCatalog.DISCOVERY}" in id -> stringResource(R.string.discovery)
+        else -> genreTitle(id)?.let { stringResource(it) } ?: title
+    }
 }
 
 @Composable

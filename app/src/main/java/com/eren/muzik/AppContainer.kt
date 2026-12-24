@@ -1,5 +1,10 @@
 package com.eren.muzik
 
+import kotlinx.coroutines.launch
+import com.eren.muzik.widget.PlayerWidget
+import com.eren.muzik.data.PlayableSong
+import kotlinx.coroutines.flow.MutableStateFlow
+import com.eren.muzik.transfer.PlaylistReader
 import com.eren.muzik.translate.DeepL
 import com.eren.muzik.player.BeatMeter
 import com.eren.muzik.artist.CatalogArtist
@@ -141,6 +146,20 @@ class AppContainer(private val context: Context) {
         PlayerConnection(context, libraryRepo, playbackQueue, mediaItems, appScope, { settings.shuffleMode.first() }, settings::setShuffleMode, clock)
     }
 
+    /** Servis çalıyor mu? Widget okur. */
+    val playing = MutableStateFlow(false)
+
+    /** Player paketi widget'ı tanımaz; çizimi buradan geçer. */
+    suspend fun showWidget(song: PlayableSong?, playing: Boolean) = PlayerWidget.show(context, song, playing)
+
+    /** Servis kapanırken: duraklatılmış halini çiz. */
+    fun refreshWidget() {
+        appScope.launch { showWidget(playbackQueue.state.value.current?.let { libraryRepo.song(it.songId).first() }, playing.value) }
+    }
+
+    /** Ekran görünürken oynatıcı bağlantısını widget bırakmasın. */
+    var screenOpen = false
+
     /** Çalan sesin vuruşları; söz ekranının zemini bununla kabarır. */
     val beatMeter = BeatMeter()
 
@@ -174,6 +193,8 @@ class AppContainer(private val context: Context) {
     val lyricsTranslation by lazy { LyricsTranslation(database.lyricsDao(), translator, deepL, { settings.translationModel.first() }) }
     val deepLKeys: ApiKeyStore = KeystoreApiKeyStore(context, "deepl")
     val deepL by lazy { DeepL(http, { deepLKeys.get() }, clock::wallMs) }
+    val followedArtists by lazy { database.followedArtistDao() }
+    val playlistReader by lazy { PlaylistReader(http, deezer) }
     val onlineSongs by lazy { OnlineSongs(libraryRepo, coverStore, thumbnails, http, deezer, clock) { songTagger.coverUrl(it) } }
 
     val ytDlpRunner: YtDlpRunner by lazy { AndroidYtDlpRunner(context) }

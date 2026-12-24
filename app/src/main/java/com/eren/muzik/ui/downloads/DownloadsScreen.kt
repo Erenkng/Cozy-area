@@ -47,7 +47,7 @@ import kotlinx.coroutines.delay
 import java.time.Instant
 import java.time.ZoneId
 
-/** İnen, sırada, inemeyen ve biten. Hatalı satırda tek düğmeyle çözüm [E09]. */
+/** Kitaplık'ın "İndirilenler" bölümü: inen, sırada, inemeyen ve biten. Hatalı satırda tek düğmeyle çözüm [E09]. */
 @Composable
 fun DownloadsScreen(viewModel: YouTubeViewModel) {
     val rows by viewModel.queue.collectAsStateWithLifecycle()
@@ -64,8 +64,7 @@ fun DownloadsScreen(viewModel: YouTubeViewModel) {
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 28.dp + LocalBottomSpace.current)) {
         item("title") {
-            Row(Modifier.padding(16.dp, 16.dp, 8.dp, 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.tab_downloads), Modifier.weight(1f), style = MaterialTheme.typography.headlineLarge)
+            Row(Modifier.fillMaxWidth().padding(16.dp, 0.dp), Arrangement.End) {
                 if (busy) FilledTonalButton({ viewModel.setPaused(!paused) }) { Text(stringResource(if (paused) R.string.downloads_resume else R.string.downloads_pause)) }
             }
             val note = when {

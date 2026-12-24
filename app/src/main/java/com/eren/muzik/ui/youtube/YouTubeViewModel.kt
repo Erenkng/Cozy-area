@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.youtube
 
+import com.eren.muzik.data.db.FollowedArtistEntity
 import com.eren.muzik.data.ArtistShelf
 import com.eren.muzik.data.DownloadState
 import android.app.Application
@@ -172,6 +173,17 @@ class YouTubeViewModel(app: Application) : AndroidViewModel(app) {
     suspend fun chart(id: String): Pair<CatalogList, List<YouTubeVideo>>? =
         // Bağlantı sorulmaz, denenir; olmazsa kayıtlısı gelir.
         container.catalogRepo.load(id, online = true)?.let { (list, tracks) -> list to tracks.map { it.toVideo() } }
+
+    /** Takip edilenlerin [TextKey.norm] adları. */
+    val followed: StateFlow<Set<String>> = container.followedArtists.observe().map { list -> list.mapTo(HashSet()) { it.nameKey } }.shared(emptySet())
+
+    /** [number] katalogdaki numarası, biliniyorsa. */
+    fun setFollowed(name: String, number: String?, on: Boolean) {
+        viewModelScope.launch {
+            if (on) container.followedArtists.add(FollowedArtistEntity(TextKey.norm(name), name, number, container.clock.wallMs()))
+            else container.followedArtists.remove(TextKey.norm(name))
+        }
+    }
 
     suspend fun artistShelf(artist: String): ArtistShelf? = container.catalogRepo.artistShelf(artist)
 

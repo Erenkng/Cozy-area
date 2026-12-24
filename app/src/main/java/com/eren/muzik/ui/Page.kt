@@ -24,6 +24,16 @@ sealed interface Page {
         override fun save() = "m:$id"
     }
 
+    /** Başka müzik uygulamasından liste. [text] paylaşılan bağlantı; elle girilecekse boş. */
+    data class Transfer(val text: String) : Page {
+        override fun save() = "t:$text"
+    }
+
+    /** Çalma listesinin kapağını tasarlama. */
+    data class CoverDesign(val playlistId: Long) : Page {
+        override fun save() = "k:$playlistId"
+    }
+
     data object Summary : Page {
         override fun save() = "summary"
     }
@@ -50,6 +60,8 @@ sealed interface Page {
             text.startsWith("y:") -> YouTubeList(text.drop(2))
             text.startsWith("l:") -> Chart(text.drop(2))
             text.startsWith("m:") -> Mix(text.drop(2))
+            text.startsWith("k:") -> CoverDesign(text.drop(2).toLong())
+            text.startsWith("t:") -> Transfer(text.drop(2))
             text == "summary" -> Summary
             text == "key" -> ApiKey
             text == "deepl" -> DeepL
