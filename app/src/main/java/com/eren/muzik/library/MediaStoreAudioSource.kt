@@ -6,6 +6,7 @@ import android.database.Cursor
 import android.net.Uri
 import android.provider.MediaStore
 import android.provider.MediaStore.Audio.Media
+import androidx.core.net.toUri
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.FileNotFoundException
@@ -23,7 +24,7 @@ class MediaStoreAudioSource(private val resolver: ContentResolver) : AudioSource
 
     override suspend fun exists(uri: String): Boolean = withContext(Dispatchers.IO) {
         try {
-            resolver.openFileDescriptor(Uri.parse(uri), "r")?.use { true } ?: false
+            resolver.openFileDescriptor(uri.toUri(), "r")?.use { true } ?: false
         } catch (_: FileNotFoundException) {
             false
         } catch (_: SecurityException) {

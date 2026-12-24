@@ -6,6 +6,8 @@ import android.graphics.BitmapFactory
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.util.Size
+import androidx.core.graphics.scale
+import androidx.core.net.toUri
 import java.io.File
 import java.io.IOException
 import java.security.MessageDigest
@@ -18,7 +20,7 @@ class CoverStore(private val context: Context) : CoverMaker {
     fun large(key: String) = File(dir, "${key}_1080.jpg")
 
     override suspend fun make(uri: String): Cover? {
-        val parsed = Uri.parse(uri)
+        val parsed = uri.toUri()
         val embedded = embeddedPicture(parsed)
         val key: String
         val bitmap: Bitmap
@@ -70,16 +72,11 @@ class CoverStore(private val context: Context) : CoverMaker {
     private fun Bitmap.fitInto(side: Int): Bitmap {
         val scale = side.toFloat() / maxOf(width, height)
         if (scale >= 1) return this
-        return Bitmap.createScaledBitmap(
-            this,
-            (width * scale).toInt().coerceAtLeast(1),
-            (height * scale).toInt().coerceAtLeast(1),
-            true,
-        )
+        return scale((width * scale).toInt().coerceAtLeast(1), (height * scale).toInt().coerceAtLeast(1))
     }
 
     private fun Bitmap.dominantColor(): Int? {
-        val tiny = Bitmap.createScaledBitmap(copy(Bitmap.Config.ARGB_8888, false), 48, 48, true)
+        val tiny = copy(Bitmap.Config.ARGB_8888, false).scale(48, 48)
         val pixels = IntArray(48 * 48)
         tiny.getPixels(pixels, 0, 48, 0, 0, 48, 48)
         return DominantColor.of(pixels)

@@ -1,6 +1,6 @@
 # Ölçümler: Aşama 0, motor denemesi
 
-Durum, 24.12.2026: motor telefonda çalıştı, ama elde beş ölçüm var, beşi de aynı linkte ve mobil veriyle. Projenin asıl sorusu hâlâ açık. Ölçütler dolmadan Aşama 1'e geçme.
+Durum, 24.12.2026: motor telefonda çalıştı, ama elde beş ölçüm var, beşi de aynı linkte ve mobil veriyle. Projenin asıl sorusu hâlâ açık. Eren 24.12.2026'da kalan ölçümleri ertelemeye ve Aşama 1'e geçmeye karar verdi. Aşama 5'ten (indirme) önce bu tabloya dönülmeli.
 
 ## Kabul ölçütleri
 

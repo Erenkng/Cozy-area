@@ -16,7 +16,7 @@
     <string name="scan_listing">Müzik dosyaları aranıyor</string>
     <string name="scan_songs">Şarkılar ekleniyor: %1$d / %2$d</string>
     <string name="scan_covers">Kapaklar hazırlanıyor: %1$d / %2$d</string>
-    <string name="scan_done">Tarama bitti: %1$d yeni, %2$d güncellendi, %3$d eksik</string>
+    <string name="scan_done" tools:ignore="PluralsCandidate">Tarama bitti: %1$d yeni, %2$d güncellendi, %3$d eksik</string>
     <string name="scan_failed">Tarama yarıda kaldı. “Yeniden tara”ya bas.</string>
     <string name="rescan">Yeniden tara</string>
     <string name="benchmark_run">Arama hızını ölç</string>

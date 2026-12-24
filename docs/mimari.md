@@ -91,11 +91,14 @@ Karıştırmayı ExoPlayer'a bırakma; `shuffleModeEnabled` hep kapalı. Sıray�
 - Tarama MediaStore'dan. 30 saniyeden kısa dosyaları, ses kayıtlarını ve WhatsApp seslerini varsayılan olarak dışla. Bulunan şarkı tarama bitmeden listede görünür ve çalınır.
 - Yalnız `modified_at` ya da `size_bytes` değişen dosyayı yeniden oku. `user_edited = 1` satırın adını ezme.
 - Dosya MediaStore'da yoksa hemen "eksik" deme: `openFileDescriptor` ile dene, açılamıyorsa `missing = 1`. Satır, listeler ve beğeni silinmez.
+- Taşınan dosya MediaStore'dan yeni adresle gelir. Eski adresi açılmayan, boyutu ve süresi aynı olan satıra bağlanır; beğeni ve listeler kalır.
+- Ad: sanatçı etiketi varsa yalnız `TitleRules.clean`, yoksa `TitleRules.split`. Etiketsiz dosyada MediaStore'un albüm diye verdiği klasör adı albüm sayılmaz.
+- Kapak yoksa `cover_key` boş metin olur, dosya değişene dek yeniden aranmaz. Kapaklar en çok 2 iş parçacığında, şarkılar yazıldıktan sonra hazırlanır.
 - Kapaklar `files/covers` altında 300 ve 1080 piksel. Baskın rengi bir kez hesapla, `cover_color` olarak sakla.
 
 ### Metin kuralları (denendi)
 
-`TextKey.norm`: `İ → i`, `I → ı`, küçült, NFD, birleşen işaretleri at, `ı → i`, harf ve rakam dışını boşluk yap. Referans kod `docs/ornek/TextRules.java`; JVM'de tüm test verileriyle geçti. Kotlin'e çevir, `docs/testler/*.tsv` dosyalarını birim test yap.
+`TextKey.norm`: `İ → i`, `I → ı`, küçült, NFD, birleşen işaretleri at, `ı → i`, harf ve rakam dışını boşluk yap. Referans kod `docs/ornek/TextRules.java`; JVM'de tüm test verileriyle geçti. Kotlin'e çevir, `docs/testler/*.tsv` dosyalarını birim test yap. Android'in kural motoru büyük-küçük harf ayırmadan ararken `ı`, `İ` ve `i`'yi bir saymaz, masaüstü Java sayar; bu yüzden `TitleRules` aramayı `i`'ye çevrilmiş kopyada yapar.
 
 SQLite'ın hazır tokenizer'ları "isik" ile "ışık"ı eşleştiremiyor. Bu yüzden arama her zaman `search_text` sütununda, sorgu da `norm` edilip her sözcüğe `*` eklenerek yapılır.
 
