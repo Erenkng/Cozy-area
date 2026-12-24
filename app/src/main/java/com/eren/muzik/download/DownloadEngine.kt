@@ -17,6 +17,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.random.Random
 
 enum class DownloadStep { RESOLVING, DOWNLOADING, PROCESSING, IMPORTING }
@@ -40,6 +41,12 @@ interface ModeMemory {
     suspend fun record(mode: ResolveMode, success: Boolean)
 }
 
+/** YouTube yakında sınır koyduysa yavaş gidilir. */
+interface PaceMemory {
+    suspend fun careful(): Boolean
+    suspend fun slowDown()
+}
+
 /** Kuyruk neden durdu? */
 sealed interface DrainResult {
     data object Idle : DrainResult
@@ -47,7 +54,8 @@ sealed interface DrainResult {
 }
 
 /**
- * Kuyruğu tek tek indirir. Ne zaman kesilirse kesilsin satır kuyrukta kalır; inen kısım durur ve yt-dlp oradan
+ * Kuyruğu indirir: aynı anda [lanes] şarkı, başlangıçları birbirinden biraz aralı. YouTube sınır koyarsa bir gün boyunca
+ * tek tek ve daha seyrek ([PaceMemory]). Ne zaman kesilirse kesilsin satır kuyrukta kalır; inen kısım durur ve yt-dlp oradan
  * sürdürür. Geçici klasör yalnız iş bitince, iptal edilince ya da kesin başarısız olunca silinir.
  */
 class DownloadEngine(
@@ -61,58 +69,97 @@ class DownloadEngine(
     private val isPaused: suspend () -> Boolean,
     /** Katalog şarkısının videosu. Bulunamazsa [LocateException]. */
     private val locate: suspend (key: String) -> String,
-    private val betweenMs: () -> Long = { Random.nextLong(5_000, 10_000) },
+    private val pace: PaceMemory,
+    private val lanes: Int = 3,
+    private val betweenMs: (careful: Boolean) -> Long = { if (it) Random.nextLong(5_000, 10_000) else Random.nextLong(800, 1_800) },
 ) {
     private val turn = Mutex()
-    private val _active = MutableStateFlow<ActiveDownload?>(null)
-    val active: StateFlow<ActiveDownload?> = _active
+    private val claiming = Mutex()
 
-    @Volatile
-    private var cancelledId: String? = null
+    /** İçe aktarma, yarım kalmış gizli dosyaları da siler; ikisi birden çalışırsa biri ötekinin dosyasını siler. */
+    private val importing = Mutex()
+    private val _active = MutableStateFlow<List<ActiveDownload>>(emptyList())
+    val active: StateFlow<List<ActiveDownload>> = _active
+    private val cancelled: MutableSet<String> = ConcurrentHashMap.newKeySet()
+
+    /** Bir [drain] boyunca ortak: kuyruk durduysa nedeni ve son başlangıç. */
+    private class Run(val careful: Boolean) {
+        @Volatile var stop: DrainResult? = null
+        var startedAt: Long? = null
+    }
 
     /** Kuyruk bitene, durdurulana ya da beklemek gerekene dek çalışır. Aynı anda bir tane. */
     suspend fun drain(): DrainResult = turn.withLock {
         store.recover()
         cleanLeftovers()
-        while (true) {
-            if (isPaused()) return@withLock DrainResult.Idle
-            val wait = (store.waitUntil() ?: 0) - clock.wallMs()
-            if (wait > 0) return@withLock DrainResult.Again(wait)
-            val job = store.next() ?: return@withLock DrainResult.Idle
-            val stop = try {
-                process(job)
-            } finally {
-                _active.value = null
-            }
-            if (stop != null) return@withLock stop
-            // YouTube'a art arda yüklenme.
-            if (store.next() != null) delay(betweenMs())
+        val run = Run(pace.careful())
+        try {
+            coroutineScope { repeat(if (run.careful) 1 else lanes) { launch { lane(run) } } }
+        } finally {
+            _active.value = emptyList()
         }
-        @Suppress("UNREACHABLE_CODE")
-        DrainResult.Idle
+        run.stop ?: DrainResult.Idle
     }
+
+    private suspend fun lane(run: Run) {
+        while (true) {
+            val job = claiming.withLock { claim(run) }
+            if (job == null) {
+                // Ötekiler inerken eklenen şarkı da beklemeden başlasın.
+                if (run.stop != null || _active.value.isEmpty()) return
+                delay(IDLE_MS)
+                continue
+            }
+            try {
+                process(job)?.let { if (run.stop == null) run.stop = it }
+            } finally {
+                _active.update { list -> list.filter { it.id != job.id } }
+            }
+        }
+    }
+
+    /** Sıradaki işi bu şeride ayırır. İş yoksa ya da kuyruk durduysa null. */
+    private suspend fun claim(run: Run): DownloadJob? {
+        // YouTube'a aynı anda yüklenme.
+        val last = run.startedAt
+        if (last != null && run.stop == null && store.next() != null) delay(last + betweenMs(run.careful) - clock.elapsedMs())
+        if (run.stop != null) return null
+        if (isPaused()) return null.also { run.stop = DrainResult.Idle }
+        val wait = (store.waitUntil() ?: 0) - clock.wallMs()
+        if (wait > 0) return null.also { run.stop = DrainResult.Again(wait) }
+        val job = store.next() ?: return null
+        val mode = memory.startMode()
+        cancelled -= job.id
+        store.started(job.id, mode.csvName)
+        _active.update { it + ActiveDownload(job.id, job.title, DownloadStep.RESOLVING, mode = mode) }
+        run.startedAt = clock.elapsedMs()
+        return job
+    }
+
+    private fun show(id: String, change: (ActiveDownload) -> ActiveDownload) = _active.update { list -> list.map { if (it.id == id) change(it) else it } }
 
     /** Sıradakini ya da ineni iptal eder; satır ve geçici dosya silinir. */
     suspend fun cancel(id: String) {
-        if (_active.value?.id == id) {
-            cancelledId = id
-            motor.use { it.cancel(id) }
+        val running = _active.value.any { it.id == id }
+        if (running) {
+            cancelled += id
+            motor.cancel(id)
         }
         store.remove(id)
-        if (_active.value?.id != id) workDir(id).deleteAsync()
+        if (!running) workDir(id).deleteAsync()
     }
 
     /** Kuyruk durmalıysa nedeni, sürebilirse null. */
     private suspend fun process(job: DownloadJob): DrainResult? {
-        cancelledId = null
+        val since = clock.elapsedMs()
         var mode = memory.startMode()
         var updated = false
         try {
             while (true) {
-                _active.value = ActiveDownload(job.id, job.title, DownloadStep.RESOLVING, mode = mode)
+                show(job.id) { ActiveDownload(job.id, job.title, DownloadStep.RESOLVING, mode = mode) }
                 store.started(job.id, mode.csvName)
                 val attempt = attempt(job, mode)
-                if (cancelledId == job.id) {
+                if (job.id in cancelled) {
                     workDir(job.id).deleteAsync()
                     return null
                 }
@@ -127,10 +174,11 @@ class DownloadEngine(
                     is DownloadRules.Next.Try -> mode = next.mode
                     DownloadRules.Next.Update -> {
                         updated = true
-                        if (!motor.refresh()) return fail(job, error, attempt.log)
+                        if (!motor.refresh(since)) return fail(job, error, attempt.log)
                         mode = ResolveMode.FAST
                     }
                     is DownloadRules.Next.WaitAll -> {
+                        pace.slowDown()
                         store.waitRetry(job.id, error.name, clock.wallMs() + next.ms)
                         return DrainResult.Again(next.ms)
                     }
@@ -160,12 +208,12 @@ class DownloadEngine(
 
     /** Bittiyse null, olmadıysa nedeni. */
     private suspend fun import(job: DownloadJob, audio: File): DownloadError? {
-        _active.update { it?.copy(step = DownloadStep.IMPORTING, progress = null) }
+        show(job.id) { it.copy(step = DownloadStep.IMPORTING, progress = null) }
         val dir = workDir(job.id)
         return try {
             val json = withContext(Dispatchers.IO) { dir.listFiles()?.firstOrNull { it.name.endsWith(".info.json") }?.readText() }
             val cover = dir.listFiles()?.firstOrNull { it.extension == "jpg" }
-            val songId = importer.import(job, audio, VideoInfo.of(json, job.title, job.channel), cover)
+            val songId = importing.withLock { importer.import(job, audio, VideoInfo.of(json, job.title, job.channel), cover) }
             store.done(job.id, songId)
             dir.deleteAsync()
             null
@@ -188,17 +236,17 @@ class DownloadEngine(
             when (val parsed = YtDlpLine.parse(line)) {
                 is YtDlpLine.ChosenFormat -> {
                     resolved = true
-                    _active.update { it?.copy(step = DownloadStep.DOWNLOADING) }
+                    show(job.id) { it.copy(step = DownloadStep.DOWNLOADING) }
                 }
                 is YtDlpLine.Progress -> {
                     resolved = true
                     val total = parsed.total?.takeIf { it > 0 }
                     val share = if (total == null || parsed.downloaded == null) null else (parsed.downloaded.toFloat() / total).coerceIn(0f, 1f)
-                    _active.update { it?.copy(step = DownloadStep.DOWNLOADING, progress = share) }
+                    show(job.id) { it.copy(step = DownloadStep.DOWNLOADING, progress = share) }
                 }
                 is YtDlpLine.PostProcess -> {
                     processed = true
-                    _active.update { it?.copy(step = DownloadStep.PROCESSING, progress = null) }
+                    show(job.id) { it.copy(step = DownloadStep.PROCESSING, progress = null) }
                 }
                 is YtDlpLine.Output -> path = parsed.path
                 else -> Unit
@@ -207,7 +255,7 @@ class DownloadEngine(
         }
         val result = try {
             motor.ready()
-            if (cancelledId == job.id) return Attempt(null, DownloadError.BILINMEYEN, emptyList())
+            if (job.id in cancelled) return Attempt(null, DownloadError.BILINMEYEN, emptyList())
             val url = job.url.ifEmpty { "https://www.youtube.com/watch?v=${locate(job.videoId)}" }
             motor.use { runner ->
                 coroutineScope {
@@ -264,6 +312,7 @@ class DownloadEngine(
         const val COMPAT_MS = 90_000L
         const val STALL_MS = 120_000L
         const val LOG_LINES = 60
+        const val IDLE_MS = 1_000L
         val AUDIO = setOf("m4a", "opus", "webm", "ogg", "mp4", "mp3", "aac")
     }
 }

@@ -1,10 +1,10 @@
 package com.eren.muzik.ui.settings
 
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import com.eren.muzik.ui.components.PercentSlider
 import com.eren.muzik.ui.components.SongSheet
@@ -81,6 +81,7 @@ fun SettingsScreen(
     library: LibraryViewModel,
     youTube: YouTubeViewModel,
     onKey: () -> Unit,
+    onDeepL: () -> Unit,
     onEngineTest: () -> Unit,
     onWelcome: () -> Unit,
     onBack: () -> Unit,
@@ -88,20 +89,22 @@ fun SettingsScreen(
     val hasKey by youTube.hasKey.collectAsStateWithLifecycle()
     val benchmark by library.benchmark.collectAsStateWithLifecycle()
     LibraryCard(library)
-    Section(stringResource(R.string.settings_look), R.drawable.ic_grid, Color(0xFF7C9CFF)) {
+    Section(stringResource(R.string.settings_look), R.drawable.ic_grid) {
         val navLabels by library.navLabels.collectAsStateWithLifecycle()
         ChoiceItem(stringResource(R.string.nav_labels), NavLabels.entries, navLabels, { it.label }, { it.detail }, library::setNavLabels)
         val swipe by library.swipeRows.collectAsStateWithLifecycle()
         SwitchItem(stringResource(R.string.swipe_rows), stringResource(R.string.swipe_rows_note), swipe, library::setSwipeRows)
     }
-    Section(stringResource(R.string.settings_player), R.drawable.ic_play, Color(0xFFFF7A9A)) {
+    Section(stringResource(R.string.settings_player), R.drawable.ic_play) {
         val living by library.livingCover.collectAsStateWithLifecycle()
         SwitchItem(stringResource(R.string.living_cover), stringResource(R.string.living_cover_note), living, library::setLivingCover)
         BeatItem(library)
     }
-    Section(stringResource(R.string.settings_lyrics), R.drawable.ic_lyrics, Color(0xFFFFB457)) {
+    Section(stringResource(R.string.settings_lyrics), R.drawable.ic_lyrics) {
         val findLyrics by library.findLyrics.collectAsStateWithLifecycle()
         SwitchItem(stringResource(R.string.find_lyrics), stringResource(R.string.find_lyrics_note), findLyrics, library::setFindLyrics)
+        val hasDeepL by library.hasDeepL.collectAsStateWithLifecycle()
+        Item(stringResource(R.string.deepl_title), stringResource(if (hasDeepL == true) R.string.deepl_on else R.string.deepl_off), onDeepL)
         val languages by library.languages.collectAsStateWithLifecycle()
         LaunchedEffect(Unit) { library.loadLanguages() }
         var deleting by remember { mutableStateOf(false) }
@@ -144,14 +147,14 @@ fun SettingsScreen(
             )
         }
     }
-    Section(stringResource(R.string.settings_quality), R.drawable.ic_quality, Color(0xFF5AD1C8)) {
+    Section(stringResource(R.string.settings_quality), R.drawable.ic_quality) {
         val wifi by library.wifiQuality.collectAsStateWithLifecycle()
         val mobile by library.mobileQuality.collectAsStateWithLifecycle()
         ChoiceItem(stringResource(R.string.quality_wifi), OnlineQuality.entries, wifi, { it.label }, { it.detail }, library::setWifiQuality)
         ChoiceItem(stringResource(R.string.quality_mobile), OnlineQuality.entries, mobile, { it.label }, { it.detail }, library::setMobileQuality)
         Note(stringResource(R.string.quality_note))
     }
-    Section(stringResource(R.string.settings_download), R.drawable.ic_download, Color(0xFF6BD38A)) {
+    Section(stringResource(R.string.settings_download), R.drawable.ic_download) {
         val downloadQuality by library.downloadQuality.collectAsStateWithLifecycle()
         ChoiceItem(
             stringResource(R.string.download_quality), DownloadQuality.entries, downloadQuality,
@@ -162,7 +165,7 @@ fun SettingsScreen(
         val wifiOnly by library.downloadWifiOnly.collectAsStateWithLifecycle()
         SwitchItem(stringResource(R.string.download_wifi), stringResource(R.string.download_wifi_detail), wifiOnly, library::setDownloadWifiOnly)
     }
-    Section(stringResource(R.string.settings_tags), R.drawable.ic_note, Color(0xFFB08CFF)) {
+    Section(stringResource(R.string.settings_tags), R.drawable.ic_note) {
         val completeTags by library.completeTags.collectAsStateWithLifecycle()
         val untagged by library.untagged.collectAsStateWithLifecycle()
         val tagging by library.tagging.collectAsStateWithLifecycle()
@@ -181,7 +184,7 @@ fun SettingsScreen(
             library::refreshCovers,
         )
     }
-    Section(stringResource(R.string.settings_other), R.drawable.ic_settings, Color(0xFF9AA0AE)) {
+    Section(stringResource(R.string.settings_other), R.drawable.ic_settings) {
         Item(stringResource(R.string.show_welcome), null, onWelcome)
         val result = benchmark.result
         Item(
@@ -337,7 +340,7 @@ fun ApiKeyScreen(viewModel: YouTubeViewModel, onBack: () -> Unit) = PageColumn(s
 }
 
 @Composable
-private fun PageColumn(title: String, onBack: () -> Unit, content: @Composable () -> Unit) =
+internal fun PageColumn(title: String, onBack: () -> Unit, content: @Composable () -> Unit) =
     Column(Modifier.fillMaxSize().statusBarsPadding().imePadding().verticalScroll(rememberScrollState()).padding(bottom = 28.dp + LocalBottomSpace.current)) {
         Box(Modifier.padding(6.dp, 4.dp)) { IconAction(R.drawable.ic_back, stringResource(R.string.back), onBack) }
         Text(title, Modifier.padding(16.dp, 4.dp, 16.dp, 14.dp), style = MaterialTheme.typography.headlineLarge)
@@ -346,9 +349,9 @@ private fun PageColumn(title: String, onBack: () -> Unit, content: @Composable (
 
 /** Simgeli başlık ve altında tek kart; satırların arasında ince boşluk kalır. */
 @Composable
-private fun Section(title: String, icon: Int, color: Color, content: @Composable ColumnScope.() -> Unit) = Column(Modifier.padding(16.dp, 10.dp)) {
+private fun Section(title: String, icon: Int, content: @Composable ColumnScope.() -> Unit) = Column(Modifier.padding(16.dp, 10.dp)) {
     Row(Modifier.padding(4.dp, 8.dp, 4.dp, 10.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-        Box(Modifier.size(32.dp).background(color.copy(alpha = 0.2f), RoundedCornerShape(10.dp)), Alignment.Center) { Icon(painterResource(icon), null, Modifier.size(18.dp), tint = color) }
+        Icon(painterResource(icon), null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(title, style = MaterialTheme.typography.titleMedium)
     }
     Column(Modifier.clip(RoundedCornerShape(24.dp)), Arrangement.spacedBy(2.dp), content = content)
@@ -374,16 +377,16 @@ private fun LibraryCard(library: LibraryViewModel) {
     val songs by library.songs.collectAsStateWithLifecycle()
     val list = songs?.songs.orEmpty()
     Row(
-        Modifier.padding(16.dp, 0.dp, 16.dp, 8.dp).fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Brush.linearGradient(listOf(Color(0xFF2A3A8C), Color(0xFF6A3C8E), Color(0xFF9A3F63)))).padding(20.dp),
+        Modifier.padding(20.dp, 4.dp, 20.dp, 14.dp).fillMaxWidth(),
         Arrangement.SpaceBetween,
     ) {
         listOf(
             list.size.toString() to R.string.fact_songs, (list.sumOf { it.durationMs } / 3_600_000).toString() to R.string.fact_hours,
             list.mapNotNull { it.artist }.distinct().size.toString() to R.string.fact_artists,
         ).forEach { (value, label) ->
-            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.weight(1f)) {
-                Text(value, style = MaterialTheme.typography.headlineLarge, color = Color.White)
-                Text(stringResource(label), style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.85f))
+            Column(Modifier.weight(1f)) {
+                Text(value, style = MaterialTheme.typography.headlineLarge.copy(fontSize = 40.sp, lineHeight = 42.sp, fontFeatureSettings = "tnum"))
+                Text(stringResource(label), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }

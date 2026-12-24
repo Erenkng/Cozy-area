@@ -36,6 +36,10 @@ sealed interface Page {
         override fun save() = "key"
     }
 
+    data object DeepL : Page {
+        override fun save() = "deepl"
+    }
+
     data object EngineTest : Page {
         override fun save() = "engine"
     }
@@ -48,6 +52,7 @@ sealed interface Page {
             text.startsWith("m:") -> Mix(text.drop(2))
             text == "summary" -> Summary
             text == "key" -> ApiKey
+            text == "deepl" -> DeepL
             text == "engine" -> EngineTest
             else -> Settings
         }

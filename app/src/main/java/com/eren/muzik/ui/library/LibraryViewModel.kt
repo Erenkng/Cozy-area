@@ -1,5 +1,9 @@
 package com.eren.muzik.ui.library
 
+import com.eren.muzik.translate.DeepLException
+import com.eren.muzik.translate.DeepLProblem
+import com.eren.muzik.translate.DeepLUsage
+import com.eren.muzik.youtube.ApiKeyStore
 import android.os.storage.StorageManager
 import kotlinx.coroutines.withContext
 import android.app.Application
@@ -167,6 +171,37 @@ class LibraryViewModel(private val app: Application) : AndroidViewModel(app) {
             // Bekleyen iş yeni koşulla kurulsun.
             container.restartDownloads()
         }
+    }
+
+    val hasDeepL: StateFlow<Boolean?> = container.deepLKeys.hasKey.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** Çalışıyorsa kaydeder ve null döner. Hakkı bitmiş anahtar da doğru anahtardır. */
+    suspend fun saveDeepL(pasted: String): DeepLProblem? {
+        val key = ApiKeyStore.clean(pasted)
+        if (key.isEmpty()) return DeepLProblem.NO_KEY
+        try {
+            container.deepL.usage(testKey = key)
+        } catch (e: DeepLException) {
+            if (e.problem != DeepLProblem.QUOTA) return e.problem
+        } catch (_: IOException) {
+            return DeepLProblem.OFFLINE
+        }
+        container.deepLKeys.save(key)
+        container.deepL.wake()
+        return null
+    }
+
+    /** Bu ayki kullanım; öğrenilemezse null. */
+    suspend fun deepLUsage(): DeepLUsage? = try {
+        container.deepL.usage()
+    } catch (_: IOException) {
+        null
+    }
+
+    suspend fun maskedDeepL(): String? = container.deepLKeys.get()?.let(ApiKeyStore::mask)
+
+    fun deleteDeepL() {
+        viewModelScope.launch { container.deepLKeys.delete() }
     }
 
     private val _languages = MutableStateFlow<List<String>>(emptyList())

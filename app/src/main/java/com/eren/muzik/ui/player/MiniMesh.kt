@@ -24,7 +24,7 @@ import kotlinx.coroutines.withContext
 @Composable
 internal fun rememberMeshColors(coverKey: String?, coverColor: Int?): List<State<Color>> {
     val covers = LocalCovers.current
-    val plain = remember(coverColor) { List(4) { ReadableColor.background(coverColor ?: 0xFF5B6B9A.toInt()) } }
+    val plain = remember(coverColor) { List(4) { ReadableColor.background(coverColor ?: 0xFF4A4946.toInt()) } }
     val colors by produceState(plain, coverKey, plain) {
         value = (if (coverKey == null) null else withContext(Dispatchers.IO) { read(covers.small(coverKey).path) }) ?: plain
     }

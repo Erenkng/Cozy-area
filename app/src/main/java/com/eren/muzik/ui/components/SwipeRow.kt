@@ -37,6 +37,8 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalDensity
+import kotlinx.coroutines.delay
 import com.eren.muzik.R
 import com.eren.muzik.ui.gesture.Axis
 import com.eren.muzik.ui.gesture.AxisLock
@@ -49,8 +51,8 @@ import kotlin.math.abs
 import kotlin.math.sign
 import androidx.compose.ui.graphics.lerp as mix
 
-private val QueueGreen = Color(0xFF1FA85C)
-private val LikePink = Color(0xFFD23D6B)
+private val QueueGreen = Color(0xFF2B8A50)
+private val LikeRed = Color(0xFFC03B34)
 private val Sleeping = Color(0xFF3A3A40)
 
 /** Satır eninin bu kadarı çekilince iş olur. */
@@ -65,10 +67,10 @@ internal fun swipeOffset(dragged: Float, width: Float): Float {
 /**
  * Sağa çekince sıraya ekler, sola çekince beğenir. Altından açılan alan eşiğe kadar gri, eşikte renklenir; simge açılan
  * alanın ortasında büyür, eşikte zıplar ve titreşim gelir. Bırakınca iş yapılır, simge tike döner, satır yaylanıp yerine
- * oturur. Yön [AxisLock] ile seçilir; ekran kenarından başlayan hareket geri jestine kalır.
+ * oturur. [peek]: dokunulana dek satır kendiliğinden bir sağa bir sola aralanır, ne yapılacağını gösterir. Yön [AxisLock] ile seçilir; ekran kenarından başlayan hareket geri jestine kalır.
  */
 @Composable
-fun SwipeRow(enabled: Boolean, liked: Boolean, onQueue: () -> Unit, onLike: () -> Unit, modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
+fun SwipeRow(enabled: Boolean, liked: Boolean, onQueue: () -> Unit, onLike: () -> Unit, modifier: Modifier = Modifier, peek: Boolean = false, content: @Composable BoxScope.() -> Unit) {
     if (!enabled) return Box(modifier, content = content)
     val haptics = rememberHaptics()
     val scope = rememberCoroutineScope()
@@ -83,6 +85,20 @@ fun SwipeRow(enabled: Boolean, liked: Boolean, onQueue: () -> Unit, onLike: () -
         if (!passed || !Motion.enabled) return@LaunchedEffect
         pop.snapTo(1.45f)
         pop.animateTo(1f, spring(dampingRatio = 0.42f, stiffness = 520f))
+    }
+    if (peek && Motion.enabled) {
+        val far = with(LocalDensity.current) { 72.dp.toPx() }
+        LaunchedEffect(Unit) {
+            var side = 1f
+            // Parmak değince animasyon iptal olur, bu döngü de biter.
+            while (true) {
+                delay(1_100)
+                offset.animateTo(far * side, spring(dampingRatio = 0.9f, stiffness = 140f))
+                delay(350)
+                offset.animateTo(0f, spring(dampingRatio = 0.75f, stiffness = 200f))
+                side = -side
+            }
+        }
     }
     val toRight by remember { derivedStateOf { offset.value > 0f } }
     val open by remember { derivedStateOf { offset.value != 0f } }
@@ -139,7 +155,7 @@ fun SwipeRow(enabled: Boolean, liked: Boolean, onQueue: () -> Unit, onLike: () -
             .drawBehind {
                 val x = offset.value
                 if (x == 0f) return@drawBehind
-                val color = mix(Sleeping, if (x > 0) QueueGreen else LikePink, vivid)
+                val color = mix(Sleeping, if (x > 0) QueueGreen else LikeRed, vivid)
                 // Satırın yuvarlak köşesinin altı da dolsun diye biraz içeri uzar.
                 val more = 16.dp.toPx().coerceAtMost(abs(x))
                 if (x > 0) drawRect(color, size = Size(x + more, size.height)) else drawRect(color, Offset(size.width + x - more, 0f), Size(more - x, size.height))

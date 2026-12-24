@@ -1,5 +1,7 @@
 package com.eren.muzik.ui
 
+import com.eren.muzik.ui.settings.DeepLScreen
+import com.eren.muzik.ui.theme.SongAccent
 import com.eren.muzik.ui.home.HomeViewModel
 import com.eren.muzik.ui.home.MixScreen
 import com.eren.muzik.ui.home.SummaryScreen
@@ -306,7 +308,7 @@ fun AppScreen(
     }
     val listName = contextTitle ?: stringResource(contextName(playContext?.type))
 
-    CompositionLocalProvider(LocalSongColor provides now.song?.coverColor) {
+    CompositionLocalProvider(LocalSongColor provides now.song?.coverColor) { SongAccent(now.song?.coverColor) {
         Surface(Modifier.fillMaxSize()) {
             Box {
                 // Mini oynatıcı ve gezinme içeriğin üstünde yüzer; listeler sonlarında bu kadar boşluk bırakır.
@@ -386,11 +388,13 @@ fun AppScreen(
                                     Page.Settings -> SettingsScreen(
                                         library, youTube,
                                         onKey = { open(Page.ApiKey) },
-                                        onEngineTest = { open(Page.EngineTest) },
+                                        onDeepL = { open(Page.DeepL) },
+                                    onEngineTest = { open(Page.EngineTest) },
                                         onWelcome = onWelcome,
                                         onBack = ::goBack,
                                     )
                                     Page.ApiKey -> ApiKeyScreen(youTube, ::goBack)
+                                    Page.DeepL -> DeepLScreen(library, ::goBack)
                                     Page.EngineTest -> EngineTestScreen()
                                 }
                             },
@@ -444,7 +448,7 @@ fun AppScreen(
                     }
                     // Oynatıcı yükselirken gezinme aşağı çekilir.
                     val accent by mesh[1]
-                    NavigationRow(tab, if (now.song == null) MaterialTheme.colorScheme.primary.copy(alpha = 0.25f) else accent, navLabels, Modifier.padding(top = 6.dp).graphicsLayer {
+                    NavigationRow(tab, if (now.song == null) MaterialTheme.colorScheme.surfaceContainerHighest else accent, navLabels, Modifier.padding(top = 6.dp).graphicsLayer {
                         translationY = sheet.progress * size.height
                         alpha = 1f - segment(sheet.progress, 0f, 0.4f)
                     }) {
@@ -510,7 +514,7 @@ fun AppScreen(
                 }
             }
         }
-    }
+    } }
     CompositionLocalProvider(LocalSongColor provides now.song?.coverColor) {
         addingToPlaylist?.let { ids ->
             val playlists by collections.playlists.collectAsStateWithLifecycle()

@@ -164,6 +164,12 @@ class SettingsStore(private val context: Context) {
         context.settings.edit { it[MOTOR_UPDATED] = time }
     }
 
+    /** YouTube sınır koyduysa bu ana dek indirme tek tek. */
+    val slowUntil: Flow<Long> = read(SLOW_UNTIL) { it ?: 0 }
+    suspend fun setSlowUntil(at: Long) {
+        context.settings.edit { it[SLOW_UNTIL] = at }
+    }
+
     /** Hızlı mod: arka arkaya hata sayısı ve o gün Uyumlu ile başlanacaksa günü. */
     val fastFailures: Flow<Int> = read(FAST_FAILURES) { it ?: 0 }
     val compatDay: Flow<String?> = read(COMPAT_DAY) { it }
@@ -209,6 +215,7 @@ class SettingsStore(private val context: Context) {
         val DOWNLOAD_NOTICE = booleanPreferencesKey("download_notice")
         val MOTOR_UPDATED = longPreferencesKey("motor_updated_at")
         val FAST_FAILURES = intPreferencesKey("fast_failures")
+        val SLOW_UNTIL = longPreferencesKey("slow_until")
         val COMPAT_DAY = stringPreferencesKey("compat_day")
         val FIND_LYRICS = booleanPreferencesKey("find_lyrics")
         val WELCOMED = booleanPreferencesKey("welcomed")

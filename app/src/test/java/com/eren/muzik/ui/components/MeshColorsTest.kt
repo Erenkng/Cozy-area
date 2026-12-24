@@ -25,7 +25,7 @@ class MeshColorsTest {
 
     @Test
     fun `her kose kendi rengini verir, gri renge canlisi baskin gelir`() {
-        val (red, green, blue, mixed) = MeshColors.of(
+        val (red, green, blue, mixed) = MeshColors.vivid(
             cover(listOf(0xFFCC2020, 0xFF20CC20, 0xFF2020CC, 0xFF808080).map { it.toInt() }).also { pixels ->
                 // Son köşenin dörtte biri mor.
                 for (y in 8 until 12) for (x in 8 until 12) pixels[y * 16 + x] = 0xFFB030D0.toInt()

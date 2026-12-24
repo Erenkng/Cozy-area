@@ -173,6 +173,7 @@ Eren 24.12.2026'da ML Kit Translation'ı istatistik göndermemesi şartıyla ona
 - Dil satır satır tanınır (`LineLanguages`). Bir dil en az üç ayrı satırda ya da sözün altıda birinde geçmiyorsa sayılmaz; kısa satır öncekinin dilindedir. Türkçe satırın altı boş kalır.
 - Ayarlardan bütün diller sırayla indirilebilir; önce boyut söylenir, boş yer denetlenir.
 - Satıra basılı tutunca çeviri elle düzeltilir (`translation_edited`); böyle sözün çevirisi kendiliğinden silinmez.
+- DeepL (Eren istedi, 24.12.2026): kullanıcı kendi ücretsiz anahtarını girerse çeviri oradan gelir (`DeepL`). Dışarı giden yalnız sözlerdir. Anahtar telefonda şifreli durur, yalnız istek başlığına konur. Anahtar yoksa, internet yoksa ya da hak bittiyse telefondaki çevirmen sürer; hak bitince altı saat sorulmaz. Elle düzeltilmiş çeviriye dokunulmaz (`translation_source`).
 - Çeviri `lyrics.translation` içinde satır satır saklanır; söz değişince silinir.
 
 ### Eksik etiketler
@@ -229,6 +230,7 @@ Kütüphane: `io.github.junkfood02.youtubedl-android` (`library` ve `ffmpeg`), e
 --convert-thumbnails jpg
 --ppa             ThumbnailsConvertor+ffmpeg_o:-vf 'crop=min(iw\,ih):min(iw\,ih)'
 --write-info-json
+--concurrent-fragments 4
 --cache-dir       <cacheDir>/ytdlp
 --extractor-args  youtube:player_client=visionos      ← yalnız "fast" modda
 --newline
@@ -268,7 +270,7 @@ QUEUED → RESOLVING → DOWNLOADING → PROCESSING → IMPORTING → DONE
 - Kararlar `DownloadRules` içinde saf kuraldır; `DownloadEngine` sahte motor ve saatle test edilir.
 - İnerken 120 saniye ses çıkmazsa ağ kopmuş sayılır. Ağ beklemesi 30 saniyeden başlar, her seferinde ikiye katlanır, en çok 30 dakika.
 - Kullanıcı kuyruğu duraklatabilir; "Yalnız Wi-Fi" ayarı işin ağ koşulunu değiştirir.
-- Aynı anda tek indirme. Kuyrukta sonrakine geçmeden 5-10 saniye bekle.
+- Aynı anda en çok üç indirme, başlangıçları 0,8-1,8 saniye aralı (Eren 24.12.2026'da hız istedi; önceden tek indirme ve 5-10 saniye beklemeydi). YouTube hız sınırı ya da bot kontrolü koyarsa kuyruk bir saat durur, sonraki 24 saat eski düzene döner: tek tek, 5-10 saniye arayla (`PaceMemory`). İçe aktarma hep tek tek.
 - 6 saniyeden uzun `RESOLVING`: "Biraz uzun sürüyor" yaz.
 - İptal `YtDlpRunner.cancel(downloadId)` çağırır: python'u ve alt süreçlerini (QuickJS, ffmpeg) `/proc` ağacından bulup öldürür. Sonra geçici klasörü siler, süreç gerçekten öldü mü diye bakar. Kütüphanenin `destroyProcessById` çağrısı alt süreçleri öldürmez.
 - `IMPORTING`: MediaStore'a `IS_PENDING = 1` ile `Music/Muzik` altına yaz, kopyala, `IS_PENDING = 0`. Sonra dosyayı açıp süreyi doğrula, `songs` satırını ekle, geçici klasörü sil. Süre 2 saniyeden fazla sapıyorsa `FAILED`.

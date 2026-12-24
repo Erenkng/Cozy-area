@@ -39,11 +39,14 @@ interface ApiKeyStore {
 private val Context.keyData by preferencesDataStore("anahtar")
 
 /** Anahtar, telefonun güvenli donanımındaki AES anahtarıyla şifrelenmiş olarak saklanır. */
-class KeystoreApiKeyStore(private val context: Context) : ApiKeyStore {
-    override val hasKey: Flow<Boolean> = context.keyData.data.map { it[ENCRYPTED] != null }
+class KeystoreApiKeyStore(private val context: Context, name: String = "youtube") : ApiKeyStore {
+    private val saved = stringPreferencesKey(name)
+    private val alias = "$name-api"
+
+    override val hasKey: Flow<Boolean> = context.keyData.data.map { it[saved] != null }
 
     override suspend fun get(): String? {
-        val stored = context.keyData.data.first()[ENCRYPTED] ?: return null
+        val stored = context.keyData.data.first()[saved] ?: return null
         return try {
             withContext(Dispatchers.IO) { decrypt(Base64.getDecoder().decode(stored)) }
         } catch (_: AEADBadTagException) {
@@ -58,11 +61,11 @@ class KeystoreApiKeyStore(private val context: Context) : ApiKeyStore {
 
     override suspend fun save(key: String) {
         val encrypted = withContext(Dispatchers.IO) { Base64.getEncoder().encodeToString(encrypt(key)) }
-        context.keyData.edit { it[ENCRYPTED] = encrypted }
+        context.keyData.edit { it[saved] = encrypted }
     }
 
     override suspend fun delete() {
-        context.keyData.edit { it.remove(ENCRYPTED) }
+        context.keyData.edit { it.remove(saved) }
     }
 
     private fun encrypt(text: String): ByteArray {
@@ -78,8 +81,8 @@ class KeystoreApiKeyStore(private val context: Context) : ApiKeyStore {
 
     private fun secret(): SecretKey {
         val store = KeyStore.getInstance(PROVIDER).apply { load(null) }
-        (store.getKey(ALIAS, null) as? SecretKey)?.let { return it }
-        val spec = KeyGenParameterSpec.Builder(ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+        (store.getKey(alias, null) as? SecretKey)?.let { return it }
+        val spec = KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
             .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
             .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
             .setKeySize(256)
@@ -89,9 +92,7 @@ class KeystoreApiKeyStore(private val context: Context) : ApiKeyStore {
 
     private companion object {
         const val PROVIDER = "AndroidKeyStore"
-        const val ALIAS = "youtube-api"
         const val TRANSFORM = "AES/GCM/NoPadding"
         const val IV_SIZE = 12
-        val ENCRYPTED = stringPreferencesKey("youtube")
     }
 }

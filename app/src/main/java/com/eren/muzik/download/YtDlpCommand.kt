@@ -29,6 +29,8 @@ object YtDlpCommand {
         addAll(listOf("--convert-thumbnails", "jpg"))
         addAll(listOf("--ppa", "ThumbnailsConvertor+ffmpeg_o:-vf 'crop=min(iw\\,ih):min(iw\\,ih)'"))
         add("--write-info-json")
+        // Ses parça parça geliyorsa parçalar birlikte iner; tek dosyaysa etkisi yok.
+        addAll(listOf("--concurrent-fragments", "4"))
         addAll(cache(cacheDir))
         addAll(client(mode))
         add("--newline")

@@ -1,13 +1,11 @@
 package com.eren.muzik.ui.youtube
 
-import android.graphics.BitmapFactory
 import androidx.compose.runtime.CompositionLocalProvider
 import com.eren.muzik.ui.components.LocalSongColor
 import com.eren.muzik.ui.components.MeshColors
 import com.eren.muzik.ui.components.SheetLine
 import com.eren.muzik.ui.components.SongSheetBody
 import com.eren.muzik.ui.player.formatTime
-import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import com.eren.muzik.ui.components.SongSheet
@@ -54,7 +52,7 @@ fun VideoSheet(
     val pending by viewModel.pending.collectAsStateWithLifecycle()
     // Panel şarkının kendi resminin renginde.
     val color by produceState<Int?>(null, loaded?.thumbnail) {
-        value = loaded?.thumbnail?.let { viewModel.thumbnail(it) }?.let { file -> withContext(Dispatchers.IO) { vividColor(file) } }
+        value = loaded?.thumbnail?.let { viewModel.thumbnail(it) }?.let { file -> withContext(Dispatchers.IO) { MeshColors.read(file, 4)?.first() } }
     }
     CompositionLocalProvider(LocalSongColor provides (color ?: LocalSongColor.current)) {
         SongSheet(onDismiss) {
@@ -93,11 +91,4 @@ fun VideoSheet(
             )
         }
     }
-}
-
-private fun vividColor(file: File): Int? {
-    val bitmap = BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inSampleSize = 4 }) ?: return null
-    val pixels = IntArray(bitmap.width * bitmap.height)
-    bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
-    return if (bitmap.width < 2 || bitmap.height < 2) null else MeshColors.vivid(pixels, bitmap.width, bitmap.height).first()
 }

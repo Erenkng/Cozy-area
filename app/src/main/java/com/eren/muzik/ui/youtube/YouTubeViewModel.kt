@@ -257,7 +257,7 @@ class YouTubeViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { container.downloadEngine.cancel(id) }
     }
 
-    val active: StateFlow<ActiveDownload?> = container.downloadEngine.active
+    val active: StateFlow<List<ActiveDownload>> = container.downloadEngine.active
     val paused: StateFlow<Boolean> = container.settings.downloadsPaused.shared(false)
     val online: StateFlow<Boolean> = container.online.shared(true)
     val noticeSeen: StateFlow<Boolean?> = container.settings.downloadNoticeSeen.shared(null)

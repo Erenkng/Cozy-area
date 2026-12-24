@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.home
 
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -22,7 +23,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,7 +38,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -95,7 +94,7 @@ private fun Mix.about(): String = stringResource(
     },
 )
 
-/** Sana özel karışımlar: her biri kendi kapaklarının renginde büyük kart. Köşe 28, boşluk 14, kapakların köşesi 14. */
+/** Sana özel karışımlar: her biri kendi kapaklarının renginde, düz zeminli büyük kart. Köşe 28, boşluk 14, kapakların köşesi 14. */
 @Composable
 fun MixShelf(mixes: List<Mix>, onOpen: (String) -> Unit) = LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
     items(mixes, key = { it.id }) { mix ->
@@ -105,11 +104,7 @@ fun MixShelf(mixes: List<Mix>, onOpen: (String) -> Unit) = LazyRow(contentPaddin
         val source = remember { MutableInteractionSource() }
         Column(
             Modifier.size(212.dp, 236.dp).pressScale(source).clip(RoundedCornerShape(28.dp))
-                .drawBehind {
-                    // Renkler yazının altına doğru koyulur; beyaz yazı hep okunur.
-                    drawRect(Brush.linearGradient(listOf(colors.mesh[0], colors.mesh[1], colors.mesh[3])))
-                    drawRect(Brush.verticalGradient(0.25f to colors.ground.copy(alpha = 0f), 0.72f to colors.ground.copy(alpha = 0.94f)))
-                }
+                .background(lerp(colors.ground, colors.mesh[0], 0.16f))
                 .clickable(source, null, role = Role.Button) { onOpen(mix.id) }.padding(14.dp),
             Arrangement.SpaceBetween,
         ) {

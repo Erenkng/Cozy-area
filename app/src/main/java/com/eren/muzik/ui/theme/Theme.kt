@@ -1,5 +1,7 @@
 package com.eren.muzik.ui.theme
 
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
@@ -25,10 +27,29 @@ private val Outfit = FontFamily(
 /** Akan sözler: iri, sıkı ve çok kalın. */
 val LyricStyle = TextStyle(fontFamily = Outfit, fontWeight = FontWeight.ExtraBold, fontSize = 33.sp, lineHeight = 41.sp, letterSpacing = (-0.6).sp)
 
+/** Yalnız logoda ve "Beğendiklerim"in kapağında. Düz kullanılır; geçişe girmez. */
+val Brand = Color(0xFFF6F1E7)
+val BrandInk = Color(0xFF1D1D1F)
+
 /** Seçilen tasarım: "Kapak Rengi", koyu (docs/tasarim.md). */
 private val DarkColors = darkColorScheme(
-    primary = Color(0xFF8FB4FF),
+    // Uygulamanın kendi vurgu rengi yoktur; çalan kapaktan gelir (SongAccent). Çalan yokken beyazdır.
+    primary = Color(0xFFF5F5F7),
     onPrimary = Color(0xFF0C0C0E),
+    // Verilmezse Material'ın moru gelir.
+    primaryContainer = Color(0xFF333338),
+    onPrimaryContainer = Color(0xFFF5F5F7),
+    inversePrimary = Color(0xFF3A3A40),
+    secondary = Color(0xFFD2D2D7),
+    onSecondary = Color(0xFF1D1D1F),
+    secondaryContainer = Color(0xFF3A3A40),
+    onSecondaryContainer = Color(0xFFF5F5F7),
+    tertiary = Color(0xFFD2D2D7),
+    onTertiary = Color(0xFF1D1D1F),
+    tertiaryContainer = Color(0xFF3A3A40),
+    onTertiaryContainer = Color(0xFFF5F5F7),
+    outline = Color(0xFF8E8E93),
+    outlineVariant = Color(0xFF3A3A40),
     background = Color(0xFF121214),
     onBackground = Color(0xFFF5F5F7),
     surface = Color(0xFF121214),
@@ -42,7 +63,6 @@ private val DarkColors = darkColorScheme(
     surfaceContainerHighest = Color(0xFF333338),
     inverseSurface = Color(0xFFF5F5F7),
     inverseOnSurface = Color(0xFF121214),
-    inversePrimary = Color(0xFF2B55B0),
 )
 
 val CoverShape = RoundedCornerShape(10.dp)
@@ -65,4 +85,14 @@ fun MuzikTheme(content: @Composable () -> Unit) {
         ),
         content = content,
     )
+}
+
+/** Altındaki her şeyin vurgu rengi çalan kapağın rengidir; zeminde okunacak kadar açılır. */
+@Composable
+fun SongAccent(coverColor: Int?, content: @Composable () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val accented = remember(coverColor, colors) {
+        if (coverColor == null) colors else colors.copy(primary = Color(ReadableColor.accent(coverColor, colors.background.toArgb())), onPrimary = Color(0xFF141416))
+    }
+    MaterialTheme(accented, content = content)
 }

@@ -55,11 +55,12 @@ fun DownloadsScreen(viewModel: YouTubeViewModel) {
     val paused by viewModel.paused.collectAsStateWithLifecycle()
     val online by viewModel.online.collectAsStateWithLifecycle()
     val list = rows ?: return
-    val current = active?.let { now -> list.find { it.id == now.id } }
-    val waiting = list.filter { it.id != current?.id && it.state != DownloadState.DONE && it.state != DownloadState.FAILED }
+    val current = active.mapNotNull { now -> list.find { it.id == now.id }?.let { it to now } }
+    val running = active.mapTo(HashSet()) { it.id }
+    val waiting = list.filter { it.id !in running && it.state != DownloadState.DONE && it.state != DownloadState.FAILED }
     val failed = list.filter { it.state == DownloadState.FAILED }
     val done = list.filter { it.state == DownloadState.DONE }.asReversed()
-    val busy = current != null || waiting.isNotEmpty()
+    val busy = current.isNotEmpty() || waiting.isNotEmpty()
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 28.dp + LocalBottomSpace.current)) {
         item("title") {
@@ -72,14 +73,12 @@ fun DownloadsScreen(viewModel: YouTubeViewModel) {
                 !busy -> null
                 paused -> stringResource(R.string.downloads_paused)
                 !online -> stringResource(R.string.downloads_offline)
-                else -> waiting.mapNotNull { it.retryAt }.maxOrNull()?.takeIf { current == null }?.let { stringResource(R.string.downloads_rest, clock(it)) }
+                else -> waiting.mapNotNull { it.retryAt }.maxOrNull()?.takeIf { current.isEmpty() }?.let { stringResource(R.string.downloads_rest, clock(it)) }
             }
             if (note != null) Text(note, Modifier.padding(16.dp, 4.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        val now = active
-        if (current != null && now != null) {
-            item("active") { ActiveCard(current, now, viewModel, Modifier.animateItem()) }
-        }
+        // Sıradayken de aynı anahtar: satır yerinden karta dönüşür.
+        items(current, key = { (item, _) -> item.id }) { (item, now) -> ActiveCard(item, now, viewModel, Modifier.animateItem()) }
         section(R.string.downloads_queue, waiting, viewModel) { item -> Cancel(item, viewModel) }
         section(R.string.downloads_failed, failed, viewModel, detail = { FailedDetail(it, viewModel) }) { item -> Cancel(item, viewModel) }
         val songs = done.mapNotNull { it.songId }
@@ -117,7 +116,7 @@ private fun LazyListScope.section(
 
 @Composable
 private fun ActiveCard(item: DownloadItem, now: ActiveDownload, viewModel: YouTubeViewModel, modifier: Modifier) = Surface(
-    modifier.fillMaxWidth().padding(16.dp, 10.dp),
+    modifier.fillMaxWidth().padding(16.dp, 5.dp),
     shape = MaterialTheme.shapes.large,
     color = MaterialTheme.colorScheme.surfaceVariant,
     contentColor = MaterialTheme.colorScheme.onSurface,

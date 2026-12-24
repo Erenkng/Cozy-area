@@ -75,7 +75,7 @@ class CatalogTest {
         )
         assertEquals(listOf("Ünlü", "Az Bilinen"), songs.map { it.title })
         assertEquals("İlk" to "c", songs.last().album to songs.last().coverUrl)
-        assertEquals("\"a\\\"b\\\\c\\u000a\"", DeezerCatalog.quote("a\"b\\c\n"))
+        assertEquals("\"a\\\"b\\\\c\\u000a\"", com.eren.muzik.net.Json.quote("a\"b\\c\n"))
     }
 
     @Test

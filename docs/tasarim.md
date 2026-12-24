@@ -4,7 +4,7 @@ Eren'in seçimi, 24.12.2026 (25 seçenekli sayfadan, 2 numara). `ui/theme` ve bi
 
 | Parça | Karar |
 |---|---|
-| Tema | Koyu. Zemin `#121214`, yüzey `#222226`, yazı `#F5F5F7`, vurgu `#8FB4FF` |
+| Tema | Koyu. Zemin `#121214`, yüzey `#222226`, yazı `#F5F5F7`, vurgu çalan kapağın rengi (`SongAccent`), çalan yokken beyaz |
 | Yazı | Outfit (400, 600, 700), SIL Open Font License 1.1, `res/font` |
 | Köşe | 14 dp; kapak 10 dp; "Devam et" kartı 20 dp |
 | Oynatıcı | Eren'in 24.12.2026'da gönderdiği örneğe göre: kapak kenardan kenara; zemin kapağın çok koyu rengi, üstünde kapağın bulanık hali (`ReadableColor.ambient`, yazı her kapakta okunur). Üstte "Şimdi çalıyor" ve liste adı, solda küçült, sağda üç nokta. Ad ve sanatçı solda, kalp sağda |
@@ -20,10 +20,10 @@ Eren'in seçimi, 24.12.2026 (25 seçenekli sayfadan, 2 numara). `ui/theme` ve bi
 | Küme sayfası | Liste, albüm, sanatçı, klasör: ortada kapak (dört farklı kapak varsa ikişerli), ad, şarkı sayısı ve süre, Çal ve Karışık çal. Çalma listesinde Düzenle: sürükle ya da çıkar |
 | Ana ekran karışımları | Kapakların renginde 212 x 236 kart, üst üste üç kapak; köşe 28, kapak 14, boşluk 14 |
 | Haftanın özeti | Dakika, yedi günün alttan büyüyen çubukları, üst üste gün sayısı; dokununca ayrıntı |
-| Ayarlar | Üstte kitaplığın büyüklüğü; her bölüm renkli simge ve tek kart, satırlar arası 2 dp; seçimler alttan panelde |
+| Ayarlar | Üstte kitaplığın büyüklüğü; her bölüm gri simge ve tek kart, satırlar arası 2 dp; seçimler alttan panelde |
 | Sanatçı sayfası | Tepeden başlayıp zemine eriyen fotoğraf, büyük ad, yer ve yıllar, türler. Çal ve Karışık çal; en çok dinlediklerin; Hakkında (5 satır, açılır); kütüphanendeki albümler; şarkılar; diskografi (sende olan albümde tik) |
-| Logo | Ses çubuklarından M; zeminde uygulamanın fikri olan akan kapak rengi (mavi, mor, şeftali). Tek renkli hali Samsung'un tema renklerine uyar; bildirim simgesi de aynı M. `docs/ekranlar/logo.png` |
-| Karşılama | Üç adım: logo ve selam, müzik izni, çevrimiçi arama. Zeminde logonun renkleri; her adım atlanır. Ayarlar'dan yeniden açılır |
+| Logo | Yarım plak: gece zemin `#1D1D1F`, tek parça krem daire `#F6F1E7`, olukları yalnız sağ yarıda. Düz renk; geçiş, parlama, gölge yok. Eren 17 çizim ve 6 renk arasından seçti |
+| Karşılama | Dört adım: selam, müzik izni, çekme jestini gerçek satırda deneme, çevrimiçi arama. Aynı plak her adımda döner, yer ve boy değiştirir; taramada bulunan gerçek kapaklar çevresine dizilir. Yazı altta, solda, 46 sp. İzin atlanır; Ayarlar'dan yeniden açılır |
 | Ara | Kutu boşken: son aramalar, iri sıra numaralı "Şu an Türkiye bunu dinliyor", kendi renginde tür kartları. Yazınca: kapağının ışığında "En iyi sonuç" kartı, yuvarlak sanatçılar, telefondaki şarkılar, çevrimiçi şarkılar (katalog ve YouTube tek listede), albümler. Kutuda sanatçı adları sırayla önerilir. Bağlantı yapıştırınca video alt sayfası ya da liste ekranı |
 | Sözler | Oynatıcının altındaki söz düğmesi kapağı sözlere çevirir; kapak bulanık zeminde kalır. Outfit ExtraBold, 33 sp; söylenen beyaz, ötekiler uzaklaştıkça solar ve bulanıklaşır. Satıra dokununca oradan çalar. Sağ altta zaman ayarı ve başka sürüm |
 | Söz çevirisi | Sözlerin sağ altında çeviri düğmesi; Türkçesi her satırın altında küçük. Dil inmemişse düğmede nokta |
@@ -48,7 +48,7 @@ Yaylar ve süreler `ui/motion/Motion.kt` içinde. Sistem animasyonları kapalıy
 
 | Nerede | Ne olur | Kayıt |
 |---|---|---|
-| Uygulamaya giriş | Logonun çubukları ses gibi oynar, renkler açılır; kütüphane hazır olunca M'ye oturur, büyüyüp kaybolur, uygulama belirir | |
+| Uygulamaya giriş | Plak dönerek gelir, olukları çizilir, durur. Sonra göbeğindeki delik büyür ve uygulama içinden görünür; krem yüzey ekranı kaplamadan söner | |
 | Sözler | Satırlar yaylanarak, alttakiler biraz geç, dalga gibi yükselir. Kelime zamanı varsa kelime yumuşak kenarla dolar, hafifçe kalkar, uzun kelime ışıldar. Sözsüz arada nefes alan üç nokta. Elle gezince netleşir ve 4 saniye bekler | M09 |
 | Şarkı geçişi | Sıradaki kapak sağ alttan sıvı gibi açılır, sınırı kırılarak akar; zemin rengi birlikte değişir | |
 | Canlı kapak | Çalarken kapak hafifçe dalgalanır, yaklaşıp uzaklaşır, 12 saniyede bir üstünden ışık geçer; bulanık zemin yavaşça döner. Ayardan kapanır | |
@@ -76,3 +76,10 @@ Yaylar ve süreler `ui/motion/Motion.kt` içinde. Sistem animasyonları kapalıy
 | Sekmeler | 150 ms solma, seçili simge büyür; liste kaldığı yerde | M15 |
 | Kartlar | Basınca hafif çöker | |
 | Kapağa çift dokunma | Sağda +10 sn, solda −10 sn | J11 |
+
+## Renk kuralı
+
+- Uygulamanın kendi rengi yoktur; renk kapaktan gelir. Elle seçilmiş mavi, mor, pembe geçiş kullanılmaz.
+- Bir ağdaki renkler tek aileden olur: en baskın kapak rengi kalır, ötekiler ona 38 dereceye kadar yaklaştırılır (`Harmony`).
+- Kapağı olmayan yerde zemin gridir. Krem yalnız logoda ve "Beğendiklerim" kapağındadır.
+- Yeşil, kırmızı ve sarı yalnız anlam taşıdığında: sıraya ekle, beğen, pil.

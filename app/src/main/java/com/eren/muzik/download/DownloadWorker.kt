@@ -23,7 +23,7 @@ import com.eren.muzik.MuzikApp
 import com.eren.muzik.R
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import java.util.concurrent.TimeUnit
@@ -37,7 +37,7 @@ class DownloadWorker(private val context: Context, params: WorkerParameters) : C
         // Yapacak iş yoksa bildirim göstermeden bitir.
         if (container.downloadRepo.unfinishedIds().isEmpty()) return@coroutineScope Result.success()
         try {
-            setForeground(info(null))
+            setForeground(info(emptyList()))
         } catch (e: ForegroundServiceStartNotAllowedException) {
             // Uygulama arkadayken Android izin vermeyebilir; iş yine çalışır, yalnız daha kısa süre.
             Log.w("Indirme", "Ön plana geçemedi: ${e.javaClass.simpleName}")
@@ -45,8 +45,8 @@ class DownloadWorker(private val context: Context, params: WorkerParameters) : C
             Log.w("Indirme", "Ön plana geçemedi: ${e.javaClass.simpleName}")
         }
         val updates = launch {
-            container.downloadEngine.active.filterNotNull()
-                .map { it.copy(progress = it.progress?.let { share -> (share * 20).toInt() / 20f }) }
+            container.downloadEngine.active.filter { it.isNotEmpty() }
+                .map { list -> list.map { it.copy(progress = it.progress?.let { share -> (share * 20).toInt() / 20f }) } }
                 .distinctUntilChanged()
                 .collect { notifications.notify(NOTIFICATION, notification(it)) }
         }
@@ -59,20 +59,21 @@ class DownloadWorker(private val context: Context, params: WorkerParameters) : C
         Result.success()
     }
 
-    override suspend fun getForegroundInfo(): ForegroundInfo = info(null)
+    override suspend fun getForegroundInfo(): ForegroundInfo = info(emptyList())
 
-    private fun info(active: ActiveDownload?) = ForegroundInfo(NOTIFICATION, notification(active), ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+    private fun info(active: List<ActiveDownload>) = ForegroundInfo(NOTIFICATION, notification(active), ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
 
-    private fun notification(active: ActiveDownload?): Notification {
+    private fun notification(all: List<ActiveDownload>): Notification {
+        val active = all.singleOrNull()
         notifications.createNotificationChannel(
             NotificationChannel(CHANNEL, context.getString(R.string.tab_downloads), NotificationManager.IMPORTANCE_LOW),
         )
         val open = PendingIntent.getActivity(context, 1, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         val percent = active?.progress?.let { (it * 100).toInt() }
-        val step = context.getString(active?.step.label())
+        val step = if (all.size > 1) all.joinToString(", ") { it.title } else context.getString(active?.step.label())
         return NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(active?.title ?: context.getString(R.string.tab_downloads))
+            .setContentTitle(active?.title ?: if (all.isEmpty()) context.getString(R.string.tab_downloads) else context.resources.getQuantityString(R.plurals.downloading_songs, all.size, all.size))
             .setContentText(if (percent == null) step else context.getString(R.string.step_percent, step, percent))
             .setProgress(100, percent ?: 0, percent == null)
             .setOngoing(true)

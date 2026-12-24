@@ -1,4 +1,4 @@
--- Muzik uygulaması veritabanı, sürüm 5. Sürüm 2: artist_info, sürüm 3: lyrics, sürüm 4: lyrics.translation ve songs.tagged_at, sürüm 5: lyrics.translation_edited eklendi (Room AutoMigration).
+-- Muzik uygulaması veritabanı, sürüm 6. Sürüm 2: artist_info, sürüm 3: lyrics, sürüm 4: lyrics.translation ve songs.tagged_at, sürüm 5: lyrics.translation_edited, sürüm 6: lyrics.translation_source eklendi (Room AutoMigration).
 -- Room varlıkları bu şemayı birebir karşılamalı. SQLite üzerinde denendi (FTS4).
 
 CREATE TABLE artists (
@@ -166,5 +166,6 @@ CREATE TABLE lyrics (                      -- şarkı sözü; bir kez bulununca 
   offset_ms INTEGER NOT NULL DEFAULT 0,    -- söz bu kadar erken gelir
   fetched_at INTEGER NOT NULL,
   translation TEXT,                        -- Türkçesi; satır satır, sözün satırlarıyla aynı sırada
-  translation_edited INTEGER NOT NULL DEFAULT 0 -- 1: kullanıcı en az bir satırı elle düzeltti
+  translation_edited INTEGER NOT NULL DEFAULT 0, -- 1: kullanıcı en az bir satırı elle düzeltti
+  translation_source TEXT                  -- 'deepl'; NULL: telefondaki çevirmen
 );

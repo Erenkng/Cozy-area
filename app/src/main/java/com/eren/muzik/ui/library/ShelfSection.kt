@@ -1,5 +1,7 @@
 package com.eren.muzik.ui.library
 
+import com.eren.muzik.ui.theme.Brand
+import com.eren.muzik.ui.theme.BrandInk
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.layout.offset
 import androidx.compose.animation.Crossfade
@@ -35,7 +37,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
@@ -160,11 +161,8 @@ private fun Art(item: ShelfItem, modifier: Modifier, large: Boolean) {
     val entry = item.entry
     when {
         entry == null -> Box(
-            modifier.clip(CoverShape).background(
-                Brush.linearGradient(if (item.key == "liked") listOf(Color(0xFF3F54D9), Color(0xFFB45BC8), Color(0xFFF2A6B8)) else listOf(Color(0xFF0E7C7B), Color(0xFF3BC9A7), Color(0xFFD8F3A0))),
-            ),
-            Alignment.Center,
-        ) { Icon(painterResource(checkNotNull(item.icon)), null, Modifier.fillMaxSize(0.42f), tint = Color.White) }
+            modifier.clip(CoverShape).background(if (item.key == "liked") Brand else MaterialTheme.colorScheme.surfaceContainerHighest), Alignment.Center,
+        ) { Icon(painterResource(checkNotNull(item.icon)), null, Modifier.fillMaxSize(0.42f), tint = if (item.key == "liked") BrandInk else Color.White) }
         entry.type == CollectionType.PLAYLIST -> Collage(entry.covers, modifier, large, CoverShape)
         else -> Cover(entry.covers.firstOrNull()?.first, entry.covers.firstOrNull()?.second, modifier, large, if (entry.type == CollectionType.ARTIST) CircleShape else CoverShape, crop = entry.type == CollectionType.ARTIST)
     }

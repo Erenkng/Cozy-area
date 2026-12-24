@@ -7,7 +7,7 @@ import kotlin.concurrent.thread
 
 /** Bu bilgisayarda çalışan küçük HTTP sunucusu; istekleri saklar. */
 class FakeServer(private val answer: (path: String) -> Pair<Int, String>) : AutoCloseable {
-    class Request(val path: String, val headers: Map<String, String>)
+    class Request(val path: String, val headers: Map<String, String>, val body: String)
 
     private val socket = ServerSocket(0, 20, InetAddress.getLoopbackAddress())
     val requests: MutableList<Request> = java.util.Collections.synchronizedList(mutableListOf())
@@ -17,10 +17,20 @@ class FakeServer(private val answer: (path: String) -> Pair<Int, String>) : Auto
         thread(isDaemon = true) {
             try {
                 while (true) socket.accept().use { client ->
-                    val lines = client.getInputStream().bufferedReader().lineSequence().takeWhile { it.isNotEmpty() }.toList()
+                    val reader = client.getInputStream().bufferedReader()
+                    val lines = generateSequence { reader.readLine() }.takeWhile { it.isNotEmpty() }.toList()
                     if (lines.isEmpty()) return@use
                     val path = lines.first().split(' ')[1]
-                    requests += Request(path, lines.drop(1).associate { it.substringBefore(':').lowercase() to it.substringAfter(": ") })
+                    val headers = lines.drop(1).associate { it.substringBefore(':').lowercase() to it.substringAfter(": ") }
+                    var left = headers["content-length"]?.toInt() ?: 0
+                    val sent = buildString {
+                        while (left > 0) {
+                            val char = reader.read().takeIf { it >= 0 }?.toChar() ?: break
+                            append(char)
+                            left -= char.toString().encodeToByteArray().size
+                        }
+                    }
+                    requests += Request(path, headers, sent)
                     val (code, body) = answer(path)
                     val bytes = body.encodeToByteArray()
                     client.getOutputStream().apply {

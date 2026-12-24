@@ -24,6 +24,7 @@ class Motor(
     private val users = Semaphore(USERS)
     private var ready = false
     private var refreshedAt = Long.MIN_VALUE / 2
+    private var updatedAt = Long.MIN_VALUE / 2
 
     /** İlk kullanımda motoru açar. Paketteki yt-dlp eski olduğu için ilk güncelleme şarttır; haftalık olan değil. */
     suspend fun ready() = preparing.withLock {
@@ -41,8 +42,12 @@ class Motor(
         ready = true
     }
 
-    /** Bir iş başarısız olunca: yenisi var mı? Altı saatte bir kez dener. Güncellendiyse true. */
-    suspend fun refresh(): Boolean = preparing.withLock {
+    /**
+     * Bir iş başarısız olunca: yenisi var mı? Altı saatte bir kez dener. Güncellendiyse, ya da iş [since] anında başladıktan
+     * sonra başka bir iş güncellettiyse true.
+     */
+    suspend fun refresh(since: Long = Long.MAX_VALUE): Boolean = preparing.withLock {
+        if (updatedAt >= since) return@withLock true
         if (clock.elapsedMs() - refreshedAt < REFRESH_MS) return@withLock false
         try {
             update()
@@ -58,6 +63,9 @@ class Motor(
     /** Motoru çalıştıran her iş bunun içinde. */
     suspend fun <T> use(action: suspend (YtDlpRunner) -> T): T = users.withPermit { action(runner) }
 
+    /** Yer beklemez: bütün yerler dolu olsa da iptal hemen işler. */
+    suspend fun cancel(id: String) = runner.cancel(id)
+
     private suspend fun update(): EngineInfo {
         refreshedAt = clock.elapsedMs()
         var taken = 0
@@ -67,7 +75,10 @@ class Motor(
                 users.acquire()
                 taken++
             }
-            return guarded { runner.update() }.also { saveUpdate(clock.wallMs()) }
+            return guarded { runner.update() }.also {
+                updatedAt = clock.elapsedMs()
+                saveUpdate(clock.wallMs())
+            }
         } finally {
             repeat(taken) { users.release() }
         }
@@ -83,7 +94,8 @@ class Motor(
     }
 
     private companion object {
-        const val USERS = 4
+        /** Üç indirme sürerken çevrimiçi çalma ve arama beklemesin. */
+        const val USERS = 6
         const val WEEK_MS = 7L * 24 * 60 * 60 * 1000
         const val REFRESH_MS = 6L * 60 * 60 * 1000
     }

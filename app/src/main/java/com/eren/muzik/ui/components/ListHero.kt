@@ -1,7 +1,7 @@
 package com.eren.muzik.ui.components
 
+import com.eren.muzik.ui.theme.Harmony
 import kotlin.math.abs
-import android.graphics.BitmapFactory
 import android.graphics.RuntimeShader
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
@@ -47,9 +47,9 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 /** Listenin sayfasını boyayan renkler: dördü başlıktaki ağ, [ground] sayfanın zemini. */
-class ListColors(val mesh: List<Color>, val ground: Color) {
+class ListColors(val mesh: List<Color>, val ground: Color, raw: List<Color> = mesh) {
     /** Ağın en canlı rengi, zeminin üstünde okunacak açıklıkta: sanatçının adı ve çal düğmesi. */
-    val accent: Color = Color(accentOn(mesh.map { it.toArgb() }, ground.toArgb()))
+    val accent: Color = Color(accentOn(raw.map { it.toArgb() }, ground.toArgb()))
 }
 
 internal fun accentOn(colors: List<Int>, ground: Int): Int {
@@ -71,14 +71,14 @@ internal fun accentOn(colors: List<Int>, ground: Int): Int {
 
 private const val WHITE = 0xFFFFFFFF.toInt()
 private const val NIGHT = 0xFF0E0E11.toInt()
-private val CALM = listOf(0xFF7C9CFF, 0xFF5AD1C8, 0xFF6E5BD6, 0xFF274A8C).map { it.toInt() }
+private val CALM = listOf(0xFF5C5B58, 0xFF403F3D, 0xFF4B4A47, 0xFF2B2A28).map { it.toInt() }
 
 /** Tek kapakta dört köşesi, çok kapakta her birinin en canlı köşesi. */
 @Composable
 fun rememberListColors(covers: List<File>): ListColors {
     val found by produceState(CALM, covers) {
         value = withContext(Dispatchers.IO) {
-            val each = covers.take(4).mapNotNull(::corners)
+            val each = covers.take(4).mapNotNull { MeshColors.read(it) }
             when {
                 each.isEmpty() -> CALM
                 each.size == 1 -> each[0]
@@ -86,16 +86,10 @@ fun rememberListColors(covers: List<File>): ListColors {
             }
         }
     }
-    val mesh = List(4) { animateColorAsState(Color(found[it]), Motion.colorFlow(), label = "liste rengi").value }
+    val family = remember(found) { Harmony.of(found) }
+    val mesh = List(4) { animateColorAsState(Color(family[it]), Motion.colorFlow(), label = "liste rengi").value }
     val ground = remember(mesh) { Color(ReadableColor.mix(NIGHT, ReadableColor.background(mesh[3].toArgb()), 0.5)) }
-    return remember(mesh, ground) { ListColors(mesh, ground) }
-}
-
-private fun corners(file: File): List<Int>? {
-    val bitmap = BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inSampleSize = 8 }) ?: return null
-    val pixels = IntArray(bitmap.width * bitmap.height)
-    bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
-    return if (bitmap.width < 2 || bitmap.height < 2) null else MeshColors.vivid(pixels, bitmap.width, bitmap.height)
+    return remember(mesh, ground) { ListColors(mesh, ground, found.map(::Color)) }
 }
 
 /** Sayfanın geri kalanı zeminle aynı tonda. */

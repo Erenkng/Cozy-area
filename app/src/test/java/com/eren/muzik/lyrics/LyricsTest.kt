@@ -129,7 +129,7 @@ class LyricsTest {
         override suspend fun setOffset(songId: Long, offsetMs: Long) { rows[songId] = rows.getValue(songId).copy(offsetMs = offsetMs) }
         override suspend fun editTranslation(songId: Long, translation: String) = Unit
             override suspend fun clearTranslations() = Unit
-            override suspend fun setTranslation(songId: Long, translation: String) { rows[songId] = rows.getValue(songId).copy(translation = translation) }
+            override suspend fun setTranslation(songId: Long, translation: String, source: String?) { rows[songId] = rows.getValue(songId).copy(translation = translation) }
         override suspend fun target(songId: Long) = this@LyricsTest.target()
         override suspend fun unsearched(limit: Int) = listOf(target().copy(id = 1), target().copy(id = 2)).take(limit)
     }

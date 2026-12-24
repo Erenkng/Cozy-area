@@ -132,14 +132,28 @@
     <string name="section_empty">Burada henüz bir şey yok</string>
 
     <!-- Karşılama -->
-    <string name="welcome_title">Müzik</string>
+    <string name="welcome_title">Müziğin senin.</string>
     <string name="welcome_text">Telefonundaki bütün şarkılar tek yerde. Reklam yok, hesap yok.</string>
     <string name="welcome_start">Başla</string>
-    <string name="welcome_music_title">Müziğini bulalım</string>
-    <string name="welcome_online_title">Aklına gelen şarkı</string>
+    <string name="welcome_next">Devam</string>
+    <string name="welcome_music_title">Müziğini bulalım.</string>
+    <string name="welcome_looking">Müziğin aranıyor.</string>
+    <string name="welcome_none">Telefonunda henüz şarkı yok.</string>
+    <string name="welcome_none_text">Sorun değil. İstediğini arayıp dinleyebilir, telefonuna indirebilirsin.</string>
+    <plurals name="welcome_found">
+        <item quantity="one">%d şarkı bulundu.</item>
+        <item quantity="other">%d şarkı bulundu.</item>
+    </plurals>
+    <string name="welcome_found_text">Kapaklar ve albümler arkada hazırlanıyor, beklemen gerekmez.</string>
+    <string name="welcome_swipe_title">Şarkıyı çek, bırak.</string>
+    <string name="welcome_swipe_text">Sağa çekince sıraya girer, sola çekince beğenilir. Üstteki satırda dene.</string>
+    <string name="welcome_swipe_queued">Sıraya böyle eklenir.</string>
+    <string name="welcome_swipe_liked">Böyle beğenilir.</string>
+    <string name="welcome_swipe_song">Örnek şarkı</string>
+    <string name="welcome_swipe_artist">Yalnız deneme, bir şey değişmez</string>
+    <string name="welcome_online_title">Aklına gelen şarkı.</string>
     <string name="welcome_online_text">Ara, hemen dinle, beğendiğini telefonuna indir. Hesap da anahtar da gerekmez.</string>
-    <string name="welcome_finish">Uygulamaya geç</string>
-    <string name="welcome_ready">Şarkıların hazır</string>
+    <string name="welcome_finish">Dinlemeye başla</string>
     <string name="dismiss">Vazgeç</string>
     <string name="not_now">Şimdi değil</string>
     <string name="show_welcome">Karşılamayı yeniden göster</string>
@@ -218,6 +232,20 @@
     <string name="edit_translation_hint">Türkçesi</string>
     <string name="edit_translation_note">Yazdığın bu telefonda kalır, üstüne yazılmaz. Boş bırakırsan bu satırın çevirisi görünmez.</string>
     <string name="lyrics_timing">Sözün zamanı</string>
+
+    <!-- DeepL -->
+    <string name="deepl_title">DeepL ile çeviri</string>
+    <string name="deepl_on">Açık: sözler DeepL’de çevrilir</string>
+    <string name="deepl_off">Kapalı: çeviri telefonda yapılır</string>
+    <string name="deepl_intro">Kendi ücretsiz anahtarınla sözler çok daha doğal çevrilir. Ayda 500.000 karakter ücretsizdir, bu yaklaşık 400 şarkı eder. İnternet yoksa ya da hakkın biterse çeviri telefonda yapılır.</string>
+    <string name="deepl_step_1">deepl.com’da hesap aç ve “DeepL API Free” planını seç.</string>
+    <string name="deepl_step_2">Hesabında “API Keys” sayfasını aç, anahtarı kopyala. Ücretsiz anahtar :fx ile biter.</string>
+    <string name="deepl_step_3">Aşağıya yapıştır, dene ve kaydet.</string>
+    <string name="deepl_used">Bu ay %1$s / %2$s karakter</string>
+    <string name="deepl_bad">DeepL bu anahtarı kabul etmedi. Eksik kopyalanmış olabilir.</string>
+    <string name="deepl_offline">DeepL’ye ulaşılamadı. İnterneti denetle.</string>
+    <string name="deepl_empty">Önce anahtarı yapıştır.</string>
+    <string name="deepl_privacy">Anahtar telefonunda şifreli durur. Çevrilen şarkının sözleri DeepL’ye gider; elle düzelttiğin satırlara dokunulmaz.</string>
 
     <!-- Sana özel -->
     <string name="for_you">Sana özel</string>
@@ -436,6 +464,10 @@
     <string name="already_in_queue">Bu video zaten sırada</string>
     <string name="already_owned">Bu şarkı zaten kitaplığında</string>
     <string name="not_youtube_link">Paylaşılan metinde YouTube bağlantısı bulunamadı</string>
+    <plurals name="downloading_songs">
+        <item quantity="one">%d şarkı iniyor</item>
+        <item quantity="other">%d şarkı iniyor</item>
+    </plurals>
     <string name="step_resolving">Hazırlanıyor</string>
     <string name="step_slow">Biraz uzun sürüyor, yedek yol da denenebilir</string>
     <string name="step_downloading">İndiriliyor</string>

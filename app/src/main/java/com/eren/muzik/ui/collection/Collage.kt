@@ -1,5 +1,7 @@
 package com.eren.muzik.ui.collection
 
+import com.eren.muzik.ui.theme.Brand
+import com.eren.muzik.ui.theme.BrandInk
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -7,12 +9,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
@@ -40,9 +40,8 @@ fun Collage(covers: List<Pair<String, Int?>>, modifier: Modifier = Modifier, lar
 /** "Beğendiklerim"in kapağı: kalp. */
 @Composable
 fun LikedCover(modifier: Modifier = Modifier, shape: Shape = CoverShape) {
-    val colors = MaterialTheme.colorScheme
     Box(
-        modifier.clip(shape).background(Brush.linearGradient(listOf(colors.primary, colors.inversePrimary))),
+        modifier.clip(shape).background(Brand),
         contentAlignment = Alignment.Center,
-    ) { Icon(painterResource(R.drawable.ic_heart_filled), null, Modifier.fillMaxSize(0.46f), tint = Color.White) }
+    ) { Icon(painterResource(R.drawable.ic_heart_filled), null, Modifier.fillMaxSize(0.46f), tint = BrandInk) }
 }

@@ -27,6 +27,14 @@ object ReadableColor {
 
     const val AMBIENT_ALPHA = 0.22f
 
+    /** [color]'ın [ground] üstünde yazı olarak okunacak kadar açılmış hali. */
+    fun accent(color: Int, ground: Int): Int {
+        var result = color
+        var step = 0
+        while (contrast(result, ground) < 6.5 && step++ < 24) result = mix(result, WHITE, 0.1)
+        return result
+    }
+
     fun contrast(a: Int, b: Int): Double {
         val first = luminance(a)
         val second = luminance(b)

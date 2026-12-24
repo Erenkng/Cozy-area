@@ -13,7 +13,6 @@ import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -58,7 +57,7 @@ class DownloadEngineTest {
         val targets = mutableListOf<String>()
         var updates = 0
         var updateFails = false
-        var cancelled = CompletableDeferred<Unit>()
+        val cancelled = mutableMapOf<String, CompletableDeferred<Unit>>()
         override suspend fun init() = EngineInfo("1", "3", "1", everUpdated = true)
         override suspend fun update(): EngineInfo {
             updates++
@@ -68,10 +67,11 @@ class DownloadEngineTest {
         override suspend fun run(args: List<String>, id: String, onLine: (String) -> Unit): RunResult {
             modes += if (args.any { "visionos" in it }) "hizli" else "uyumlu"
             targets += args.last()
-            cancelled = CompletableDeferred()
+            val stop = CompletableDeferred<Unit>()
+            cancelled[id] = stop
             return (script.removeFirstOrNull() ?: ::succeed)(id, onLine)
         }
-        override suspend fun cancel(id: String) { cancelled.complete(Unit) }
+        override suspend fun cancel(id: String) { cancelled[id]?.complete(Unit) }
         override suspend fun liveProcesses() = emptyList<String>()
 
         suspend fun succeed(id: String, onLine: (String) -> Unit): RunResult {
@@ -94,12 +94,13 @@ class DownloadEngineTest {
         fun hang(first: String? = null): suspend (String, (String) -> Unit) -> RunResult = { id, onLine ->
             File(dir(id).apply { mkdirs() }, "yarim.m4a.part").writeText("yarım")
             first?.let(onLine)
-            cancelled.await()
+            cancelled.getValue(id).await()
             RunResult(137, true)
         }
     }
 
-    private inner class Setup(scope: TestScope, vararg ids: String) {
+    private inner class Setup(scope: TestScope, vararg ids: String, lanes: Int = 1) {
+        var slowed = false
         val clock = object : Clock {
             override fun elapsedMs() = scope.currentTime
             override fun wallMs() = 1_000_000_000L + scope.currentTime
@@ -121,7 +122,12 @@ class DownloadEngineTest {
                 }
             },
             FastModeMemory(clock, { fast }, { failures, day -> fast = failures to day }),
-            clock, cache, { DownloadQuality.COMPATIBLE }, { paused }, { key -> located[key] ?: throw LocateException(DownloadError.ESLESMEDI) }, { 5_000 },
+            clock, cache, { DownloadQuality.COMPATIBLE }, { paused }, { key -> located[key] ?: throw LocateException(DownloadError.ESLESMEDI) },
+            object : PaceMemory {
+                override suspend fun careful() = slowed
+                override suspend fun slowDown() { slowed = true }
+            },
+            lanes, { 5_000 },
         )
         fun leftovers() = File(cache, "dl").listFiles().orEmpty().map { it.name }
     }
@@ -134,7 +140,7 @@ class DownloadEngineTest {
         assertEquals("Şarkı" to "Sanatçı", s.imported[0].title to s.imported[0].artist)
         assertEquals(5_000L, currentTime)
         assertTrue(s.leftovers().isEmpty())
-        assertNull(s.engine.active.value)
+        assertTrue(s.engine.active.value.isEmpty())
     }
 
     @Test
@@ -216,7 +222,7 @@ class DownloadEngineTest {
         s.runner.script += s.runner.hang("DL|10|100|3")
         val work = launch { s.engine.drain() }
         testScheduler.advanceTimeBy(2_000)
-        assertEquals(DownloadStep.DOWNLOADING, s.engine.active.value?.step)
+        assertEquals(DownloadStep.DOWNLOADING, s.engine.active.value.single().step)
         s.engine.cancel("d-a")
         work.join()
         assertEquals(listOf("d-b" to "DONE"), s.store.rows.map { it.job.id to it.state })
@@ -286,6 +292,50 @@ class DownloadEngineTest {
         s.paused = true
         s.engine.drain()
         assertTrue(s.runner.modes.isEmpty())
+    }
+
+    @Test
+    fun `uc sarki birlikte iner, dorduncu yer acilinca baslar, iptal yalniz birini durdurur`() = runTest {
+        val s = Setup(this, "d-a", "d-b", "d-c", "d-d", lanes = 3)
+        repeat(3) { s.runner.script += s.runner.hang("DL|10|100|3") }
+        val work = launch { s.engine.drain() }
+        testScheduler.advanceTimeBy(12_000)
+        assertEquals(listOf("d-a", "d-b", "d-c"), s.engine.active.value.map { it.id })
+        assertEquals(listOf("ACTIVE", "ACTIVE", "ACTIVE", "QUEUED"), s.store.states())
+        s.engine.cancel("d-b")
+        testScheduler.advanceTimeBy(1)
+        assertEquals(listOf("ACTIVE", "ACTIVE"), listOf("d-a", "d-c").map { s.store.row(it).state })
+        s.engine.cancel("d-a")
+        s.engine.cancel("d-c")
+        work.join()
+        assertEquals(listOf("d-d" to "DONE"), s.store.rows.map { it.job.id to it.state })
+        assertTrue(s.leftovers().isEmpty())
+    }
+
+    @Test
+    fun `uc seritte de herkes bir kez iner, inerken eklenen de`() = runTest {
+        val s = Setup(this, *Array(9) { "d-$it" }, lanes = 3)
+        val work = launch { s.engine.drain() }
+        testScheduler.advanceTimeBy(6_000)
+        s.store.rows += Row(DownloadJob("d-yeni", "yeni", "https://yeni", "Yeni", null, 0))
+        work.join()
+        assertEquals(List(10) { "DONE" }, s.store.states())
+        assertEquals(10, s.runner.targets.distinct().size)
+        assertEquals(10, s.runner.targets.size)
+    }
+
+    @Test
+    fun `sinir gelince sonraki gun boyunca tek tek iner`() = runTest {
+        val s = Setup(this, "d-a", "d-b", lanes = 3)
+        s.runner.script += s.runner.fail("ERROR: The current session has been rate-limited by YouTube for up to an hour.")
+        s.engine.drain()
+        assertTrue(s.slowed)
+        testScheduler.advanceTimeBy(3_600_001)
+        s.runner.script += List(2) { s.runner.hang("DL|10|100|3") }
+        val work = launch { s.engine.drain() }
+        testScheduler.advanceTimeBy(20_000)
+        assertEquals(1, s.engine.active.value.size)
+        work.cancel()
     }
 
     @Test

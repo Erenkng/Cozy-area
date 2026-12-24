@@ -21,7 +21,7 @@ class LyricsTranslationTest {
         override fun observe(songId: Long): Flow<LyricsEntity?> = flowOf(rows[songId])
         override suspend fun get(songId: Long) = rows[songId]
         override suspend fun save(lyrics: LyricsEntity) { rows[lyrics.songId] = lyrics }
-        override suspend fun setTranslation(songId: Long, translation: String) { rows[songId] = rows.getValue(songId).copy(translation = translation) }
+        override suspend fun setTranslation(songId: Long, translation: String, source: String?) { rows[songId] = rows.getValue(songId).copy(translation = translation, translationSource = source) }
         override suspend fun editTranslation(songId: Long, translation: String) { rows[songId] = rows.getValue(songId).copy(translation = translation, translationEdited = true) }
         override suspend fun clearTranslations() = rows.keys.toList().forEach { rows[it] = rows.getValue(it).copy(translation = null) }
         override suspend fun setOffset(songId: Long, offsetMs: Long) = Unit
@@ -121,6 +121,40 @@ class LyricsTranslationTest {
         assertTrue(rows[1]!!.translationEdited)
         assertEquals(LyricsTranslation.Result.Done, ensure())
         assertEquals(1, calls)
+    }
+
+    private var cloudWorks = true
+    private val cloud = object : CloudTranslator {
+        var ready = true
+        var asked = 0
+        override suspend fun ready() = ready
+        override suspend fun translate(lines: List<String>, from: String?, to: String, context: String): List<String> {
+            asked++
+            if (!cloudWorks) throw java.io.IOException("yok")
+            return lines.map { if (it.isBlank()) "" else "bulut:$it" }
+        }
+    }
+    private val both = LyricsTranslation(dao, translator, cloud)
+    private fun ensureBoth() = runBlocking { both.ensure(1, lyrics) }
+
+    @Test
+    fun `bulut varsa telefondaki cevirinin yerini alir, bir kez sorulur`() {
+        ensure()
+        assertEquals(LyricsTranslation.Result.Done, ensureBoth())
+        assertEquals("bulut:Rain on the window", rows[1]!!.translation!!.lines().first())
+        ensureBoth()
+        assertEquals(1, cloud.asked)
+    }
+
+    @Test
+    fun `bulut calismazsa telefonda cevrilir, elle duzeltilene dokunulmaz`() {
+        cloudWorks = false
+        ensureBoth()
+        assertEquals("en:Rain on the window", rows[1]!!.translation!!.lines().first())
+        runBlocking { both.edit(1, 0, "Benim çevirim") }
+        cloudWorks = true
+        ensureBoth()
+        assertEquals("Benim çevirim", rows[1]!!.translation!!.lines().first())
     }
 
     /** Eren'in onayı bu şartla verildi; satırlar silinirse test kalır. */

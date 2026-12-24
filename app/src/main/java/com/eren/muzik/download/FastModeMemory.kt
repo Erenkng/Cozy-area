@@ -1,6 +1,8 @@
 package com.eren.muzik.download
 
 import com.eren.muzik.core.Clock
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.time.Instant
 import java.time.ZoneId
 
@@ -10,10 +12,13 @@ class FastModeMemory(
     private val read: suspend () -> Pair<Int, String?>,
     private val write: suspend (failures: Int, compatDay: String?) -> Unit,
 ) : ModeMemory {
+    /** Aynı anda biten iki iş sayacı ezmesin. */
+    private val counting = Mutex()
+
     override suspend fun startMode(): ResolveMode = if (read().second == today()) ResolveMode.COMPAT else ResolveMode.FAST
 
-    override suspend fun record(mode: ResolveMode, success: Boolean) {
-        if (mode != ResolveMode.FAST) return
+    override suspend fun record(mode: ResolveMode, success: Boolean) = counting.withLock {
+        if (mode != ResolveMode.FAST) return@withLock
         val (failures, day) = read()
         if (success) {
             if (failures > 0 || day != null) write(0, null)

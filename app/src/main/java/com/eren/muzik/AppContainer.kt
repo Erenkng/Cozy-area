@@ -1,5 +1,6 @@
 package com.eren.muzik
 
+import com.eren.muzik.translate.DeepL
 import com.eren.muzik.player.BeatMeter
 import com.eren.muzik.artist.CatalogArtist
 import com.eren.muzik.data.ReleaseInfo
@@ -31,6 +32,7 @@ import com.eren.muzik.download.LocateException
 import com.eren.muzik.download.MeasurementLog
 import com.eren.muzik.download.MediaStoreImporter
 import com.eren.muzik.download.Motor
+import com.eren.muzik.download.PaceMemory
 import com.eren.muzik.download.RunJournal
 import com.eren.muzik.download.YtDlpRunner
 import com.eren.muzik.library.CoverStore
@@ -169,7 +171,9 @@ class AppContainer(private val context: Context) {
     suspend fun isPoorCover(key: String) = withContext(Dispatchers.IO) { coverStore.isPoor(key) }
 
     val translator: Translator by lazy { MlKitTranslator(context) }
-    val lyricsTranslation by lazy { LyricsTranslation(database.lyricsDao(), translator) }
+    val lyricsTranslation by lazy { LyricsTranslation(database.lyricsDao(), translator, deepL) }
+    val deepLKeys: ApiKeyStore = KeystoreApiKeyStore(context, "deepl")
+    val deepL by lazy { DeepL(http, { deepLKeys.get() }, clock::wallMs) }
     val onlineSongs by lazy { OnlineSongs(libraryRepo, coverStore, thumbnails, http, deezer, clock) { songTagger.coverUrl(it) } }
 
     val ytDlpRunner: YtDlpRunner by lazy { AndroidYtDlpRunner(context) }
@@ -187,6 +191,10 @@ class AppContainer(private val context: Context) {
                 } catch (e: SearchException) {
                     throw LocateException(e.error)
                 }
+            },
+            pace = object : PaceMemory {
+                override suspend fun careful() = clock.wallMs() < settings.slowUntil.first()
+                override suspend fun slowDown() = settings.setSlowUntil(clock.wallMs() + 24L * 60 * 60 * 1000)
             },
         )
     }

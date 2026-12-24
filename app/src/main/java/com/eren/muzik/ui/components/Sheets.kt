@@ -41,13 +41,13 @@ fun SongSheet(onDismiss: () -> Unit, gesturesEnabled: Boolean = true, content: @
     val song = LocalSongColor.current
     val old = MaterialTheme.colorScheme
     val colors = remember(song, old) {
-        val base = ReadableColor.mix(NIGHT, ReadableColor.background(song ?: 0xFF5B6B9A.toInt()), 0.62)
+        val base = ReadableColor.mix(NIGHT, ReadableColor.background(song ?: 0xFF4A4946.toInt()), 0.62)
         fun lifted(amount: Double) = Color(ReadableColor.mix(base, WHITE, amount))
         old.copy(
             surface = Color(base), surfaceContainer = Color(base), surfaceContainerHigh = lifted(0.10), surfaceContainerHighest = lifted(0.14), surfaceVariant = lifted(0.12),
             onSurface = Color.White, onSurfaceVariant = Color.White.copy(alpha = ReadableColor.SECONDARY_ALPHA),
             // Vurgu: şarkının renginin beyaza yakın hali, koyu zeminde okunur.
-            primary = Color(ReadableColor.mix(song ?: 0xFF8FB4FF.toInt(), WHITE, 0.72)), onPrimary = Color(base),
+            primary = Color(ReadableColor.mix(song ?: WHITE, WHITE, 0.72)), onPrimary = Color(base),
             secondaryContainer = lifted(0.18), onSecondaryContainer = Color.White,
         )
     }

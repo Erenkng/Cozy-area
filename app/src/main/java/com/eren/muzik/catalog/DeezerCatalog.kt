@@ -1,5 +1,6 @@
 package com.eren.muzik.catalog
 
+import com.eren.muzik.net.Json.quote
 import com.eren.muzik.data.ArtistShelf
 import com.eren.muzik.data.CatalogRelease
 import com.eren.muzik.data.ReleaseKind
@@ -111,18 +112,6 @@ class DeezerCatalog(private val http: Http, private val base: String = "https://
         private fun slim(tracks: List<JsonObject>, withCover: Boolean): String = tracks.joinToString(",", """{"data":[""", "]}") { track ->
             val album = track.obj("album")?.takeIf { withCover }?.let { ""","album":{"title":${quote(it.text("title"))},"cover_medium":${quote(it.text("cover_medium"))}}""" }.orEmpty()
             """{"id":${track.long("id")},"title":${quote(track.text("title"))},"duration":${track.long("duration") ?: 0},"artist":{"name":${quote(track.obj("artist")?.text("name"))}}$album}"""
-        }
-
-        internal fun quote(text: String?): String = if (text == null) "null" else buildString {
-            append('"')
-            text.forEach { c ->
-                when {
-                    c == '"' || c == '\\' -> append('\\').append(c)
-                    c < ' ' -> append("\\u%04x".format(c.code))
-                    else -> append(c)
-                }
-            }
-            append('"')
         }
 
         internal fun parsePage(json: String, from: Int): CatalogPage {

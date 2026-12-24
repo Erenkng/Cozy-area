@@ -106,3 +106,9 @@ Bilgisayarda görüldü: sağa ve sola çekme (sıra uzadı, beğeni değişti),
 ## Dolu Ana ekran, yeni Ayarlar, vuruşa uyan zemin, çeviri düzeltme (24.12.2026)
 
 Birim testler: haftanın özeti, karışımların gün boyu aynı kalması, vuruşun duyulduğu anda yükselmesi (yapay davul sesiyle), elle düzeltilen satırın korunması. Ekranlar bilgisayarda görüldü; sürüm 1 veritabanı sürüm 5'e yükseldi. **Telefonda denenmedi:** vuruşun gerçek şarkıda sesle eş zamanlı olması, Bluetooth kulaklıkta gecikme.
+
+## Yeni logo ve renkler, karşılama, üçlü indirme, DeepL (24.12.2026)
+
+Birim testler: üç şarkının birlikte inmesi, dördüncünün yer açılınca başlaması, birinin iptali, hız sınırından sonra tek tek düzene dönmesi; DeepL isteğinin biçimi, anahtarın gövdeye ve hata metnine girmemesi, hak bitince beklemesi, telefondaki çeviriye dönmesi; renklerin tek aileye toplanması. Açılış, karşılama, Ayarlar ve indirme ekranı bilgisayarda görüldü.
+
+**Denenmedi:** gerçek YouTube ile üçlü indirme ve kazanılan süre, gerçek DeepL anahtarı, sistem açılış animasyonunun telefondaki akıcılığı, sürüm 5'ten 6'ya geçiş telefonda.

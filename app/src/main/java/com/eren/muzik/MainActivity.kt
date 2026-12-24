@@ -44,7 +44,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         // Sistemin logosu tam altındaki açılış animasyonuna atlamadan geçsin.
         splashScreen.setOnExitAnimationListener { view ->
-            // Çubuklar M'ye oturmadan kaldırma.
+            // Plak durmadan kaldırma.
             val start = view.iconAnimationStart
             val length = view.iconAnimationDuration
             val left = if (start == null || length == null) 0 else Duration.between(Instant.now(), start.plus(length)).toMillis().coerceIn(0, 900)

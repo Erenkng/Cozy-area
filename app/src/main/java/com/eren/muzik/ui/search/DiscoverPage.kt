@@ -1,5 +1,10 @@
 package com.eren.muzik.ui.search
 
+import com.eren.muzik.ui.components.MeshColors
+import com.eren.muzik.ui.theme.Harmony
+import com.eren.muzik.ui.theme.ReadableColor
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -22,7 +27,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -35,7 +39,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.layout.ContentScale
@@ -134,48 +137,50 @@ private fun TrendingTile(rank: Int, song: YouTubeVideo, load: suspend (String) -
     }
 }
 
-/** Türün kendi rengi; köşeden eğik bir resim çıkar. */
+/** Zemini kendi resminin renginde, düz; köşeden eğik resim çıkar. */
 @Composable
 private fun GenreTile(genre: CatalogList, load: suspend (String) -> File?, modifier: Modifier, onClick: () -> Unit) {
-    val look = GENRES[genre.id.substringAfterLast('-')] ?: return
+    val title = GENRES[genre.id.substringAfterLast('-')] ?: return
     val source = remember { MutableInteractionSource() }
     val file by produceState<File?>(null, genre.coverUrl) { value = genre.coverUrl?.let { load(it) } }
+    val plain = MaterialTheme.colorScheme.surfaceContainerHighest
+    val color by produceState(plain, file) { value = file?.let { picture -> withContext(Dispatchers.IO) { flatColor(picture) } }?.let(::Color) ?: plain }
     Box(
         modifier
             .height(104.dp)
             .pressScale(source, 0.96f)
             .clip(MaterialTheme.shapes.large)
-            .background(Brush.linearGradient(listOf(Color(look.from), Color(look.to))))
+            .background(color)
             .clickable(source, null, role = Role.Button, onClick = onClick),
     ) {
         Box(Modifier.align(Alignment.BottomEnd).offset(18.dp, 14.dp).rotate(18f).shadow(10.dp, MaterialTheme.shapes.small).clip(MaterialTheme.shapes.small).size(74.dp).background(Color.Black.copy(alpha = 0.18f))) {
             file?.let { AsyncImage(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
         }
         Text(
-            stringResource(look.title), Modifier.padding(14.dp),
+            stringResource(title), Modifier.padding(14.dp),
             style = MaterialTheme.typography.titleMedium.copy(fontSize = 19.sp), color = Color.White,
         )
     }
 }
 
-private class GenreLook(@param:StringRes val title: Int, val from: Long, val to: Long)
+/** Resmin canlı rengi, beyaz yazı okunacak koyulukta. */
+private fun flatColor(file: File): Int? = MeshColors.read(file, 4)?.maxBy { Harmony.split(it)[1] }?.let(ReadableColor::background)
 
-/** Beyaz yazı üstünde okunacak koyulukta. */
 private val GENRES = mapOf(
-    "132" to GenreLook(R.string.genre_pop, 0xFFD6336C, 0xFF7B1FA2),
-    "116" to GenreLook(R.string.genre_rap, 0xFFB4530A, 0xFF5B2A06),
-    "152" to GenreLook(R.string.genre_rock, 0xFFC62828, 0xFF4A0E0E),
-    "106" to GenreLook(R.string.genre_electro, 0xFF2952E3, 0xFF1A1470),
-    "165" to GenreLook(R.string.genre_rnb, 0xFF7C3AED, 0xFF34106E),
-    "85" to GenreLook(R.string.genre_alternative, 0xFF0F766E, 0xFF083B3A),
-    "113" to GenreLook(R.string.genre_dance, 0xFFBE185D, 0xFF581C5E),
-    "129" to GenreLook(R.string.genre_jazz, 0xFF92620B, 0xFF3D2706),
-    "98" to GenreLook(R.string.genre_classical, 0xFF55657A, 0xFF252E3B),
-    "464" to GenreLook(R.string.genre_metal, 0xFF4B5563, 0xFF14181F),
-    "169" to GenreLook(R.string.genre_soul, 0xFFA8401B, 0xFF4F1A0D),
-    "173" to GenreLook(R.string.genre_film, 0xFF1D6FA5, 0xFF0C2E4E),
+    "132" to R.string.genre_pop,
+    "116" to R.string.genre_rap,
+    "152" to R.string.genre_rock,
+    "106" to R.string.genre_electro,
+    "165" to R.string.genre_rnb,
+    "85" to R.string.genre_alternative,
+    "113" to R.string.genre_dance,
+    "129" to R.string.genre_jazz,
+    "98" to R.string.genre_classical,
+    "464" to R.string.genre_metal,
+    "169" to R.string.genre_soul,
+    "173" to R.string.genre_film,
 )
 
 /** Listenin adı bizde Türkçe karşılığı olan bir türse o. */
 @StringRes
-internal fun genreTitle(listId: String): Int? = if ("chart-" in listId) GENRES[listId.substringAfterLast('-')]?.title else null
+internal fun genreTitle(listId: String): Int? = if ("chart-" in listId) GENRES[listId.substringAfterLast('-')] else null

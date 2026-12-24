@@ -22,6 +22,19 @@ class JsonObject internal constructor(private val fields: Map<String, Any?>) {
 
 /** Cevap okumak için küçük JSON okuyucu; Android'in org.json'ı bilgisayardaki testlerde çalışmıyor. */
 object Json {
+    /** Metni JSON içinde yazılacak hale getirir. */
+    fun quote(text: String?): String = if (text == null) "null" else buildString {
+        append('"')
+        text.forEach { c ->
+            when {
+                c == '"' || c == '\\' -> append('\\').append(c)
+                c < ' ' -> append("\\u%04x".format(c.code))
+                else -> append(c)
+            }
+        }
+        append('"')
+    }
+
     fun parse(text: String): JsonObject {
         val reader = Reader(text)
         val value = reader.value(0)
