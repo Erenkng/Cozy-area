@@ -32,6 +32,7 @@ class DeepLTest {
         assertEquals(listOf("Rain", "Cats on the \"roof\""), body.list("text"))
         assertEquals("TR" to "EN", body.text("target_lang") to body.text("source_lang"))
         assertEquals("Rain\nCats", body.text("context"))
+        assertEquals("quality_optimized", body.text("model_type"))
     }
 
     @Test

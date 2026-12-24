@@ -39,7 +39,7 @@ object Harmony {
         return floatArrayOf(hue, if (high == 0f) 0f else range / high, high)
     }
 
-    private fun join(hue: Float, saturation: Float, value: Float): Int {
+    internal fun join(hue: Float, saturation: Float, value: Float): Int {
         val chroma = value * saturation
         val x = chroma * (1 - abs((hue / 60f) % 2 - 1))
         val (r, g, b) = when ((hue / 60f).toInt()) {

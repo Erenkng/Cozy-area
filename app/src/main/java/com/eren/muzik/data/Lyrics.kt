@@ -74,6 +74,9 @@ data class SongLyrics(
     val fromFile: Boolean,
     /** Türkçesi, sözün satırlarıyla aynı sırada; çevrilmediyse null. */
     val translation: List<String>? = null,
+    /** TranslationModel.source; null: telefon. */
+    val translatedBy: String? = null,
+    val translationEdited: Boolean = false,
 )
 
 enum class LyricsState(val dbName: String) {

@@ -20,6 +20,25 @@ object ReadableColor {
     }
 
     /**
+     * Sözlerin zemini: kapağın kendi rengi. Yalnız büyük beyaz yazı okunmayacak kadar açıksa koyulur; koyulurken
+     * canlanır ki turuncu kahverengiye dönmesin, sarı da kehribara kayar, yoksa haki görünür.
+     */
+    fun behindLyrics(color: Int): Int {
+        var (hue, saturation, value) = Harmony.split(color)
+        var result = color
+        while (contrast(WHITE, result) < LYRICS_CONTRAST && value > 0.02f) {
+            saturation = (saturation * 1.05f).coerceAtMost(maxOf(saturation, 0.96f))
+            value -= 0.015f
+            if (hue in 36f..72f) hue = (hue - 1.2f).coerceAtLeast(36f)
+            result = Harmony.join(hue, saturation, value)
+        }
+        return result
+    }
+
+    /** Büyük ve kalın yazı için 3 yeter. */
+    private const val LYRICS_CONTRAST = 3.2
+
+    /**
      * Oynatıcının zemini: rengin çok koyu hali. Üstüne bulanık kapak en çok [AMBIENT_ALPHA] ile konur; bembeyaz
      * kapakta bile yazı okunur (ReadableColorTest).
      */

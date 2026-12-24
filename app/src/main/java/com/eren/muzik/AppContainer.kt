@@ -171,7 +171,7 @@ class AppContainer(private val context: Context) {
     suspend fun isPoorCover(key: String) = withContext(Dispatchers.IO) { coverStore.isPoor(key) }
 
     val translator: Translator by lazy { MlKitTranslator(context) }
-    val lyricsTranslation by lazy { LyricsTranslation(database.lyricsDao(), translator, deepL) }
+    val lyricsTranslation by lazy { LyricsTranslation(database.lyricsDao(), translator, deepL, { settings.translationModel.first() }) }
     val deepLKeys: ApiKeyStore = KeystoreApiKeyStore(context, "deepl")
     val deepL by lazy { DeepL(http, { deepLKeys.get() }, clock::wallMs) }
     val onlineSongs by lazy { OnlineSongs(libraryRepo, coverStore, thumbnails, http, deezer, clock) { songTagger.coverUrl(it) } }

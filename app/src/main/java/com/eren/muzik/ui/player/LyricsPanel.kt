@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.player
 
+import com.eren.muzik.translate.TranslationModel
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.text.KeyboardActions
@@ -128,6 +129,9 @@ data class LyricsActions(
     val beat: (Int) -> Unit,
     /** Satırın yeri ve yeni çevirisi. */
     val editLine: (Int, String) -> Unit,
+    val redo: (TranslationModel) -> Unit,
+    /** DeepL anahtarının girildiği sayfa. */
+    val deepL: () -> Unit,
 )
 
 /** Ekrandaki bir satır; [line] null ise sözsüz ara. */
@@ -462,7 +466,9 @@ private fun Modifier.softEdges(bottomPx: () -> Float) = graphicsLayer { composit
 @Composable
 internal fun LyricsMenu(saved: SongLyrics, translation: TranslationView, beatPercent: Int, actions: LyricsActions) {
     var open by remember { mutableStateOf(false) }
+    var redo by remember { mutableStateOf(false) }
     IconAction(R.drawable.ic_settings, stringResource(R.string.lyrics_options), { open = true })
+    if (redo) RedoSheet(saved, translation.cloud, { redo = false }, actions)
     if (!open) return
     SongSheet({ open = false }) {
         Column(Modifier.navigationBarsPadding().padding(bottom = 12.dp)) {
@@ -484,12 +490,57 @@ internal fun LyricsMenu(saved: SongLyrics, translation: TranslationView, beatPer
             }
             if (translation.on && translation.needed) MainLyricChoice(translation.first, actions.translationFirst)
             SheetRow(R.drawable.ic_translate, stringResource(if (translation.on) R.string.translate_off else R.string.translate_on)) { open = false; actions.translate() }
+            if (translation.on && saved.translation != null) SheetRow(R.drawable.ic_refresh, stringResource(R.string.redo_translation)) { open = false; redo = true }
             PercentSlider(stringResource(R.string.beat_title), beatPercent, actions.beat, Modifier.padding(22.dp, 8.dp))
             SheetRow(R.drawable.ic_refresh, stringResource(R.string.lyrics_other)) { open = false; actions.nextVersion() }
             SheetRow(R.drawable.ic_close, stringResource(R.string.lyrics_wrong)) { open = false; actions.hide() }
         }
     }
 }
+
+/** Çeviri beğenilmediyse: neyle yenilensin? Şimdiki işaretlidir. */
+@Composable
+private fun RedoSheet(saved: SongLyrics, cloud: Boolean, onDismiss: () -> Unit, actions: LyricsActions) = SongSheet(onDismiss) {
+    val now = TranslationModel.entries.find { it.source == saved.translatedBy } ?: TranslationModel.PHONE
+    Column(Modifier.navigationBarsPadding().padding(16.dp, 0.dp, 16.dp, 16.dp), Arrangement.spacedBy(10.dp)) {
+        Text(stringResource(R.string.redo_translation), Modifier.padding(6.dp, 0.dp), style = MaterialTheme.typography.titleMedium)
+        // Kartın köşesi 28, satırlar arası 2.
+        Column(Modifier.clip(RoundedCornerShape(28.dp)), Arrangement.spacedBy(2.dp)) {
+            TranslationModel.entries.forEach { model ->
+                val locked = model != TranslationModel.PHONE && !cloud
+                Row(
+                    Modifier.fillMaxWidth().background(Color.White.copy(alpha = if (model == now) 0.18f else 0.10f))
+                        .clickable(role = Role.Button) { onDismiss(); if (locked) actions.deepL() else actions.redo(model) }.padding(18.dp, 13.dp),
+                    Arrangement.spacedBy(14.dp), Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(model.title), style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(if (locked) R.string.model_locked else model.note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    if (model == now) Text(stringResource(R.string.model_now), style = MaterialTheme.typography.labelLarge)
+                }
+            }
+        }
+        Text(
+            stringResource(if (saved.translationEdited) R.string.redo_note_edited else R.string.redo_note), Modifier.padding(6.dp, 0.dp),
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+private val TranslationModel.title: Int
+    get() = when (this) {
+        TranslationModel.QUALITY -> R.string.model_quality
+        TranslationModel.FAST -> R.string.model_fast
+        TranslationModel.PHONE -> R.string.model_phone
+    }
+
+private val TranslationModel.note: Int
+    get() = when (this) {
+        TranslationModel.QUALITY -> R.string.model_quality_note
+        TranslationModel.FAST -> R.string.model_fast_note
+        TranslationModel.PHONE -> R.string.model_phone_note
+    }
 
 /** Büyük yazılan hangisi: iki yarımlı hap, seçilenin altındaki beyaz parça kayar. Hap 48, parça 40, boşluk 4. */
 @Composable

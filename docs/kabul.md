@@ -112,3 +112,9 @@ Birim testler: haftanın özeti, karışımların gün boyu aynı kalması, vuru
 Birim testler: üç şarkının birlikte inmesi, dördüncünün yer açılınca başlaması, birinin iptali, hız sınırından sonra tek tek düzene dönmesi; DeepL isteğinin biçimi, anahtarın gövdeye ve hata metnine girmemesi, hak bitince beklemesi, telefondaki çeviriye dönmesi; renklerin tek aileye toplanması. Açılış, karşılama, Ayarlar ve indirme ekranı bilgisayarda görüldü.
 
 **Denenmedi:** gerçek YouTube ile üçlü indirme ve kazanılan süre, gerçek DeepL anahtarı, sistem açılış animasyonunun telefondaki akıcılığı, sürüm 5'ten 6'ya geçiş telefonda.
+
+## Kapak renginde söz zemini, düz çizgi, çeviriyi yenileme (24.12.2026)
+
+Birim testler: kapaktaki renklerin karışmadan gelmesi, zeminde beyaz yazının okunması, yenilemenin seçilen modelle yapılması, olmazsa eski çevirinin kalması. Zeminin rengi sekiz örnek kapakla, yenileme paneli bilgisayarda görüldü.
+
+**Denenmedi:** gerçek kapaklarda ve telefonda zeminin rengi, vuruşun yüzde 25 hissi, DeepL'in iki modeli gerçek anahtarla.

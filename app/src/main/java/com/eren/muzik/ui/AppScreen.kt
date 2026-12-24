@@ -1,5 +1,6 @@
 package com.eren.muzik.ui
 
+import com.eren.muzik.translate.DeepLProblem
 import com.eren.muzik.ui.settings.DeepLScreen
 import com.eren.muzik.ui.theme.SongAccent
 import com.eren.muzik.ui.home.HomeViewModel
@@ -499,6 +500,21 @@ fun AppScreen(
                                 translationFirst = player::setTranslationFirst,
                                 beat = player::setBeatPercent,
                                 editLine = player::editTranslation,
+                                redo = { model ->
+                                    player.redoTranslation(model) { problem ->
+                                        tell(
+                                            resources.getString(
+                                                when (problem) {
+                                                    null -> R.string.redo_done
+                                                    DeepLProblem.QUOTA -> R.string.redo_quota
+                                                    DeepLProblem.BAD_KEY, DeepLProblem.NO_KEY -> R.string.deepl_bad
+                                                    DeepLProblem.OFFLINE -> R.string.deepl_offline
+                                                },
+                                            ),
+                                        )
+                                    }
+                                },
+                                deepL = { open(Page.DeepL); sheet.collapse() },
                             ),
                         ),
                     )

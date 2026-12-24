@@ -233,11 +233,26 @@
     <string name="edit_translation_note">Yazdığın bu telefonda kalır, üstüne yazılmaz. Boş bırakırsan bu satırın çevirisi görünmez.</string>
     <string name="lyrics_timing">Sözün zamanı</string>
 
+    <!-- Çeviriyi yenile -->
+    <string name="redo_translation">Çeviriyi yenile</string>
+    <string name="model_quality">DeepL, en iyi</string>
+    <string name="model_quality_note">En doğal çeviri. Birkaç saniye sürebilir.</string>
+    <string name="model_fast">DeepL, hızlı</string>
+    <string name="model_fast_note">Başka bir model; bazen başka sözcükler seçer.</string>
+    <string name="model_phone">Telefonda</string>
+    <string name="model_phone_note">İnternetsiz çalışır, söz telefondan çıkmaz.</string>
+    <string name="model_locked">Önce DeepL anahtarını gir</string>
+    <string name="model_now">Şu anki</string>
+    <string name="redo_note">Seçtiğin, sonraki şarkılarda da kullanılır. Yenisi gelmezse şimdiki çeviri kalır.</string>
+    <string name="redo_note_edited">Bu şarkıda elle düzelttiğin satırlar da yenilenir. Yenisi gelmezse şimdiki çeviri kalır.</string>
+    <string name="redo_done">Çeviri yenilendi</string>
+    <string name="redo_quota">DeepL’de bu ayki hakkın bitti. Telefonda çevirmeyi seçebilirsin.</string>
+
     <!-- DeepL -->
     <string name="deepl_title">DeepL ile çeviri</string>
     <string name="deepl_on">Açık: sözler DeepL’de çevrilir</string>
     <string name="deepl_off">Kapalı: çeviri telefonda yapılır</string>
-    <string name="deepl_intro">Kendi ücretsiz anahtarınla sözler çok daha doğal çevrilir. Ayda 500.000 karakter ücretsizdir, bu yaklaşık 400 şarkı eder. İnternet yoksa ya da hakkın biterse çeviri telefonda yapılır.</string>
+    <string name="deepl_intro">Kendi ücretsiz anahtarınla sözler çok daha doğal çevrilir. Ayda 500.000 karakter ücretsizdir, bu yaklaşık 400 şarkı eder. İnternet yoksa ya da hakkın biterse çeviri telefonda yapılır. Bir kez çevrilen söz telefonunda kalır, internetsiz de açılır.</string>
     <string name="deepl_step_1">deepl.com’da hesap aç ve “DeepL API Free” planını seç.</string>
     <string name="deepl_step_2">Hesabında “API Keys” sayfasını aç, anahtarı kopyala. Ücretsiz anahtar :fx ile biter.</string>
     <string name="deepl_step_3">Aşağıya yapıştır, dene ve kaydet.</string>
@@ -384,7 +399,7 @@
     <string name="lyrics_later">Geciktir</string>
     <string name="lyrics_earlier">Öne al</string>
     <string name="seconds">%1$s sn</string>
-    <string name="lyrics_other">Başka sürümü dene</string>
+    <string name="lyrics_other">Sözün başka sürümünü dene</string>
     <string name="lyrics_no_other">Başka zamanlanmış söz bulunamadı</string>
     <string name="lyrics_wrong">Bu sözler yanlış, kaldır</string>
 

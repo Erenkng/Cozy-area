@@ -5,13 +5,25 @@ import com.eren.muzik.net.Json
 import com.eren.muzik.net.Json.quote
 import java.io.IOException
 
+/** Sözün neyle çevrildiği. [source] veritabanındaki adı; telefondaki eski çevirilerde boştur. */
+enum class TranslationModel(val source: String) {
+    /** DeepL'in en iyisi, birkaç saniye sürebilir. */
+    QUALITY("deepl"),
+
+    /** DeepL'in hızlısı. */
+    FAST("deepl-fast"),
+
+    /** Telefondaki ML Kit; internetsiz. */
+    PHONE("phone"),
+}
+
 /** İnternetteki daha iyi çevirmen. Kullanılamıyorsa telefondakine dönülür. */
 interface CloudTranslator {
     /** Anahtar var ve hak bitmemiş. */
     suspend fun ready(): Boolean
 
     /** [from] iki harfli dil, bilinmiyorsa null. [context] çevrilmez, anlamı anlamaya yarar. Olmazsa IOException. */
-    suspend fun translate(lines: List<String>, from: String?, to: String, context: String): List<String>
+    suspend fun translate(lines: List<String>, from: String?, to: String, context: String, fast: Boolean = false): List<String>
 }
 
 enum class DeepLProblem { NO_KEY, BAD_KEY, QUOTA, OFFLINE }
@@ -31,7 +43,7 @@ class DeepL(private val http: Http, private val key: suspend () -> String?, priv
 
     override suspend fun ready(): Boolean = now() >= restUntil && key() != null
 
-    override suspend fun translate(lines: List<String>, from: String?, to: String, context: String): List<String> {
+    override suspend fun translate(lines: List<String>, from: String?, to: String, context: String, fast: Boolean): List<String> {
         val key = key() ?: throw DeepLException(DeepLProblem.NO_KEY)
         // Nakarat bir kez gönderilir; boş satır hiç.
         val texts = lines.filter { it.isNotBlank() }.distinct()
@@ -40,7 +52,7 @@ class DeepL(private val http: Http, private val key: suspend () -> String?, priv
             val body = buildString {
                 append("""{"text":[""").append(some.joinToString(",") { quote(it) }).append("""],"target_lang":${quote(to.uppercase())}""")
                 if (from != null) append(""","source_lang":${quote(from.uppercase())}""")
-                append(""","context":${quote(context.take(CONTEXT))}}""")
+                append(""","model_type":"${if (fast) "latency_optimized" else "quality_optimized"}","context":${quote(context.take(CONTEXT))}}""")
             }
             val answer = http.post("${address(key)}/v2/translate", body, header(key))
             check(answer.code)

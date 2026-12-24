@@ -21,6 +21,7 @@ class LyricsTranslationTest {
         override fun observe(songId: Long): Flow<LyricsEntity?> = flowOf(rows[songId])
         override suspend fun get(songId: Long) = rows[songId]
         override suspend fun save(lyrics: LyricsEntity) { rows[lyrics.songId] = lyrics }
+        override suspend fun replaceTranslation(songId: Long, content: String?, translation: String, source: String) { rows.computeIfPresent(songId) { _, row -> if (row.content == content) row.copy(translation = translation, translationSource = source, translationEdited = false) else row } }
         override suspend fun setTranslation(songId: Long, translation: String, source: String?) { rows[songId] = rows.getValue(songId).copy(translation = translation, translationSource = source) }
         override suspend fun editTranslation(songId: Long, translation: String) { rows[songId] = rows.getValue(songId).copy(translation = translation, translationEdited = true) }
         override suspend fun clearTranslations() = rows.keys.toList().forEach { rows[it] = rows.getValue(it).copy(translation = null) }
@@ -128,10 +129,10 @@ class LyricsTranslationTest {
         var ready = true
         var asked = 0
         override suspend fun ready() = ready
-        override suspend fun translate(lines: List<String>, from: String?, to: String, context: String): List<String> {
+        override suspend fun translate(lines: List<String>, from: String?, to: String, context: String, fast: Boolean): List<String> {
             asked++
             if (!cloudWorks) throw java.io.IOException("yok")
-            return lines.map { if (it.isBlank()) "" else "bulut:$it" }
+            return lines.map { if (it.isBlank()) "" else "${if (fast) "hızlı" else "bulut"}:$it" }
         }
     }
     private val both = LyricsTranslation(dao, translator, cloud)
@@ -155,6 +156,22 @@ class LyricsTranslationTest {
         cloudWorks = true
         ensureBoth()
         assertEquals("Benim çevirim", rows[1]!!.translation!!.lines().first())
+    }
+
+    @Test
+    fun `yenileme secilen modelle yapilir, kendiliginden degismez, olmazsa eskisi kalir`() {
+        fun redo(model: TranslationModel) = runBlocking { both.redo(1, lyrics, model) }
+        ensureBoth()
+        runBlocking { both.edit(1, 0, "Benim çevirim") }
+        redo(TranslationModel.FAST)
+        assertEquals("hızlı:Rain on the window", rows[1]!!.translation!!.lines().first())
+        assertFalse(rows[1]!!.translationEdited)
+        redo(TranslationModel.PHONE)
+        ensureBoth()
+        assertEquals("en:Rain on the window", rows[1]!!.translation!!.lines().first())
+        cloudWorks = false
+        org.junit.Assert.assertThrows(java.io.IOException::class.java) { redo(TranslationModel.QUALITY) }
+        assertEquals("en:Rain on the window", rows[1]!!.translation!!.lines().first())
     }
 
     /** Eren'in onayı bu şartla verildi; satırlar silinirse test kalır. */

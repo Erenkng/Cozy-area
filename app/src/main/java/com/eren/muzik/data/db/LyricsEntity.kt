@@ -25,7 +25,7 @@ data class LyricsEntity(
     val translation: String? = null,
     /** Kullanıcı en az bir satırı elle düzeltti; kendiliğinden silinmez. */
     @ColumnInfo(name = "translation_edited", defaultValue = "0") val translationEdited: Boolean = false,
-    /** "deepl" ya da null: telefondaki çevirmen. */
+    /** TranslationModel.source; null: telefon kendiliğinden çevirdi. */
     @ColumnInfo(name = "translation_source") val translationSource: String? = null,
 )
 
@@ -51,6 +51,10 @@ interface LyricsDao {
 
     @Query("UPDATE lyrics SET translation = :translation, translation_source = :source WHERE song_id = :songId")
     suspend fun setTranslation(songId: Long, translation: String, source: String?)
+
+    /** Söz bu sırada değiştiyse yazılmaz. */
+    @Query("UPDATE lyrics SET translation = :translation, translation_source = :source, translation_edited = 0 WHERE song_id = :songId AND content = :content")
+    suspend fun replaceTranslation(songId: Long, content: String?, translation: String, source: String)
 
     @Query("UPDATE lyrics SET translation = :translation, translation_edited = 1 WHERE song_id = :songId")
     suspend fun editTranslation(songId: Long, translation: String)

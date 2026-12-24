@@ -251,7 +251,7 @@ fun FullPlayer(
                     }.drawBehind { drawRect(background.value) },
                 ) {
                     Ambient(song.coverKey, Modifier.driftingAmbient(clock, ambientLife))
-                    if (lyricsOpen || reading > 0f) LiquidGround(rememberMeshColors(song.coverKey, song.coverColor), clock, rememberBeatFlow(beat, beatPercent, lyricsOpen && now.isPlaying)) { reading }
+                    if (lyricsOpen || reading > 0f) LiquidGround(rememberMeshColors(song.coverKey, song.coverColor, exact = true), clock, rememberBeatFlow(beat, beatPercent, lyricsOpen && now.isPlaying)) { reading }
                 }
                 Box(Modifier.graphicsLayer { alpha = 1f - reading }) {
                     CoverArea(song, queue, songOf, side, width, sheet, cover, Modifier.livingCover(clock, coverLife), positionMs, haptics, actions) { itemId, color ->
@@ -315,7 +315,7 @@ fun FullPlayer(
                             verticalArrangement = Arrangement.SpaceBetween,
                         ) {
                             Spacer(Modifier)
-                            ProgressLine(positionMs, song.durationMs, now.isPlaying, Color.White, actions.seek) { QualityChip(song, now.quality, growing) }
+                            ProgressLine(positionMs, song.durationMs, Color.White, actions.seek) { QualityChip(song, now.quality, growing) }
                             MainControls(now, background, haptics, actions)
                             BottomPills(output, growing, sleepMinutes, sleepOn, lyricsOpen, hasLyrics, actions)
                         }

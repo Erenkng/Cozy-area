@@ -1,5 +1,6 @@
 package com.eren.muzik.settings
 
+import com.eren.muzik.translate.TranslationModel
 import android.content.Context
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
@@ -106,10 +107,17 @@ class SettingsStore(private val context: Context) {
     }
 
     /** Söz zemininin vuruşa ne kadar uyacağı, yüzde; 0 kapalı. */
-    val beatPercent: Flow<Int> = read(BEAT) { it ?: 10 }
+    val beatPercent: Flow<Int> = read(BEAT) { it ?: 25 }
 
     suspend fun setBeatPercent(value: Int) {
         context.settings.edit { it[BEAT] = value.coerceIn(0, 100) }
+    }
+
+    /** Sözler neyle çevrilsin? DeepL seçiliyken anahtar yoksa telefonda çevrilir. */
+    val translationModel: Flow<TranslationModel> = read(TRANSLATION_MODEL) { name -> TranslationModel.entries.find { it.name == name } ?: TranslationModel.QUALITY }
+
+    suspend fun setTranslationModel(value: TranslationModel) {
+        context.settings.edit { it[TRANSLATION_MODEL] = value.name }
     }
 
     /** Büyük yazılan söz çevirisi mi olsun? Değilse özgün söz büyük, çeviri altında. */
@@ -205,7 +213,7 @@ class SettingsStore(private val context: Context) {
         const val TRANSLATION_VERSION = 2
         val COMPLETE_TAGS = booleanPreferencesKey("complete_tags")
         val LIVING_COVER = booleanPreferencesKey("living_cover")
-        val BEAT = intPreferencesKey("beat_percent")
+        val BEAT = intPreferencesKey("beat_percent_2")
         val TRANSLATION_FIRST = booleanPreferencesKey("translation_first")
         val TRANSLATE = booleanPreferencesKey("translate_lyrics")
         val RECENT_SEARCHES = stringPreferencesKey("recent_searches")
@@ -216,6 +224,7 @@ class SettingsStore(private val context: Context) {
         val MOTOR_UPDATED = longPreferencesKey("motor_updated_at")
         val FAST_FAILURES = intPreferencesKey("fast_failures")
         val SLOW_UNTIL = longPreferencesKey("slow_until")
+        val TRANSLATION_MODEL = stringPreferencesKey("translation_model")
         val COMPAT_DAY = stringPreferencesKey("compat_day")
         val FIND_LYRICS = booleanPreferencesKey("find_lyrics")
         val WELCOMED = booleanPreferencesKey("welcomed")

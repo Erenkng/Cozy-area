@@ -1,5 +1,8 @@
 package com.eren.muzik.ui.player
 
+import com.eren.muzik.translate.DeepLException
+import com.eren.muzik.translate.DeepLProblem
+import com.eren.muzik.translate.TranslationModel
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -43,6 +46,8 @@ data class TranslationView(
     val justAsked: Boolean = false,
     /** Büyük yazılan çeviri, altındaki özgün söz. */
     val first: Boolean = false,
+    /** DeepL anahtarı girilmiş. */
+    val cloud: Boolean = false,
 )
 
 data class QueueView(val current: QueueEntry? = null, val upcoming: List<QueueEntry> = emptyList())
@@ -111,7 +116,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     val beatMeter = container.beatMeter
-    val beatPercent: StateFlow<Int> = container.settings.beatPercent.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 10)
+    val beatPercent: StateFlow<Int> = container.settings.beatPercent.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 25)
 
     fun setBeatPercent(value: Int) {
         viewModelScope.launch { container.settings.setBeatPercent(value) }
@@ -130,6 +135,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
 
     init {
         viewModelScope.launch { container.settings.translationFirst.collect { first -> _translation.update { it.copy(first = first) } } }
+        viewModelScope.launch { container.deepLKeys.hasKey.collect { has -> _translation.update { it.copy(cloud = has) } } }
     }
 
     fun setTranslationFirst(value: Boolean) {
@@ -161,7 +167,12 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun dismissLanguages() = _translation.update { it.copy(asking = false) }
+    fun dismissLanguages() {
+        // Yenileme için sorulduysa eski çeviri yerindedir; eksik dil diye işaretlenmez.
+        val redoing = redoAfterDownload != null
+        redoAfterDownload = null
+        _translation.update { it.copy(asking = false, missing = if (redoing) emptyList() else it.missing) }
+    }
 
     fun downloadLanguages() {
         val languages = _translation.value.missing
@@ -172,7 +183,9 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
             try {
                 languages.forEach { container.translator.download(it) }
                 _translation.update { it.copy(downloading = false, asking = false, missing = emptyList()) }
-                translate(id, words)
+                val redo = redoAfterDownload
+                redoAfterDownload = null
+                if (redo == null) translate(id, words) else redoTranslation(TranslationModel.PHONE, redo)
             } catch (_: IOException) {
                 _translation.update { it.copy(downloading = false, failed = true) }
             }
@@ -192,6 +205,35 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
             _translation.update { it.copy(failed = true) }
         } finally {
             _translation.update { it.copy(working = false, justAsked = false) }
+        }
+    }
+
+    /** Telefonda yenilenecek ama önce dili inecek. */
+    private var redoAfterDownload: ((DeepLProblem?) -> Unit)? = null
+
+    /** Çeviriyi [model] ile yeniler; sonraki şarkılar da onunla çevrilir. [onDone] olmadıysa nedeniyle çağrılır. */
+    fun redoTranslation(model: TranslationModel, onDone: (DeepLProblem?) -> Unit) {
+        val id = lyrics.value.songId ?: return
+        val words = lyrics.value.saved?.lyrics ?: return
+        if (_translation.value.working) return
+        viewModelScope.launch {
+            _translation.update { it.copy(working = true, failed = false) }
+            try {
+                container.settings.setTranslationModel(model)
+                when (val result = container.lyricsTranslation.redo(id, words, model)) {
+                    is LyricsTranslation.Result.Missing -> {
+                        redoAfterDownload = onDone
+                        _translation.update { it.copy(missing = result.languages, asking = true) }
+                    }
+                    else -> onDone(null)
+                }
+            } catch (e: DeepLException) {
+                onDone(e.problem)
+            } catch (_: IOException) {
+                onDone(DeepLProblem.OFFLINE)
+            } finally {
+                _translation.update { it.copy(working = false) }
+            }
         }
     }
 

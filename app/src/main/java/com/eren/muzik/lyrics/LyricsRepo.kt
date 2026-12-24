@@ -30,7 +30,7 @@ class LyricsRepo(
     fun lyrics(songId: Long): Flow<SongLyrics?> = dao.observe(songId).map { row ->
         val state = LyricsState.entries.find { it.dbName == row?.state }
         if (row == null || state == null) null
-        else SongLyrics(state, row.content?.let(Lyrics::parse), row.offsetMs, row.source == FILE, row.translation?.split('\n'))
+        else SongLyrics(state, row.content?.let(Lyrics::parse), row.offsetMs, row.source == FILE, row.translation?.split('\n'), row.translationSource, row.translationEdited)
     }.flowOn(Dispatchers.Default)
 
     /** Gerekiyorsa arar. Bağlantı yoksa IOException; kayıtlı söz bozulmaz. [force] kullanıcı istediyse. */

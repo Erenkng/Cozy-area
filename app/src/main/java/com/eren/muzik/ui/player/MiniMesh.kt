@@ -14,19 +14,20 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.toArgb
+import com.eren.muzik.ui.components.CoverPalette
 import com.eren.muzik.ui.components.LocalCovers
 import com.eren.muzik.ui.components.MeshColors
 import com.eren.muzik.ui.theme.ReadableColor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** Çalan kapağın ağ renkleri; şarkı değişince birbirine akar. */
+/** Çalan kapağın ağ renkleri; şarkı değişince birbirine akar. [exact] kapağın renkleri olduğu gibi: sözlerin zemini. */
 @Composable
-internal fun rememberMeshColors(coverKey: String?, coverColor: Int?): List<State<Color>> {
+internal fun rememberMeshColors(coverKey: String?, coverColor: Int?, exact: Boolean = false): List<State<Color>> {
     val covers = LocalCovers.current
-    val plain = remember(coverColor) { List(4) { ReadableColor.background(coverColor ?: 0xFF4A4946.toInt()) } }
+    val plain = remember(coverColor) { (coverColor ?: 0xFF4A4946.toInt()).let { color -> List(4) { if (exact) ReadableColor.behindLyrics(color) else ReadableColor.background(color) } } }
     val colors by produceState(plain, coverKey, plain) {
-        value = (if (coverKey == null) null else withContext(Dispatchers.IO) { read(covers.small(coverKey).path) }) ?: plain
+        value = (if (coverKey == null) null else withContext(Dispatchers.IO) { covers.small(coverKey).let { if (exact) CoverPalette.read(it)?.map(ReadableColor::behindLyrics) else read(it.path) } }) ?: plain
     }
     return List(4) { animateColorAsState(Color(colors[it]), tween(900), label = "ağ rengi") }
 }

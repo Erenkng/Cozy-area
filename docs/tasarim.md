@@ -58,7 +58,7 @@ Yaylar ve süreler `ui/motion/Motion.kt` içinde. Sistem animasyonları kapalıy
 | Satırı çekme | Altından alan açılır: eşiğe kadar gri, eşikte yeşil (sıra) ya da pembe (beğeni); simge ortasında büyür, eşikte zıplar ve titreşim gelir; bırakınca tik olur, satır yaylanıp oturur | |
 | Şarkı paneli | Alttan yaylanarak çıkar, o şarkının kapağının renginde; satırlar sırayla kabarıp oturur. Üç nokta menülerinin hepsi bu biçimde | |
 | Liste indirme | Ok, inerken dolan halka, bitince beyaz dairede tik | |
-| Söz zemini | Kapağın dört rengi birbirinin içine ağır ağır akar | |
+| Söz zemini | Kapakta gerçekten görünen baskın renkler (`CoverPalette`) birbirinin içine ağır ağır akar. Renk olduğu gibi kalır, yalnız beyaz yazı okunmayacak kadar açıksa koyulur | |
 | Beğenme | Kalbin içi alttan dolar, 200 ms; başka hareket yok | |
 | Büyüyen düğmeler | Ses çıkışı, ses biçimi ve üç nokta kendi yerinden, kendi biçiminde yaylanarak karta büyür; içeriği kadar yer kaplar, dışarı dokununca düğmeye geri çekilir (`GrowCard`) | |
 | Dil sorusu | Yerden tümsek gibi kabarır, yayılır, yerden kopup karta dönüşür | |
@@ -68,7 +68,7 @@ Yaylar ve süreler `ui/motion/Motion.kt` içinde. Sistem animasyonları kapalıy
 | Kapağı yana kaydırma | Sonraki kapak kenardan gelir, zemin iki kapağın renginin arasında akar; eşikte hafif titreşim | M03, M07, H03 |
 | Çal düğmesi | Üçgen iki çubuğa dönüşür; basılıyken daire yumuşak kareye döner | M04, M05 |
 | Beğeni | Kalp büyür, sekiz nokta saçılır | M06 |
-| İlerleme | Çalarken dalgalanır, durunca düzleşir; tutunca tutamak büyür | M08 |
+| İlerleme | Düz çizgi (dalgalısını Eren istemedi); tutunca tutamak büyür | |
 | Şarkı adı | Gidilen yöne göre kayarak değişir | |
 | Sıraya ekle | Kapak eğri yoldan mini oynatıcıya uçar, mini kapak zıplar | M11 |
 | Sırada sürükleme | Satır kalkar, ötekiler kayar; her geçişte tık | M10, H08 |
@@ -80,6 +80,6 @@ Yaylar ve süreler `ui/motion/Motion.kt` içinde. Sistem animasyonları kapalıy
 ## Renk kuralı
 
 - Uygulamanın kendi rengi yoktur; renk kapaktan gelir. Elle seçilmiş mavi, mor, pembe geçiş kullanılmaz.
-- Bir ağdaki renkler tek aileden olur: en baskın kapak rengi kalır, ötekiler ona 38 dereceye kadar yaklaştırılır (`Harmony`).
+- Söz zemini dışında bir ağdaki renkler tek aileden olur: en baskın kapak rengi kalır, ötekiler ona 38 dereceye kadar yaklaştırılır (`Harmony`).
 - Kapağı olmayan yerde zemin gridir. Krem yalnız logoda ve "Beğendiklerim" kapağındadır.
 - Yeşil, kırmızı ve sarı yalnız anlam taşıdığında: sıraya ekle, beğen, pil.

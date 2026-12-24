@@ -167,5 +167,5 @@ CREATE TABLE lyrics (                      -- şarkı sözü; bir kez bulununca 
   fetched_at INTEGER NOT NULL,
   translation TEXT,                        -- Türkçesi; satır satır, sözün satırlarıyla aynı sırada
   translation_edited INTEGER NOT NULL DEFAULT 0, -- 1: kullanıcı en az bir satırı elle düzeltti
-  translation_source TEXT                  -- 'deepl'; NULL: telefondaki çevirmen
+  translation_source TEXT                  -- 'deepl', 'deepl-fast', 'phone'; NULL: telefon kendiliğinden
 );

@@ -22,7 +22,7 @@ object Motion {
     /** Çal ve duraklat simgesinin dönüşümü [M04]. */
     fun <T> iconMorph(): FiniteAnimationSpec<T> = tween(if (enabled) 200 else 0)
 
-    /** Dalganın yükselip durulması [M08], sıraya uçan kapak [M11]. */
+    /** Çalan çubukların durulması, sıraya uçan kapak [M11]. */
     fun <T> wave(): FiniteAnimationSpec<T> = tween(300)
     fun <T> flight(): FiniteAnimationSpec<T> = tween(350)
 

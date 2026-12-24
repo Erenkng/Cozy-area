@@ -115,7 +115,8 @@ half4 main(float2 at) {
     float a = smoothstep(0.08, 0.92, 0.5 + 0.5 * sin(p.x * 1.9 + t * 0.7));
     float b = smoothstep(0.08, 0.92, 0.5 + 0.5 * cos(p.y * 1.4 - t * 0.5));
     half3 color = mix(mix(c0.rgb, c1.rgb, half(a)), mix(c2.rgb, c3.rgb, half(a)), half(b));
-    float light = 0.52 + 0.16 * sin(p.x * 1.3 - p.y * 1.7 + t) + 0.26 * pulse;
+    // Renk kapağınkiyle aynı kalsın diye ışık az oynar.
+    float light = 0.90 + 0.09 * sin(p.x * 1.3 - p.y * 1.7 + t) + 0.12 * pulse;
     return half4(color * half(light), 1.0);
 }
 """

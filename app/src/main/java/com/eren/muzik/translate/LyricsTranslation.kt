@@ -8,7 +8,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 /** Şarkı sözünün çevirisi; bir kez yapılır, sözle birlikte saklanır. */
-class LyricsTranslation(private val dao: LyricsDao, private val translator: Translator, private val cloud: CloudTranslator? = null, private val target: String = "tr") {
+class LyricsTranslation(private val dao: LyricsDao, private val translator: Translator, private val cloud: CloudTranslator? = null, private val model: suspend () -> TranslationModel = { TranslationModel.QUALITY }, private val target: String = "tr") {
     sealed interface Result {
         data object Done : Result
 
@@ -23,7 +23,10 @@ class LyricsTranslation(private val dao: LyricsDao, private val translator: Tran
 
     suspend fun ensure(songId: Long, lyrics: Lyrics): Result = turn.withLock {
         val saved = dao.get(songId) ?: return@withLock Result.NotNeeded
-        val better = cloud?.takeIf { !saved.translationEdited && saved.translationSource != CLOUD && it.ready() }
+        val chosen = model()
+        // Kullanıcının yenilediği çeviri olduğu gibi kalır; yalnız telefonun kendiliğinden yaptığı DeepL ile iyileşir.
+        val improves = !saved.translationEdited && (saved.translation == null || saved.translationSource == null)
+        val better = cloud?.takeIf { chosen != TranslationModel.PHONE && improves && it.ready() }
         if (saved.translation != null && better == null) return@withLock Result.Done
         val lines = lyrics.texts()
         val languages = languagesOf(lines)
@@ -31,13 +34,13 @@ class LyricsTranslation(private val dao: LyricsDao, private val translator: Tran
         if (foreign.isEmpty()) return@withLock Result.NotNeeded
         if (better != null) {
             val done = try {
-                fill(lines, languages, foreign) { some, from -> better.translate(some, from, target, lines.joinToString("\n")) }
+                fill(lines, languages, foreign) { some, from -> better.translate(some, from, target, lines.joinToString("\n"), chosen == TranslationModel.FAST) }
             } catch (_: IOException) {
                 // İnternet yok ya da hak bitti: telefondaki çevirmen sürer.
                 null
             }
             if (done != null) {
-                store(songId, saved, done, CLOUD)
+                store(songId, saved, done, chosen.source)
                 return@withLock Result.Done
             }
             if (saved.translation != null) return@withLock Result.Done
@@ -45,6 +48,28 @@ class LyricsTranslation(private val dao: LyricsDao, private val translator: Tran
         val missing = foreign.flatMap { translator.missing(it, target) }.distinct()
         if (missing.isNotEmpty()) return@withLock Result.Missing(missing)
         store(songId, saved, fill(lines, languages, foreign) { some, from -> translator.translate(some, from, target) }, null)
+        Result.Done
+    }
+
+    /**
+     * Kullanıcı istedi: söz [chosen] ile yeniden çevrilir, elle düzeltilenler dahil eskisinin yerini alır. Olmazsa
+     * IOException; eski çeviri yerinde kalır.
+     */
+    suspend fun redo(songId: Long, lyrics: Lyrics, chosen: TranslationModel): Result = turn.withLock {
+        val saved = dao.get(songId) ?: return@withLock Result.NotNeeded
+        val lines = lyrics.texts()
+        val languages = languagesOf(lines)
+        val foreign = languages.filterNotNull().distinct() - target
+        if (foreign.isEmpty()) return@withLock Result.NotNeeded
+        val done = if (chosen == TranslationModel.PHONE) {
+            val missing = foreign.flatMap { translator.missing(it, target) }.distinct()
+            if (missing.isNotEmpty()) return@withLock Result.Missing(missing)
+            fill(lines, languages, foreign) { some, from -> translator.translate(some, from, target) }
+        } else {
+            val online = cloud ?: throw DeepLException(DeepLProblem.NO_KEY)
+            fill(lines, languages, foreign) { some, from -> online.translate(some, from, target, lines.joinToString("\n"), chosen == TranslationModel.FAST) }
+        }
+        dao.replaceTranslation(songId, saved.content, done, chosen.source)
         Result.Done
     }
 
@@ -90,7 +115,6 @@ class LyricsTranslation(private val dao: LyricsDao, private val translator: Tran
     private companion object {
         /** Daha kısa satırın dili anlaşılmaz ("oh yeah"). */
         const val MIN_LETTERS = 10
-        const val CLOUD = "deepl"
     }
 }
 
