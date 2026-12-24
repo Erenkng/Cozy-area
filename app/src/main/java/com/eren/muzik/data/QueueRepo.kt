@@ -40,8 +40,8 @@ class QueueRepo(private val dao: PlaybackDao, private val clock: Clock) {
         ),
     )
 
-    /** Son dört ayın dinlemeleri. */
-    fun plays(): Flow<List<PlayRow>> = dao.plays(clock.wallMs() - 120L * 24 * 60 * 60 * 1000)
+    /** Son [days] günün dinlemeleri; çoğu iş için dört ay yeter. */
+    fun plays(days: Long = 120): Flow<List<PlayRow>> = dao.plays(clock.wallMs() - days * 24 * 60 * 60 * 1000)
 
     suspend fun savePosition(itemId: Long, positionMs: Long) = dao.savePosition(itemId, positionMs, clock.wallMs())
 

@@ -1,5 +1,7 @@
 package com.eren.muzik.ui.home
 
+import kotlinx.coroutines.flow.Flow
+import com.eren.muzik.data.StatsRange
 import com.eren.muzik.data.RecentItem
 import com.eren.muzik.data.db.FollowedArtistEntity
 import com.eren.muzik.catalog.DeezerCatalog
@@ -74,6 +76,9 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private val plays = container.queueRepo.plays().shareIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 1)
+
+    /** Uzun dönem; yalnız sayfası açıkken okunur. */
+    fun stats(range: StatsRange): Flow<ListeningSummary> = container.queueRepo.plays(2L * 370).map { ListeningSummary.of(it, container.clock.wallMs(), ZoneId.systemDefault(), range) }.flowOn(Dispatchers.Default)
 
     /** Bu haftanın özeti; hiç dinleme yoksa null. */
     val summary: StateFlow<ListeningSummary?> = plays.map { rows -> ListeningSummary.of(rows, container.clock.wallMs(), ZoneId.systemDefault()).takeIf { it.minutes > 0 || it.before > 0 } }

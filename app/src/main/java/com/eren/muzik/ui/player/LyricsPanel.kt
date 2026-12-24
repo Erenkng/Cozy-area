@@ -123,6 +123,9 @@ data class LyricsActions(
     val nextVersion: () -> Unit,
     val shift: (deltaMs: Long) -> Unit,
     val hide: () -> Unit,
+    /** Bilgisayardaki ya da telefondaki .lrc dosyasından. */
+    val load: () -> Unit,
+    val save: () -> Unit,
     val translate: () -> Unit,
     val downloadLanguages: () -> Unit,
     val dismissLanguages: () -> Unit,
@@ -212,7 +215,10 @@ fun LyricsPanel(view: LyricsView, translation: TranslationView, liveMs: () -> Lo
                     else -> R.string.lyrics_none
                 }
                 Text(stringResource(text), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
-                if (!view.searching) TextButton(actions.search) { Text(stringResource(R.string.lyrics_search), color = Color.White) }
+                if (!view.searching) {
+                    TextButton(actions.search) { Text(stringResource(R.string.lyrics_search), color = Color.White) }
+                    TextButton(actions.load) { Text(stringResource(R.string.lyrics_load), color = Color.White) }
+                }
             }
         }
     }
@@ -500,6 +506,8 @@ internal fun LyricsMenu(saved: SongLyrics, translation: TranslationView, beatPer
             if (translation.on && saved.translation != null) SheetRow(R.drawable.ic_refresh, stringResource(R.string.redo_translation)) { open = false; redo = true }
             PercentSlider(stringResource(R.string.beat_title), beatPercent, actions.beat, Modifier.padding(22.dp, 8.dp))
             SheetRow(R.drawable.ic_refresh, stringResource(R.string.lyrics_other)) { open = false; actions.nextVersion() }
+            SheetRow(R.drawable.ic_folder, stringResource(R.string.lyrics_load)) { open = false; actions.load() }
+            if (saved.lyrics != null) SheetRow(R.drawable.ic_download, stringResource(R.string.lyrics_save)) { open = false; actions.save() }
             SheetRow(R.drawable.ic_close, stringResource(R.string.lyrics_wrong)) { open = false; actions.hide() }
         }
     }

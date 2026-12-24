@@ -30,6 +30,17 @@ class ListeningTest {
         assertEquals("bugün dinlemediyse dizi bozulmaz", 1, ListeningSummary.of(listOf(play(1, "Duman", 1, 5)), now, zone).streak)
     }
 
+    @Test
+    fun `ay ve yil ozeti kendi araligini toplar`() {
+        val rows = listOf(play(1, "Duman", 0, 10), play(1, "Duman", 29, 5), play(2, "Tarkan", 31, 20), play(3, "Eski", 420, 40))
+        val month = ListeningSummary.of(rows, now, zone, StatsRange.MONTH)
+        assertEquals(Triple(30, 15, 20), Triple(month.days.size, month.minutes, month.before))
+        assertEquals(2 to 1, month.plays to month.different)
+        val year = ListeningSummary.of(rows, now, zone, StatsRange.YEAR)
+        assertEquals(Triple(12, 35, 40), Triple(year.days.size, year.minutes, year.before))
+        assertEquals("ayların toplamı yılı verir", year.minutes, year.days.sumOf { it.second })
+    }
+
     private val songs = (1L..60L).map { song(it, "Sanatçı ${it % 6}", plays = (it % 5).toInt(), liked = it % 7 == 0L) }
     private val plays = (0 until 200).map { play((it % 30 + 1).toLong(), "Sanatçı ${(it % 30 + 1) % 6}", it % 40, 3) }
 

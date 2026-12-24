@@ -1,5 +1,15 @@
 package com.eren.muzik.ui
 
+import com.eren.muzik.ui.settings.SettingsPartScreen
+import com.eren.muzik.ui.sound.SoundScreen
+import com.eren.muzik.ui.care.TwinsScreen
+import com.eren.muzik.ui.care.EditSongSheet
+import com.eren.muzik.ui.care.CareViewModel
+import androidx.activity.result.contract.ActivityResultContracts.StartIntentSenderForResult
+import androidx.activity.result.contract.ActivityResultContracts.OpenDocument
+import androidx.activity.result.contract.ActivityResultContracts.CreateDocument
+import androidx.activity.result.IntentSenderRequest
+import android.app.Activity
 import androidx.compose.animation.core.tween
 import com.eren.muzik.ui.theme.Brand
 import com.eren.muzik.ui.share.discColors
@@ -180,6 +190,7 @@ fun AppScreen(
     val youTube: YouTubeViewModel = viewModel()
     val home: HomeViewModel = viewModel()
     val share: ShareViewModel = viewModel()
+    val care: CareViewModel = viewModel()
     val meeting by share.meeting.state.collectAsStateWithLifecycle()
     val connection = player.connection
     val now by player.now.collectAsStateWithLifecycle()
@@ -342,6 +353,20 @@ fun AppScreen(
     }
     val listName = contextTitle ?: stringResource(contextName(playContext?.type))
 
+    val loadLyrics = rememberLauncherForActivityResult(OpenDocument()) { uri ->
+        uri?.let { player.loadLyrics(it) { ok -> tell(resources.getString(if (ok) R.string.lyrics_loaded else R.string.lyrics_load_failed)) } }
+    }
+    val saveLyrics = rememberLauncherForActivityResult(CreateDocument("application/octet-stream")) { uri ->
+        uri?.let { player.saveLyrics(it) { ok -> tell(resources.getString(if (ok) R.string.lyrics_saved else R.string.backup_failed)) } }
+    }
+    var editing by remember { mutableStateOf<PlayableSong?>(null) }
+    val confirmDelete = rememberLauncherForActivityResult(StartIntentSenderForResult()) { answer ->
+        if (answer.resultCode == Activity.RESULT_OK) {
+            care.songDeleted()
+            tell(resources.getString(R.string.song_deleted))
+        }
+    }
+
     fun playerActions(song: PlayableSong) = PlayerActions(
         toggle = connection::togglePlay,
         next = connection::next,
@@ -352,6 +377,7 @@ fun AppScreen(
         repeat = connection::cycleRepeat,
         openQueue = { queueOpen = true },
         openSleep = { sleepOpen = true },
+        openSound = { open(Page.Sound); sheet.collapse() },
         addToPlaylist = { addingToPlaylist = listOf(song.id) },
         openArtist = {
             song.artistId?.let { open(Page.Collection(CollectionRef(CollectionType.ARTIST, it.toString()))); sheet.collapse() }
@@ -371,6 +397,8 @@ fun AppScreen(
             nextVersion = { player.nextLyrics { tell(resources.getString(R.string.lyrics_no_other)) } },
             shift = player::shiftLyrics,
             hide = player::hideLyrics,
+            load = { loadLyrics.launch(arrayOf("*/*")) },
+            save = { saveLyrics.launch(listOfNotNull(song.artist, song.title).joinToString(" - ").replace(Regex("[\\\\/:*?\"<>|]"), " ") + ".lrc") },
             translate = { haptics.click(); player.tapTranslate() },
             downloadLanguages = player::downloadLanguages,
             dismissLanguages = player::dismissLanguages,
@@ -481,6 +509,8 @@ fun AppScreen(
                                         onDownload = { download(it); goBack() },
                                     )
                                     is Page.CoverDesign -> CoverDesignScreen(page.playlistId, collections, ::goBack)
+                                    Page.Sound -> SoundScreen(::goBack)
+                                    Page.Twins -> TwinsScreen(care, ::goBack)
                                     Page.Share -> ShareScreen(share, ::goBack)
                                     is Page.Transfer -> TransferScreen(
                                         page.text, ::goBack,
@@ -501,13 +531,17 @@ fun AppScreen(
                                         collections.create(title, ids) { tell(resources.getString(R.string.added_to_playlist, title)) }
                                     }
                                     Page.Summary -> SummaryScreen(home, ::goBack)
-                                    Page.Settings -> SettingsScreen(
-                                        library, youTube,
+                                    Page.Settings -> SettingsScreen(library, onPart = { open(Page.Setting(it)) }, ::goBack)
+                                    is Page.Setting -> SettingsPartScreen(
+                                        page.part, library, youTube,
                                         onKey = { open(Page.ApiKey) },
                                         onDeepL = { open(Page.DeepL) },
-                                    onEngineTest = { open(Page.EngineTest) },
+                                        onEngineTest = { open(Page.EngineTest) },
                                         onWelcome = onWelcome,
                                         onShare = { open(Page.Share) },
+                                        onSound = { open(Page.Sound) },
+                                        onTwins = { open(Page.Twins) },
+                                        care = care,
                                         onBack = ::goBack,
                                     )
                                     Page.ApiKey -> ApiKeyScreen(youTube, ::goBack)
@@ -687,10 +721,13 @@ fun AppScreen(
                     openAlbum = { details?.albumId?.let { open(Page.Collection(CollectionRef(CollectionType.ALBUM, it.toString()))) } },
                     select = { selection.toggle(song.id) },
                     neverPlay = { library.toggleNeverPlay(song.id) },
+                    edit = { editing = details },
+                    delete = { details?.let { confirmDelete.launch(IntentSenderRequest.Builder(care.askSong(it.id, it.mediaUri)).build()) } },
                 ),
                 onDismiss = { menu = null },
             )
         }
+        editing?.let { song -> EditSongSheet(song, onSave = { title, artist, album -> care.edit(song.id, title, artist, album) }, onDismiss = { editing = null }) }
         if (sleepOpen) SleepSheet(player.sleepTimer, sleepPlan, onDismiss = { sleepOpen = false })
         if (queueOpen) {
             val queue by player.queue.collectAsStateWithLifecycle()

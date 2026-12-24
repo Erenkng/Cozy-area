@@ -1,5 +1,6 @@
 package com.eren.muzik.ui
 
+import com.eren.muzik.ui.settings.SettingsPart
 import com.eren.muzik.ui.collection.CollectionRef
 
 /** Sekmelerin üstüne açılan sayfalar. Metne çevrilir ki ekran yeniden kurulunca açık kalsın. */
@@ -22,6 +23,19 @@ sealed interface Page {
     /** Ana ekrandaki karışım. */
     data class Mix(val id: String) : Page {
         override fun save() = "m:$id"
+    }
+
+    data object Sound : Page {
+        override fun save() = "sound"
+    }
+
+    /** Aynı şarkının kopyaları. */
+    data object Twins : Page {
+        override fun save() = "twins"
+    }
+
+    data class Setting(val part: SettingsPart) : Page {
+        override fun save() = "s:${part.name}"
     }
 
     /** Yanındaki telefonla paylaşma. */
@@ -68,6 +82,9 @@ sealed interface Page {
             text.startsWith("k:") -> CoverDesign(text.drop(2).toLong())
             text.startsWith("t:") -> Transfer(text.drop(2))
             text == "n:" -> Share
+            text.startsWith("s:") -> SettingsPart.entries.find { it.name == text.drop(2) }?.let(::Setting) ?: Settings
+            text == "sound" -> Sound
+            text == "twins" -> Twins
             text == "summary" -> Summary
             text == "key" -> ApiKey
             text == "deepl" -> DeepL

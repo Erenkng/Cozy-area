@@ -139,6 +139,7 @@ data class PlayerActions(
     val repeat: () -> Unit,
     val openQueue: () -> Unit,
     val openSleep: () -> Unit,
+    val openSound: () -> Unit,
     val addToPlaylist: () -> Unit,
     val openArtist: () -> Unit,
     val neverPlay: () -> Unit,
@@ -350,6 +351,7 @@ fun FullPlayer(
                                 MenuLine(R.drawable.ic_download, stringResource(R.string.download)) { growing.close(); actions.download() }.takeIf { song.online },
                                 // Sözler açıkken kalbin yerinde çeviri durur; beğenme buradan.
                                 MenuLine(if (song.liked) R.drawable.ic_heart_filled else R.drawable.ic_heart, stringResource(if (song.liked) R.string.unlike else R.string.like)) { growing.close(); haptics.confirm(); actions.like() },
+                                MenuLine(R.drawable.ic_volume, stringResource(R.string.sound_title)) { growing.close(); actions.openSound() },
                                 MenuLine(R.drawable.ic_quality, stringResource(R.string.file_info)) { growing.open(Growing.QUALITY) },
                                 MenuLine(R.drawable.ic_playlist_add, stringResource(R.string.add_to_playlist)) { growing.close(); actions.addToPlaylist() },
                                 MenuLine(R.drawable.ic_remove, stringResource(if (song.neverPlay) R.string.allow_play else R.string.never_play)) { growing.close(); actions.neverPlay() },

@@ -19,25 +19,40 @@ data class PlayRow(
 
 data class TopItem(val name: String, val detail: String?, val coverKey: String?, val coverColor: Int?, val minutes: Int)
 
-/** Son yedi günün özeti. [days] eskiden yeniye, sonuncusu bugün. */
+/** Yıl aylara, ötekiler günlere bölünür. */
+enum class StatsRange(val days: Int) { WEEK(7), MONTH(30), YEAR(365) }
+
+/** Son günlerin özeti. [days] eskiden yeniye, sonuncusu bugün; yılda ayların ilk günü. */
 data class ListeningSummary(
     val days: List<Pair<LocalDate, Int>>,
     val minutes: Int,
-    /** Önceki yedi günün dakikası. */
+    /** Önceki aynı uzunluktaki dönemin dakikası. */
     val before: Int,
     /** Üst üste dinlenen gün; bugün henüz dinlenmediyse dün biten dizi. */
     val streak: Int,
     val artists: List<TopItem>,
     val songs: List<TopItem>,
+    val range: StatsRange = StatsRange.WEEK,
+    /** Kaç dinleme ve kaç ayrı şarkı. */
+    val plays: Int = 0,
+    val different: Int = 0,
+    /** Günün en çok dinlenen saati; az dinlenmişse null. */
+    val hour: Int? = null,
 ) {
     companion object {
-        fun of(plays: List<PlayRow>, now: Long, zone: ZoneId): ListeningSummary {
-            fun PlayRow.day() = Instant.ofEpochMilli(startedAt).atZone(zone).toLocalDate()
+        fun of(plays: List<PlayRow>, now: Long, zone: ZoneId, range: StatsRange = StatsRange.WEEK): ListeningSummary {
+            val dated = plays.map { it to Instant.ofEpochMilli(it.startedAt).atZone(zone) }
             val today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
-            val byDay = plays.groupBy { it.day() }.mapValues { (_, rows) -> rows.sumOf { it.listenedMs } }
-            fun minutes(day: LocalDate) = ((byDay[day] ?: 0) / 60_000).toInt()
-            val week = (6 downTo 0).map { today.minusDays(it.toLong()) }
-            val heard = plays.filter { it.day() in week }
+            val byDay = dated.groupBy({ it.second.toLocalDate() }, { it.first.listenedMs }).mapValues { it.value.sum() }
+            fun minutes(ms: Long) = (ms / 60_000).toInt()
+            fun minutes(day: LocalDate) = minutes(byDay[day] ?: 0)
+            // Yıl, bu ayla birlikte on iki tam aydır.
+            val first = if (range == StatsRange.YEAR) today.withDayOfMonth(1).minusMonths(11) else today.minusDays(range.days - 1L)
+            val earlier = if (range == StatsRange.YEAR) first.minusYears(1) else first.minusDays(range.days.toLong())
+            fun total(from: LocalDate, until: LocalDate) = minutes(byDay.entries.sumOf { (day, ms) -> if (day >= from && day < until) ms else 0 })
+            val bars = if (range == StatsRange.YEAR) List(12) { first.plusMonths(it.toLong()) }.map { it to total(it, it.plusMonths(1)) } else List(range.days) { first.plusDays(it.toLong()) }.map { it to minutes(it) }
+            val heard = dated.filter { it.second.toLocalDate() in first..today }
+            val rows = heard.map { it.first }
             var day = if (minutes(today) > 0) today else today.minusDays(1)
             var streak = 0
             while (minutes(day) > 0) {
@@ -45,12 +60,14 @@ data class ListeningSummary(
                 day = day.minusDays(1)
             }
             fun top(groups: Map<*, List<PlayRow>>, name: (PlayRow) -> String, detail: (PlayRow) -> String?) = groups.values
-                .map { rows -> rows.maxBy { it.listenedMs }.let { TopItem(name(it), detail(it), rows.firstNotNullOfOrNull(PlayRow::coverKey), rows.firstNotNullOfOrNull(PlayRow::coverColor), (rows.sumOf(PlayRow::listenedMs) / 60_000).toInt()) } }
-                .filter { it.minutes > 0 }.sortedByDescending { it.minutes }.take(5)
+                .map { some -> some.maxBy { it.listenedMs }.let { TopItem(name(it), detail(it), some.firstNotNullOfOrNull(PlayRow::coverKey), some.firstNotNullOfOrNull(PlayRow::coverColor), minutes(some.sumOf(PlayRow::listenedMs))) } }
+                .filter { it.minutes > 0 }.sortedByDescending { it.minutes }.take(if (range == StatsRange.WEEK) 5 else 10)
             return ListeningSummary(
-                week.map { it to minutes(it) }, week.sumOf(::minutes), (13 downTo 7).sumOf { minutes(today.minusDays(it.toLong())) }, streak,
-                artists = top(heard.filter { it.artist != null }.groupBy { it.artist }, { it.artist.orEmpty() }, { null }),
-                songs = top(heard.groupBy { it.songId }, PlayRow::title, PlayRow::artist),
+                bars, total(first, today.plusDays(1)), total(earlier, first), streak,
+                artists = top(rows.filter { it.artist != null }.groupBy { it.artist }, { it.artist.orEmpty() }, { null }),
+                songs = top(rows.groupBy { it.songId }, PlayRow::title, PlayRow::artist),
+                range, rows.size, rows.distinctBy { it.songId }.size,
+                heard.groupBy({ it.second.hour }, { it.first.listenedMs }).maxByOrNull { it.value.sum() }?.takeIf { rows.size >= 20 }?.key,
             )
         }
     }

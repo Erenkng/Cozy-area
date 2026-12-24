@@ -1,5 +1,7 @@
 package com.eren.muzik
 
+import com.eren.muzik.data.CareRepo
+import com.eren.muzik.backup.BackupRepo
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.SharingStarted
 import com.eren.muzik.update.Updater
@@ -236,6 +238,9 @@ class AppContainer(private val context: Context) {
     val updater by lazy {
         Updater(context, http, { settings.autoUpdate.first() }, { settings.updateCheckedAt.first() }, settings::setUpdateCheckedAt, clock::wallMs)
     }
+
+    val backupRepo by lazy { BackupRepo(database.careDao(), libraryRepo, collectionRepo, followedArtists, settings, clock::wallMs) }
+    val careRepo by lazy { CareRepo(database.careDao()) }
 
     private val shareLibrary by lazy {
         PhoneShareLibrary(context, libraryRepo, collectionRepo, coverStore, MediaStoreImporter(context, libraryRepo, coverStore), onlineSongs)

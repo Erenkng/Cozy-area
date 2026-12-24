@@ -70,7 +70,8 @@ fun QueueSheet(
     val still = reorder.draggedKey != null
     SongSheet(onDismiss, gesturesEnabled = !still) {
         val color = MaterialTheme.colorScheme.surfaceContainer
-        val upcoming = reorder.entries
+        // Satır taşınırken şarkı bitip sıradakine geçilebilir.
+        val upcoming = reorder.entries.filter { it.item.id != queue.current?.item?.id }
         val user = upcoming.takeWhile { it.item.origin == Origin.USER }
         val rest = upcoming.drop(user.size)
 

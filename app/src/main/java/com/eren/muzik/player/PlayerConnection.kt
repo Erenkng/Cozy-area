@@ -88,6 +88,13 @@ class PlayerConnection(
         NowPlaying(song, player.isPlaying, player.waiting, shuffle, repeat, player.quality, player.buffering && song?.online == true)
     }
 
+    private val _speed = MutableStateFlow(1f)
+
+    /** Çalma hızı; sesin tonu değişmez. Uygulama kapanınca 1'e döner. */
+    val speed: StateFlow<Float> = _speed
+
+    fun setSpeed(value: Float) = command { it.setPlaybackSpeed(value) }
+
     val positionMs: Long
         get() = controller?.takeIf { it.mediaItemCount > 0 }?.currentPosition ?: queue.positionMs
 
@@ -272,6 +279,7 @@ class PlayerConnection(
     }
 
     private fun publish(player: Player) {
+        _speed.value = player.playbackParameters.speed
         status.value = PlayerStatus(
             itemId = player.currentMediaItem?.mediaId?.toLongOrNull(),
             isPlaying = player.isPlaying,

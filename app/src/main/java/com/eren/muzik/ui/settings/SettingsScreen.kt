@@ -1,5 +1,7 @@
 package com.eren.muzik.ui.settings
 
+import com.eren.muzik.ui.care.BackupSection
+import com.eren.muzik.ui.care.CareViewModel
 import com.eren.muzik.ui.update.UpdateSection
 import com.eren.muzik.ui.tablet.rememberTabletShape
 import com.eren.muzik.ui.player.title
@@ -80,9 +82,42 @@ import com.eren.muzik.youtube.YouTubeProblem
 import kotlinx.coroutines.launch
 import java.util.Locale
 
+/** Ayarların bölümleri; her biri kendi sayfasında. */
+enum class SettingsPart(val title: Int, val detail: Int, val icon: Int) {
+    LOOK(R.string.settings_look, R.string.part_look, R.drawable.ic_grid),
+    PLAYER(R.string.settings_player, R.string.part_player, R.drawable.ic_play),
+    LYRICS(R.string.settings_lyrics, R.string.part_lyrics, R.drawable.ic_lyrics),
+    ONLINE(R.string.part_online_title, R.string.part_online, R.drawable.ic_download),
+    LIBRARY(R.string.part_library_title, R.string.part_library, R.drawable.ic_library),
+    SHARE(R.string.share_title, R.string.part_share, R.drawable.ic_share_near),
+    UPDATE(R.string.settings_update, R.string.part_update, R.drawable.ic_refresh),
+    OTHER(R.string.settings_other, R.string.part_other, R.drawable.ic_settings),
+}
+
+@Composable
+fun SettingsScreen(library: LibraryViewModel, onPart: (SettingsPart) -> Unit, onBack: () -> Unit) = PageColumn(stringResource(R.string.settings), onBack) {
+    LibraryCard(library)
+    Section(null) {
+        SettingsPart.entries.forEach { part ->
+            Row(
+                Modifier.fillMaxWidth().background(Tile).clickable(role = Role.Button) { onPart(part) }.padding(14.dp, 12.dp, 18.dp, 12.dp),
+                Arrangement.spacedBy(14.dp), Alignment.CenterVertically,
+            ) {
+                Box(Modifier.size(42.dp).background(Color.White.copy(alpha = 0.10f), CircleShape), Alignment.Center) { Icon(painterResource(part.icon), null, Modifier.size(21.dp)) }
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(part.title), style = MaterialTheme.typography.bodyLarge)
+                    Text(stringResource(part.detail), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Icon(painterResource(R.drawable.ic_forward), null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}
+
 /** Yalnız gerçekten var olan davranışların ayarları. */
 @Composable
-fun SettingsScreen(
+fun SettingsPartScreen(
+    part: SettingsPart,
     library: LibraryViewModel,
     youTube: YouTubeViewModel,
     onKey: () -> Unit,
@@ -90,134 +125,156 @@ fun SettingsScreen(
     onEngineTest: () -> Unit,
     onWelcome: () -> Unit,
     onShare: () -> Unit,
+    onSound: () -> Unit,
+    onTwins: () -> Unit,
+    care: CareViewModel,
     onBack: () -> Unit,
-) = PageColumn(stringResource(R.string.settings), onBack) {
-    val hasKey by youTube.hasKey.collectAsStateWithLifecycle()
-    val benchmark by library.benchmark.collectAsStateWithLifecycle()
-    LibraryCard(library)
-    Section(stringResource(R.string.settings_look), R.drawable.ic_grid) {
-        val navLabels by library.navLabels.collectAsStateWithLifecycle()
-        ChoiceItem(stringResource(R.string.nav_labels), NavLabels.entries, navLabels, { it.label }, { it.detail }, library::setNavLabels)
-        val swipe by library.swipeRows.collectAsStateWithLifecycle()
-        SwitchItem(stringResource(R.string.swipe_rows), stringResource(R.string.swipe_rows_note), swipe, library::setSwipeRows)
-        val swipeMini by library.swipeMini.collectAsStateWithLifecycle()
-        SwitchItem(stringResource(R.string.swipe_mini), stringResource(R.string.swipe_mini_note), swipeMini, library::setSwipeMini)
-        if (rememberTabletShape() != null) {
-            val left by library.leftHanded.collectAsStateWithLifecycle()
-            SwitchItem(stringResource(R.string.left_handed), stringResource(R.string.left_handed_note), left, library::setLeftHanded)
+) = PageColumn(stringResource(part.title), onBack) {
+    when (part) {
+        SettingsPart.LOOK -> {
+            Section(null) {
+                val navLabels by library.navLabels.collectAsStateWithLifecycle()
+                ChoiceItem(stringResource(R.string.nav_labels), NavLabels.entries, navLabels, { it.label }, { it.detail }, library::setNavLabels)
+                val swipe by library.swipeRows.collectAsStateWithLifecycle()
+                SwitchItem(stringResource(R.string.swipe_rows), stringResource(R.string.swipe_rows_note), swipe, library::setSwipeRows)
+                val swipeMini by library.swipeMini.collectAsStateWithLifecycle()
+                SwitchItem(stringResource(R.string.swipe_mini), stringResource(R.string.swipe_mini_note), swipeMini, library::setSwipeMini)
+                if (rememberTabletShape() != null) {
+                    val left by library.leftHanded.collectAsStateWithLifecycle()
+                    SwitchItem(stringResource(R.string.left_handed), stringResource(R.string.left_handed_note), left, library::setLeftHanded)
+                }
+                Item(stringResource(R.string.show_welcome), null, onWelcome)
+            }
         }
-        Item(stringResource(R.string.show_welcome), null, onWelcome)
-    }
-    UpdateSection()
-    Section(stringResource(R.string.share_title), R.drawable.ic_share_near) {
-        val near by library.nearShare.collectAsStateWithLifecycle()
-        SwitchItem(stringResource(R.string.share_setting), stringResource(R.string.share_setting_note), near, library::setNearShare)
-        Item(stringResource(R.string.share_title), stringResource(R.string.share_lead), onShare)
-    }
-    Section(stringResource(R.string.settings_player), R.drawable.ic_play) {
-        val living by library.livingCover.collectAsStateWithLifecycle()
-        SwitchItem(stringResource(R.string.living_cover), stringResource(R.string.living_cover_note), living, library::setLivingCover)
-        BeatItem(library)
-    }
-    Section(stringResource(R.string.settings_lyrics), R.drawable.ic_lyrics) {
-        val findLyrics by library.findLyrics.collectAsStateWithLifecycle()
-        SwitchItem(stringResource(R.string.find_lyrics), stringResource(R.string.find_lyrics_note), findLyrics, library::setFindLyrics)
-        val hasDeepL by library.hasDeepL.collectAsStateWithLifecycle()
-        val model by library.translationModel.collectAsStateWithLifecycle()
-        // Anahtar yokken DeepL seçilse de telefonda çevrilir; ekranda olan yazsın.
-        ChoiceItem(
-            stringResource(R.string.main_translator), TranslationModel.entries, if (hasDeepL == true) model else TranslationModel.PHONE,
-            { it.title }, { if (it != TranslationModel.PHONE && hasDeepL != true) R.string.model_locked else it.note },
-        ) { if (it != TranslationModel.PHONE && hasDeepL != true) onDeepL() else library.setTranslationModel(it) }
-        Item(stringResource(R.string.deepl_title), stringResource(if (hasDeepL == true) R.string.deepl_on else R.string.deepl_off), onDeepL)
-        val languages by library.languages.collectAsStateWithLifecycle()
-        LaunchedEffect(Unit) { library.loadLanguages() }
-        var deleting by remember { mutableStateOf(false) }
-        val turkish = Locale.forLanguageTag("tr")
-        Item(
-            stringResource(R.string.languages_installed),
-            languages.joinToString { Locale.forLanguageTag(it).getDisplayLanguage(turkish) }.ifEmpty { stringResource(R.string.languages_empty) },
-        ) { if (languages.isNotEmpty()) deleting = true }
-        val bulk by library.allLanguages.collectAsStateWithLifecycle()
-        var askingAll by remember { mutableStateOf(false) }
-        val missing = remember(languages) { library.missingLanguages().size }
-        val size = String.format(LocalLocale.current.platformLocale, "%.1f", missing * LANGUAGE_MEGABYTES / 1000f)
-        if (missing > 0 || bulk.running) {
-            Item(
-                stringResource(if (bulk.running) R.string.languages_all_running else R.string.languages_all),
-                when {
-                    bulk.running -> stringResource(R.string.languages_all_progress, bulk.done, bulk.total)
-                    bulk.noSpace -> stringResource(R.string.languages_all_space, size)
-                    bulk.failed -> stringResource(R.string.languages_all_failed)
-                    else -> stringResource(R.string.languages_all_note, missing, size)
-                },
-            ) { if (bulk.running) library.stopLanguages() else askingAll = true }
+        SettingsPart.PLAYER -> {
+            Section(null) {
+                val living by library.livingCover.collectAsStateWithLifecycle()
+                SwitchItem(stringResource(R.string.living_cover), stringResource(R.string.living_cover_note), living, library::setLivingCover)
+                BeatItem(library)
+                Item(stringResource(R.string.sound_title), stringResource(R.string.sound_note), onSound)
+            }
         }
-        if (askingAll) {
-            AlertDialog(
-                onDismissRequest = { askingAll = false },
-                title = { Text(stringResource(R.string.languages_all)) },
-                text = { Text(stringResource(R.string.languages_all_text, missing, size)) },
-                confirmButton = { TextButton({ library.downloadAllLanguages(); askingAll = false }) { Text(stringResource(R.string.download)) } },
-                dismissButton = { TextButton({ askingAll = false }) { Text(stringResource(R.string.dismiss)) } },
-            )
+        SettingsPart.LYRICS -> {
+            Section(null) {
+                val findLyrics by library.findLyrics.collectAsStateWithLifecycle()
+                SwitchItem(stringResource(R.string.find_lyrics), stringResource(R.string.find_lyrics_note), findLyrics, library::setFindLyrics)
+                val hasDeepL by library.hasDeepL.collectAsStateWithLifecycle()
+                val model by library.translationModel.collectAsStateWithLifecycle()
+                // Anahtar yokken DeepL seçilse de telefonda çevrilir; ekranda olan yazsın.
+                ChoiceItem(
+                    stringResource(R.string.main_translator), TranslationModel.entries, if (hasDeepL == true) model else TranslationModel.PHONE,
+                    { it.title }, { if (it != TranslationModel.PHONE && hasDeepL != true) R.string.model_locked else it.note },
+                ) { if (it != TranslationModel.PHONE && hasDeepL != true) onDeepL() else library.setTranslationModel(it) }
+                Item(stringResource(R.string.deepl_title), stringResource(if (hasDeepL == true) R.string.deepl_on else R.string.deepl_off), onDeepL)
+                val languages by library.languages.collectAsStateWithLifecycle()
+                LaunchedEffect(Unit) { library.loadLanguages() }
+                var deleting by remember { mutableStateOf(false) }
+                val turkish = Locale.forLanguageTag("tr")
+                Item(
+                    stringResource(R.string.languages_installed),
+                    languages.joinToString { Locale.forLanguageTag(it).getDisplayLanguage(turkish) }.ifEmpty { stringResource(R.string.languages_empty) },
+                ) { if (languages.isNotEmpty()) deleting = true }
+                val bulk by library.allLanguages.collectAsStateWithLifecycle()
+                var askingAll by remember { mutableStateOf(false) }
+                val missing = remember(languages) { library.missingLanguages().size }
+                val size = String.format(LocalLocale.current.platformLocale, "%.1f", missing * LANGUAGE_MEGABYTES / 1000f)
+                if (missing > 0 || bulk.running) {
+                    Item(
+                        stringResource(if (bulk.running) R.string.languages_all_running else R.string.languages_all),
+                        when {
+                            bulk.running -> stringResource(R.string.languages_all_progress, bulk.done, bulk.total)
+                            bulk.noSpace -> stringResource(R.string.languages_all_space, size)
+                            bulk.failed -> stringResource(R.string.languages_all_failed)
+                            else -> stringResource(R.string.languages_all_note, missing, size)
+                        },
+                    ) { if (bulk.running) library.stopLanguages() else askingAll = true }
+                }
+                if (askingAll) {
+                    AlertDialog(
+                        onDismissRequest = { askingAll = false },
+                        title = { Text(stringResource(R.string.languages_all)) },
+                        text = { Text(stringResource(R.string.languages_all_text, missing, size)) },
+                        confirmButton = { TextButton({ library.downloadAllLanguages(); askingAll = false }) { Text(stringResource(R.string.download)) } },
+                        dismissButton = { TextButton({ askingAll = false }) { Text(stringResource(R.string.dismiss)) } },
+                    )
+                }
+                if (deleting) {
+                    AlertDialog(
+                        onDismissRequest = { deleting = false },
+                        title = { Text(stringResource(R.string.languages_delete)) },
+                        text = { Text(stringResource(R.string.languages_delete_text)) },
+                        confirmButton = { TextButton({ library.deleteLanguages(); deleting = false }) { Text(stringResource(R.string.delete)) } },
+                        dismissButton = { TextButton({ deleting = false }) { Text(stringResource(R.string.dismiss)) } },
+                    )
+                }
+            }
         }
-        if (deleting) {
-            AlertDialog(
-                onDismissRequest = { deleting = false },
-                title = { Text(stringResource(R.string.languages_delete)) },
-                text = { Text(stringResource(R.string.languages_delete_text)) },
-                confirmButton = { TextButton({ library.deleteLanguages(); deleting = false }) { Text(stringResource(R.string.delete)) } },
-                dismissButton = { TextButton({ deleting = false }) { Text(stringResource(R.string.dismiss)) } },
-            )
+        SettingsPart.ONLINE -> {
+            Section(stringResource(R.string.settings_quality), R.drawable.ic_quality) {
+                val wifi by library.wifiQuality.collectAsStateWithLifecycle()
+                val mobile by library.mobileQuality.collectAsStateWithLifecycle()
+                ChoiceItem(stringResource(R.string.quality_wifi), OnlineQuality.entries, wifi, { it.label }, { it.detail }, library::setWifiQuality)
+                ChoiceItem(stringResource(R.string.quality_mobile), OnlineQuality.entries, mobile, { it.label }, { it.detail }, library::setMobileQuality)
+                Note(stringResource(R.string.quality_note))
+            }
+            Section(stringResource(R.string.settings_download), R.drawable.ic_download) {
+                val downloadQuality by library.downloadQuality.collectAsStateWithLifecycle()
+                ChoiceItem(
+                    stringResource(R.string.download_quality), DownloadQuality.entries, downloadQuality,
+                    { if (it == DownloadQuality.HIGH) R.string.download_high else R.string.download_compatible },
+                    { if (it == DownloadQuality.HIGH) R.string.download_high_detail else R.string.download_compatible_detail },
+                    library::setDownloadQuality,
+                )
+                val wifiOnly by library.downloadWifiOnly.collectAsStateWithLifecycle()
+                SwitchItem(stringResource(R.string.download_wifi), stringResource(R.string.download_wifi_detail), wifiOnly, library::setDownloadWifiOnly)
+            }
         }
-    }
-    Section(stringResource(R.string.settings_quality), R.drawable.ic_quality) {
-        val wifi by library.wifiQuality.collectAsStateWithLifecycle()
-        val mobile by library.mobileQuality.collectAsStateWithLifecycle()
-        ChoiceItem(stringResource(R.string.quality_wifi), OnlineQuality.entries, wifi, { it.label }, { it.detail }, library::setWifiQuality)
-        ChoiceItem(stringResource(R.string.quality_mobile), OnlineQuality.entries, mobile, { it.label }, { it.detail }, library::setMobileQuality)
-        Note(stringResource(R.string.quality_note))
-    }
-    Section(stringResource(R.string.settings_download), R.drawable.ic_download) {
-        val downloadQuality by library.downloadQuality.collectAsStateWithLifecycle()
-        ChoiceItem(
-            stringResource(R.string.download_quality), DownloadQuality.entries, downloadQuality,
-            { if (it == DownloadQuality.HIGH) R.string.download_high else R.string.download_compatible },
-            { if (it == DownloadQuality.HIGH) R.string.download_high_detail else R.string.download_compatible_detail },
-            library::setDownloadQuality,
-        )
-        val wifiOnly by library.downloadWifiOnly.collectAsStateWithLifecycle()
-        SwitchItem(stringResource(R.string.download_wifi), stringResource(R.string.download_wifi_detail), wifiOnly, library::setDownloadWifiOnly)
-    }
-    Section(stringResource(R.string.settings_tags), R.drawable.ic_note) {
-        val completeTags by library.completeTags.collectAsStateWithLifecycle()
-        val untagged by library.untagged.collectAsStateWithLifecycle()
-        val tagging by library.tagging.collectAsStateWithLifecycle()
-        SwitchItem(stringResource(R.string.complete_tags), stringResource(R.string.complete_tags_note), completeTags, library::setCompleteTags)
-        if (completeTags && (untagged > 0 || tagging)) {
-            Item(stringResource(if (tagging) R.string.tagging else R.string.tag_now), pluralStringResource(R.plurals.untagged, untagged, untagged), library::tagAll)
+        SettingsPart.LIBRARY -> {
+            BackupSection(care, onTwins)
+            Section(stringResource(R.string.settings_tags), R.drawable.ic_note) {
+                val completeTags by library.completeTags.collectAsStateWithLifecycle()
+                val untagged by library.untagged.collectAsStateWithLifecycle()
+                val tagging by library.tagging.collectAsStateWithLifecycle()
+                SwitchItem(stringResource(R.string.complete_tags), stringResource(R.string.complete_tags_note), completeTags, library::setCompleteTags)
+                if (completeTags && (untagged > 0 || tagging)) {
+                    Item(stringResource(if (tagging) R.string.tagging else R.string.tag_now), pluralStringResource(R.plurals.untagged, untagged, untagged), library::tagAll)
+                }
+                val covers by library.covers.collectAsStateWithLifecycle()
+                Item(
+                    stringResource(if (covers.running) R.string.covers_running else R.string.covers_refresh),
+                    when {
+                        covers.running -> stringResource(R.string.covers_looked, covers.looked)
+                        covers.changed != null -> stringResource(R.string.covers_changed, covers.changed ?: 0)
+                        else -> stringResource(R.string.covers_note)
+                    },
+                    library::refreshCovers,
+                )
+            }
         }
-        val covers by library.covers.collectAsStateWithLifecycle()
-        Item(
-            stringResource(if (covers.running) R.string.covers_running else R.string.covers_refresh),
-            when {
-                covers.running -> stringResource(R.string.covers_looked, covers.looked)
-                covers.changed != null -> stringResource(R.string.covers_changed, covers.changed ?: 0)
-                else -> stringResource(R.string.covers_note)
-            },
-            library::refreshCovers,
-        )
-    }
-    Section(stringResource(R.string.settings_other), R.drawable.ic_settings) {
-        val result = benchmark.result
-        Item(
-            stringResource(if (benchmark.running) R.string.benchmark_running else R.string.benchmark_run),
-            result?.let { stringResource(R.string.benchmark_result, it.medianMs, it.slowestMs) },
-            library::runBenchmark,
-        )
-        Item(stringResource(R.string.engine_test_title), stringResource(R.string.engine_test_about), onEngineTest)
-        Item(stringResource(R.string.key_title), stringResource(if (hasKey == true) R.string.key_set else R.string.key_unset), onKey)
+        SettingsPart.SHARE -> {
+            Section(null) {
+                val near by library.nearShare.collectAsStateWithLifecycle()
+                SwitchItem(stringResource(R.string.share_setting), stringResource(R.string.share_setting_note), near, library::setNearShare)
+                Item(stringResource(R.string.share_title), stringResource(R.string.share_lead), onShare)
+            }
+        }
+        SettingsPart.UPDATE -> {
+            UpdateSection()
+        }
+        SettingsPart.OTHER -> {
+            val hasKey by youTube.hasKey.collectAsStateWithLifecycle()
+            val benchmark by library.benchmark.collectAsStateWithLifecycle()
+            Section(null) {
+                val result = benchmark.result
+                Item(
+                    stringResource(if (benchmark.running) R.string.benchmark_running else R.string.benchmark_run),
+                    result?.let { stringResource(R.string.benchmark_result, it.medianMs, it.slowestMs) },
+                    library::runBenchmark,
+                )
+                Item(stringResource(R.string.engine_test_title), stringResource(R.string.engine_test_about), onEngineTest)
+                Item(stringResource(R.string.key_title), stringResource(if (hasKey == true) R.string.key_set else R.string.key_unset), onKey)
+            }
+        }
     }
 }
 
@@ -371,10 +428,10 @@ internal fun PageColumn(title: String, onBack: () -> Unit, content: @Composable 
         content()
     }
 
-/** Simgeli başlık ve altında tek kart; satırların arasında ince boşluk kalır. */
+/** Simgeli başlık ve altında tek kart; satırların arasında ince boşluk kalır. Sayfada tek bölüm varsa başlıksız. */
 @Composable
-internal fun Section(title: String, icon: Int, content: @Composable ColumnScope.() -> Unit) = Column(Modifier.padding(16.dp, 10.dp)) {
-    Row(Modifier.padding(4.dp, 8.dp, 4.dp, 10.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+internal fun Section(title: String?, icon: Int = 0, content: @Composable ColumnScope.() -> Unit) = Column(Modifier.padding(16.dp, 10.dp)) {
+    if (title != null) Row(Modifier.padding(4.dp, 8.dp, 4.dp, 10.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
         Icon(painterResource(icon), null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(title, style = MaterialTheme.typography.titleMedium)
     }

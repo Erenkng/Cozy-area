@@ -36,6 +36,8 @@ class SongMenuActions(
     val openAlbum: () -> Unit,
     val select: () -> Unit,
     val neverPlay: () -> Unit,
+    val edit: () -> Unit,
+    val delete: () -> Unit,
 )
 
 /** Üç noktayla ya da basılı tutunca alttan çıkan şarkı paneli; o şarkının kapağının renginde. */
@@ -66,6 +68,8 @@ fun SongMenu(target: SongMenuTarget, details: PlayableSong?, downloading: Boolea
                     SheetLine(R.drawable.ic_check, stringResource(R.string.select_many), onClick = closing(actions.select)),
                     if (details == null) null
                     else SheetLine(R.drawable.ic_close, stringResource(if (details.neverPlay) R.string.allow_play else R.string.never_play), onClick = closing(actions.neverPlay)),
+                    if (details == null) null else SheetLine(R.drawable.ic_note, stringResource(R.string.edit_song), onClick = closing(actions.edit)),
+                    if (online || details == null || details.missing) null else SheetLine(R.drawable.ic_remove, stringResource(R.string.delete_song), onClick = closing(actions.delete)),
                     SheetLine(R.drawable.ic_quality, stringResource(R.string.song_facts)) { facts = !facts },
                 ),
                 facts = details?.let { factsOf(it, label?.format) }.orEmpty(),

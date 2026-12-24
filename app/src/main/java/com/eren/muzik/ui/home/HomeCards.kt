@@ -1,5 +1,14 @@
 package com.eren.muzik.ui.home
 
+import com.eren.muzik.ui.theme.BrandInk
+import com.eren.muzik.data.StatsRange
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.layout.heightIn
 import com.eren.muzik.ui.components.cardShade
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.graphics.lerp
@@ -213,24 +222,35 @@ fun SummaryCard(summary: ListeningSummary, onOpen: () -> Unit) {
 }
 
 /** Yedi günün çubukları; açılınca alttan büyür. Bugün vurgulu. */
+private val StatsRange.label get() = when (this) { StatsRange.WEEK -> R.string.stats_week; StatsRange.MONTH -> R.string.stats_month; StatsRange.YEAR -> R.string.stats_year }
+private val StatsRange.title get() = when (this) { StatsRange.WEEK -> R.string.week_title; StatsRange.MONTH -> R.string.stats_month_title; StatsRange.YEAR -> R.string.stats_year_title }
+private val StatsRange.more get() = when (this) { StatsRange.WEEK -> R.string.week_more; StatsRange.MONTH -> R.string.stats_month_more; StatsRange.YEAR -> R.string.stats_year_more }
+private val StatsRange.less get() = when (this) { StatsRange.WEEK -> R.string.week_less; StatsRange.MONTH -> R.string.stats_month_less; StatsRange.YEAR -> R.string.stats_year_less }
+
 @Composable
 private fun DayBars(summary: ListeningSummary, height: Int) {
     val grow = remember { Animatable(0f) }
     LaunchedEffect(Unit) { grow.animateTo(1f, Motion.slowSpatial()) }
     val most = summary.days.maxOf { it.second }.coerceAtLeast(1)
     val accent = MaterialTheme.colorScheme.primary
-    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) {
+    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(if (summary.range == StatsRange.MONTH) 3.dp else if (summary.range == StatsRange.YEAR) 7.dp else 10.dp)) {
         summary.days.forEachIndexed { i, (day, minutes) ->
             val today = i == summary.days.lastIndex
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Box(
                     Modifier.fillMaxWidth().height(height.dp).drawBehind {
                         val bar = (size.height * minutes / most * grow.value).coerceAtLeast(6.dp.toPx())
-                        drawRoundRect(if (today) accent else Color.White.copy(alpha = if (minutes == 0) 0.12f else 0.34f), Offset(0f, size.height - bar), Size(size.width, bar), CornerRadius(8.dp.toPx().coerceAtMost(bar / 2)))
+                        drawRoundRect(if (today) accent else Color.White.copy(alpha = if (minutes == 0) 0.12f else 0.34f), Offset(0f, size.height - bar), Size(size.width, bar), CornerRadius(8.dp.toPx().coerceAtMost(minOf(bar, size.width) / 2)))
                     },
                 )
                 Text(
-                    day.dayOfWeek.getDisplayName(TextStyle.SHORT, TURKISH), style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp, fontWeight = if (today) FontWeight.Bold else FontWeight.Medium),
+                    when (summary.range) {
+                        StatsRange.WEEK -> day.dayOfWeek.getDisplayName(TextStyle.SHORT, TURKISH)
+                        // Otuz sayı sığmaz; bugünden geriye haftada bir.
+                        StatsRange.MONTH -> if ((summary.days.lastIndex - i) % 7 == 0) day.dayOfMonth.toString() else ""
+                        StatsRange.YEAR -> day.month.getDisplayName(TextStyle.SHORT, TURKISH)
+                    },
+                    Modifier.wrapContentWidth(unbounded = true), maxLines = 1, style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp, fontWeight = if (today) FontWeight.Bold else FontWeight.Medium),
                     color = if (today) accent else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
@@ -294,25 +314,41 @@ fun MixScreen(id: String, viewModel: HomeViewModel, songs: SongActions, onBack: 
 /** Haftanın ayrıntısı: çubuklar, geçen haftayla fark, en çok dinlenen sanatçı ve şarkılar. */
 @Composable
 fun SummaryScreen(viewModel: HomeViewModel, onBack: () -> Unit) {
-    val summary by viewModel.summary.collectAsStateWithLifecycle()
+    var range by rememberSaveable { mutableStateOf(StatsRange.WEEK) }
+    // Yenisi hesaplanana dek eskisi durur; sayfa boşalmaz.
+    var summary by remember { mutableStateOf(viewModel.summary.value) }
+    LaunchedEffect(range) { viewModel.stats(range).collect { summary = it } }
     val covers = LocalCovers.current
     val key = summary?.songs?.firstNotNullOfOrNull { it.coverKey }
     val colors = rememberListColors(remember(key) { listOfNotNull(key?.let(covers.small)) })
     ListTheme(colors) {
         LazyColumn(
             Modifier.fillMaxSize().background(Brush.verticalGradient(0f to colors.mesh[0].copy(alpha = 0.5f), 0.45f to colors.ground, 1f to colors.ground)).background(colors.ground.copy(alpha = 0.35f)),
-            contentPadding = PaddingValues(top = 90.dp, bottom = 28.dp + LocalBottomSpace.current),
+            contentPadding = PaddingValues(top = 104.dp, bottom = 28.dp + LocalBottomSpace.current),
         ) {
             val week = summary ?: return@LazyColumn
+            item("range") {
+                Row(Modifier.padding(20.dp, 4.dp).selectableGroup(), Arrangement.spacedBy(8.dp)) {
+                    StatsRange.entries.forEach { option ->
+                        Box(
+                            Modifier.clip(CircleShape).background(if (option == range) Color.White else Color.White.copy(alpha = 0.12f)).selectable(option == range, role = Role.RadioButton) { range = option }
+                                .heightIn(min = 48.dp).padding(horizontal = 20.dp),
+                            Alignment.Center,
+                        ) { Text(stringResource(option.label), style = MaterialTheme.typography.labelLarge, color = if (option == range) BrandInk else Color.White) }
+                    }
+                }
+            }
             item("total") {
-                Column(Modifier.padding(20.dp, 24.dp), Arrangement.spacedBy(6.dp)) {
-                    Text(stringResource(R.string.week_title), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Column(Modifier.padding(20.dp, 18.dp), Arrangement.spacedBy(6.dp)) {
+                    Text(stringResource(week.range.title), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(durationText(week.minutes * 60_000L), style = MaterialTheme.typography.headlineLarge.copy(fontSize = 48.sp, lineHeight = 52.sp, fontWeight = FontWeight.ExtraBold))
                     val change = week.minutes - week.before
                     if (week.before > 0 && change != 0) {
-                        Text(stringResource(if (change > 0) R.string.week_more else R.string.week_less, durationText(kotlin.math.abs(change) * 60_000L)), style = MaterialTheme.typography.bodyLarge)
+                        Text(stringResource(if (change > 0) week.range.more else week.range.less, durationText(kotlin.math.abs(change) * 60_000L)), style = MaterialTheme.typography.bodyLarge)
                     }
                     if (week.streak >= 2) Text(stringResource(R.string.streak_long, week.streak), style = MaterialTheme.typography.bodyLarge)
+                    if (week.plays > 0) Text(stringResource(R.string.stats_plays, week.plays, week.different), style = MaterialTheme.typography.bodyLarge)
+                    week.hour?.let { Text(stringResource(R.string.stats_hour, it, (it + 1) % 24), style = MaterialTheme.typography.bodyLarge) }
                 }
                 Box(Modifier.padding(20.dp, 0.dp, 20.dp, 10.dp)) { DayBars(week, 120) }
             }

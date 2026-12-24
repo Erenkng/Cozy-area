@@ -1,5 +1,8 @@
 package com.eren.muzik.ui.player
 
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
+import android.net.Uri
 import com.eren.muzik.translate.DeepLException
 import com.eren.muzik.translate.DeepLProblem
 import com.eren.muzik.translate.TranslationModel
@@ -234,6 +237,44 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
             } finally {
                 _translation.update { it.copy(working = false) }
             }
+        }
+    }
+
+    /** Sözü okunacak dosya; [onDone] söz bulunup bulunmadığını alır. */
+    fun loadLyrics(uri: Uri, onDone: (Boolean) -> Unit) {
+        val id = now.value.song?.id ?: return
+        viewModelScope.launch {
+            val text = withContext(Dispatchers.IO) {
+                try {
+                    getApplication<Application>().contentResolver.openInputStream(uri)?.use { it.readNBytes(500_000).decodeToString() }
+                } catch (_: IOException) {
+                    null
+                } catch (_: SecurityException) {
+                    null
+                }
+            }
+            onDone(text != null && container.lyricsRepo.load(id, text.removePrefix("\uFEFF")))
+        }
+    }
+
+    /** Çevirisi değil, özgün söz; kaydırılmış zamanıyla. */
+    fun saveLyrics(uri: Uri, onDone: (Boolean) -> Unit) {
+        val song = now.value.song ?: return
+        val saved = lyrics.value.saved ?: return
+        val words = saved.lyrics ?: return
+        val shifted = words.copy(lines = words.lines.map { line -> line.copy(startMs = (line.startMs - saved.offsetMs).coerceAtLeast(0), words = line.words.map { it.copy(startMs = (it.startMs - saved.offsetMs).coerceAtLeast(0)) }) })
+        viewModelScope.launch {
+            onDone(
+                withContext(Dispatchers.IO) {
+                    try {
+                        getApplication<Application>().contentResolver.openOutputStream(uri, "wt")?.use { it.write("[ti:${song.title}]\n[ar:${song.artist.orEmpty()}]\n${shifted.toText()}\n".encodeToByteArray()) } != null
+                    } catch (_: IOException) {
+                        false
+                    } catch (_: SecurityException) {
+                        false
+                    }
+                },
+            )
         }
     }
 

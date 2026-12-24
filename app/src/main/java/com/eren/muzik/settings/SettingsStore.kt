@@ -1,5 +1,6 @@
 package com.eren.muzik.settings
 
+import com.eren.muzik.player.SoundTuning
 import com.eren.muzik.translate.TranslationModel
 import android.content.Context
 import androidx.datastore.preferences.core.Preferences
@@ -226,6 +227,29 @@ class SettingsStore(private val context: Context) {
         context.settings.edit { it[NEAR_SHARE] = value }
     }
 
+    /** Yedek için; telefona özgü sayaçlar girmez. Gizli anahtarlar zaten burada durmaz. */
+    suspend fun export(): Map<String, Any> = context.settings.data.first().asMap().entries.filter { it.key.name in PORTABLE.keys }
+        .associate { (key, value) -> key.name to if (value is Int) value.toLong() else value }
+
+    /** Tanınmayan ya da türü tutmayan ayar atlanır. */
+    suspend fun import(values: Map<String, Any>) {
+        context.settings.edit { all ->
+            values.forEach { (name, value) ->
+                when (PORTABLE[name]) {
+                    Boolean::class -> if (value is Boolean) all[booleanPreferencesKey(name)] = value
+                    Int::class -> if (value is Long) all[intPreferencesKey(name)] = value.toInt()
+                    String::class -> if (value is String) all[stringPreferencesKey(name)] = value
+                }
+            }
+        }
+    }
+
+    /** Eşitleyici. */
+    val sound: Flow<SoundTuning> = read(SOUND) { SoundTuning.restore(it) }
+    suspend fun setSound(tuning: SoundTuning) {
+        context.settings.edit { it[SOUND] = tuning.save() }
+    }
+
     private fun <T, R> read(key: Preferences.Key<T>, convert: (T?) -> R): Flow<R> = context.settings.data.map { convert(it[key]) }
 
     private companion object {
@@ -258,6 +282,16 @@ class SettingsStore(private val context: Context) {
         val LEFT_HANDED = booleanPreferencesKey("left_handed")
         val COMPAT_DAY = stringPreferencesKey("compat_day")
         val FIND_LYRICS = booleanPreferencesKey("find_lyrics")
+        val SOUND = stringPreferencesKey("sound")
+
+        /** Yedeklenen ayarlar ve türleri. */
+        val PORTABLE = mapOf(
+            "song_sort" to String::class, "wifi_quality" to String::class, "mobile_quality" to String::class, "shuffle_mode" to String::class, "swipe_rows" to Boolean::class,
+            "nav_labels" to String::class, "library_grid" to Boolean::class, "library_by_name" to Boolean::class, "complete_tags" to Boolean::class, "living_cover" to Boolean::class,
+            "beat_percent_2" to Int::class, "translation_first" to Boolean::class, "translate_lyrics" to Boolean::class, "download_quality" to String::class, "download_wifi_only" to Boolean::class,
+            "translation_model" to String::class, "left_handed" to Boolean::class, "find_lyrics" to Boolean::class, "auto_update" to Boolean::class, "near_share" to Boolean::class,
+            "swipe_mini" to Boolean::class, "sound" to String::class,
+        )
         val AUTO_UPDATE = booleanPreferencesKey("auto_update")
         val UPDATE_CHECKED = longPreferencesKey("update_checked_at")
         val SWIPE_MINI = booleanPreferencesKey("swipe_mini")

@@ -1,5 +1,8 @@
 package com.eren.muzik.ui.library
 
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.mapLatest
 import com.eren.muzik.translate.TranslationModel
 import com.eren.muzik.translate.DeepLException
 import com.eren.muzik.translate.DeepLProblem
@@ -71,6 +74,15 @@ class LibraryViewModel(private val app: Application) : AndroidViewModel(app) {
     val results: StateFlow<List<SongListItem>?> = _query.flatMapLatest { text ->
         if (text.isBlank()) flowOf(emptyList()) else container.libraryRepo.songs(text)
     }.shared()
+
+    /** Sözünde aranan geçen şarkılar; yazarken bekler. */
+    val lyricHits: StateFlow<List<Pair<SongListItem, String>>> = _query.mapLatest { text ->
+        if (text.trim().length < 4) return@mapLatest emptyList()
+        delay(250)
+        val hits = container.careRepo.lyrics(text)
+        val mine = container.libraryRepo.songs("").first().associateBy { it.id }
+        hits.mapNotNull { hit -> mine[hit.songId]?.let { it to hit.line } }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     val wifiQuality: StateFlow<OnlineQuality> = container.settings.wifiQuality.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), OnlineQuality.HIGH)
     val mobileQuality: StateFlow<OnlineQuality> = container.settings.mobileQuality.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), OnlineQuality.HIGH)

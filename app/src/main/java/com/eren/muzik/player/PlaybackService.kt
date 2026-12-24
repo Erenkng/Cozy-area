@@ -1,5 +1,6 @@
 package com.eren.muzik.player
 
+import androidx.media3.exoplayer.audio.DefaultAudioSink
 import kotlinx.coroutines.flow.combine
 import android.content.Context
 import androidx.media3.exoplayer.DefaultRenderersFactory
@@ -54,6 +55,7 @@ class PlaybackService : MediaLibraryService() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val container by lazy { (application as MuzikApp).container }
     private val queue get() = container.playbackQueue
+    private val equalizer = EqualizerProcessor()
     private val tracker by lazy { PlayTracker(container.clock) }
 
     private lateinit var player: ExoPlayer
@@ -73,7 +75,8 @@ class PlaybackService : MediaLibraryService() {
         )
         val renderers = object : DefaultRenderersFactory(this) {
             override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioOutputPlaybackParams: Boolean): AudioSink? =
-                super.buildAudioSink(context, enableFloatOutput, enableAudioOutputPlaybackParams)?.let { BeatSink(it, container.beatMeter, container.clock) }
+                DefaultAudioSink.Builder(context).setEnableFloatOutput(enableFloatOutput).setEnableAudioOutputPlaybackParameters(enableAudioOutputPlaybackParams)
+                    .setAudioProcessors(arrayOf(equalizer)).build().let { BeatSink(it, container.beatMeter, container.clock) }
         }
         player = ExoPlayer.Builder(this, renderers, sources)
             .setAudioAttributes(music, /* handleAudioFocus= */ true)
@@ -94,6 +97,7 @@ class PlaybackService : MediaLibraryService() {
             DefaultMediaNotificationProvider.Builder(this).build().apply { setSmallIcon(R.drawable.ic_notification) },
         )
 
+        scope.launch { container.settings.sound.collect { equalizer.tuning = it } }
         watchLiked()
         watchSleepTimer()
         watchOnlineSong()

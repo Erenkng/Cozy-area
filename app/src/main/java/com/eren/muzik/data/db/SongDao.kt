@@ -200,6 +200,19 @@ abstract class SongDao {
         forgetMissingLyrics(id)
     }
 
+    /** Kullanıcının yazdığı ad; bundan sonra tarama ve etiket tamamlama bu şarkıya dokunmaz. */
+    @Transaction
+    open suspend fun edit(id: Long, title: String, artist: String?, album: String?) {
+        val artistId = artist?.let { artistId(it) }
+        val same = album != null && tagTarget(id)?.album?.let(TextKey::norm) == TextKey.norm(album)
+        val albumId = if (album == null) null else if (same) albumOf(id) else albumId(album, artistId, null)
+        writeEdit(id, title, artistId, albumId, TextKey.norm(listOfNotNull(title, artist, album).joinToString(" ")))
+        forgetMissingLyrics(id)
+    }
+
+    @Query("UPDATE songs SET title = :title, artist_id = :artistId, album_id = :albumId, search_text = :searchText, user_edited = 1 WHERE id = :id")
+    protected abstract suspend fun writeEdit(id: Long, title: String, artistId: Long?, albumId: Long?, searchText: String)
+
     @Query("$TAG_COLUMNS WHERE s.id = :id")
     protected abstract suspend fun tagTarget(id: Long): TagTarget?
 

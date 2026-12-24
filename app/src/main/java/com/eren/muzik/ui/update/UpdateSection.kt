@@ -70,7 +70,7 @@ class UpdateViewModel(app: Application) : AndroidViewModel(app) {
 }
 
 @Composable
-fun UpdateSection(viewModel: UpdateViewModel = viewModel()) = Section(stringResource(R.string.settings_update), R.drawable.ic_refresh) {
+fun UpdateSection(viewModel: UpdateViewModel = viewModel()) = Section(null) {
     val automatic by viewModel.automatic.collectAsStateWithLifecycle()
     val state by viewModel.state.collectAsStateWithLifecycle()
     var asking by remember { mutableStateOf(false) }

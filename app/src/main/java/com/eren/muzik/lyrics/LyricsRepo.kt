@@ -61,6 +61,13 @@ class LyricsRepo(
     /** [offsetMs] söz bu kadar erken gelsin. */
     suspend fun setOffset(songId: Long, offsetMs: Long) = dao.setOffset(songId, offsetMs)
 
+    /** Kullanıcının seçtiği dosya; bulunan sözün yerine geçer. Söz değilse false. */
+    suspend fun load(songId: Long, text: String): Boolean = turn.withLock {
+        val lyrics = Lyrics.parse(text) ?: return@withLock false
+        dao.save(LyricsEntity(songId, LyricsState.FOUND.dbName, FILE, content = lyrics.toText(), fetchedAt = clock.wallMs()))
+        true
+    }
+
     /** Dosyanın etiketinden çıkan söz. İnternetten bulunan zamanlı söz, etiketteki düz metinden iyidir. */
     suspend fun saveEmbedded(songId: Long, text: String) = turn.withLock {
         val lyrics = Lyrics.parse(text) ?: return@withLock

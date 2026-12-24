@@ -54,6 +54,17 @@ class ReorderState<T>(
     var offset by mutableFloatStateOf(0f)
         private set
     private var startIndex = 0
+    private var source: List<T>? = null
+
+    /** Sürüklerken liste arkadan değişti; bırakınca yenisi gösterilir. */
+    private var changed = false
+
+    /** Çizimden önce çağrılır: yeni liste bir kare bile gecikirse aynı satır iki yerde birden durur ve liste çöker. */
+    internal fun follow(next: List<T>) {
+        if (next === source) return
+        source = next
+        if (draggedKey == null) entries = next else changed = true
+    }
 
     fun start(id: Long) {
         draggedKey = id
@@ -86,6 +97,12 @@ class ReorderState<T>(
         val to = entries.indexOfFirst { key(it) == id }
         draggedKey = null
         offset = 0f
+        if (changed) {
+            // Yerler artık eski listeye ait; taşımak yanlış şarkıyı oynatırdı.
+            changed = false
+            entries = source.orEmpty()
+            return null
+        }
         return (startIndex to to).takeIf { startIndex != to }
     }
 
@@ -107,7 +124,7 @@ fun <T> rememberReorderState(source: List<T>, key: (T) -> Long, group: (T) -> An
     val haptics = rememberHaptics()
     val list = rememberLazyListState()
     val state = remember { ReorderState(list, haptics, key, group) }
-    LaunchedEffect(source) { if (state.draggedKey == null) state.entries = source }
+    remember(state, source) { state.follow(source) }
     LaunchedEffect(state.draggedKey) {
         if (state.draggedKey == null) return@LaunchedEffect
         var last = withFrameMillis { it }

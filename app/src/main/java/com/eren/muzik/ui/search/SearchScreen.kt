@@ -1,5 +1,7 @@
 package com.eren.muzik.ui.search
 
+import com.eren.muzik.ui.components.Cover
+import com.eren.muzik.data.SongListItem
 import com.eren.muzik.ui.chart.RemoteImage
 import com.eren.muzik.ui.youtube.VideoSwipe
 import com.eren.muzik.ui.components.LocalBottomSpace
@@ -106,6 +108,7 @@ fun SearchScreen(
     discoverModel: DiscoverViewModel = viewModel(),
 ) {
     val query by local.query.collectAsStateWithLifecycle()
+    val lyricHits by local.lyricHits.collectAsStateWithLifecycle()
     val results by local.results.collectAsStateWithLifecycle()
     val found by youTube.results.collectAsStateWithLifecycle()
     val have by youTube.have.collectAsStateWithLifecycle()
@@ -178,12 +181,36 @@ fun SearchScreen(
                     item("all") { TextButton({ showAll = true }, Modifier.padding(horizontal = 8.dp)) { Text(stringResource(R.string.show_all, onPhone.size)) } }
                 }
             }
+            // Adıyla bulunan ikinci kez gösterilmez.
+            val inWords = lyricHits.filter { (song, _) -> onPhone.none { it.id == song.id } }
+            if (inWords.isNotEmpty()) {
+                item("lyrics") { SearchHeading(R.string.search_lyrics) }
+                items(inWords, key = { "w${it.first.id}" }) { (song, line) ->
+                    LyricRow(song, line, Modifier.animateItem(Motion.fade(), null, Motion.fade()), { songs.openMenu(song, null) }) {
+                        discoverModel.remember(query)
+                        songs.play(inWords.map { it.first }, song, PlayContext("search", query.trim()))
+                    }
+                }
+            }
             onlineSongs(found, have, pending, swipe, youTube, play, onMore, onDownload)
             if (found.albums.isNotEmpty()) {
                 item("albums") { Albums(found.albums, youTube::thumbnail, openList) }
             }
         }
     }
+}
+
+/** Aranan sözün geçtiği şarkı; altında o satır. */
+@Composable
+private fun LyricRow(song: SongListItem, line: String, modifier: Modifier, onMore: () -> Unit, onPlay: () -> Unit) = Row(
+    modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onPlay).padding(16.dp, 7.dp, 4.dp, 7.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically,
+) {
+    Cover(song.coverKey, song.coverColor, Modifier.size(52.dp))
+    Column(Modifier.weight(1f)) {
+        Text(listOfNotNull(song.title, song.artist).joinToString(" · "), style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text("“$line”", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    }
+    IconAction(R.drawable.ic_more, stringResource(R.string.more), onMore)
 }
 
 /** Hap biçimli kutu; boşken içinde herkesin dinlediği sanatçılar sırayla görünür. */
