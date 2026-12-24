@@ -25,6 +25,9 @@ class MuzikApp : Application(), SingletonImageLoader.Factory, Configuration.Prov
         super.onCreate()
         container = AppContainer(this)
         // Açılışı bekletmesin.
-        CoroutineScope(Dispatchers.Default).launch { CacheCleanupWorker.schedule(this@MuzikApp) }
+        CoroutineScope(Dispatchers.Default).launch {
+            CacheCleanupWorker.schedule(this@MuzikApp)
+            container.resumeDownloads()
+        }
     }
 }

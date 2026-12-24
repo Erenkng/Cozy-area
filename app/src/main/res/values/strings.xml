@@ -144,6 +144,7 @@
     <string name="welcome_key_text">İstersen kendi ücretsiz anahtarını ekle, YouTube araması açılsın. Bunu sonra Ayarlar’dan da yapabilirsin.</string>
     <string name="welcome_finish">Uygulamaya geç</string>
     <string name="welcome_ready">Şarkıların hazır</string>
+    <string name="dismiss">Vazgeç</string>
     <string name="not_now">Şimdi değil</string>
     <string name="show_welcome">Karşılamayı yeniden göster</string>
 
@@ -250,7 +251,35 @@
     <string name="already_in_queue">Bu video zaten sırada</string>
     <string name="already_owned">Bu şarkı zaten kütüphanende</string>
     <string name="not_youtube_link">Paylaşılan metinde YouTube bağlantısı bulunamadı</string>
-    <string name="downloads_waiting">Sırada bekliyor. İndirme bir sonraki sürümde açılacak.</string>
+    <string name="step_resolving">Hazırlanıyor</string>
+    <string name="step_slow">Biraz uzun sürüyor, yedek yol da denenebilir</string>
+    <string name="step_downloading">İndiriliyor</string>
+    <string name="step_processing">Etiket ve kapak ekleniyor</string>
+    <string name="step_importing">Kütüphaneye ekleniyor</string>
+    <string name="step_percent">%1$s · %%%2$d</string>
+    <string name="downloads_queue">Sırada</string>
+    <string name="downloads_failed">İnemeyenler</string>
+    <string name="downloads_done">Bitenler</string>
+    <string name="downloads_pause">Duraklat</string>
+    <string name="downloads_resume">Sürdür</string>
+    <string name="downloads_paused">Duraklatıldı; inen kısımlar duruyor</string>
+    <string name="downloads_offline">İnternet yok, bağlanınca sürecek. Kütüphanen çalışmaya devam ediyor.</string>
+    <string name="downloads_rest">YouTube kısa süre beklememizi istiyor. %1$s’da kendiliğinden sürecek.</string>
+    <string name="downloads_clear">Listeyi temizle</string>
+    <string name="cancel_download">%1$s: indirmeyi iptal et</string>
+    <string name="remove">Kaldır</string>
+    <string name="context_downloads">İndirilenler</string>
+    <string name="notice_title">Bir kez hatırlatalım</string>
+    <string name="notice_text">Yalnız indirme hakkın olan içeriği indir. YouTube’un şartları izinsiz indirmeyi yasaklar.</string>
+    <string name="notice_ok">Anladım, indir</string>
+    <string name="settings_download">İndirme</string>
+    <string name="download_quality">İndirme kalitesi</string>
+    <string name="download_compatible">AAC (önerilen)</string>
+    <string name="download_compatible_detail">Yaklaşık 128 kbps, her cihazda açılır, kapağı dosyanın içindedir</string>
+    <string name="download_high">En yüksek (Opus)</string>
+    <string name="download_high_detail">Yaklaşık 160 kbps. Kapağı yalnız bu uygulamada görünür</string>
+    <string name="download_wifi">Yalnız Wi-Fi’de indir</string>
+    <string name="download_wifi_detail">Kapalıyken mobil veriyle de iner; şarkı başına yaklaşık 4–5 MB</string>
 
     <!-- Gezinme ve ekranlar -->
     <string name="tab_home">Ana</string>
@@ -351,5 +380,8 @@
     <string name="error_henuz_yok">Bu video henüz yayınlanmadı</string>
     <string name="error_yer_yok">Telefonda yer kalmadı</string>
     <string name="error_ag_yok">İnternet yok, bağlanınca sürecek</string>
+    <string name="error_zaman_asimi">YouTube zamanında cevap vermedi</string>
+    <string name="error_bozuk">İnen dosya eksik çıktı, yeniden dene</string>
+    <string name="error_motor_yok">İndirme motoru hazırlanamadı. İnterneti kontrol edip yeniden dene</string>
     <string name="error_bilinmeyen">İndirilemedi. Günlüğü paylaş</string>
 </resources>

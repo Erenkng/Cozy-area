@@ -160,7 +160,8 @@ SQLite'ın hazır tokenizer'ları "isik" ile "ışık"ı eşleştiremiyor. Bu y�
 
 Kütüphane: `io.github.junkfood02.youtubedl-android` (`library` ve `ffmpeg`), en az 0.18.1. Manifest'te `extractNativeLibs="true"`, Gradle'da `packaging.jniLibs.useLegacyPackaging = true`. İlk açılışta ve haftada bir `updateYoutubeDL(STABLE)`; güncelleme başarısızsa eldekiyle devam et.
 
-- 0.18.1 paketinden çıkan yt-dlp 2025.11.12'dir ve `visionos` istemcisini **tanımaz**: uyarı yazıp varsayılan istemcilere döner. İlk güncelleme başarılı olmadan `fast` yok sayılır, `compat` ile başlanır.
+- 0.18.1 paketinden çıkan yt-dlp 2025.11.12'dir ve `visionos` istemcisini **tanımaz**: uyarı yazıp varsayılan istemcilere döner. İlk güncelleme başarılı olmadan indirme ve çevrimiçi çalma başlamaz (`MOTOR_YOK`); eski sürüm YouTube'u okuyamıyor.
+- Motoru çevrimiçi çalma ile indirme ortak kullanır. `Motor` ikisini sıraya koyar: biri çalışırken güncelleme yapılmaz. Güncelleme haftada bir, bir iş başarısız olunca en çok altı saatte bir denenir.
 - yt-dlp zip'ten değil, `EngineUnpacker`'ın açtığı klasörden çalışır; yoksa python her indirmede baştan derler. Açılamazsa zip'ten sürer. Güncellemeden sonra yeniden açılır.
 - Süreci kütüphanenin `execute()` çağrısı değil, `ProcessHost` başlatır. Kütüphaneden yalnız `init` ve `updateYoutubeDL` kullanılır. Nedenleri `docs/olcumler.md` içinde. Kütüphanenin eklediği `--js-runtimes quickjs:…/libqjs.so` ve `--ffmpeg-location …/libffmpeg.so` seçeneklerini `AndroidYtDlpRunner` aynen verir.
 
@@ -210,10 +211,17 @@ QUEUED → RESOLVING → DOWNLOADING → PROCESSING → IMPORTING → DONE
    └─ WAITING_RETRY ◄─────┘
 ```
 
+- Veritabanında yalnız `QUEUED`, `ACTIVE`, `WAITING_NETWORK`, `WAITING_RETRY`, `DONE`, `FAILED` durur. Adım ve yüzde bellektedir (`DownloadEngine.active`): kesilen iş zaten sırasına döner, inen kısmı yt-dlp sürdürür.
+- Kararlar `DownloadRules` içinde saf kuraldır; `DownloadEngine` sahte motor ve saatle test edilir.
+- İnerken 120 saniye ses çıkmazsa ağ kopmuş sayılır. Ağ beklemesi 30 saniyeden başlar, her seferinde ikiye katlanır, en çok 30 dakika.
+- Kullanıcı kuyruğu duraklatabilir; "Yalnız Wi-Fi" ayarı işin ağ koşulunu değiştirir.
 - Aynı anda tek indirme. Kuyrukta sonrakine geçmeden 5-10 saniye bekle.
 - 6 saniyeden uzun `RESOLVING`: "Biraz uzun sürüyor" yaz.
 - İptal `YtDlpRunner.cancel(downloadId)` çağırır: python'u ve alt süreçlerini (QuickJS, ffmpeg) `/proc` ağacından bulup öldürür. Sonra geçici klasörü siler, süreç gerçekten öldü mü diye bakar. Kütüphanenin `destroyProcessById` çağrısı alt süreçleri öldürmez.
 - `IMPORTING`: MediaStore'a `IS_PENDING = 1` ile `Music/Muzik` altına yaz, kopyala, `IS_PENDING = 0`. Sonra dosyayı açıp süreyi doğrula, `songs` satırını ekle, geçici klasörü sil. Süre 2 saniyeden fazla sapıyorsa `FAILED`.
+- Video daha önce çevrimiçi çalındıysa onun satırı dosyaya döner; beğeni, liste ve söz kalır (`SongDao.importDownload`).
+- "En yüksek (Opus)" kalitede komut `ba[acodec=opus]/ba` ister ve `--embed-thumbnail` vermez: Opus'a kapak gömmek pakette olmayan `mutagen`i ister. Kapak uygulamada saklanır.
+- MediaStore'a tür bildirilmez, uzantıdan bulur; yanlış tür ada ikinci uzantı ekletiyor.
 - Kapak adımı hata verirse ses dosyası sağlamsa kapaksız içe aktar.
 - Ad ve sanatçı: info.json içinde `track` ve `artist` doluysa onlar, değilse `TitleRules`. Ham ad hep `title_raw` içinde kalır.
 - İş `WorkManager` ile, `dataSync` ön plan servisi olarak. Bildirimde aşama ve yüzde.
@@ -235,6 +243,9 @@ Metinler yt-dlp 2026.12.12 kaynağından alındı; işaretli olanlar tahmin, ilk
 | `premieres in` | `HENUZ_YOK` | Deneme | Bu video henüz yayınlanmadı |
 | `No space left on device` (tahmin) | `YER_YOK` | Kuyruğu durdur | Telefonda yer kalmadı |
 | Ağ hatası (tahmin) | `AG_YOK` | Bağlantı gelince sürdür | İnternet yok, bağlanınca sürecek |
+| (25 / 90 sn içinde çözülmedi) | `ZAMAN_ASIMI` | `compat`, sonra güncelle | YouTube zamanında cevap vermedi |
+| (inen dosyanın süresi tutmuyor) | `BOZUK` | Deneme | İnen dosya eksik çıktı |
+| (motor açılmadı ya da ilk güncelleme inmedi) | `MOTOR_YOK` | Kuyruğu durdur | İndirme motoru hazırlanamadı |
 | Diğer | `BILINMEYEN` | Bir kez `compat` | İndirilemedi. Günlüğü paylaş |
 
 ## 6. YouTube API

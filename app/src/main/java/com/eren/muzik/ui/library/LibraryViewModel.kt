@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.eren.muzik.MuzikApp
+import com.eren.muzik.data.DownloadQuality
 import com.eren.muzik.data.OnlineQuality
 import com.eren.muzik.data.SongListItem
 import com.eren.muzik.data.SongSort
@@ -54,6 +55,21 @@ class LibraryViewModel(private val app: Application) : AndroidViewModel(app) {
     val wifiQuality: StateFlow<OnlineQuality> = container.settings.wifiQuality.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), OnlineQuality.HIGH)
     val mobileQuality: StateFlow<OnlineQuality> = container.settings.mobileQuality.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), OnlineQuality.HIGH)
     val findLyrics: StateFlow<Boolean> = container.settings.findLyrics.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+
+    val downloadQuality: StateFlow<DownloadQuality> = container.settings.downloadQuality.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DownloadQuality.COMPATIBLE)
+    val downloadWifiOnly: StateFlow<Boolean> = container.settings.downloadWifiOnly.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    fun setDownloadQuality(quality: DownloadQuality) {
+        viewModelScope.launch { container.settings.setDownloadQuality(quality) }
+    }
+
+    fun setDownloadWifiOnly(value: Boolean) {
+        viewModelScope.launch {
+            container.settings.setDownloadWifiOnly(value)
+            // Bekleyen iş yeni koşulla kurulsun.
+            container.restartDownloads()
+        }
+    }
 
     fun setWifiQuality(quality: OnlineQuality) {
         viewModelScope.launch { container.settings.setWifiQuality(quality) }

@@ -117,16 +117,41 @@ abstract class SongDao {
     abstract suspend fun deleteOldOnline(before: Long)
 
     @Transaction
-    open suspend fun save(drafts: List<SongDraft>) = drafts.forEach { save(it) }
+    open suspend fun save(drafts: List<SongDraft>) = drafts.forEach { saveOne(it) }
 
-    private suspend fun save(draft: SongDraft) {
+    /**
+     * İndirilen şarkı. Aynı video çevrimiçi çalınmışsa onun satırı dosyaya döner; beğeni, listeler ve söz kalır.
+     * Tarama dosyayı önce gördüyse iki satır birleşir.
+     */
+    @Transaction
+    open suspend fun importDownload(draft: SongDraft, videoId: String, channel: String?): Long {
+        val known = findVideo(videoId)
+        val scanned = findUri(draft.mediaUri)
+        if (known != null && scanned != null && known != scanned) deleteSong(scanned)
+        val id = saveOne(draft.copy(existingId = known ?: scanned))
+        setSource(id, videoId, channel, draft.addedAt)
+        return id
+    }
+
+    @Query("SELECT id FROM songs WHERE media_uri = :uri")
+    protected abstract suspend fun findUri(uri: String): Long?
+
+    /** Yalnız satır; dosyaya dokunmaz. */
+    @Query("DELETE FROM songs WHERE id = :id")
+    protected abstract suspend fun deleteSong(id: Long)
+
+    @Query("UPDATE songs SET video_id = :videoId, channel_title = :channel, added_at = :addedAt WHERE id = :id")
+    protected abstract suspend fun setSource(id: Long, videoId: String, channel: String?, addedAt: Long)
+
+    private suspend fun saveOne(draft: SongDraft): Long {
         val artistId = draft.artist?.let { artistId(it) }
         val albumArtistId = (draft.albumArtist ?: draft.artist)?.let { artistId(it) }
         val albumId = draft.album?.let { albumId(it, albumArtistId, draft.year) }
         val searchText = TextKey.norm(listOfNotNull(draft.title, draft.artist, draft.album).joinToString(" "))
-        val existing = draft.existingId
+        // Tarama sürerken indirme aynı dosyayı eklemiş olabilir.
+        val existing = draft.existingId ?: findUri(draft.mediaUri)
         if (existing == null) {
-            insertSong(
+            return insertSong(
                 SongEntity(
                     title = draft.title,
                     titleRaw = draft.titleRaw,
@@ -150,6 +175,7 @@ abstract class SongDao {
                 draft.codec, draft.bitrate,
             )
             updateNames(existing, draft.title, draft.titleRaw, artistId, albumId, draft.trackNo, searchText)
+            return existing
         }
     }
 

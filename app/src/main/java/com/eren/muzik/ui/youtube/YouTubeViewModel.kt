@@ -8,6 +8,7 @@ import com.eren.muzik.core.TitleRules
 import com.eren.muzik.data.DownloadItem
 import com.eren.muzik.data.DownloadRequest
 import com.eren.muzik.data.EnqueueResult
+import com.eren.muzik.download.ActiveDownload
 import com.eren.muzik.player.PlayContext
 import com.eren.muzik.youtube.ApiKeyStore
 import com.eren.muzik.youtube.YouTubeException
@@ -121,12 +122,44 @@ class YouTubeViewModel(app: Application) : AndroidViewModel(app) {
             val results = videos.map { video ->
                 container.downloadRepo.enqueue(DownloadRequest(video.id, TitleRules.clean(video.title), video.channel, video.thumbnail))
             }
+            if (EnqueueResult.ADDED in results) container.startDownloads()
             onDone(results.count { it == EnqueueResult.ADDED }, results.lastOrNull())
         }
     }
 
     fun removeFromQueue(id: String) {
-        viewModelScope.launch { container.downloadRepo.remove(id) }
+        viewModelScope.launch { container.downloadEngine.cancel(id) }
+    }
+
+    val active: StateFlow<ActiveDownload?> = container.downloadEngine.active
+    val paused: StateFlow<Boolean> = container.settings.downloadsPaused.shared(false)
+    val online: StateFlow<Boolean> = container.online.shared(true)
+    val noticeSeen: StateFlow<Boolean?> = container.settings.downloadNoticeSeen.shared(null)
+
+    fun markNoticeSeen() {
+        viewModelScope.launch { container.settings.setDownloadNoticeSeen() }
+    }
+
+    fun setPaused(paused: Boolean) {
+        viewModelScope.launch { container.pauseDownloads(paused) }
+    }
+
+    fun retry(id: String) {
+        viewModelScope.launch {
+            container.downloadRepo.retry(id)
+            container.startDownloads()
+        }
+    }
+
+    fun clearFinished() {
+        viewModelScope.launch { container.downloadRepo.clearFinished() }
+    }
+
+    /** Videonun telefondaki şarkısını çalar. */
+    fun playDownloaded(songIds: List<Long>, tapped: Long) = container.playerConnection.play(songIds, tapped, PlayContext("downloads"))
+
+    fun playOwned(videoId: String) {
+        viewModelScope.launch { container.downloadRepo.songOf(videoId)?.let { playDownloaded(listOf(it), it) } }
     }
 
     /** Dener, çalışıyorsa saklar. Sorun varsa hangisi olduğunu döner; anahtar hiçbir yere yazılmaz. */

@@ -18,7 +18,12 @@ import com.eren.muzik.data.LibraryRepo
 import com.eren.muzik.data.QueueRepo
 import com.eren.muzik.data.db.MuzikDatabase
 import com.eren.muzik.download.AndroidYtDlpRunner
+import com.eren.muzik.download.DownloadEngine
+import com.eren.muzik.download.DownloadWorker
+import com.eren.muzik.download.FastModeMemory
 import com.eren.muzik.download.MeasurementLog
+import com.eren.muzik.download.MediaStoreImporter
+import com.eren.muzik.download.Motor
 import com.eren.muzik.download.RunJournal
 import com.eren.muzik.download.YtDlpRunner
 import com.eren.muzik.library.CoverStore
@@ -77,7 +82,7 @@ class AppContainer(private val context: Context) {
     val quota by lazy { QuotaTracker(database.youTubeDao(), clock) }
     val youTubeApi by lazy { YouTubeApi(http, apiKeys, quota) }
     val youTubeRepo by lazy { YouTubeRepo(youTubeApi, database.youTubeDao(), http, clock) }
-    val downloadRepo by lazy { DownloadRepo(database.youTubeDao(), clock) }
+    val downloadRepo by lazy { DownloadRepo(database.downloadDao(), clock) }
     val thumbnails = Thumbnails(File(context.cacheDir, "kucuk-resim"), http)
 
     val online: Flow<Boolean> = onlineFlow(context)
@@ -113,7 +118,7 @@ class AppContainer(private val context: Context) {
     val mediaItems by lazy { MediaItems(libraryRepo, coverStore) }
     val playerConnection by lazy { PlayerConnection(context, libraryRepo, playbackQueue, mediaItems, appScope) }
 
-    val audioResolver by lazy { AudioResolver(ytDlpRunner, clock, context.cacheDir) }
+    val audioResolver by lazy { AudioResolver(motor, clock, context.cacheDir) }
 
     /** Oynatıcının okuduğu yer; player paketi ağ kodunu görmesin diye arayüzü verilir. */
     @get:OptIn(UnstableApi::class)
@@ -122,6 +127,39 @@ class AppContainer(private val context: Context) {
     val onlineSongs by lazy { OnlineSongs(libraryRepo, coverStore, thumbnails, http, clock) }
 
     val ytDlpRunner: YtDlpRunner by lazy { AndroidYtDlpRunner(context) }
+    val motor by lazy { Motor(ytDlpRunner, clock, { settings.motorUpdatedAt.first() }, settings::setMotorUpdatedAt) }
+    val downloadEngine by lazy {
+        DownloadEngine(
+            downloadRepo, motor, MediaStoreImporter(context, libraryRepo, coverStore),
+            FastModeMemory(clock, { settings.fastFailures.first() to settings.compatDay.first() }, settings::setFastState),
+            clock, context.cacheDir,
+            quality = { settings.downloadQuality.first() },
+            isPaused = { settings.downloadsPaused.first() },
+        )
+    }
+
+    suspend fun wifiOnly(): Boolean = settings.downloadWifiOnly.first()
+
+    /** Kuyrukta iş varsa indirmeyi başlatır; duraklatılmışsa başlatmaz. */
+    suspend fun startDownloads() {
+        if (!settings.downloadsPaused.first()) DownloadWorker.start(context, wifiOnly())
+    }
+
+    /** Uygulama öldürüldüyse kuyruk açılışta sürer. */
+    suspend fun resumeDownloads() {
+        if (downloadRepo.unfinishedIds().isNotEmpty()) startDownloads()
+    }
+
+    suspend fun restartDownloads() {
+        DownloadWorker.stop(context)
+        startDownloads()
+    }
+
+    suspend fun pauseDownloads(paused: Boolean) {
+        settings.setDownloadsPaused(paused)
+        if (paused) DownloadWorker.stop(context) else startDownloads()
+    }
+
     val measurementLog = MeasurementLog(File(context.filesDir, "olcum/olcumler.csv"))
     val runJournal = RunJournal(File(context.filesDir, "olcum/gunluk.txt"))
 }

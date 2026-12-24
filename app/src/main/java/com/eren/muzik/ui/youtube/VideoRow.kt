@@ -11,8 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,7 +21,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -38,7 +36,7 @@ import com.eren.muzik.youtube.YouTubeVideo
 import java.io.File
 import java.time.LocalTime
 
-/** YouTube'dan geldiği yazan video satırı. Kütüphane satırına benzemez: resmi yatay, sağda indirme düğmesi. */
+/** YouTube'dan geldiği yazan video satırı. Kütüphane satırı gibi kare kapaklıdır; sağda indirme düğmesi. */
 @Composable
 fun VideoRow(
     video: YouTubeVideo,
@@ -47,21 +45,21 @@ fun VideoRow(
     modifier: Modifier = Modifier,
     trailing: @Composable () -> Unit,
 ) = Row(
-    modifier.fillMaxWidth().clickable(enabled = video.available, onClick = onClick).heightIn(min = 76.dp).padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 6.dp)
+    modifier.fillMaxWidth().clickable(enabled = video.available, onClick = onClick).heightIn(min = 64.dp).padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 6.dp)
         .alpha(if (video.available) 1f else 0.45f),
     horizontalArrangement = Arrangement.spacedBy(12.dp),
     verticalAlignment = Alignment.CenterVertically,
 ) {
-    Thumbnail(video, loadThumbnail, Modifier.width(104.dp))
+    Thumbnail(video, loadThumbnail, Modifier.size(50.dp))
     Column(Modifier.weight(1f)) {
         Text(
             video.shownTitle(),
-            style = MaterialTheme.typography.bodyMedium,
-            maxLines = 2,
+            style = MaterialTheme.typography.bodyLarge,
+            maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
         Text(
-            if (video.available) video.channel.orEmpty() else stringResource(R.string.video_unavailable),
+            if (video.available) listOfNotNull(video.channel, video.durationMs?.let(::formatTime)).joinToString(" · ") else stringResource(R.string.video_unavailable),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
@@ -74,19 +72,12 @@ fun VideoRow(
 @Composable
 fun YouTubeVideo.shownTitle(): String = TitleRules.clean(title).ifEmpty { stringResource(R.string.video_untitled) }
 
+/** Şarkı kapağı gibi kare. Şarkı videolarında albüm kapağı zaten karenin ortasındadır, yanları dolgudur. */
 @Composable
 fun Thumbnail(video: YouTubeVideo, load: suspend (String) -> File?, modifier: Modifier = Modifier) {
     val file by produceState<File?>(null, video.thumbnail) { value = video.thumbnail?.let { load(it) } }
-    Box(modifier.aspectRatio(16f / 9).clip(CoverShape).background(MaterialTheme.colorScheme.surfaceVariant)) {
+    Box(modifier.aspectRatio(1f).clip(CoverShape).background(MaterialTheme.colorScheme.surfaceVariant)) {
         file?.let { AsyncImage(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
-        video.durationMs?.let { duration ->
-            Text(
-                formatTime(duration),
-                Modifier.align(Alignment.BottomEnd).padding(5.dp).background(Color.Black.copy(alpha = 0.75f), RoundedCornerShape(5.dp)).padding(horizontal = 5.dp, vertical = 1.dp),
-                color = Color.White,
-                style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
-            )
-        }
     }
 }
 

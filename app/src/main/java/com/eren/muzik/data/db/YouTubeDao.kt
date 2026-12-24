@@ -1,8 +1,6 @@
 package com.eren.muzik.data.db
 
 import androidx.room.Dao
-import androidx.room.Insert
-import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
@@ -29,21 +27,4 @@ interface YouTubeDao {
 
     @Query("DELETE FROM search_cache WHERE fetched_at < :before")
     suspend fun deleteCacheBefore(before: Long)
-
-    /** Sırada bekleyenler; son eklenen altta. */
-    @Query("SELECT * FROM downloads ORDER BY created_at")
-    fun observeDownloads(): Flow<List<DownloadEntity>>
-
-    /** Aynı video sırada varsa eklenmez, -1 döner. */
-    @Insert(onConflict = OnConflictStrategy.IGNORE)
-    suspend fun enqueue(download: DownloadEntity): Long
-
-    @Query("DELETE FROM downloads WHERE id = :id")
-    suspend fun removeDownload(id: String)
-
-    @Query("SELECT id FROM songs s WHERE video_id = :videoId AND $LOCAL")
-    suspend fun songOf(videoId: String): Long?
-
-    @Query("SELECT video_id FROM songs s WHERE video_id IS NOT NULL AND $LOCAL")
-    fun observeOwned(): Flow<List<String>>
 }

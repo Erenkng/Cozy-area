@@ -21,9 +21,10 @@ Eren'in seçimi, 24.12.2026 (25 seçenekli sayfadan, 2 numara). `ui/theme` ve bi
 | Sanatçı sayfası | Tepeden başlayıp zemine eriyen fotoğraf, büyük ad, yer ve yıllar, türler. Çal ve Karışık çal; en çok dinlediklerin; Hakkında (5 satır, açılır); kütüphanendeki albümler; şarkılar; diskografi (sende olan albümde tik) |
 | Logo | Ses çubuklarından M; zeminde uygulamanın fikri olan akan kapak rengi (mavi, mor, şeftali). Tek renkli hali Samsung'un tema renklerine uyar; bildirim simgesi de aynı M. `docs/ekranlar/logo.png` |
 | Karşılama | Üç adım: logo ve selam, müzik izni, isteğe bağlı YouTube anahtarı. Zeminde logonun renkleri; her adım atlanır. Ayarlar'dan yeniden açılır |
-| Ara | Üstte telefondaki şarkılar, altında ayrı YouTube bölümü: yatay resim, süre, kanal, indirme düğmesi. Bağlantı yapıştırınca video alt sayfası ya da liste ekranı |
+| Ara | Üstte telefondaki şarkılar, altında ayrı YouTube bölümü: şarkı satırı gibi kare kapak, kanal ve süre, indirme düğmesi. Bağlantı yapıştırınca video alt sayfası ya da liste ekranı |
 | Sözler | Oynatıcının altındaki söz düğmesi kapağı sözlere çevirir; kapak bulanık zeminde kalır. Büyük kalın satırlar, söylenen beyaz, ötekiler soluk. Satıra dokununca oradan çalar. Sağ altta zaman ayarı ve başka sürüm |
 | Çevrimiçi şarkı | Satırda ve oynatıcıda küçük bulut. Ses beklenirken adın altında "Bağlanıyor…", çal düğmesinde dönen halka |
+| İndirilenler | İnen şarkı üstte kartta, adımı ve yüzdesiyle; altında sırada, inemeyen, biten. Hatalı satırda neden ve tek düğme. Sağ üstte Duraklat |
 | Ayarlar | Ana ve Kütüphane'de sağ üstte. Şimdilik YouTube anahtarı ve denemeler |
 | Seçim | Uzun bas: satır vurgulanır, altta işlem çubuğu (sıraya ekle, listeye ekle, listeden çıkar) |
 | Gezinme | Yalnız simge, 4 sekme; adları ekran okuyucuya okunur |

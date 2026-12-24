@@ -4,8 +4,11 @@ import android.content.Context
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.eren.muzik.data.DownloadQuality
 import com.eren.muzik.data.OnlineQuality
 import com.eren.muzik.data.SongSort
 import kotlinx.coroutines.flow.Flow
@@ -39,6 +42,48 @@ class SettingsStore(private val context: Context) {
         context.settings.edit { it[MOBILE_QUALITY] = quality.name }
     }
 
+    val downloadQuality: Flow<DownloadQuality> = read(DOWNLOAD_QUALITY) { name -> DownloadQuality.entries.find { it.name == name } ?: DownloadQuality.COMPATIBLE }
+
+    suspend fun setDownloadQuality(quality: DownloadQuality) {
+        context.settings.edit { it[DOWNLOAD_QUALITY] = quality.name }
+    }
+
+    val downloadWifiOnly: Flow<Boolean> = read(DOWNLOAD_WIFI) { it == true }
+
+    suspend fun setDownloadWifiOnly(value: Boolean) {
+        context.settings.edit { it[DOWNLOAD_WIFI] = value }
+    }
+
+    val downloadsPaused: Flow<Boolean> = read(DOWNLOADS_PAUSED) { it == true }
+
+    suspend fun setDownloadsPaused(value: Boolean) {
+        context.settings.edit { it[DOWNLOADS_PAUSED] = value }
+    }
+
+    /** "Yalnız indirme hakkın olan…" bir kez gösterilir. */
+    val downloadNoticeSeen: Flow<Boolean> = read(DOWNLOAD_NOTICE) { it == true }
+
+    suspend fun setDownloadNoticeSeen() {
+        context.settings.edit { it[DOWNLOAD_NOTICE] = true }
+    }
+
+    val motorUpdatedAt: Flow<Long?> = read(MOTOR_UPDATED) { it }
+
+    suspend fun setMotorUpdatedAt(time: Long) {
+        context.settings.edit { it[MOTOR_UPDATED] = time }
+    }
+
+    /** Hızlı mod: arka arkaya hata sayısı ve o gün Uyumlu ile başlanacaksa günü. */
+    val fastFailures: Flow<Int> = read(FAST_FAILURES) { it ?: 0 }
+    val compatDay: Flow<String?> = read(COMPAT_DAY) { it }
+
+    suspend fun setFastState(failures: Int, compatDay: String?) {
+        context.settings.edit {
+            it[FAST_FAILURES] = failures
+            if (compatDay == null) it.remove(COMPAT_DAY) else it[COMPAT_DAY] = compatDay
+        }
+    }
+
     /** Sözleri internetten bulma; kapalıyken yalnız kayıtlı ve dosyaya gömülü sözler. */
     val findLyrics: Flow<Boolean> = read(FIND_LYRICS) { it != false }
 
@@ -52,6 +97,13 @@ class SettingsStore(private val context: Context) {
         val SONG_SORT = stringPreferencesKey("song_sort")
         val WIFI_QUALITY = stringPreferencesKey("wifi_quality")
         val MOBILE_QUALITY = stringPreferencesKey("mobile_quality")
+        val DOWNLOAD_QUALITY = stringPreferencesKey("download_quality")
+        val DOWNLOAD_WIFI = booleanPreferencesKey("download_wifi_only")
+        val DOWNLOADS_PAUSED = booleanPreferencesKey("downloads_paused")
+        val DOWNLOAD_NOTICE = booleanPreferencesKey("download_notice")
+        val MOTOR_UPDATED = longPreferencesKey("motor_updated_at")
+        val FAST_FAILURES = intPreferencesKey("fast_failures")
+        val COMPAT_DAY = stringPreferencesKey("compat_day")
         val FIND_LYRICS = booleanPreferencesKey("find_lyrics")
         val WELCOMED = booleanPreferencesKey("welcomed")
     }

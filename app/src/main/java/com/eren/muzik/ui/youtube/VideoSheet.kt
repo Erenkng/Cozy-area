@@ -20,6 +20,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
@@ -57,7 +58,7 @@ fun VideoSheet(
                 LinearProgressIndicator(Modifier.fillMaxWidth())
                 return@Column
             }
-            Thumbnail(shown, viewModel::thumbnail, Modifier.fillMaxWidth())
+            Thumbnail(shown, viewModel::thumbnail, Modifier.size(180.dp).align(Alignment.CenterHorizontally))
             Text(shown.shownTitle(), style = MaterialTheme.typography.titleMedium)
             Text(
                 listOfNotNull(shown.channel, stringResource(R.string.youtube)).joinToString(" · "),

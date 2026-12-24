@@ -1,5 +1,6 @@
 package com.eren.muzik.download
 
+import com.eren.muzik.data.DownloadQuality
 import java.io.File
 
 enum class ResolveMode(val csvName: String) {
@@ -14,14 +15,17 @@ enum class ResolveMode(val csvName: String) {
 object YtDlpCommand {
     private const val FORMAT = "ba[ext=m4a]/ba"
 
+    /** Opus; kapağı dosyaya gömmek için pakette olmayan bir Python modülü gerekir, kapak yalnız uygulamada durur. */
+    private const val BEST = "ba[acodec=opus]/ba"
+
     fun workDir(cacheDir: File, downloadId: String) = File(cacheDir, "dl/$downloadId")
 
-    fun download(mode: ResolveMode, cacheDir: File, downloadId: String): List<String> = buildList {
+    fun download(mode: ResolveMode, cacheDir: File, downloadId: String, quality: DownloadQuality = DownloadQuality.COMPATIBLE): List<String> = buildList {
         add("--no-playlist")
         addAll(listOf("--match-filters", "!is_live"))
-        addAll(listOf("-f", FORMAT))
+        addAll(listOf("-f", if (quality == DownloadQuality.HIGH) BEST else FORMAT))
         addAll(listOf("-x", "--audio-format", "best"))
-        addAll(listOf("--embed-metadata", "--embed-thumbnail", "--write-thumbnail"))
+        addAll(if (quality == DownloadQuality.HIGH) listOf("--embed-metadata", "--write-thumbnail") else listOf("--embed-metadata", "--embed-thumbnail", "--write-thumbnail"))
         addAll(listOf("--convert-thumbnails", "jpg"))
         addAll(listOf("--ppa", "ThumbnailsConvertor+ffmpeg_o:-vf 'crop=min(iw\\,ih):min(iw\\,ih)'"))
         add("--write-info-json")

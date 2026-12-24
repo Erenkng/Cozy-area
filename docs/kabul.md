@@ -61,8 +61,20 @@ Gerçek bir anahtarla **hiç arama yapılmadı**: anahtar Eren'de. Anahtarın Ke
 
 ## Çevrimiçi çalma (24.12.2026)
 
-Birim testler: Hızlı ve Uyumlu mod sırası, geri çevrilen adres, motor güncelleme, hız sınırında bekleme. Bilgisayarda bir kez, gerçek Media3 ve yerel sunucuyla denendi: parça parça okuma, ortadan başlama, 403'te yenileme, internetsiz önbellekten okuma, sıraya ve listeye girme, kütüphanede görünmeme. **YouTube'dan hiç ses çalınmadı**: bu ortamdan YouTube'a ulaşılamıyor. Aşama 0'daki Hızlı mod 403'ü burada da görülebilir; o zaman Uyumlu moda geçilir ve başlama yaklaşık 25 saniye sürer.
+Birim testler: Hızlı ve Uyumlu mod sırası, geri çevrilen adres, motor güncelleme, hız sınırında bekleme. Bilgisayarda bir kez, gerçek Media3 ve yerel sunucuyla denendi: parça parça okuma, ortadan başlama, 403'te yenileme, internetsiz önbellekten okuma, sıraya ve listeye girme, kütüphanede görünmeme. YouTube'dan çevrimiçi çalmanın telefonda çalıştığını Eren doğruladı (0.8.0); bu ortamdan YouTube'a ulaşılamıyor. Aşama 0'daki Hızlı mod 403'ü burada da görülebilir; o zaman Uyumlu moda geçilir ve başlama yaklaşık 25 saniye sürer.
 
 ## Şarkı sözü ve çevrimiçi kalite (24.12.2026)
 
 Birim testler: LRC ve LRCLIB biçimleri, eşleştirme, süre denetimi, çevrimdışı okuma, izin kapalıyken istek gitmemesi, kelime dolumu, etiketteki söz. Bilgisayarda bir kez: 153 gerçek LRCLIB kaydının hepsi okundu, canlı aramada üç şarkının sözü bulundu, olmayan şarkıya söz yakıştırılmadı, sürüm 1 veritabanı sürüm 3'e yükseldi. Sözün sesle aynı anda aktığı ve kalite seçiminin gerçek YouTube'da çalıştığı **telefonda denenmedi**.
+
+## Aşama 5: İndirme (24.12.2026)
+
+| Ölçüt | Sonuç | Not |
+|---|---|---|
+| İptal, ağ kesilmesi, öldürülme, yer kalmaması sonrası doğru yerden sürüyor, geçici dosya kalmıyor [Q16-Q18] | birim testte geçti, telefonda denenemedi | `DownloadEngineTest`, sahte motorla |
+| `fast` bozulunca `compat`'a geçiyor [Q30] | birim testte geçti | Olmazsa motoru güncelleyip yeniden dener |
+| Yalnız video biçimi varsa inmiyor [Q31] | birim testte geçti | |
+| İnen şarkı bittiği anda kütüphanede ve çalınabilir | veritabanı kısmı bilgisayarda geçti, MediaStore'a yazma denenemedi | Telefon gerekiyor |
+| İndirme sürerken çalan müzik takılmıyor | denenemedi | Telefon gerekiyor |
+
+Opus komutu bilgisayarda gerçek yt-dlp 2026.12.12 ile denendi: yeniden kodlamadan `.opus` çıktı. Aşama 0'daki ölçümler tamamlanmadan bu aşamaya Eren'in kararıyla geçildi.

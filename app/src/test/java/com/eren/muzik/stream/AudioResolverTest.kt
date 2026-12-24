@@ -3,6 +3,7 @@ package com.eren.muzik.stream
 import com.eren.muzik.core.Clock
 import com.eren.muzik.data.OnlineQuality
 import com.eren.muzik.download.EngineInfo
+import com.eren.muzik.download.Motor
 import com.eren.muzik.download.RunResult
 import com.eren.muzik.download.YtDlpRunner
 import com.eren.muzik.player.OnlineAudioException
@@ -47,7 +48,7 @@ class AudioResolverTest {
         override suspend fun cancel(id: String) = Unit
         override suspend fun liveProcesses() = emptyList<String>()
     }
-    private val resolver = AudioResolver(runner, clock, File("/tmp"))
+    private val resolver = AudioResolver(Motor(runner, clock, { clock.now }, {}), clock, File("/tmp"))
 
     private fun found(name: String) =
         """ADRES|{"url": "https://ses/$name?expire=${NOW / 1000 + 21600}&x=1", "format_id": "140", "http_headers": {"User-Agent": "UA", "Accept": "*/*"}}"""

@@ -4,14 +4,14 @@ import com.eren.muzik.core.Clock
 import com.eren.muzik.data.OnlineQuality
 import com.eren.muzik.download.DownloadError
 import com.eren.muzik.download.ErrorMap
+import com.eren.muzik.download.Motor
+import com.eren.muzik.download.MotorException
 import com.eren.muzik.download.ResolveMode
 import com.eren.muzik.download.YtDlpCommand
-import com.eren.muzik.download.YtDlpRunner
 import com.eren.muzik.net.Json
 import com.eren.muzik.net.JsonException
 import com.eren.muzik.player.OnlineAudioException
 import com.eren.muzik.player.ProblemKind
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -25,11 +25,9 @@ class AudioAddress(val url: String, val userAgent: String?, val format: String, 
  * Videonun ses adresini yt-dlp ile bulur. Önce Hızlı, olmazsa Uyumlu mod; ikisi de olmazsa motoru bir kez
  * güncelleyip yeniden dener. Aynı anda tek iş çalışır.
  */
-class AudioResolver(private val runner: YtDlpRunner, private val clock: Clock, private val cacheDir: File) {
+class AudioResolver(private val motor: Motor, private val clock: Clock, private val cacheDir: File) {
     private val turn = Mutex()
     private val found = HashMap<String, AudioAddress>()
-    private var ready = false
-    private var updated = false
     private var count = 0
 
     /** YouTube "yavaşla" dediyse bu ana dek yeni istek yok. */
@@ -61,8 +59,7 @@ class AudioResolver(private val runner: YtDlpRunner, private val clock: Clock, p
             error = result.error
             if (error in FINAL) break
         }
-        if (error !in FINAL && !updated) {
-            update()
+        if (error !in FINAL && motor.refresh()) {
             run(videoId, ResolveMode.FAST, formats).address?.let { found[key] = it; return@withLock it }
         }
         if (error == DownloadError.HIZ_SINIRI || error == DownloadError.BOT_KONTROLU) restUntil = clock.elapsedMs() + REST_MS
@@ -76,8 +73,10 @@ class AudioResolver(private val runner: YtDlpRunner, private val clock: Clock, p
         val lines = mutableListOf<String>()
         try {
             withTimeout(if (mode == ResolveMode.FAST) 45_000 else 90_000) {
-                runner.run(YtDlpCommand.address(mode, cacheDir, formats) + "https://www.youtube.com/watch?v=$videoId", id) {
-                    synchronized(lines) { lines += it }
+                motor.use { runner ->
+                    runner.run(YtDlpCommand.address(mode, cacheDir, formats) + "https://www.youtube.com/watch?v=$videoId", id) {
+                        synchronized(lines) { lines += it }
+                    }
                 }
             }
         } catch (_: TimeoutCancellationException) {
@@ -87,33 +86,10 @@ class AudioResolver(private val runner: YtDlpRunner, private val clock: Clock, p
         return Result(parse(output, clock.wallMs()), ErrorMap.classify(output))
     }
 
-    private suspend fun prepare() {
-        if (ready) return
-        engine {
-            val info = runner.init()
-            // Pakette gelen yt-dlp eski, YouTube'u okuyamaz.
-            if (!info.everUpdated) {
-                runner.update()
-                updated = true
-            }
-            ready = true
-        }
-    }
-
-    private suspend fun update() {
-        updated = true
-        engine { runner.update() }
-    }
-
-    private suspend fun engine(action: suspend () -> Unit) {
-        try {
-            action()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            // Kütüphane her türden istisna atabiliyor; en olası neden güncellemenin inememesi.
-            throw OnlineAudioException(ProblemKind.ONLINE_ENGINE)
-        }
+    private suspend fun prepare() = try {
+        motor.ready()
+    } catch (_: MotorException) {
+        throw OnlineAudioException(ProblemKind.ONLINE_ENGINE)
     }
 
     companion object {

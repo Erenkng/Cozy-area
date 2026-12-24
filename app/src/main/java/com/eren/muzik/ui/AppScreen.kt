@@ -1,7 +1,11 @@
 package com.eren.muzik.ui
 
+import android.Manifest
+import android.content.pm.PackageManager
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.PredictiveBackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
@@ -21,6 +25,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Snackbar
@@ -29,6 +34,8 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -46,6 +53,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
@@ -60,6 +68,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.eren.muzik.R
 import com.eren.muzik.data.CollectionType
 import com.eren.muzik.data.EnqueueResult
+import com.eren.muzik.data.OnlineUri
 import com.eren.muzik.data.SongListItem
 import com.eren.muzik.player.PlayContext
 import com.eren.muzik.player.ProblemKind
@@ -197,11 +206,11 @@ fun AppScreen(
 
     val added = stringResource(R.string.added_to_queue)
     val resources = LocalResources.current
-    fun tell(text: String, undo: (() -> Unit)? = null) {
+    fun tell(text: String, label: Int = R.string.undo, action: (() -> Unit)? = null) {
         scope.launch {
             snackbar.currentSnackbarData?.dismiss()
-            val action = if (undo == null) null else resources.getString(R.string.undo)
-            if (snackbar.showSnackbar(text, action, duration = SnackbarDuration.Short) == SnackbarResult.ActionPerformed) undo?.invoke()
+            val button = if (action == null) null else resources.getString(label)
+            if (snackbar.showSnackbar(text, button, duration = SnackbarDuration.Short) == SnackbarResult.ActionPerformed) action?.invoke()
         }
     }
     val songs = SongActions(
@@ -227,15 +236,26 @@ fun AppScreen(
             else -> tell(resources.getString(R.string.not_youtube_link))
         }
     }
-    fun download(videos: List<YouTubeVideo>) = youTube.enqueue(videos) { count, last ->
-        tell(
+    val noticeSeen by youTube.noticeSeen.collectAsStateWithLifecycle()
+    var awaitingNotice by remember { mutableStateOf<List<YouTubeVideo>?>(null) }
+    val context = LocalContext.current
+    // Verilmezse indirme yine çalışır, yalnız bildirimi görünmez.
+    val askNotifications = rememberLauncherForActivityResult(RequestPermission()) {}
+    fun enqueue(videos: List<YouTubeVideo>) {
+        val permission = Manifest.permission.POST_NOTIFICATIONS
+        if (context.checkSelfPermission(permission) != PackageManager.PERMISSION_GRANTED) askNotifications.launch(permission)
+        youTube.enqueue(videos) { count, last ->
             when {
-                videos.size > 1 -> resources.getString(R.string.queued_count, count)
-                last == EnqueueResult.ALREADY_OWNED -> resources.getString(R.string.already_owned)
-                last == EnqueueResult.ALREADY_QUEUED -> resources.getString(R.string.already_in_queue)
-                else -> resources.getString(R.string.added_to_downloads)
-            },
-        )
+                videos.size > 1 -> tell(resources.getString(R.string.queued_count, count))
+                last == EnqueueResult.ALREADY_OWNED ->
+                    tell(resources.getString(R.string.already_owned), R.string.play) { youTube.playOwned(videos.single().id) }
+                last == EnqueueResult.ALREADY_QUEUED -> tell(resources.getString(R.string.already_in_queue))
+                else -> tell(resources.getString(R.string.added_to_downloads))
+            }
+        }
+    }
+    fun download(videos: List<YouTubeVideo>) {
+        if (noticeSeen == true) enqueue(videos) else awaitingNotice = videos
     }
     LaunchedEffect(sharedText) {
         if (sharedText == null) return@LaunchedEffect
@@ -383,6 +403,11 @@ fun AppScreen(
                             song.artistId?.let { open(Page.Collection(CollectionRef(CollectionType.ARTIST, it.toString()))); sheet.collapse() }
                         },
                         neverPlay = player::toggleNeverPlay,
+                        download = {
+                            OnlineUri.videoId(song.mediaUri)?.let { id ->
+                                download(listOf(YouTubeVideo(id, song.title, song.artist, "https://i.ytimg.com/vi/$id/mqdefault.jpg", song.durationMs)))
+                            }
+                        },
                         collapse = sheet::collapse,
                         showItem = { connection.jumpTo(it, play = false) },
                         toggleLyrics = { haptics.click(); lyricsOpen = !lyricsOpen },
@@ -424,6 +449,21 @@ fun AppScreen(
                 collections.create(name, ids) { tell(resources.getString(R.string.added_to_playlist, name)) }
             },
             onDismiss = { addingToPlaylist = null },
+        )
+    }
+    awaitingNotice?.let { videos ->
+        AlertDialog(
+            onDismissRequest = { awaitingNotice = null },
+            title = { Text(stringResource(R.string.notice_title)) },
+            text = { Text(stringResource(R.string.notice_text)) },
+            confirmButton = {
+                TextButton({
+                    youTube.markNoticeSeen()
+                    awaitingNotice = null
+                    enqueue(videos)
+                }) { Text(stringResource(R.string.notice_ok)) }
+            },
+            dismissButton = { TextButton({ awaitingNotice = null }) { Text(stringResource(R.string.dismiss)) } },
         )
     }
     openVideo?.let { shown ->
@@ -521,5 +561,6 @@ private fun contextName(type: String?): Int = when (type) {
     "forgotten" -> R.string.context_forgotten
     "liked" -> R.string.liked_songs
     "youtube" -> R.string.youtube
+    "downloads" -> R.string.context_downloads
     else -> R.string.context_all
 }

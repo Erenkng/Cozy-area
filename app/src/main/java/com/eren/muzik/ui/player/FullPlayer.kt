@@ -131,6 +131,9 @@ data class PlayerActions(
     val addToPlaylist: () -> Unit,
     val openArtist: () -> Unit,
     val neverPlay: () -> Unit,
+
+    /** Yalnız çevrimiçi şarkıda. */
+    val download: () -> Unit,
     val collapse: () -> Unit,
     /** Sıradaki öğeye geç; çalıyorsa çalmaya, duruyorsa durmaya devam eder. */
     val showItem: (Long) -> Unit,
@@ -406,12 +409,12 @@ private fun TopBar(song: PlayableSong, listName: String, actions: PlayerActions,
             Text(stringResource(R.string.now_playing), style = MaterialTheme.typography.labelMedium)
             Text(listName, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        SongMenu(song, actions.neverPlay)
+        SongMenu(song, actions.neverPlay, actions.download)
     }
 }
 
 @Composable
-private fun SongMenu(song: PlayableSong, onNeverPlay: () -> Unit) {
+private fun SongMenu(song: PlayableSong, onNeverPlay: () -> Unit, onDownload: () -> Unit) {
     var open by remember { mutableStateOf(false) }
     var info by remember { mutableStateOf(false) }
     Box {
@@ -421,6 +424,7 @@ private fun SongMenu(song: PlayableSong, onNeverPlay: () -> Unit) {
                 { Text(stringResource(if (song.neverPlay) R.string.allow_play else R.string.never_play)) },
                 onClick = { open = false; onNeverPlay() },
             )
+            if (song.online) DropdownMenuItem({ Text(stringResource(R.string.download)) }, onClick = { open = false; onDownload() })
             if (!song.online) DropdownMenuItem({ Text(stringResource(R.string.file_info)) }, onClick = { open = false; info = true })
         }
     }

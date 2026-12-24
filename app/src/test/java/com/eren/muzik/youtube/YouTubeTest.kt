@@ -1,7 +1,6 @@
 package com.eren.muzik.youtube
 
 import com.eren.muzik.core.Clock
-import com.eren.muzik.data.db.DownloadEntity
 import com.eren.muzik.data.db.SearchCacheEntity
 import com.eren.muzik.data.db.YouTubeDao
 import com.eren.muzik.net.FakeServer
@@ -198,9 +197,4 @@ private class FakeDao : YouTubeDao {
     override suspend fun cached(key: String, page: String) = cache[key to page]
     override suspend fun cache(entry: SearchCacheEntity) { cache[entry.queryKey to entry.pageToken] = entry }
     override suspend fun deleteCacheBefore(before: Long) { cache.values.removeAll { it.fetchedAt < before } }
-    override fun observeDownloads(): Flow<List<DownloadEntity>> = flowOf(emptyList())
-    override suspend fun enqueue(download: DownloadEntity) = 1L
-    override suspend fun removeDownload(id: String) = Unit
-    override suspend fun songOf(videoId: String): Long? = null
-    override fun observeOwned(): Flow<List<String>> = flowOf(emptyList())
 }

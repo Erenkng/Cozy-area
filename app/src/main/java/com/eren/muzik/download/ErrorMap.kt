@@ -16,6 +16,14 @@ enum class DownloadError(@param:StringRes val message: Int) {
     HENUZ_YOK(R.string.error_henuz_yok),
     YER_YOK(R.string.error_yer_yok),
     AG_YOK(R.string.error_ag_yok),
+    /** Ses adresi süresinde bulunamadı. */
+    ZAMAN_ASIMI(R.string.error_zaman_asimi),
+
+    /** İnen dosyanın süresi tutmuyor ya da açılmıyor. */
+    BOZUK(R.string.error_bozuk),
+
+    /** Motor açılamadı ya da güncellenemedi. */
+    MOTOR_YOK(R.string.error_motor_yok),
     BILINMEYEN(R.string.error_bilinmeyen),
 }
 

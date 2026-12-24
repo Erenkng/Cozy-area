@@ -72,7 +72,7 @@ class EngineTestViewModel(private val app: Application) : AndroidViewModel(app) 
         viewModelScope.launch {
             val saved = withContext(Dispatchers.IO) {
                 // Önceki oturumdan kalan deneme dosyaları.
-                File(app.cacheDir, "dl").deleteRecursively()
+                File(app.cacheDir, "dl").listFiles()?.filterNot { it.name.startsWith("d-") }?.forEach { it.deleteRecursively() }
                 measurementLog.load()
             }
             _state.update { it.copy(measurements = saved) }
@@ -122,7 +122,7 @@ class EngineTestViewModel(private val app: Application) : AndroidViewModel(app) 
 
     private suspend fun runUpdate() {
         try {
-            val info = runner.update()
+            val info = container.motor.updateNow()
             _state.update { it.copy(engine = info, busy = null, message = R.string.engine_updated) }
         } catch (e: CancellationException) {
             throw e

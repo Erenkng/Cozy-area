@@ -50,6 +50,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.eren.muzik.R
+import com.eren.muzik.data.DownloadQuality
 import com.eren.muzik.data.OnlineQuality
 import com.eren.muzik.ui.components.IconAction
 import com.eren.muzik.ui.library.LibraryViewModel
@@ -75,34 +76,34 @@ fun SettingsScreen(
     Group(stringResource(R.string.settings_quality))
     val wifi by library.wifiQuality.collectAsStateWithLifecycle()
     val mobile by library.mobileQuality.collectAsStateWithLifecycle()
-    QualityItem(stringResource(R.string.quality_wifi), wifi, library::setWifiQuality)
-    QualityItem(stringResource(R.string.quality_mobile), mobile, library::setMobileQuality)
+    ChoiceItem(stringResource(R.string.quality_wifi), OnlineQuality.entries, wifi, { it.label }, { it.detail }, library::setWifiQuality)
+    ChoiceItem(stringResource(R.string.quality_mobile), OnlineQuality.entries, mobile, { it.label }, { it.detail }, library::setMobileQuality)
     Text(
         stringResource(R.string.quality_note), Modifier.padding(16.dp, 4.dp),
         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     Group(stringResource(R.string.settings_lyrics))
     val findLyrics by library.findLyrics.collectAsStateWithLifecycle()
-    Row(
-        Modifier.fillMaxWidth().toggleable(findLyrics, role = Role.Switch, onValueChange = library::setFindLyrics).padding(16.dp, 10.dp),
-        Arrangement.spacedBy(16.dp),
-        Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(stringResource(R.string.find_lyrics), style = MaterialTheme.typography.bodyLarge)
-            Text(stringResource(R.string.find_lyrics_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        Switch(findLyrics, null)
-    }
+    SwitchItem(stringResource(R.string.find_lyrics), stringResource(R.string.find_lyrics_note), findLyrics, library::setFindLyrics)
+    Group(stringResource(R.string.settings_download))
+    val downloadQuality by library.downloadQuality.collectAsStateWithLifecycle()
+    ChoiceItem(
+        stringResource(R.string.download_quality), DownloadQuality.entries, downloadQuality,
+        { if (it == DownloadQuality.HIGH) R.string.download_high else R.string.download_compatible },
+        { if (it == DownloadQuality.HIGH) R.string.download_high_detail else R.string.download_compatible_detail },
+        library::setDownloadQuality,
+    )
+    val wifiOnly by library.downloadWifiOnly.collectAsStateWithLifecycle()
+    SwitchItem(stringResource(R.string.download_wifi), stringResource(R.string.download_wifi_detail), wifiOnly, library::setDownloadWifiOnly)
     Group(stringResource(R.string.settings_other))
     Item(stringResource(R.string.show_welcome), null, onWelcome)
-    Item(stringResource(R.string.engine_test_title), stringResource(R.string.engine_test_about), onEngineTest)
     val result = benchmark.result
     Item(
         stringResource(if (benchmark.running) R.string.benchmark_running else R.string.benchmark_run),
         result?.let { stringResource(R.string.benchmark_result, it.medianMs, it.slowestMs) },
         library::runBenchmark,
     )
+    Item(stringResource(R.string.engine_test_title), stringResource(R.string.engine_test_about), onEngineTest)
 }
 
 private val OnlineQuality.label
@@ -120,9 +121,22 @@ private val OnlineQuality.detail
     }
 
 @Composable
-private fun QualityItem(title: String, chosen: OnlineQuality, onChoose: (OnlineQuality) -> Unit) {
+private fun SwitchItem(title: String, detail: String, checked: Boolean, onChange: (Boolean) -> Unit) = Row(
+    Modifier.fillMaxWidth().toggleable(checked, role = Role.Switch, onValueChange = onChange).padding(16.dp, 10.dp),
+    Arrangement.spacedBy(16.dp),
+    Alignment.CenterVertically,
+) {
+    Column(Modifier.weight(1f)) {
+        Text(title, style = MaterialTheme.typography.bodyLarge)
+        Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+    Switch(checked, null)
+}
+
+@Composable
+private fun <T> ChoiceItem(title: String, options: List<T>, chosen: T, label: (T) -> Int, detail: (T) -> Int, onChoose: (T) -> Unit) {
     var open by remember { mutableStateOf(false) }
-    Item(title, stringResource(chosen.label)) { open = true }
+    Item(title, stringResource(label(chosen))) { open = true }
     if (!open) return
     AlertDialog(
         onDismissRequest = { open = false },
@@ -130,16 +144,16 @@ private fun QualityItem(title: String, chosen: OnlineQuality, onChoose: (OnlineQ
         title = { Text(title) },
         text = {
             Column(Modifier.selectableGroup()) {
-                OnlineQuality.entries.forEach { quality ->
+                options.forEach { option ->
                     Row(
-                        Modifier.fillMaxWidth().selectable(quality == chosen, role = Role.RadioButton) { onChoose(quality); open = false }.padding(vertical = 10.dp),
+                        Modifier.fillMaxWidth().selectable(option == chosen, role = Role.RadioButton) { onChoose(option); open = false }.padding(vertical = 10.dp),
                         Arrangement.spacedBy(12.dp),
                         Alignment.CenterVertically,
                     ) {
-                        RadioButton(quality == chosen, null)
+                        RadioButton(option == chosen, null)
                         Column {
-                            Text(stringResource(quality.label), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
-                            Text(stringResource(quality.detail), style = MaterialTheme.typography.bodySmall)
+                            Text(stringResource(label(option)), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+                            Text(stringResource(detail(option)), style = MaterialTheme.typography.bodySmall)
                         }
                     }
                 }
