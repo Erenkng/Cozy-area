@@ -44,13 +44,14 @@ com.eren.muzik
 ├─ data/       Room, DAO'lar, depolar (LibraryRepo, QueueRepo, DownloadRepo)
 ├─ library/    MediaStore tarama, içe aktarma, kapaklar
 ├─ player/     PlaybackService, QueueEngine, PlayerConnection
+├─ artist/     ArtistInfoRepo, WebArtistSource, ArtistMatcher (internetten sanatçı bilgisi)
 ├─ youtube/    ApiKeyStore, YouTubeApi, QuotaTracker, LinkParser
 ├─ download/   YtDlpRunner, DownloadEngine, DownloadWorker, ErrorMap
 ├─ settings/   DataStore
 └─ ui/         theme, motion, gesture, components, ekranlar
 ```
 
-Bağımlılık yönü: `ui → player, library, youtube, download → data → core`. `player` ve `library`, `youtube` ile `download` paketlerini hiç görmez. Böylece YouTube tarafı bozulunca müzik çalmaya devam eder.
+Bağımlılık yönü: `ui → player, library, artist, youtube, download → data → core`. `player` ve `library`, internete çıkan `artist`, `youtube` ve `download` paketlerini hiç görmez. Böylece YouTube tarafı bozulunca müzik çalmaya devam eder.
 
 ```
 MediaStore ──► library ──► Room ◄── download ◄── yt-dlp
@@ -112,6 +113,16 @@ Karıştırmayı ExoPlayer'a bırakma; `shuffleModeEnabled` hep kapalı. Sıray�
 - Ad: sanatçı etiketi varsa yalnız `TitleRules.clean`, yoksa `TitleRules.split`. Etiketsiz dosyada MediaStore'un albüm diye verdiği klasör adı albüm sayılmaz.
 - Kapak yoksa `cover_key` boş metin olur, dosya değişene dek yeniden aranmaz. Kapaklar en çok 2 iş parçacığında, şarkılar yazıldıktan sonra hazırlanır.
 - Kapaklar `files/covers` altında 300 ve 1080 piksel. Baskın rengi bir kez hesapla, `cover_color` olarak sakla.
+
+### Sanatçı bilgisi (internet)
+
+Eren'in isteği, 24.12.2026. Sayfa her zaman telefondaki `artist_info` tablosundan ve kendi şarkılarından açılır; internet yalnız tazeler. Gerçek cevaplarla ayrıştırma denendi.
+
+- Kaynaklar hesapsız ve anahtarsız: MusicBrainz (kimlik, tür, albümler), Wikidata (doğru Vikipedi maddesi), Vikipedi (metin, fotoğraf; önce Türkçe). Dışarı giden tek bilgi sanatçının adıdır; sayfanın altında yazar.
+- Madde adı tahmin edilmez: "Duman" maddesi grubu değil dumanı anlatıyor. Yol hep MusicBrainz → Wikidata → Vikipedi.
+- Yalnız adı ya da takma adı birebir tutan aday kabul edilir (`ArtistMatcher`). Aynı adda birkaç sanatçı varsa Türkiye'den olan, o da ayırmıyorsa hiçbiri. Yanlışsa sayfadaki menüden kaldırılır ve kendiliğinden geri gelmez.
+- Fotoğraf Vikipedi'nin özet servisinden alınır; öteki servis Barış Manço için imzasını veriyordu. Küçük, yassı ya da adında logo/imza geçen resim alınmaz.
+- Yenileme: sayfa çevrimiçi açılınca bir günden eskiyse; uygulama çevrimiçi öne gelince bir haftadan eski ve hiç bakılmamış sanatçılar, çok şarkılı olandan başlayarak, girişte en çok 25 (mobil veride 5). MusicBrainz'e saniyede bir istek. 429 ya da kopan bağlantıda durulur, eldeki bilgi bozulmaz.
 
 ### Metin kuralları (denendi)
 

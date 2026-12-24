@@ -1,4 +1,4 @@
--- Muzik uygulaması veritabanı, sürüm 1.
+-- Muzik uygulaması veritabanı, sürüm 2. Sürüm 2: artist_info eklendi (Room AutoMigration).
 -- Room varlıkları bu şemayı birebir karşılamalı. SQLite üzerinde denendi (FTS4).
 
 CREATE TABLE artists (
@@ -137,4 +137,21 @@ CREATE TABLE api_usage (
   day_pt TEXT PRIMARY KEY NOT NULL,        -- America/Los_Angeles tarihi, YYYY-MM-DD
   searches INTEGER NOT NULL DEFAULT 0,
   units INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE artist_info (                 -- internetten alınan sanatçı bilgisi; çevrimdışı okunur
+  artist_id INTEGER PRIMARY KEY NOT NULL REFERENCES artists(id) ON DELETE CASCADE,
+  state TEXT NOT NULL,                     -- 'found', 'none' (bulunamadı), 'hidden' (kullanıcı yanlış dedi)
+  mbid TEXT,                               -- MusicBrainz kimliği
+  bio TEXT,                                -- Vikipedi girişi, düz metin
+  bio_url TEXT,
+  is_group INTEGER,
+  place TEXT,
+  begin_year INTEGER,                      -- kişide doğum, grupta kuruluş
+  end_year INTEGER,
+  genres TEXT,                             -- satır satır
+  discography TEXT,                        -- satır satır: yıl, sekme, albüm adı
+  image_key TEXT,                          -- files/covers içindeki anahtar
+  image_color INTEGER,
+  fetched_at INTEGER NOT NULL
 );

@@ -25,6 +25,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -62,6 +63,8 @@ fun Cover(
     modifier: Modifier = Modifier,
     large: Boolean = false,
     shape: Shape = CoverShape,
+    /** Yalnız sanatçı fotoğrafında: alanı doldurur, kenarı kırpılabilir. */
+    crop: Boolean = false,
 ) {
     val covers = LocalCovers.current
     val background = color?.let(::Color) ?: MaterialTheme.colorScheme.surfaceVariant
@@ -70,12 +73,13 @@ fun Cover(
             AsyncImage(
                 model = if (large) covers.large(coverKey) else covers.small(coverKey),
                 contentDescription = null,
-                contentScale = ContentScale.Fit,
+                contentScale = if (crop) ContentScale.Crop else ContentScale.Fit,
+                alignment = if (crop) BiasAlignment(0f, -0.5f) else Alignment.Center,
                 modifier = Modifier.fillMaxSize(),
             )
         } else {
             Icon(
-                painterResource(R.drawable.ic_notification),
+                painterResource(R.drawable.ic_note),
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.fillMaxSize(0.45f),

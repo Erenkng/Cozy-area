@@ -37,6 +37,16 @@ class CoverStore(private val context: Context) : CoverMaker {
             }
             key = digest(uri.toByteArray())
         }
+        return store(key, bitmap)
+    }
+
+    /** İnternetten gelen resim (sanatçı fotoğrafı); çözülemezse null. */
+    fun makeFrom(bytes: ByteArray): Cover? {
+        val key = digest(bytes)
+        return cached(key) ?: decode(bytes)?.let { store(key, it) }
+    }
+
+    private fun store(key: String, bitmap: Bitmap): Cover {
         val small = bitmap.fitInto(SMALL)
         write(bitmap.fitInto(LARGE), large(key))
         write(small, small(key))

@@ -49,6 +49,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.eren.muzik.R
+import com.eren.muzik.data.CollectionRow
 import com.eren.muzik.data.CollectionType
 import com.eren.muzik.ui.components.Cover
 import com.eren.muzik.ui.components.pressScale
@@ -169,15 +170,19 @@ fun AlbumsSection(viewModel: CollectionViewModel, onOpen: (CollectionRef) -> Uni
     if (albums?.isEmpty() == true) return EmptySection()
     TileGrid {
         items(albums.orEmpty(), key = { it.id }) { album ->
-            Tile(
-                { Cover(album.coverKey, album.coverColor, it, large = true, shape = MaterialTheme.shapes.medium) },
-                album.title,
-                album.subtitle ?: pluralStringResource(R.plurals.song_count, album.count, album.count),
-                Modifier.animateItem(),
-            ) { onOpen(CollectionRef(CollectionType.ALBUM, album.id)) }
+            AlbumTile(album, Modifier.animateItem()) { onOpen(CollectionRef(CollectionType.ALBUM, album.id)) }
         }
     }
 }
+
+@Composable
+fun AlbumTile(album: CollectionRow, modifier: Modifier = Modifier, onClick: () -> Unit) = Tile(
+    { Cover(album.coverKey, album.coverColor, it, large = true, shape = MaterialTheme.shapes.medium) },
+    album.title,
+    album.subtitle ?: pluralStringResource(R.plurals.song_count, album.count, album.count),
+    modifier,
+    onClick,
+)
 
 /** Üç sütun yuvarlak. */
 @Composable
@@ -197,7 +202,7 @@ fun ArtistsSection(viewModel: CollectionViewModel, onOpen: (CollectionRef) -> Un
                 Modifier.animateItem().pressScale(source).clickable(source, null) { onOpen(CollectionRef(CollectionType.ARTIST, artist.id)) },
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Cover(artist.coverKey, artist.coverColor, Modifier.fillMaxWidth().aspectRatio(1f), shape = CircleShape)
+                Cover(artist.coverKey, artist.coverColor, Modifier.fillMaxWidth().aspectRatio(1f), shape = CircleShape, crop = true)
                 Text(
                     artist.title,
                     Modifier.padding(top = 8.dp),

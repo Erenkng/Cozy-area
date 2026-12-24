@@ -107,6 +107,25 @@
     <string name="sort_artist">Sanatçıya göre</string>
     <string name="sort_added">Son eklenen</string>
     <string name="sort_played">En çok çalınan</string>
+    <!-- Sanatçı sayfası -->
+    <string name="artist_most_played">En çok dinlediklerin</string>
+    <string name="artist_about">Hakkında</string>
+    <string name="artist_albums">Kütüphanendeki albümler</string>
+    <string name="artist_discography">Diskografi</string>
+    <string name="group">Grup</string>
+    <string name="founded">Kuruluş %1$d</string>
+    <string name="born">Doğum %1$d</string>
+    <string name="read_more">Devamını oku</string>
+    <string name="read_less">Kısalt</string>
+    <string name="wikipedia">Vikipedi’de aç</string>
+    <string name="show_all">Tümünü göster (%1$d)</string>
+    <string name="in_library">Kütüphanende var</string>
+    <string name="artist_source">Bilgiler MusicBrainz ve Vikipedi’den (CC BY-SA), %1$s tarihinde alındı. Bunun için internete yalnız sanatçının adı gönderilir.</string>
+    <string name="artist_loading">Sanatçı bilgisi getiriliyor</string>
+    <string name="artist_offline">İnternete bağlanınca sanatçının fotoğrafı ve bilgileri burada görünecek; sonra çevrimdışı da açılır.</string>
+    <string name="artist_unknown">Bu sanatçı için kesin eşleşen bir bilgi bulunamadı.</string>
+    <string name="artist_refresh">Bilgileri yenile</string>
+    <string name="artist_wrong">Bu bilgi yanlış, kaldır</string>
     <string name="section_empty">Burada henüz bir şey yok</string>
 
     <!-- Gezinme ve ekranlar -->

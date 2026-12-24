@@ -18,6 +18,8 @@ Eren'in seçimi, 24.12.2026 (25 seçenekli sayfadan, 2 numara). `ui/theme` ve bi
 | Ana | Saate göre selam; zeminde çalan şarkının renginde ışık; kapağın bulanık haliyle büyük "Devam et" kartı; son döndürdüklerin iki sütun renkli kısa yol; ötekiler büyük kapak rafı. Hiç geçmiş yokken son eklenenler iki sütun büyük kapak |
 | Kütüphane | Tepede çalan kapağın renginde ışık. Başlık, altında sayı ve süre, sağda yeniden tara; aşağı kaydırınca başlık kapanır, bölümler kalır. Şarkılar: tek satırda sıralama, karıştır, çal; 40 şarkıdan sonra sağda Türkçe harf çubuğu. Listeler: "Beğendiklerim" bandı ve iki sütun kapak. Albümler iki sütun, sanatçılar üç sütun yuvarlak, klasörler satır |
 | Küme sayfası | Liste, albüm, sanatçı, klasör: ortada kapak (dört farklı kapak varsa ikişerli), ad, şarkı sayısı ve süre, Çal ve Karışık çal. Çalma listesinde Düzenle: sürükle ya da çıkar |
+| Sanatçı sayfası | Tepeden başlayıp zemine eriyen fotoğraf, büyük ad, yer ve yıllar, türler. Çal ve Karışık çal; en çok dinlediklerin; Hakkında (5 satır, açılır); kütüphanendeki albümler; şarkılar; diskografi (sende olan albümde tik) |
+| Logo | Ses çubuklarından M; zeminde uygulamanın fikri olan akan kapak rengi (mavi, mor, şeftali). Tek renkli hali Samsung'un tema renklerine uyar; bildirim simgesi de aynı M. `docs/ekranlar/logo.png` |
 | Seçim | Uzun bas: satır vurgulanır, altta işlem çubuğu (sıraya ekle, listeye ekle, listeden çıkar) |
 | Gezinme | Yalnız simge, 4 sekme; adları ekran okuyucuya okunur |
 

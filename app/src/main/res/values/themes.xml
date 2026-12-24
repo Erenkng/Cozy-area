@@ -3,5 +3,6 @@
     <!-- Yalnız ilk kare için; renkler ui/theme içinde. -->
     <style name="Theme.Muzik" parent="@android:style/Theme.DeviceDefault.NoActionBar">
         <item name="android:windowBackground">@color/background</item>
+        <item name="android:windowSplashScreenBackground">@color/background</item>
     </style>
 </resources>

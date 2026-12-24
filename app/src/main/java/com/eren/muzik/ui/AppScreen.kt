@@ -67,6 +67,7 @@ import com.eren.muzik.data.SongListItem
 import com.eren.muzik.player.PlayContext
 import com.eren.muzik.player.ProblemKind
 import com.eren.muzik.ui.collection.AddToPlaylistSheet
+import com.eren.muzik.ui.collection.ArtistScreen
 import com.eren.muzik.ui.collection.CollectionRef
 import com.eren.muzik.ui.collection.CollectionScreen
 import com.eren.muzik.ui.collection.CollectionViewModel
@@ -131,6 +132,7 @@ fun AppScreen(onOpenEngineTest: () -> Unit) {
     var sleepOpen by rememberSaveable { mutableStateOf(false) }
     // Açık küme sayfası; metin olarak saklanır ki ekran yeniden kurulunca kaybolmasın.
     var openPage by rememberSaveable { mutableStateOf<String?>(null) }
+    var pageBefore by rememberSaveable { mutableStateOf<String?>(null) }
     val selection = remember { Selection() }
     var addingToPlaylist by remember { mutableStateOf<List<Long>?>(null) }
     var position by remember { mutableLongStateOf(connection.positionMs) }
@@ -155,7 +157,10 @@ fun AppScreen(onOpenEngineTest: () -> Unit) {
     }
     UndoMessage(player, snackbar)
     ProblemMessage(player, snackbar)
-    BackHandler(openPage != null && !sheet.expanded && !selection.active) { openPage = null }
+    BackHandler(openPage != null && !sheet.expanded && !selection.active) {
+        openPage = pageBefore
+        pageBefore = null
+    }
     BackHandler(selection.active && !sheet.expanded) { selection.clear() }
     PredictiveBackHandler(sheet.expanded) { events ->
         try {
@@ -228,9 +233,17 @@ fun AppScreen(onOpenEngineTest: () -> Unit) {
                     ) { page ->
                         if (page != null) {
                             Surface(Modifier.fillMaxSize()) {
-                                CollectionScreen(
-                                    CollectionRef.restore(page), collections, songs,
-                                    onBack = { openPage = null },
+                                val ref = CollectionRef.restore(page)
+                                if (ref.type == CollectionType.ARTIST) {
+                                    // Sanatçıdan açılan albümden geri dönünce yine sanatçı.
+                                    ArtistScreen(
+                                        ref.id.toLong(), collections, songs,
+                                        onOpen = { openPage = it.save(); pageBefore = page },
+                                        onBack = { openPage = null },
+                                    )
+                                } else CollectionScreen(
+                                    ref, collections, songs,
+                                    onBack = { openPage = pageBefore; pageBefore = null },
                                     onRemoved = { id, before, title ->
                                         tell(resources.getString(R.string.removed_from_playlist, title)) { collections.restore(id, before) }
                                     },
@@ -284,6 +297,7 @@ fun AppScreen(onOpenEngineTest: () -> Unit) {
                 }) {
                     tab = it
                     openPage = null
+                    pageBefore = null
                     selection.clear()
                 }
             }

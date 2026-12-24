@@ -48,6 +48,8 @@ class CollectionRepo(private val dao: CollectionDao, private val clock: Clock) {
         rows.map { Playlist(it.id, it.name, it.count, byList[it.id].orEmpty().distinctBy(PlaylistCover::coverKey).take(4)) }
     }
 
+    fun albumsOf(artistId: Long): Flow<List<CollectionRow>> = dao.albumsOf(artistId)
+
     fun songs(type: CollectionType, id: String): Flow<List<SongListItem>> = when (type) {
         CollectionType.PLAYLIST -> dao.playlistSongs(id.toLong())
         CollectionType.LIKED -> dao.likedSongs()

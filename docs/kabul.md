@@ -43,3 +43,7 @@ Yapıldı: tema, bileşenler, mini ve tam ekran oynatıcı, kapak kaydırma, çi
 Kütüphane bölümleri, çalma listeleri (oluştur, ad değiştir, sil, ekle, çıkar ve geri al, sırala), çoklu seçim ve uyku zamanlayıcı (F15, v1'den öne alındı) da yapıldı. Çalma listesi işlemleri ve zamanlayıcının sesi kısıp durdurması bilgisayarda gerçek Room ve oynatıcıyla denendi; telefonda denenmedi.
 
 Kaldı: satırı kaydırarak sıraya ekleme; ayarlar ve jest anahtarları; açık tema; JankStats ölçümü.
+
+## Sanatçı bilgisi (24.12.2026)
+
+Birim testler: eşleştirme, çevrimdışı okuma, kopan bağlantı, "yanlış" deme, toplu yenileme sınırı. Bilgisayarda bir kez denendi: gerçek MusicBrainz, Wikidata ve Vikipedi cevaplarıyla ayrıştırma ve sürüm 1 veritabanının yükseltilmesi (şarkı, beğeni ve liste korundu). Uygulamanın kendisinin internete çıkması ve uçak modundan dönünce tazelemesi telefonda denenmedi.

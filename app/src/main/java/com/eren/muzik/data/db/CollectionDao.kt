@@ -24,9 +24,20 @@ abstract class CollectionDao {
     abstract fun albums(): Flow<List<CollectionRow>>
 
     @Query(
-        """SELECT CAST(ar.id AS TEXT) AS id, ar.name AS title, NULL AS subtitle, COUNT(*) AS count,
+        """SELECT CAST(al.id AS TEXT) AS id, al.name AS title, ar.name AS subtitle, COUNT(*) AS count,
         MAX(NULLIF(s.cover_key, '')) AS cover_key, s.cover_color
-        FROM songs s JOIN artists ar ON ar.id = s.artist_id GROUP BY ar.id ORDER BY ar.name_key""",
+        FROM songs s JOIN albums al ON al.id = s.album_id LEFT JOIN artists ar ON ar.id = al.artist_id
+        WHERE s.artist_id = :artistId GROUP BY al.id ORDER BY al.year DESC, al.name_key""",
+    )
+    abstract fun albumsOf(artistId: Long): Flow<List<CollectionRow>>
+
+    /** Fotoğrafı varsa o, yoksa bir şarkısının kapağı. */
+    @Query(
+        """SELECT CAST(ar.id AS TEXT) AS id, ar.name AS title, NULL AS subtitle, COUNT(*) AS count,
+        COALESCE(i.image_key, MAX(NULLIF(s.cover_key, ''))) AS cover_key,
+        CASE WHEN i.image_key IS NULL THEN s.cover_color ELSE i.image_color END AS cover_color
+        FROM songs s JOIN artists ar ON ar.id = s.artist_id LEFT JOIN artist_info i ON i.artist_id = ar.id
+        GROUP BY ar.id ORDER BY ar.name_key""",
     )
     abstract fun artists(): Flow<List<CollectionRow>>
 
