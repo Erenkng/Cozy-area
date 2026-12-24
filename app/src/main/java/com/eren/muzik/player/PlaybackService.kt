@@ -10,6 +10,7 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.CommandButton
@@ -111,7 +112,7 @@ class PlaybackService : MediaLibraryService() {
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             if (isPlaying) {
-                failures = 0
+                if (player.currentTracks.isTypeSupported(C.TRACK_TYPE_AUDIO)) failures = 0
                 // Son şarkı bitip yeniden başlatıldıysa yeni bir dinlemedir.
                 if (!tracker.active) track()
             } else if (player.mediaItemCount > 0) {
@@ -130,11 +131,31 @@ class PlaybackService : MediaLibraryService() {
             if (error.errorCode == PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND && songId != null) {
                 scope.launch { container.libraryRepo.setMissing(listOf(songId), true) }
             }
-            // Bozuk şarkıda takılıp kalma, sıradakine geç. Çalmıyorken dokunma: açılışta ses kendiliğinden başlamasın.
-            if (player.playWhenReady && ++failures <= MAX_FAILURES && player.hasNextMediaItem()) {
-                player.seekToNextMediaItem()
-                player.prepare()
-            }
+            skipBroken(ProblemKind.of(error.errorCode))
+        }
+
+        override fun onTracksChanged(tracks: Tracks) = skipIfSilent()
+
+        override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) = skipIfSilent()
+    }
+
+    /** Telefonda çözücüsü olmayan biçimde ExoPlayer hata vermez, süre işler ama ses çıkmaz. */
+    private fun skipIfSilent() {
+        val tracks = player.currentTracks
+        if (!tracks.isEmpty && !tracks.isTypeSupported(C.TRACK_TYPE_AUDIO)) skipBroken(ProblemKind.UNSUPPORTED)
+    }
+
+    /** Sorunlu şarkıda takılıp kalma. Çalmıyorken dokunma: açılışta ses kendiliğinden başlamasın. */
+    private fun skipBroken(kind: ProblemKind) {
+        if (!player.playWhenReady) return
+        val title = player.currentMediaItem?.mediaMetadata?.title ?: getString(R.string.unknown_song)
+        queue.report(PlaybackProblem(title.toString(), kind))
+        if (++failures <= MAX_FAILURES && player.hasNextMediaItem()) {
+            player.seekToNextMediaItem()
+            player.prepare()
+        } else {
+            failures = 0
+            player.pause()
         }
     }
 

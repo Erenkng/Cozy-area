@@ -74,6 +74,21 @@ Ekran durumu: her ekranda bir `ViewModel`, bir `StateFlow<UiState>`. Oynatıcı 
 - Konumu kaydet: çalarken 5 saniyede bir, ayrıca duraklatma, şarkı değişimi ve `onTaskRemoved` anında.
 - Android 17 kuralları (`minSdk 37` olduğu için baştan geçerli): çalmayı kullanıcı dokunuşu başlatır, telefon açılışında çalma yok, uyku zamanlayıcı sistem sesini değil `player.volume` değerini kısar. Ses odağı reddedilirse "Çalmak için dokun" göster.
 
+### Ses biçimleri
+
+Media3 1.11.2 ile, üretilmiş dosyalarla bilgisayarda denendi. "Açılıyor" dosyanın okunduğu ve biçimin tanındığı anlamına gelir; ses telefonda dinlenmedi.
+
+| Biçim | Durum |
+|---|---|
+| FLAC (16 bit, 24 bit / 96 kHz), MP3, AAC / M4A, OGG Vorbis, Opus | Açılıyor; çözücü Android'in kendisinde |
+| WAV (stereo, 24 bit / 192 kHz'e kadar) | Açılıyor, çözücü gerekmiyor |
+| ALAC (`.m4a`) | Dosya açılıyor, çalması telefonda çözücü olmasına bağlı |
+| WMA, AIFF | Açılmıyor |
+| Mono WAV, 24 bit ya da 48 kHz üstü | Açılmıyor (Media3, başlıktaki kanal bilgisini AudioTrack'in tanımadığı biçimde veriyor) |
+
+- Çözücüsü olmayan biçimde ExoPlayer hata vermez: süre işler, ses çıkmaz. `PlaybackService.skipIfSilent` bunu yakalar.
+- Çalınamayan şarkıda neden ekranda yazar (`PlaybackProblem`) ve sıradakine geçilir; üst üste 5'ten sonra durur.
+
 ### Sıra (QueueEngine)
 
 Karıştırmayı ExoPlayer'a bırakma; `shuffleModeEnabled` hep kapalı. Sırayı uygulama kurar ve ExoPlayer'a düz liste verir. Böylece görünen sıra ile çalan sıra hep aynıdır.

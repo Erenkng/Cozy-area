@@ -12,6 +12,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -59,6 +60,8 @@ class PlayerConnection(
     val undo: StateFlow<UndoPoint?> = _undo
 
     val queueState: StateFlow<QueueState> = queue.state
+
+    val problems: SharedFlow<PlaybackProblem> = queue.problems
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val nowPlaying: Flow<NowPlaying> = combine(

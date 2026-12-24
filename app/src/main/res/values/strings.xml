@@ -12,6 +12,10 @@
     <string name="seek">İlerleme</string>
     <string name="open_player">Oynatıcıyı aç</string>
     <string name="collapse_player">Oynatıcıyı küçült</string>
+    <string name="unknown_song">Bu şarkı</string>
+    <string name="problem_missing">%1$s çalınamadı: dosya bulunamadı</string>
+    <string name="problem_unsupported">%1$s çalınamadı: telefon bu ses biçimini açamıyor</string>
+    <string name="problem_broken">%1$s çalınamadı: dosya bozuk olabilir</string>
     <string name="tap_to_play">Çalmak için dokun</string>
     <string name="shuffle_on">Karıştırma açık</string>
     <string name="shuffle_off">Karıştırma kapalı</string>

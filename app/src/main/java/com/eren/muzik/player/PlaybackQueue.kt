@@ -7,7 +7,9 @@ import com.eren.muzik.data.db.QueueItemEntity
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -20,6 +22,13 @@ import kotlinx.coroutines.sync.withLock
 class PlaybackQueue(private val repo: QueueRepo, scope: CoroutineScope) {
     private val _state = MutableStateFlow(QueueState())
     val state: StateFlow<QueueState> = _state
+
+    private val _problems = MutableSharedFlow<PlaybackProblem>(extraBufferCapacity = 8)
+    val problems: SharedFlow<PlaybackProblem> = _problems
+
+    fun report(problem: PlaybackProblem) {
+        _problems.tryEmit(problem)
+    }
 
     /** Son bilinen konum; oynatıcı hazır değilken gösterilir. */
     var positionMs = 0L

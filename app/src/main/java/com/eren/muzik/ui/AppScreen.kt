@@ -34,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -46,6 +47,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.eren.muzik.R
 import com.eren.muzik.data.SongListItem
 import com.eren.muzik.player.PlayContext
+import com.eren.muzik.player.ProblemKind
 import com.eren.muzik.ui.downloads.DownloadsScreen
 import com.eren.muzik.ui.home.HomeScreen
 import com.eren.muzik.ui.library.LibraryScreen
@@ -60,6 +62,7 @@ import com.eren.muzik.ui.player.rememberPlayerSheetState
 import com.eren.muzik.ui.search.SearchScreen
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 private enum class Tab(@param:StringRes val label: Int, @param:DrawableRes val icon: Int) {
@@ -102,6 +105,7 @@ fun AppScreen(onOpenEngineTest: () -> Unit) {
         }
     }
     UndoMessage(player, snackbar)
+    ProblemMessage(player, snackbar)
     PredictiveBackHandler(sheet.expanded) { events ->
         try {
             events.collect { sheet.followBack(it.progress) }
@@ -196,6 +200,22 @@ private fun UndoMessage(player: PlayerViewModel, snackbar: SnackbarHostState) {
         }
         val result = snackbar.showSnackbar(message, action, duration = SnackbarDuration.Indefinite)
         if (result == SnackbarResult.ActionPerformed) player.connection.undoListChange()
+    }
+}
+
+/** Çalınamayan şarkı sessizce atlanmaz, nedeni söylenir. */
+@Composable
+private fun ProblemMessage(player: PlayerViewModel, snackbar: SnackbarHostState) {
+    val resources = LocalResources.current
+    LaunchedEffect(Unit) {
+        player.connection.problems.collectLatest { problem ->
+            val text = when (problem.kind) {
+                ProblemKind.MISSING -> R.string.problem_missing
+                ProblemKind.UNSUPPORTED -> R.string.problem_unsupported
+                ProblemKind.BROKEN -> R.string.problem_broken
+            }
+            snackbar.showSnackbar(resources.getString(text, problem.title), duration = SnackbarDuration.Long)
+        }
     }
 }
 
