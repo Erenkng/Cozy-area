@@ -195,16 +195,20 @@ fun AppScreen(onOpenEngineTest: () -> Unit) {
     Surface(Modifier.fillMaxSize()) {
         Box {
             Column {
-                // Ana ekranın renkli zemini durum çubuğunun altına da uzanır; ötekiler altından başlar.
+                // Ana ve Kütüphane'nin renkli zemini durum çubuğunun altına da uzanır; ötekiler altından başlar.
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     Crossfade(tab, animationSpec = Motion.fade(), label = "sekme") { shown ->
                         // Sekmeye dönünce liste kaldığı yerde.
                         tabs.SaveableStateProvider(shown) {
-                            Box(if (shown == Tab.HOME) Modifier.fillMaxSize() else Modifier.fillMaxSize().statusBarsPadding()) {
+                            Box(if (shown == Tab.HOME || shown == Tab.LIBRARY) Modifier.fillMaxSize() else Modifier.fillMaxSize().statusBarsPadding()) {
                                 when (shown) {
                                     Tab.HOME -> HomeScreen(now, { position }, songs, onOpen = sheet::expand, onToggle = connection::togglePlay)
                                     Tab.SEARCH -> SearchScreen(library, songs)
-                                    Tab.LIBRARY -> LibraryScreen(library, collections, songs, onOpen = { openPage = it.save() })
+                                    Tab.LIBRARY -> LibraryScreen(
+                                        library, collections, songs, now.song?.coverColor,
+                                        onOpen = { openPage = it.save() },
+                                        onMessage = { tell(it) },
+                                    )
                                     Tab.DOWNLOADS -> DownloadsScreen(library, onOpenEngineTest)
                                 }
                             }
@@ -235,7 +239,14 @@ fun AppScreen(onOpenEngineTest: () -> Unit) {
                         }
                     }
                     SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter)) { data ->
-                        Snackbar(data, actionColor = MaterialTheme.colorScheme.inversePrimary)
+                        val colors = MaterialTheme.colorScheme
+                        Snackbar(
+                            data,
+                            shape = MaterialTheme.shapes.medium,
+                            containerColor = colors.surfaceContainerHighest,
+                            contentColor = colors.onSurface,
+                            actionColor = colors.primary,
+                        )
                     }
                 }
                 AnimatedVisibility(selection.active) {

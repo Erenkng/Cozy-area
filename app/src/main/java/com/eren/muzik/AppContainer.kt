@@ -24,6 +24,7 @@ import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import com.eren.muzik.settings.SettingsStore
 import java.io.File
 
 /** Elle bağımlılık enjeksiyonu. */
@@ -37,6 +38,7 @@ class AppContainer(context: Context) {
     val libraryRepo by lazy { LibraryRepo(database.songDao()) }
     val collectionRepo by lazy { CollectionRepo(database.collectionDao(), clock) }
     val sleepTimer = SleepTimer(clock)
+    val settings = SettingsStore(context)
     val coverStore = CoverStore(context)
     val libraryScanner by lazy {
         LibraryScanner(MediaStoreAudioSource(context.contentResolver), libraryRepo, coverStore)

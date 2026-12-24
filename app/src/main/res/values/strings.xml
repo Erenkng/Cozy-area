@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources xmlns:tools="http://schemas.android.com/tools">
+<resources>
     <string name="app_name">Müzik</string>
 
     <!-- Oynatma -->
@@ -97,6 +97,16 @@
     <string name="section_albums">Albümler</string>
     <string name="section_artists">Sanatçılar</string>
     <string name="section_folders">Klasörler</string>
+    <string name="count_playlists">%1$d liste</string>
+    <string name="count_albums">%1$d albüm</string>
+    <string name="count_artists">%1$d sanatçı</string>
+    <string name="count_folders">%1$d klasör</string>
+    <string name="root_folder">Ana klasör</string>
+    <string name="library_empty">Telefonda müzik bulunamadı. Şarkı attıktan sonra sağ üstteki düğmeyle yeniden tara.</string>
+    <string name="sort_title">Ada göre</string>
+    <string name="sort_artist">Sanatçıya göre</string>
+    <string name="sort_added">Son eklenen</string>
+    <string name="sort_played">En çok çalınan</string>
     <string name="section_empty">Burada henüz bir şey yok</string>
 
     <!-- Gezinme ve ekranlar -->
@@ -110,7 +120,7 @@
     <string name="good_day">İyi günler</string>
     <string name="good_evening">İyi akşamlar</string>
     <string name="good_night">İyi geceler</string>
-    <string name="home_empty">Henüz şarkı yok. Kütüphane sekmesinden taramayı başlat.</string>
+    <string name="home_empty">Henüz şarkı yok. Kütüphane sekmesine geç.</string>
     <string name="downloads_empty">İndirme henüz hazır değil. Denemeler burada:</string>
 
     <!-- Kütüphane (Aşama 1, geçici ekran) -->
@@ -128,8 +138,8 @@
     <string name="scan_listing">Müzik dosyaları aranıyor</string>
     <string name="scan_songs">Şarkılar ekleniyor: %1$d / %2$d</string>
     <string name="scan_covers">Kapaklar hazırlanıyor: %1$d / %2$d</string>
-    <string name="scan_done" tools:ignore="PluralsCandidate">Tarama bitti: %1$d yeni, %2$d güncellendi, %3$d eksik</string>
-    <string name="scan_failed">Tarama yarıda kaldı. “Yeniden tara”ya bas.</string>
+    <string name="scan_done">Tarama bitti: %1$d yeni, %2$d güncellendi, %3$d eksik</string>
+    <string name="scan_failed">Tarama yarıda kaldı. Sağ üstteki düğmeyle yeniden dene.</string>
     <string name="rescan">Yeniden tara</string>
     <string name="benchmark_run">Arama hızını ölç</string>
     <string name="benchmark_running">Ölçülüyor…</string>
@@ -153,8 +163,8 @@
     <string name="measurements_title">Ölçümler</string>
     <string name="share_report">Raporu paylaş (ölçümler + günlük)</string>
     <string name="share_csv">CSV olarak paylaş</string>
-    <string name="summary_fast" tools:ignore="PluralsCandidate">Hızlı: %1$d / %2$d indi, çözümleme ortancası %3$s (hedef 9 / 10 ve 8 sn altı)</string>
-    <string name="summary_compat" tools:ignore="PluralsCandidate">Uyumlu: %1$d / %2$d indi, çözümleme ortancası %3$s (hedef en az 3)</string>
+    <string name="summary_fast">Hızlı: %1$d / %2$d indi, çözümleme ortancası %3$s (hedef 9 / 10 ve 8 sn altı)</string>
+    <string name="summary_compat">Uyumlu: %1$d / %2$d indi, çözümleme ortancası %3$s (hedef en az 3)</string>
 
     <string name="busy_preparing">Motor hazırlanıyor. İlk açılışta biraz sürer.</string>
     <string name="busy_updating">Motor güncelleniyor</string>

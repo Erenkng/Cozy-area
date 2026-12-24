@@ -42,6 +42,8 @@ data class SongListItem(
     @ColumnInfo(name = "cover_key") val coverKey: String?,
     @ColumnInfo(name = "cover_color") val coverColor: Int?,
     val missing: Boolean,
+    @ColumnInfo(name = "added_at") val addedAt: Long,
+    @ColumnInfo(name = "play_count") val playCount: Int,
 )
 
 /** Çalmak ve oynatıcıda göstermek için gereken her şey. */

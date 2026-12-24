@@ -71,7 +71,11 @@ android {
     androidResources { localeFilters += "tr" }
 
     // Tek hedef Galaxy A55; ChromeOS için x86_64 gerekmiyor.
-    lint { disable += "ChromeOsAbiSupport" }
+    lint {
+        disable += "ChromeOsAbiSupport"
+        // Türkçede sayıdan sonra ad çoğul olmaz: "1 liste", "5 liste".
+        disable += "PluralsCandidate"
+    }
 
 }
 
@@ -83,6 +87,7 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.media3.exoplayer)

@@ -41,8 +41,6 @@ import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.StrokeCap
@@ -63,9 +61,10 @@ import com.eren.muzik.player.NowPlaying
 import com.eren.muzik.player.PlayContext
 import com.eren.muzik.ui.SongActions
 import com.eren.muzik.ui.components.Cover
-import com.eren.muzik.ui.components.PlayButton
-import com.eren.muzik.ui.components.pressScale
 import com.eren.muzik.ui.components.LocalCovers
+import com.eren.muzik.ui.components.PlayButton
+import com.eren.muzik.ui.components.coverGlow
+import com.eren.muzik.ui.components.pressScale
 import com.eren.muzik.ui.motion.Motion
 import com.eren.muzik.ui.player.formatTime
 import com.eren.muzik.ui.theme.ReadableColor
@@ -83,31 +82,11 @@ fun HomeScreen(
     val shelves by viewModel.shelves.collectAsStateWithLifecycle()
     val hour = remember { viewModel.hour() }
     val list = rememberLazyListState()
-    val background = MaterialTheme.colorScheme.background
-    val glow by animateColorAsState(
-        now.song?.coverColor?.let { Color(ReadableColor.background(it)) } ?: background,
-        Motion.colorFlow(),
-        label = "ışık",
-    )
     LazyColumn(
         state = list,
-        modifier = Modifier.fillMaxSize().drawBehind {
-            // Işık listeyle birlikte yukarı kayar.
-            if (list.firstVisibleItemIndex > 0) return@drawBehind
-            val height = GLOW_HEIGHT.dp.toPx()
-            val top = -list.firstVisibleItemScrollOffset.toFloat()
-            drawRect(
-                Brush.verticalGradient(
-                    0f to glow.copy(alpha = 0.85f),
-                    0.35f to glow.copy(alpha = 0.5f),
-                    0.7f to glow.copy(alpha = 0.14f),
-                    1f to glow.copy(alpha = 0f),
-                    startY = top,
-                    endY = top + height,
-                ),
-                Offset(0f, top),
-                Size(size.width, height),
-            )
+        // Işık listeyle birlikte yukarı kayar.
+        modifier = Modifier.fillMaxSize().coverGlow(now.song?.coverColor) {
+            if (list.firstVisibleItemIndex > 0) null else -list.firstVisibleItemScrollOffset.toFloat()
         },
         contentPadding = PaddingValues(bottom = 28.dp),
     ) {
@@ -301,5 +280,3 @@ private fun CoverCard(song: SongListItem, modifier: Modifier, onPlay: () -> Unit
 @Composable
 private fun ShelfTitle(title: Int) =
     Text(stringResource(title), Modifier.padding(16.dp, 26.dp, 16.dp, 10.dp), style = MaterialTheme.typography.titleMedium.copy(fontSize = 20.sp))
-
-private const val GLOW_HEIGHT = 460

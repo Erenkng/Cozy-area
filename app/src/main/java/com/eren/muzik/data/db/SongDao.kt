@@ -176,5 +176,5 @@ data class CoverTarget(val id: Long, @ColumnInfo(name = "media_uri") val mediaUr
 
 /** Şarkı satırı için sütunlar; ardından WHERE ya da ORDER BY gelir. */
 internal const val SONG_LIST_COLUMNS = """SELECT s.id, s.title, ar.name AS artist, al.name AS album, s.duration_ms,
-    NULLIF(s.cover_key, '') AS cover_key, s.cover_color, s.missing
+    NULLIF(s.cover_key, '') AS cover_key, s.cover_color, s.missing, s.added_at, s.play_count
     FROM songs s LEFT JOIN artists ar ON ar.id = s.artist_id LEFT JOIN albums al ON al.id = s.album_id"""

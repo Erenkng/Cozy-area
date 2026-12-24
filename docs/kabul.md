@@ -40,4 +40,6 @@ Bilgisayardaki deneme gerçek bir hata buldu ve düzeltildi: sırada satır taş
 
 Yapıldı: tema, bileşenler, mini ve tam ekran oynatıcı, kapak kaydırma, çift dokunma, sıra ekranı ve sürükleme, titreşim, animasyonların tamamı (`docs/tasarim.md`), Ana, Ara, Kütüphane > Şarkılar.
 
-Kaldı: albüm, sanatçı, liste ve klasör görünümleri; liste oluşturma ve "listeye ekle"; satırı kaydırarak sıraya ekleme; çoklu seçim; ayarlar ve jest anahtarları; açık tema; JankStats ölçümü. Sırada sürüklerken liste kenarda kendiliğinden kaymıyor.
+Kütüphane bölümleri, çalma listeleri (oluştur, ad değiştir, sil, ekle, çıkar ve geri al, sırala), çoklu seçim ve uyku zamanlayıcı (F15, v1'den öne alındı) da yapıldı. Çalma listesi işlemleri ve zamanlayıcının sesi kısıp durdurması bilgisayarda gerçek Room ve oynatıcıyla denendi; telefonda denenmedi.
+
+Kaldı: satırı kaydırarak sıraya ekleme; ayarlar ve jest anahtarları; açık tema; JankStats ölçümü.

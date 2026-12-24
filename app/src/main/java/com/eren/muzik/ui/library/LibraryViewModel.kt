@@ -5,19 +5,26 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.eren.muzik.MuzikApp
 import com.eren.muzik.data.SongListItem
+import com.eren.muzik.data.SongSort
 import com.eren.muzik.library.ScanProgress
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 data class ScanState(val progress: ScanProgress? = null, val failed: Boolean = false)
+
+/** [letters] harf çubuğu için; harfe göre sıralı değilse boş. */
+data class SortedSongs(val songs: List<SongListItem>, val sort: SongSort, val letters: List<Pair<String, Int>>)
 
 data class BenchmarkState(val running: Boolean = false, val result: BenchmarkResult? = null)
 
@@ -34,11 +41,18 @@ class LibraryViewModel(private val app: Application) : AndroidViewModel(app) {
     val benchmark: StateFlow<BenchmarkState> = _benchmark
 
     /** null: veritabanı henüz okunmadı. */
-    val songs: StateFlow<List<SongListItem>?> = container.libraryRepo.songs("").shared()
+    val songs: StateFlow<SortedSongs?> = combine(container.libraryRepo.songs(""), container.settings.songSort) { songs, sort ->
+        val sorted = sort.apply(songs)
+        SortedSongs(sorted, sort, sort.letters(sorted))
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     val results: StateFlow<List<SongListItem>?> = _query.flatMapLatest { text ->
         if (text.isBlank()) flowOf(emptyList()) else container.libraryRepo.songs(text)
     }.shared()
+
+    fun setSort(sort: SongSort) {
+        viewModelScope.launch { container.settings.setSongSort(sort) }
+    }
 
     fun setQuery(text: String) {
         _query.value = text
