@@ -228,7 +228,7 @@ Alt gezinme: **Ana**, **Ara**, **Kütüphane**, **İndirilenler**. Üstünde min
 
 | Jest | Alan | Sonuç | Eşik | Varsayılan |
 |---|---|---|---|---|
-| Yön kilidi | Tüm kaydırmalar | 20 dp bekle, baskın eksene kilitle (30° tolerans), bırakınca uygula | 20 dp | Hep |
+| Yön kilidi | Tüm kaydırmalar | 20 dp bekle, eksenden en çok 30° sapan harekete kilitle, çaprazda hiçbir şey yapma, bırakınca uygula | 20 dp | Hep |
 | Yukarı kaydır ya da dokun | Mini oynatıcı | Tam ekran | %30 ya da hızlı fırlatma | Açık |
 | Aşağı kaydır | Tam ekran | Mini oynatıcı | %25 ya da hızlı fırlatma | Açık |
 | Yatay kaydır | Tam ekran kapak | Önceki / sonraki, kapak parmakla gelir | %35 ya da hızlı fırlatma | Açık |

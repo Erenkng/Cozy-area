@@ -1,8 +1,10 @@
 package com.eren.muzik.ui.home
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,13 +25,14 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.BlurredEdgeTreatment
@@ -46,6 +49,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -59,7 +63,8 @@ import com.eren.muzik.player.NowPlaying
 import com.eren.muzik.player.PlayContext
 import com.eren.muzik.ui.SongActions
 import com.eren.muzik.ui.components.Cover
-import com.eren.muzik.ui.components.IconAction
+import com.eren.muzik.ui.components.PlayButton
+import com.eren.muzik.ui.components.pressScale
 import com.eren.muzik.ui.components.LocalCovers
 import com.eren.muzik.ui.motion.Motion
 import com.eren.muzik.ui.player.formatTime
@@ -81,7 +86,7 @@ fun HomeScreen(
     val background = MaterialTheme.colorScheme.background
     val glow by animateColorAsState(
         now.song?.coverColor?.let { Color(ReadableColor.background(it)) } ?: background,
-        Motion.defaultEffects(),
+        Motion.colorFlow(),
         label = "ışık",
     )
     LazyColumn(
@@ -135,13 +140,16 @@ fun HomeScreen(
 @Composable
 private fun ContinueCard(song: PlayableSong, isPlaying: Boolean, positionMs: () -> Long, onOpen: () -> Unit, onToggle: () -> Unit) {
     val base = Color(ReadableColor.background(song.coverColor ?: MaterialTheme.colorScheme.surfaceVariant.toArgb()))
+    val background by animateColorAsState(base, Motion.colorFlow(), label = "kart")
+    val source = remember { MutableInteractionSource() }
     Box(
         Modifier
             .padding(horizontal = 16.dp)
             .fillMaxWidth()
+            .pressScale(source, 0.98f)
             .clip(MaterialTheme.shapes.large)
-            .background(base)
-            .clickable(onClickLabel = stringResource(R.string.open_player), onClick = onOpen),
+            .background(background)
+            .clickable(source, LocalIndication.current, onClickLabel = stringResource(R.string.open_player), onClick = onOpen),
     ) {
         if (song.coverKey != null) {
             // Zeminin koyuluğunu bozmayacak kadar: yazının okunurluğu renkten gelir.
@@ -151,7 +159,7 @@ private fun ContinueCard(song: PlayableSong, isPlaying: Boolean, positionMs: () 
                 Modifier.matchParentSize().blur(40.dp, BlurredEdgeTreatment.Rectangle).alpha(0.22f),
                 contentScale = ContentScale.Crop,
             )
-            Box(Modifier.matchParentSize().background(base.copy(alpha = 0.35f)))
+            Box(Modifier.matchParentSize().background(background.copy(alpha = 0.35f)))
         }
         Column(Modifier.padding(14.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -185,7 +193,7 @@ private fun ContinueCard(song: PlayableSong, isPlaying: Boolean, positionMs: () 
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 val digits = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum", color = Color.White)
-                Text(formatTime(positionMs()), style = digits)
+                Elapsed(positionMs, digits)
                 Box(
                     Modifier.weight(1f).height(4.dp).drawBehind {
                         val fraction = (positionMs().toFloat() / song.durationMs.coerceAtLeast(1)).coerceIn(0f, 1f)
@@ -195,17 +203,18 @@ private fun ContinueCard(song: PlayableSong, isPlaying: Boolean, positionMs: () 
                     },
                 )
                 Text(formatTime(song.durationMs), style = digits)
-                IconAction(
-                    if (isPlaying) R.drawable.ic_pause else R.drawable.ic_play,
-                    stringResource(if (isPlaying) R.string.pause else R.string.play),
-                    onToggle,
-                    Modifier.background(Color.White, CircleShape),
-                    size = 52.dp,
-                    tint = base,
-                )
+                PlayButton(isPlaying, Color.White, background, 52.dp, onToggle)
             }
         }
     }
+}
+
+/** Yalnız saniye değişince yazılır; kartın geri kalanı yeniden kurulmaz. */
+@Composable
+private fun Elapsed(positionMs: () -> Long, style: TextStyle) {
+    val position by rememberUpdatedState(positionMs)
+    val seconds by remember { derivedStateOf { position() / 1000 } }
+    Text(formatTime(seconds * 1000), style = style)
 }
 
 /** İki sütun kısa yol; her biri kendi kapağının renginde. */
@@ -222,8 +231,14 @@ private fun LazyListScope.tiles(shown: List<SongListItem>, all: List<SongListIte
 private fun Tile(song: SongListItem, isCurrent: Boolean, modifier: Modifier, onPlay: () -> Unit) {
     val surface = MaterialTheme.colorScheme.surfaceVariant
     val color = song.coverColor?.let { Color(ReadableColor.background(ReadableColor.mix(surface.toArgb(), it, 0.45))) } ?: surface
+    val source = remember { MutableInteractionSource() }
     Row(
-        modifier.clip(MaterialTheme.shapes.small).background(color).clickable(onClick = onPlay).heightIn(min = 60.dp),
+        modifier
+            .pressScale(source)
+            .clip(MaterialTheme.shapes.small)
+            .background(color)
+            .clickable(source, LocalIndication.current, onClick = onPlay)
+            .heightIn(min = 60.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Cover(song.coverKey, song.coverColor, Modifier.size(60.dp), shape = RectangleShape)
@@ -263,7 +278,8 @@ private fun LazyListScope.coverGrid(title: Int, list: List<SongListItem>, songs:
 private fun CoverCard(song: SongListItem, modifier: Modifier, onPlay: () -> Unit) {
     // Altı köşeli: yuvarlak köşe sanatçı adının ilk harfini kesiyordu.
     val touch = MaterialTheme.shapes.medium.copy(bottomStart = CornerSize(0.dp), bottomEnd = CornerSize(0.dp))
-    Column(modifier.clip(touch).clickable(onClick = onPlay)) {
+    val source = remember { MutableInteractionSource() }
+    Column(modifier.pressScale(source).clip(touch).clickable(source, LocalIndication.current, onClick = onPlay)) {
         Cover(song.coverKey, song.coverColor, Modifier.fillMaxWidth().aspectRatio(1f), large = true, shape = MaterialTheme.shapes.medium)
         Text(
             song.title,

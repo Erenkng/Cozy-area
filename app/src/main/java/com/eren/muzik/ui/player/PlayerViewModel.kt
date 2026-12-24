@@ -7,6 +7,7 @@ import com.eren.muzik.MuzikApp
 import com.eren.muzik.data.PlayableSong
 import com.eren.muzik.player.NowPlaying
 import com.eren.muzik.player.QueueState
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
@@ -30,6 +31,16 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     /** Yalnız sıra ekranı açıkken hesaplanır. */
     val queue: StateFlow<QueueView> = connection.queueState.mapLatest(::view)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), QueueView())
+
+    val queueState: StateFlow<QueueState> = connection.queueState
+
+    fun song(id: Long): Flow<PlayableSong?> = container.libraryRepo.song(id)
+
+    /** Yerler sıradakiler içinde; çalan şarkı sayılmaz. */
+    fun moveUpcoming(from: Int, to: Int) {
+        val first = queueState.value.currentIndex + 1
+        connection.moveInQueue(first + from, first + to)
+    }
 
     fun toggleLiked() {
         val id = now.value.song?.id ?: return

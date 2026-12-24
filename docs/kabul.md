@@ -26,6 +26,18 @@ Bilgisayarda, kalıcı olmayan bir denemede (Robolectric, Android 17 görüntüs
 
 ## Aşama 3: Arayüz (sürüyor)
 
-Yapıldı: tema, `Motion`, şarkı satırı, kapak, ilerleme çizgisi, mini ve tam ekran oynatıcı (tek ilerleme değeri), geri jesti, sıra ekranı, Ana, Ara, Kütüphane > Şarkılar.
+| Ölçüt | Sonuç | Not |
+|---|---|---|
+| Yön testi, 20 derece sapma [Q37] | geçti | `AxisLockTest`; ayrıca bilgisayarda gerçek ekranda sahte parmakla |
+| Kapak %20 çekilince yerine döner [Q09] | geçti | Aynı şekilde |
+| Beyaz, siyah, neon kapakta 4,5:1 [Q23] | geçti | `ReadableColorTest` |
+| Mini oynatıcıda kenardan geri jesti şarkı değiştirmez [Q08] | geçti sayılır | Mini oynatıcıda yatay jest yok |
+| Jestler kapalıyken her iş düğmeyle yapılıyor [Q11] | düğmeler var, anahtarlar yok | Ayarlar ekranı gelince |
+| En büyük yazıda düğmeler taşmıyor [Q24] | denenemedi | |
+| 1.000 satırda kare kaybı %1 altında | denenemedi | Telefon gerekiyor |
 
-Kaldı: albüm, sanatçı, liste ve klasör görünümleri; liste oluşturma ve "listeye ekle"; kapak ve satır kaydırma jestleri ile yön kilidi testi [Q37]; sırada sürükleme; çoklu seçim; titreşim; ayarlar; açık tema; JankStats ölçümü.
+Bilgisayardaki deneme gerçek bir hata buldu ve düzeltildi: sırada satır taşırken panel de kayıp kapanıyordu.
+
+Yapıldı: tema, bileşenler, mini ve tam ekran oynatıcı, kapak kaydırma, çift dokunma, sıra ekranı ve sürükleme, titreşim, animasyonların tamamı (`docs/tasarim.md`), Ana, Ara, Kütüphane > Şarkılar.
+
+Kaldı: albüm, sanatçı, liste ve klasör görünümleri; liste oluşturma ve "listeye ekle"; satırı kaydırarak sıraya ekleme; çoklu seçim; ayarlar ve jest anahtarları; açık tema; JankStats ölçümü. Sırada sürüklerken liste kenarda kendiliğinden kaymıyor.

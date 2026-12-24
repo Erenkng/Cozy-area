@@ -6,6 +6,8 @@ import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -23,27 +25,33 @@ import kotlinx.coroutines.launch
 @Stable
 class PlayerSheetState(private val scope: CoroutineScope, private val flingPx: Float) {
     private val value = Animatable(0f)
-    internal val heightPx = mutableFloatStateOf(1f)
+
+    /** Mini oynatıcının üst kenarı; kapalıyken oynatıcı buradan başlar. Sürükleme yolu da bu kadardır. */
+    val miniTopPx = mutableFloatStateOf(1f)
+    val miniHeightPx = mutableFloatStateOf(0f)
     private var dragStart = 0f
 
     val progress: Float get() = value.value.coerceIn(0f, 1f)
-    val expanded: Boolean get() = value.targetValue >= 0.5f
+    val expanded: Boolean by derivedStateOf { value.targetValue >= 0.5f }
 
-    fun expand() = settle(1f)
-    fun collapse() = settle(0f)
+    /** Ekranda bir şey çizilmeli mi? Her karede değil, yalnız 0'dan ayrılınca değişir. */
+    val visible: Boolean by derivedStateOf { value.value > 0f || value.targetValue > 0f }
 
-    /** Geri jesti sürerken: [amount] 0'dan 1'e. */
-    suspend fun followBack(amount: Float) = value.snapTo(1f - amount)
+    fun expand() = settle(1f, 0f)
+    fun collapse() = settle(0f, 0f)
+
+    /** Geri jesti sürerken: [amount] 0'dan 1'e. Yarı yola kadar küçülür, bırakınca kapanır. */
+    suspend fun followBack(amount: Float) = value.snapTo(1f - amount * BACK_PREVIEW)
 
     internal fun startDrag() {
         dragStart = value.value
     }
 
     internal fun drag(deltaPx: Float) {
-        scope.launch { value.snapTo((value.value - deltaPx / heightPx.floatValue).coerceIn(0f, 1f)) }
+        scope.launch { value.snapTo((value.value - deltaPx / miniTopPx.floatValue).coerceIn(0f, 1f)) }
     }
 
-    /** Açarken %30, kapatırken %25 ya da hızlı fırlatma. */
+    /** Açarken %30, kapatırken %25 ya da hızlı fırlatma. Parmağın hızı yaya aktarılır [M02]. */
     internal fun endDrag(velocityPx: Float) {
         val opening = dragStart < 0.5f
         val target = when {
@@ -52,16 +60,17 @@ class PlayerSheetState(private val scope: CoroutineScope, private val flingPx: F
             opening -> if (value.value > OPEN_AT) 1f else 0f
             else -> if (value.value < 1 - CLOSE_AT) 0f else 1f
         }
-        settle(target)
+        settle(target, -velocityPx / miniTopPx.floatValue)
     }
 
-    private fun settle(target: Float) {
-        scope.launch { value.animateTo(target, Motion.defaultSpatial()) }
+    private fun settle(target: Float, velocity: Float) {
+        scope.launch { value.animateTo(target, Motion.defaultSpatial(), velocity) }
     }
 
     private companion object {
         const val OPEN_AT = 0.3f
         const val CLOSE_AT = 0.25f
+        const val BACK_PREVIEW = 0.5f
     }
 }
 
@@ -72,7 +81,7 @@ fun rememberPlayerSheetState(): PlayerSheetState {
     return remember { PlayerSheetState(scope, fling) }
 }
 
-/** Dikey sürüklemeyi oynatıcının ilerlemesine bağlar. */
+/** Mini oynatıcıda dikey sürükleme. Tam ekranda yön kilitli [playerGestures] kullanılır. */
 @Composable
 fun Modifier.dragsPlayer(state: PlayerSheetState): Modifier = draggable(
     state = rememberDraggableState(state::drag),

@@ -3,6 +3,12 @@ package com.eren.muzik.ui
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,16 +30,21 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -48,11 +59,17 @@ import com.eren.muzik.R
 import com.eren.muzik.data.SongListItem
 import com.eren.muzik.player.PlayContext
 import com.eren.muzik.player.ProblemKind
+import com.eren.muzik.ui.components.Flight
+import com.eren.muzik.ui.components.FlyingCover
 import com.eren.muzik.ui.downloads.DownloadsScreen
+import com.eren.muzik.ui.gesture.rememberHaptics
 import com.eren.muzik.ui.home.HomeScreen
 import com.eren.muzik.ui.library.LibraryScreen
 import com.eren.muzik.ui.library.LibraryViewModel
+import com.eren.muzik.ui.motion.Motion
+import com.eren.muzik.ui.motion.segment
 import com.eren.muzik.ui.player.FullPlayer
+import com.eren.muzik.ui.player.MiniCoverLeft
 import com.eren.muzik.ui.player.MiniPlayer
 import com.eren.muzik.ui.player.PlayerActions
 import com.eren.muzik.ui.player.PlayerViewModel
@@ -75,9 +92,11 @@ private enum class Tab(@param:StringRes val label: Int, @param:DrawableRes val i
 /** Listelerin yapabildikleri; ekranlar oynatıcıyı tanımaz. */
 class SongActions(
     val currentId: Long?,
+    val isPlaying: Boolean,
     val play: (List<SongListItem>, SongListItem, PlayContext) -> Unit,
     val shuffle: (List<SongListItem>, PlayContext) -> Unit,
-    val addToQueue: (SongListItem) -> Unit,
+    /** İkinci değer kapağın ekrandaki yeri; oradan mini oynatıcıya uçar. */
+    val addToQueue: (SongListItem, Offset?) -> Unit,
 )
 
 @Composable
@@ -93,6 +112,11 @@ fun AppScreen(onOpenEngineTest: () -> Unit) {
     val sheet = rememberPlayerSheetState()
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    val haptics = rememberHaptics()
+    val queueState by player.queueState.collectAsStateWithLifecycle()
+    var flight by remember { mutableStateOf<Flight?>(null) }
+    var arrivals by remember { mutableIntStateOf(0) }
+    val tabs = rememberSaveableStateHolder()
 
     // Konum yalnız ekran görünürken sorulur.
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -119,9 +143,12 @@ fun AppScreen(onOpenEngineTest: () -> Unit) {
     val added = stringResource(R.string.added_to_queue)
     val songs = SongActions(
         currentId = now.song?.id,
+        isPlaying = now.isPlaying,
         play = { list, song, from -> connection.play(list.map { it.id }, song.id, from) },
         shuffle = { list, from -> connection.shuffleAll(list.map { it.id }, from) },
-        addToQueue = { song ->
+        addToQueue = { song, from ->
+            haptics.click()
+            if (from != null && now.song != null && Motion.enabled) flight = Flight((flight?.id ?: 0) + 1, song, from)
             connection.addToQueue(song.id)
             scope.launch {
                 snackbar.currentSnackbarData?.dismiss()
@@ -131,35 +158,54 @@ fun AppScreen(onOpenEngineTest: () -> Unit) {
     )
     val listName = stringResource(contextName(contextType))
 
-    Surface(Modifier.fillMaxSize().onSizeChanged { sheet.heightPx.floatValue = it.height.toFloat().coerceAtLeast(1f) }) {
+    Surface(Modifier.fillMaxSize()) {
         Box {
             Column {
                 // Ana ekranın renkli zemini durum çubuğunun altına da uzanır; ötekiler altından başlar.
-                val top = if (tab == Tab.HOME) Modifier else Modifier.statusBarsPadding()
-                Box(Modifier.weight(1f).fillMaxWidth().then(top)) {
-                    when (tab) {
-                        Tab.HOME -> HomeScreen(now, { position }, songs, onOpen = sheet::expand, onToggle = connection::togglePlay)
-                        Tab.SEARCH -> SearchScreen(library, songs)
-                        Tab.LIBRARY -> LibraryScreen(library, songs)
-                        Tab.DOWNLOADS -> DownloadsScreen(library, onOpenEngineTest)
+                Box(Modifier.weight(1f).fillMaxWidth()) {
+                    Crossfade(tab, animationSpec = Motion.fade(), label = "sekme") { shown ->
+                        // Sekmeye dönünce liste kaldığı yerde.
+                        tabs.SaveableStateProvider(shown) {
+                            Box(if (shown == Tab.HOME) Modifier.fillMaxSize() else Modifier.fillMaxSize().statusBarsPadding()) {
+                                when (shown) {
+                                    Tab.HOME -> HomeScreen(now, { position }, songs, onOpen = sheet::expand, onToggle = connection::togglePlay)
+                                    Tab.SEARCH -> SearchScreen(library, songs)
+                                    Tab.LIBRARY -> LibraryScreen(library, songs)
+                                    Tab.DOWNLOADS -> DownloadsScreen(library, onOpenEngineTest)
+                                }
+                            }
+                        }
                     }
                     SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter)) { data ->
                         Snackbar(data, actionColor = MaterialTheme.colorScheme.inversePrimary)
                     }
                 }
-                now.song?.let { song ->
+                AnimatedVisibility(now.song != null, enter = expandVertically(Motion.defaultSpatial()) + fadeIn(Motion.fade())) {
+                    val song = now.song ?: return@AnimatedVisibility
                     MiniPlayer(
-                        song, now, { position }, sheet::expand, connection::togglePlay, connection::next,
-                        Modifier.dragsPlayer(sheet),
+                        song, now, { position },
+                        coverHidden = { sheet.visible },
+                        arrivals = arrivals,
+                        onOpen = sheet::expand,
+                        onToggle = { haptics.click(); connection.togglePlay() },
+                        onNext = { haptics.click(); connection.next() },
+                        modifier = Modifier.onGloballyPositioned {
+                            sheet.miniTopPx.floatValue = it.positionInRoot().y.coerceAtLeast(1f)
+                            sheet.miniHeightPx.floatValue = it.size.height.toFloat()
+                        }.dragsPlayer(sheet),
                     )
                 }
-                NavigationRow(tab) { tab = it }
+                // Oynatıcı yükselirken gezinme aşağı çekilir.
+                NavigationRow(tab, Modifier.graphicsLayer {
+                    translationY = sheet.progress * size.height
+                    alpha = 1f - segment(sheet.progress, 0f, 0.4f)
+                }) { tab = it }
             }
             val song = now.song
-            // Kapalıyken çizilmez; parmak kaldırmaya başlayınca alttan gelir.
-            if (song != null && (sheet.progress > 0f || sheet.expanded)) {
+            // Kapalıyken çizilmez; parmak kaldırmaya başlayınca mini oynatıcıdan büyür.
+            if (song != null && sheet.visible) {
                 FullPlayer(
-                    song, now, listName, position,
+                    song, now, queueState, player::song, listName, { position }, sheet, haptics,
                     PlayerActions(
                         toggle = connection::togglePlay,
                         next = connection::next,
@@ -170,9 +216,16 @@ fun AppScreen(onOpenEngineTest: () -> Unit) {
                         repeat = connection::cycleRepeat,
                         openQueue = { queueOpen = true },
                         collapse = sheet::collapse,
+                        showItem = { connection.jumpTo(it, play = false) },
                     ),
-                    Modifier.graphicsLayer { translationY = (1f - sheet.progress) * size.height },
-                    dragHandle = Modifier.dragsPlayer(sheet),
+                )
+            }
+            val gap = with(LocalDensity.current) { MiniCoverLeft.toPx() }
+            flight?.let { current ->
+                FlyingCover(
+                    current,
+                    to = { Offset(gap, sheet.miniTopPx.floatValue + gap) },
+                    onLanded = { arrivals++; if (flight == current) flight = null },
                 )
             }
         }
@@ -180,7 +233,7 @@ fun AppScreen(onOpenEngineTest: () -> Unit) {
     if (queueOpen) {
         val queue by player.queue.collectAsStateWithLifecycle()
         QueueSheet(
-            queue.current, queue.upcoming, listName, connection::jumpTo, connection::removeFromQueue,
+            queue, now.isPlaying, listName, { connection.jumpTo(it) }, connection::removeFromQueue, player::moveUpcoming,
             onDismiss = { queueOpen = false },
         )
     }
@@ -207,6 +260,7 @@ private fun UndoMessage(player: PlayerViewModel, snackbar: SnackbarHostState) {
 @Composable
 private fun ProblemMessage(player: PlayerViewModel, snackbar: SnackbarHostState) {
     val resources = LocalResources.current
+    val haptics = rememberHaptics()
     LaunchedEffect(Unit) {
         player.connection.problems.collectLatest { problem ->
             val text = when (problem.kind) {
@@ -214,16 +268,21 @@ private fun ProblemMessage(player: PlayerViewModel, snackbar: SnackbarHostState)
                 ProblemKind.UNSUPPORTED -> R.string.problem_unsupported
                 ProblemKind.BROKEN -> R.string.problem_broken
             }
+            haptics.reject()
             snackbar.showSnackbar(resources.getString(text, problem.title), duration = SnackbarDuration.Long)
         }
     }
 }
 
 @Composable
-private fun NavigationRow(selected: Tab, onSelect: (Tab) -> Unit) {
+private fun NavigationRow(selected: Tab, modifier: Modifier, onSelect: (Tab) -> Unit) {
     val colors = MaterialTheme.colorScheme
-    Row(Modifier.background(colors.background).navigationBarsPadding()) {
+    Row(modifier.background(colors.background).navigationBarsPadding()) {
         Tab.entries.forEach { tab ->
+            val tint by animateColorAsState(
+                if (tab == selected) colors.primary else colors.onSurfaceVariant, Motion.defaultEffects(), label = "sekme rengi",
+            )
+            val scale by animateFloatAsState(if (tab == selected) 1.14f else 1f, Motion.fastSpatial(), label = "sekme boyu")
             Box(
                 Modifier
                     .weight(1f)
@@ -234,7 +293,8 @@ private fun NavigationRow(selected: Tab, onSelect: (Tab) -> Unit) {
                 Icon(
                     painterResource(tab.icon),
                     stringResource(tab.label),
-                    tint = if (tab == selected) colors.primary else colors.onSurfaceVariant,
+                    Modifier.graphicsLayer { scaleX = scale; scaleY = scale },
+                    tint = tint,
                 )
             }
         }

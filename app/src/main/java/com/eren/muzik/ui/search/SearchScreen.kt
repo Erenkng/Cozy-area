@@ -23,6 +23,7 @@ import com.eren.muzik.ui.SongActions
 import com.eren.muzik.ui.components.IconAction
 import com.eren.muzik.ui.components.SongRow
 import com.eren.muzik.ui.library.LibraryViewModel
+import com.eren.muzik.ui.motion.Motion
 
 /** Yalnız telefondaki şarkılar; yazdıkça anında. YouTube bölümü Aşama 4'te ayrı eklenecek. */
 @Composable
@@ -53,9 +54,10 @@ fun SearchScreen(viewModel: LibraryViewModel, songs: SongActions) {
             items(list.orEmpty(), key = { it.id }) { song ->
                 SongRow(
                     song,
-                    song.id == songs.currentId,
+                    songs,
                     { songs.play(list.orEmpty(), song, PlayContext("search", query.trim())) },
-                    { songs.addToQueue(song) },
+                    // Yazdıkça kalan sonuçlar yerine kayar.
+                    Modifier.animateItem(Motion.fade(), Motion.defaultSpatial(), Motion.fade()),
                 )
             }
         }

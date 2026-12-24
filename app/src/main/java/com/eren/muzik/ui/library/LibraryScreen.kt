@@ -90,7 +90,7 @@ fun LibraryScreen(viewModel: LibraryViewModel, songs: SongActions) {
             }
         }
         items(all, key = { it.id }) { song ->
-            SongRow(song, song.id == songs.currentId, { songs.play(all, song, PlayContext("all")) }, { songs.addToQueue(song) })
+            SongRow(song, songs, { songs.play(all, song, PlayContext("all")) })
         }
     }
 }

@@ -133,11 +133,12 @@ class PlayerConnection(
 
     fun seekTo(positionMs: Long) = command { it.seekTo(positionMs) }
 
-    fun jumpTo(itemId: Long) = command { player ->
+    /** [play] false ise çalıyorsa çalmaya, duruyorsa durmaya devam eder. */
+    fun jumpTo(itemId: Long, play: Boolean = true) = command { player ->
         val index = queue.state.value.items.indexOfFirst { it.id == itemId }
         if (index >= 0) {
             player.seekTo(index, 0)
-            player.play()
+            if (play) player.play()
         }
     }
 

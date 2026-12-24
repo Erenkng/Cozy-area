@@ -26,10 +26,12 @@ val MeltHeight = 44.dp
 
 /**
  * Kapak ile zemin arasında çizgi yok: net kapak aşağı doğru saydamlaşır, altından bulanık kopyası çıkar,
- * o da [background] rengine karışır. Yazı bu bölgenin altında, düz zeminde durur; okunurluk değişmez.
+ * o da zemine karışır. Yazı bu bölgenin altında, düz zeminde durur; okunurluk değişmez.
+ *
+ * [melt] 0 iken sade, keskin kenarlı kapaktır (mini oynatıcı), 1 iken tamamen erir.
  */
 @Composable
-fun MeltingCover(coverKey: String?, color: Int?, side: Dp, background: Color, modifier: Modifier = Modifier) {
+fun MeltingCover(coverKey: String?, color: Int?, side: Dp, melt: () -> Float, modifier: Modifier = Modifier) {
     Box(modifier.fillMaxWidth().height(side + MeltHeight), contentAlignment = Alignment.TopCenter) {
         if (coverKey != null) {
             AsyncImage(
@@ -40,9 +42,13 @@ fun MeltingCover(coverKey: String?, color: Int?, side: Dp, background: Color, mo
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(side + MeltHeight)
+                    .graphicsLayer {
+                        alpha = melt()
+                        compositingStrategy = CompositingStrategy.Offscreen
+                    }
                     .drawWithContent {
                         drawContent()
-                        drawRect(fade(Color.Transparent, background, from = 0.55f))
+                        drawRect(fadeOut(from = 0.55f, strength = 1f), blendMode = BlendMode.DstIn)
                     }
                     .blur(48.dp, BlurredEdgeTreatment.Rectangle),
             )
@@ -56,7 +62,7 @@ fun MeltingCover(coverKey: String?, color: Int?, side: Dp, background: Color, mo
                 .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
                 .drawWithContent {
                     drawContent()
-                    drawRect(fade(Color.Black, Color.Transparent, from = 0.58f), blendMode = BlendMode.DstIn)
+                    drawRect(fadeOut(from = 0.58f, strength = melt()), blendMode = BlendMode.DstIn)
                 },
             large = true,
             shape = RectangleShape,
@@ -64,21 +70,14 @@ fun MeltingCover(coverKey: String?, color: Int?, side: Dp, background: Color, mo
     }
 }
 
-/** Yumuşak başlayıp yumuşak biten geçiş; düz geçişte başlangıç yeri çizgi gibi görünür. */
-private fun fade(start: Color, end: Color, from: Float): Brush {
+/** Yumuşak başlayıp yumuşak biten silme; düz geçişte başlangıç yeri çizgi gibi görünür. */
+private fun fadeOut(from: Float, strength: Float): Brush {
     val stops = Array(STEPS + 1) { step ->
         val t = step.toFloat() / STEPS
         val eased = t * t * (3 - 2 * t)
-        (from + (1 - from) * t) to blend(start, end, eased)
+        (from + (1 - from) * t) to Color.Black.copy(alpha = 1 - eased * strength)
     }
     return Brush.verticalGradient(*stops)
-}
-
-/** Saydam uç, öteki rengin saydam halidir; siyaha kaymaz. */
-private fun blend(start: Color, end: Color, amount: Float): Color = when {
-    start == Color.Transparent -> end.copy(alpha = amount)
-    end == Color.Transparent -> start.copy(alpha = 1 - amount)
-    else -> androidx.compose.ui.graphics.lerp(start, end, amount)
 }
 
 private const val STEPS = 12

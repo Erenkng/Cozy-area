@@ -1,6 +1,9 @@
 package com.eren.muzik.ui.components
 
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -18,6 +21,8 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -25,6 +30,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -33,6 +41,8 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.eren.muzik.R
 import com.eren.muzik.data.SongListItem
+import com.eren.muzik.ui.SongActions
+import com.eren.muzik.ui.motion.Motion
 import com.eren.muzik.ui.theme.CoverShape
 import java.io.File
 
@@ -86,12 +96,15 @@ fun IconAction(
     }
 }
 
-/** Kapaklı şarkı satırı. Çalan şarkının adı vurgu renginde ve kalın. */
+/** Kapaklı şarkı satırı. Çalan şarkının adı vurgu renginde, kapağında oynayan çubuklar var. */
 @Composable
-fun SongRow(song: SongListItem, isCurrent: Boolean, onPlay: () -> Unit, onAddToQueue: () -> Unit) {
+fun SongRow(song: SongListItem, songs: SongActions, onPlay: () -> Unit, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
+    val isCurrent = song.id == songs.currentId
+    val titleColor by animateColorAsState(if (isCurrent) colors.primary else colors.onSurface, Motion.defaultEffects(), label = "ad")
+    val coverPlace = remember { arrayOfNulls<LayoutCoordinates>(1) }
     Row(
-        Modifier
+        modifier
             .fillMaxWidth()
             .clickable(onClick = onPlay)
             .heightIn(min = 64.dp)
@@ -99,11 +112,16 @@ fun SongRow(song: SongListItem, isCurrent: Boolean, onPlay: () -> Unit, onAddToQ
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Cover(song.coverKey, song.coverColor, Modifier.size(50.dp))
+        Box(Modifier.size(50.dp).onGloballyPositioned { coverPlace[0] = it }) {
+            Cover(song.coverKey, song.coverColor, Modifier.fillMaxSize())
+            androidx.compose.animation.AnimatedVisibility(isCurrent, enter = fadeIn(Motion.fade()), exit = fadeOut(Motion.fade())) {
+                PlayingBars(songs.isPlaying, colors.primary, Modifier.fillMaxSize().clip(CoverShape))
+            }
+        }
         Column(Modifier.weight(1f)) {
             Text(
                 song.title,
-                color = if (isCurrent) colors.primary else colors.onSurface,
+                color = titleColor,
                 style = if (isCurrent) MaterialTheme.typography.labelLarge else MaterialTheme.typography.bodyLarge,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -116,6 +134,11 @@ fun SongRow(song: SongListItem, isCurrent: Boolean, onPlay: () -> Unit, onAddToQ
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        IconAction(R.drawable.ic_add, stringResource(R.string.add_to_queue, song.title), onAddToQueue, tint = colors.onSurfaceVariant)
+        IconAction(
+            R.drawable.ic_add,
+            stringResource(R.string.add_to_queue, song.title),
+            { songs.addToQueue(song, coverPlace[0]?.takeIf { it.isAttached }?.positionInRoot()) },
+            tint = colors.onSurfaceVariant,
+        )
     }
 }
