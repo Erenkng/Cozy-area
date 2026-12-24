@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -107,17 +108,28 @@ fun MiniPlayer(
             Column {
                 Text(shown.title, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
-                    if (now.waitingForTap) stringResource(R.string.tap_to_play) else shown.artist ?: stringResource(R.string.unknown_artist),
+                    songLine(now, shown),
                     style = MaterialTheme.typography.bodySmall,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
         }
-        val label = stringResource(if (now.isPlaying) R.string.pause else R.string.play)
+        val label = stringResource(if (now.isPlaying || now.connecting) R.string.pause else R.string.play)
         IconButton(onToggle, Modifier.size(48.dp).semantics { contentDescription = label }) {
-            Box(contentAlignment = Alignment.Center) { PlayPauseIcon(now.isPlaying, LocalContentColor.current, 26.dp) }
+            Box(contentAlignment = Alignment.Center) { 
+                PlayPauseIcon(now.isPlaying || now.connecting, LocalContentColor.current, 26.dp)
+                if (now.connecting) CircularProgressIndicator(Modifier.size(40.dp), LocalContentColor.current, 2.5.dp)
+            }
         }
         IconAction(R.drawable.ic_next, stringResource(R.string.next), onNext)
     }
+}
+
+/** Adın altındaki satır: sanatçı, ya da neden beklediği. */
+@Composable
+internal fun songLine(now: NowPlaying, song: PlayableSong): String = when {
+    now.waitingForTap -> stringResource(R.string.tap_to_play)
+    now.connecting -> stringResource(R.string.connecting)
+    else -> song.artist ?: stringResource(R.string.unknown_artist)
 }

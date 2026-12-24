@@ -45,6 +45,7 @@ com.eren.muzik
 ├─ library/    MediaStore tarama, içe aktarma, kapaklar
 ├─ player/     PlaybackService, QueueEngine, PlayerConnection
 ├─ artist/     ArtistInfoRepo, WebArtistSource, ArtistMatcher (internetten sanatçı bilgisi)
+├─ stream/     AudioResolver, OnlineDataSource, PlaybackSources, OnlineSongs (YouTube şarkısını çevrimiçi çalma)
 ├─ net/        Http (yalnız GET, günlüksüz), Json
 ├─ youtube/    ApiKeyStore, YouTubeApi, YouTubeRepo, QuotaTracker, LinkParser
 ├─ download/   YtDlpRunner, DownloadEngine, DownloadWorker, ErrorMap
@@ -52,7 +53,7 @@ com.eren.muzik
 └─ ui/         theme, motion, gesture, components, ekranlar
 ```
 
-Bağımlılık yönü: `ui → player, library, artist, youtube, download → data → core`. `player` ve `library`, internete çıkan `artist`, `youtube`, `download` ve `net` paketlerini hiç görmez. Böylece YouTube tarafı bozulunca müzik çalmaya devam eder.
+Bağımlılık yönü: `ui → stream → player, library, artist, youtube, download → data → core`. `player` ve `library`, internete çıkan `artist`, `youtube`, `download`, `stream` ve `net` paketlerini hiç görmez; çevrimiçi ses ona `DataSource.Factory` olarak verilir. Böylece YouTube tarafı bozulunca müzik çalmaya devam eder.
 
 ```
 MediaStore ──► library ──► Room ◄── download ◄── yt-dlp
@@ -114,6 +115,18 @@ Karıştırmayı ExoPlayer'a bırakma; `shuffleModeEnabled` hep kapalı. Sıray�
 - Ad: sanatçı etiketi varsa yalnız `TitleRules.clean`, yoksa `TitleRules.split`. Etiketsiz dosyada MediaStore'un albüm diye verdiği klasör adı albüm sayılmaz.
 - Kapak yoksa `cover_key` boş metin olur, dosya değişene dek yeniden aranmaz. Kapaklar en çok 2 iş parçacığında, şarkılar yazıldıktan sonra hazırlanır.
 - Kapaklar `files/covers` altında 300 ve 1080 piksel. Baskın rengi bir kez hesapla, `cover_color` olarak sakla.
+
+### Çevrimiçi çalma
+
+Eren'in isteği, 24.12.2026.
+
+- YouTube şarkısı `songs` içinde `media_uri = "youtube:KİMLİK"` olan bir satırdır. Böylece sıra, beğeni, liste ve sayaçlar aynen çalışır; indirilince satır aynı kalıp adresi dosyaya döner. Kütüphane, yerel arama, klasör ve sanatçı sorguları bu satırları dışarıda bırakır (`LOCAL`); tarama hiç görmez.
+- Yerel dosya doğrudan açılır: motor, önbellek ve ağ kodu kurulmaz bile (`PlaybackSources`). Motor bozulursa yerel çalma etkilenmez.
+- Ses adresini yt-dlp verir (`YtDlpCommand.address`): önce Hızlı, olmazsa Uyumlu, o da olmazsa motor bir kez güncellenir. Adres birkaç saat bellekte tutulur, saklanmaz ve günlüğe yazılmaz. Sunucu 403 derse bir kez yenisi alınır.
+- Sıradaki şarkı ExoPlayer'ın ön yüklemesiyle önceden çözülür. Arama yapınca motor arkada açılır.
+- Hız sınırı ya da bot kontrolünde 10 dakika yeni istek gönderilmez.
+- Dinlenen ses `cache/cevrimici` içinde en çok 400 MB tutulur; tamamı oradaysa internetsiz de çalar. Yalnız 140 biçimi önbelleğe girer, çünkü yarım dosya başka biçimle tamamlanamaz.
+- Beğenilmemiş, listede ve sırada olmayan çevrimiçi satır 30 gün sonra silinir. Bu bir müzik dosyası değildir.
 
 ### Sanatçı bilgisi (internet)
 

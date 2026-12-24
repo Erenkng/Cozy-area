@@ -47,12 +47,12 @@ fun VideoRow(
     modifier: Modifier = Modifier,
     trailing: @Composable () -> Unit,
 ) = Row(
-    modifier.fillMaxWidth().clickable(enabled = video.available, onClick = onClick).heightIn(min = 76.dp).padding(start = 16.dp, end = 8.dp, top = 6.dp, bottom = 6.dp)
+    modifier.fillMaxWidth().clickable(enabled = video.available, onClick = onClick).heightIn(min = 76.dp).padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 6.dp)
         .alpha(if (video.available) 1f else 0.45f),
     horizontalArrangement = Arrangement.spacedBy(12.dp),
     verticalAlignment = Alignment.CenterVertically,
 ) {
-    Thumbnail(video, loadThumbnail, Modifier.width(112.dp))
+    Thumbnail(video, loadThumbnail, Modifier.width(104.dp))
     Column(Modifier.weight(1f)) {
         Text(
             video.shownTitle(),
@@ -98,6 +98,7 @@ fun DownloadButton(video: YouTubeVideo, isKnown: Boolean, onClick: () -> Unit) {
         if (isKnown) R.drawable.ic_check else R.drawable.ic_download,
         stringResource(if (isKnown) R.string.already_queued else R.string.download_video, video.shownTitle()),
         onClick,
+        size = 44.dp,
         tint = if (isKnown) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
     )
 }

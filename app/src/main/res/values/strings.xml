@@ -16,6 +16,13 @@
     <string name="problem_missing">%1$s çalınamadı: dosya bulunamadı</string>
     <string name="problem_unsupported">%1$s çalınamadı: telefon bu ses biçimini açamıyor</string>
     <string name="problem_broken">%1$s çalınamadı: dosya bozuk olabilir</string>
+    <string name="problem_offline">%1$s çalınamadı: internet yok</string>
+    <string name="problem_online_busy">%1$s çalınamadı: YouTube bir süre beklememizi istiyor</string>
+    <string name="problem_online_gone">%1$s çalınamadı: video kaldırılmış ya da kısıtlı</string>
+    <string name="problem_online_engine">%1$s çalınamadı: YouTube motoru hazırlanamadı. İnterneti kontrol edip yeniden dene</string>
+    <string name="problem_online_failed">%1$s çalınamadı: YouTube sesi vermedi</string>
+    <string name="connecting">Bağlanıyor…</string>
+    <string name="online">Çevrimiçi</string>
     <string name="tap_to_play">Çalmak için dokun</string>
     <string name="shuffle_on">Karıştırma açık</string>
     <string name="shuffle_off">Karıştırma kapalı</string>
@@ -161,7 +168,7 @@
     <string name="key_test">Dene ve kaydet</string>
     <string name="key_testing">Deneniyor…</string>
     <string name="skip">Atla</string>
-    <string name="key_privacy">Anahtar şifrelenip yalnız bu telefonda saklanır; Google’a yalnız arama yaparken gider. Google hesabın uygulamaya girilmez.</string>
+    <string name="key_privacy">Anahtar şifrelenip yalnız bu telefonda saklanır; Google’a yalnız YouTube’da ararken gider. Google hesabın uygulamaya girilmez.</string>
 
     <!-- YouTube -->
     <string name="youtube">YouTube</string>
@@ -193,6 +200,10 @@
     <string name="video_unavailable_long">Bu video gizli, silinmiş ya da canlı yayın; indirilemez.</string>
     <string name="download_video">%1$s: indirme sırasına ekle</string>
     <string name="already_queued">%1$s: zaten sırada ya da kütüphanende</string>
+    <string name="video_more">%1$s: diğer seçenekler</string>
+    <string name="listen">Dinle</string>
+    <string name="listen_online">Listeyi çevrimiçi dinle</string>
+    <string name="queue_video">Sıraya ekle</string>
     <string name="queued">Sırada</string>
     <string name="open_youtube">YouTube’da aç</string>
     <string name="open_whole_list">Listenin tamamı</string>

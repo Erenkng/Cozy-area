@@ -8,11 +8,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -25,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -41,6 +45,7 @@ fun PlaylistImportScreen(
     viewModel: YouTubeViewModel,
     onBack: () -> Unit,
     onAddKey: () -> Unit,
+    onPlay: (List<YouTubeVideo>) -> Unit,
     onDownload: (List<YouTubeVideo>) -> Unit,
 ) {
     val hasKey by viewModel.hasKey.collectAsStateWithLifecycle()
@@ -61,6 +66,12 @@ fun PlaylistImportScreen(
                 TextButton({ removed = if (all) pickable.mapTo(HashSet()) { it.id } else emptySet() }) {
                     Text(stringResource(if (all) R.string.select_none else R.string.select_all))
                 }
+            }
+        }
+        if (list.videos.any { it.available }) {
+            FilledTonalButton({ onPlay(list.videos) }, Modifier.padding(16.dp, 0.dp, 16.dp, 8.dp).fillMaxWidth().heightIn(min = 48.dp), shape = MaterialTheme.shapes.medium) {
+                Icon(painterResource(R.drawable.ic_play), null, Modifier.size(20.dp))
+                Text(stringResource(R.string.listen_online), Modifier.padding(start = 8.dp))
             }
         }
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 16.dp)) {

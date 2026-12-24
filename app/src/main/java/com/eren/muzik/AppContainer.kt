@@ -4,6 +4,9 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.os.SystemClock
 import android.util.Log
+import androidx.annotation.OptIn
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DataSource
 import androidx.room.Room
 import com.eren.muzik.artist.ArtistInfoRepo
 import com.eren.muzik.artist.WebArtistSource
@@ -37,6 +40,9 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import com.eren.muzik.net.Http
 import com.eren.muzik.settings.SettingsStore
+import com.eren.muzik.stream.AudioResolver
+import com.eren.muzik.stream.OnlineSongs
+import com.eren.muzik.stream.PlaybackSources
 import com.eren.muzik.youtube.ApiKeyStore
 import com.eren.muzik.youtube.KeystoreApiKeyStore
 import com.eren.muzik.youtube.QuotaTracker
@@ -100,6 +106,13 @@ class AppContainer(private val context: Context) {
     val playbackQueue by lazy { PlaybackQueue(queueRepo, appScope) }
     val mediaItems by lazy { MediaItems(libraryRepo, coverStore) }
     val playerConnection by lazy { PlayerConnection(context, libraryRepo, playbackQueue, mediaItems, appScope) }
+
+    val audioResolver by lazy { AudioResolver(ytDlpRunner, clock, context.cacheDir) }
+
+    /** Oynatıcının okuduğu yer; player paketi ağ kodunu görmesin diye arayüzü verilir. */
+    @get:OptIn(UnstableApi::class)
+    val playbackSources: DataSource.Factory by lazy { PlaybackSources(context) { audioResolver } }
+    val onlineSongs by lazy { OnlineSongs(libraryRepo, coverStore, thumbnails, http, clock) }
 
     val ytDlpRunner: YtDlpRunner by lazy { AndroidYtDlpRunner(context) }
     val measurementLog = MeasurementLog(File(context.filesDir, "olcum/olcumler.csv"))

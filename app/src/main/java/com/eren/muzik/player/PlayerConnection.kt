@@ -37,6 +37,8 @@ data class NowPlaying(
     val shuffle: Boolean = false,
     val repeat: RepeatMode = RepeatMode.OFF,
     val quality: AudioQuality? = null,
+    /** Çevrimiçi şarkının sesi bekleniyor. */
+    val connecting: Boolean = false,
 )
 
 /** Liste değişince eskiye dönmek için. */
@@ -51,7 +53,10 @@ class PlayerConnection(
     private val scope: CoroutineScope,
     private val engine: QueueEngine = QueueEngine(),
 ) {
-    private data class PlayerStatus(val itemId: Long? = null, val isPlaying: Boolean = false, val waiting: Boolean = false, val quality: AudioQuality? = null)
+    private data class PlayerStatus(
+        val itemId: Long? = null, val isPlaying: Boolean = false, val waiting: Boolean = false, val quality: AudioQuality? = null,
+        val buffering: Boolean = false,
+    )
 
     private val status = MutableStateFlow(PlayerStatus())
     private var controller: MediaController? = null
@@ -73,7 +78,9 @@ class PlayerConnection(
         }.distinctUntilChanged().flatMapLatest { id -> if (id == null) flowOf(null) else library.song(id) },
         status,
         queue.state.map { it.shuffle to it.repeat }.distinctUntilChanged(),
-    ) { song, player, (shuffle, repeat) -> NowPlaying(song, player.isPlaying, player.waiting, shuffle, repeat, player.quality) }
+    ) { song, player, (shuffle, repeat) -> 
+        NowPlaying(song, player.isPlaying, player.waiting, shuffle, repeat, player.quality, player.buffering && song?.online == true)
+    }
 
     val positionMs: Long
         get() = controller?.takeIf { it.mediaItemCount > 0 }?.currentPosition ?: queue.positionMs
@@ -255,6 +262,7 @@ class PlayerConnection(
             itemId = player.currentMediaItem?.mediaId?.toLongOrNull(),
             isPlaying = player.isPlaying,
             waiting = player.playbackSuppressionReason != Player.PLAYBACK_SUPPRESSION_REASON_NONE,
+            buffering = player.playWhenReady && player.playbackState == Player.STATE_BUFFERING,
             quality = player.currentTracks.groups.firstOrNull { it.type == C.TRACK_TYPE_AUDIO }?.getTrackFormat(0)?.toQuality(),
         )
     }

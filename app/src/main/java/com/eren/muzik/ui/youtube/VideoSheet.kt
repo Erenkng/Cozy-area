@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -36,11 +37,16 @@ fun VideoSheet(
     video: YouTubeVideo?,
     playlistId: String?,
     viewModel: YouTubeViewModel,
+    onPlay: (YouTubeVideo) -> Unit,
+    onQueue: (YouTubeVideo) -> Unit,
     onDownload: (YouTubeVideo) -> Unit,
     onPlaylist: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val loaded by produceState(video, videoId) { if (value == null) value = viewModel.video(videoId) }
+    val loaded by produceState(video, videoId) {
+        viewModel.warmUp()
+        if (value == null) value = viewModel.video(videoId)
+    }
     val known by viewModel.known.collectAsStateWithLifecycle()
     val browser = LocalUriHandler.current
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = MaterialTheme.colorScheme.surfaceContainer) {
@@ -60,7 +66,15 @@ fun VideoSheet(
             if (!shown.available) {
                 Text(stringResource(R.string.video_unavailable_long))
             } else {
-                Button({ onDownload(shown) }, Modifier.fillMaxWidth().heightIn(min = 52.dp), enabled = videoId !in known, shape = MaterialTheme.shapes.medium) {
+                Button({ onPlay(shown) }, Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = MaterialTheme.shapes.medium) {
+                    Icon(painterResource(R.drawable.ic_play), null, Modifier.size(20.dp))
+                    Text(stringResource(R.string.listen), Modifier.padding(start = 8.dp))
+                }
+                FilledTonalButton({ onQueue(shown) }, Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = MaterialTheme.shapes.medium) {
+                    Icon(painterResource(R.drawable.ic_queue_add), null, Modifier.size(20.dp))
+                    Text(stringResource(R.string.queue_video), Modifier.padding(start = 8.dp))
+                }
+                FilledTonalButton({ onDownload(shown) }, Modifier.fillMaxWidth().heightIn(min = 52.dp), enabled = videoId !in known, shape = MaterialTheme.shapes.medium) {
                     Icon(painterResource(if (videoId in known) R.drawable.ic_check else R.drawable.ic_download), null, Modifier.size(20.dp))
                     Text(stringResource(if (videoId in known) R.string.queued else R.string.download), Modifier.padding(start = 8.dp))
                 }

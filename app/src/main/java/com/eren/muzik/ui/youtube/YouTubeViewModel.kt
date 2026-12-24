@@ -8,6 +8,7 @@ import com.eren.muzik.core.TitleRules
 import com.eren.muzik.data.DownloadItem
 import com.eren.muzik.data.DownloadRequest
 import com.eren.muzik.data.EnqueueResult
+import com.eren.muzik.player.PlayContext
 import com.eren.muzik.youtube.ApiKeyStore
 import com.eren.muzik.youtube.YouTubeException
 import com.eren.muzik.youtube.YouTubePage
@@ -61,6 +62,7 @@ class YouTubeViewModel(app: Application) : AndroidViewModel(app) {
         if (text.length < 2) return
         searchJob?.cancel()
         _search.value = VideoList(text, loading = true)
+        warmUp()
         searchJob = load(_search) { repo.search(text) }
     }
 
@@ -75,6 +77,7 @@ class YouTubeViewModel(app: Application) : AndroidViewModel(app) {
         if (_playlist.value.source == id && _playlist.value.problem == null) return
         playlistJob?.cancel()
         _playlist.value = VideoList(id, loading = true)
+        warmUp()
         playlistJob = load(_playlist) { repo.playlist(id) }
     }
 
@@ -88,6 +91,29 @@ class YouTubeViewModel(app: Application) : AndroidViewModel(app) {
     suspend fun video(id: String): YouTubeVideo = repo.video(id)
 
     suspend fun thumbnail(url: String): File? = container.thumbnails.file(url)
+
+    /** Listeyi çevrimiçi çalar; [tapped] ile başlar, liste bitince durur. */
+    fun play(videos: List<YouTubeVideo>, tapped: YouTubeVideo, source: String?) = withSongs(videos) { ids, playable ->
+        val first = ids[playable.indexOf(tapped)]
+        container.playerConnection.play(ids, first, PlayContext("youtube", source))
+    }
+
+    fun addToQueue(video: YouTubeVideo) = withSongs(listOf(video)) { ids, _ -> container.playerConnection.addToQueue(ids.single()) }
+
+    private fun withSongs(videos: List<YouTubeVideo>, action: (List<Long>, List<YouTubeVideo>) -> Unit) {
+        val playable = videos.filter { it.available }
+        if (playable.isEmpty()) return
+        viewModelScope.launch {
+            val ids = container.onlineSongs.save(playable)
+            action(ids, playable)
+            container.onlineSongs.smallCovers(playable, ids)
+        }
+    }
+
+    /** İlk dinlemede motorun açılması uzun sürer; sonuçlara bakılırken hazırlansın. */
+    fun warmUp() {
+        viewModelScope.launch { container.audioResolver.warmUp() }
+    }
 
     /** [onDone] eklenen sayısını ve tek videoysa sonucunu alır. */
     fun enqueue(videos: List<YouTubeVideo>, onDone: (added: Int, last: EnqueueResult?) -> Unit) {

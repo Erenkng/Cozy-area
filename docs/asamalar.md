@@ -187,6 +187,8 @@ Kabul ölçütü:
 
 ## Aşama 5: İndirme
 
+> Not (24.12.2026): İndirilen video çevrimiçi çalınmışsa `songs` içinde satırı vardır (`video_id`). Yeni satır açma, onun `media_uri` değerini dosyaya çevir.
+
 ```
 CLAUDE.md, docs/mimari.md bölüm 5 ve docs/olcumler.md'yi oku. Aşama 0'daki YtDlpRunner'ı kullan.
 

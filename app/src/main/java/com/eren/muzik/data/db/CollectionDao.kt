@@ -37,14 +37,14 @@ abstract class CollectionDao {
         COALESCE(i.image_key, MAX(NULLIF(s.cover_key, ''))) AS cover_key,
         CASE WHEN i.image_key IS NULL THEN s.cover_color ELSE i.image_color END AS cover_color
         FROM songs s JOIN artists ar ON ar.id = s.artist_id LEFT JOIN artist_info i ON i.artist_id = ar.id
-        GROUP BY ar.id ORDER BY ar.name_key""",
+        WHERE $LOCAL GROUP BY ar.id ORDER BY ar.name_key""",
     )
     abstract fun artists(): Flow<List<CollectionRow>>
 
     @Query(
         """SELECT s.folder AS id, s.folder AS title, NULL AS subtitle, COUNT(*) AS count,
         MAX(NULLIF(s.cover_key, '')) AS cover_key, s.cover_color
-        FROM songs s GROUP BY s.folder ORDER BY s.folder COLLATE NOCASE""",
+        FROM songs s WHERE $LOCAL GROUP BY s.folder ORDER BY s.folder COLLATE NOCASE""",
     )
     abstract fun folders(): Flow<List<CollectionRow>>
 
@@ -54,7 +54,7 @@ abstract class CollectionDao {
     @Query("$SONG_LIST_COLUMNS WHERE s.album_id = :id ORDER BY s.track_no IS NULL, s.track_no, s.search_text")
     abstract fun albumSongs(id: Long): Flow<List<SongListItem>>
 
-    @Query("$SONG_LIST_COLUMNS WHERE s.artist_id = :id ORDER BY al.name_key IS NULL, al.name_key, s.track_no, s.search_text")
+    @Query("$SONG_LIST_COLUMNS WHERE $LOCAL AND s.artist_id = :id ORDER BY al.name_key IS NULL, al.name_key, s.track_no, s.search_text")
     abstract fun artistSongs(id: Long): Flow<List<SongListItem>>
 
     @Query("$SONG_LIST_COLUMNS WHERE s.folder = :folder ORDER BY s.search_text, s.id")

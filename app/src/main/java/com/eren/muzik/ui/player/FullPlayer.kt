@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.player
 
+import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.VectorConverter
@@ -192,7 +193,7 @@ fun FullPlayer(
                     verticalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        SongTitle(song, now.waitingForTap, queue.currentIndex, actions.openArtist, Modifier.weight(1f))
+                        SongTitle(song, now, queue.currentIndex, actions.openArtist, Modifier.weight(1f))
                         IconAction(R.drawable.ic_playlist_add, stringResource(R.string.add_to_playlist), actions.addToPlaylist, Modifier.offset(x = 10.dp))
                         LikeButton(song.id, song.liked, Color.White, onClick = { haptics.confirm(); actions.like() }, Modifier.offset(x = 10.dp))
                     }
@@ -323,7 +324,7 @@ private fun rememberFlowingColor(cover: CoverPagerState, current: Color, colorOf
 }
 
 @Composable
-private fun SongTitle(song: PlayableSong, waiting: Boolean, index: Int, onArtist: () -> Unit, modifier: Modifier) {
+private fun SongTitle(song: PlayableSong, now: NowPlaying, index: Int, onArtist: () -> Unit, modifier: Modifier) {
     // İleri gidince soldan çıkar, geri gelince sağdan.
     val order = remember { intArrayOf(index, 1) }
     if (order[0] != index) {
@@ -344,8 +345,8 @@ private fun SongTitle(song: PlayableSong, waiting: Boolean, index: Int, onArtist
         Column(Modifier.fillMaxWidth()) {
             Text(shown.title, style = MaterialTheme.typography.headlineSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(
-                if (waiting) stringResource(R.string.tap_to_play) else shown.artist ?: stringResource(R.string.unknown_artist),
-                Modifier.clickable(enabled = shown.artistId != null, onClickLabel = stringResource(R.string.open_artist), onClick = onArtist),
+                songLine(now, shown),
+                Modifier.clickable(enabled = shown.artistId != null && !shown.online, onClickLabel = stringResource(R.string.open_artist), onClick = onArtist),
                 style = MaterialTheme.typography.bodyLarge,
                 color = Color.White.copy(alpha = ReadableColor.SECONDARY_ALPHA),
                 maxLines = 1,
@@ -402,7 +403,7 @@ private fun SongMenu(song: PlayableSong, onNeverPlay: () -> Unit) {
                 { Text(stringResource(if (song.neverPlay) R.string.allow_play else R.string.never_play)) },
                 onClick = { open = false; onNeverPlay() },
             )
-            DropdownMenuItem({ Text(stringResource(R.string.file_info)) }, onClick = { open = false; info = true })
+            if (!song.online) DropdownMenuItem({ Text(stringResource(R.string.file_info)) }, onClick = { open = false; info = true })
         }
     }
     if (info) {
@@ -430,19 +431,25 @@ private fun SongMenu(song: PlayableSong, onNeverPlay: () -> Unit) {
 /** Dosyanın gerçek biçimi: "FLAC Hi-Res", "FLAC Kayıpsız", "MP3 320 kbps". */
 @Composable
 private fun QualityChip(song: PlayableSong, quality: AudioQuality?) {
+    if (song.online) return Pill(R.drawable.ic_cloud, stringResource(R.string.online))
     val label = QualityLabel.of(song.codec, song.bitrate, quality) ?: return
     val detail = when (label.kind) {
         QualityLabel.Kind.HI_RES -> stringResource(R.string.hi_res)
         QualityLabel.Kind.LOSSLESS -> stringResource(R.string.lossless)
         QualityLabel.Kind.LOSSY -> label.kbps?.let { stringResource(R.string.kbps, it) }
     }
+    Pill(R.drawable.ic_quality, listOfNotNull(label.format, detail).joinToString(" "))
+}
+
+@Composable
+private fun Pill(@DrawableRes icon: Int, text: String) {
     Row(
         Modifier.background(PillColor, CircleShape).padding(horizontal = 12.dp, vertical = 5.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(painterResource(R.drawable.ic_quality), null, Modifier.size(16.dp))
-        Text(listOfNotNull(label.format, detail).joinToString(" "), style = MaterialTheme.typography.labelMedium)
+        Icon(painterResource(icon), null, Modifier.size(16.dp))
+        Text(text, style = MaterialTheme.typography.labelMedium)
     }
 }
 
@@ -460,7 +467,7 @@ private fun MainControls(now: NowPlaying, background: State<Color>, haptics: Hap
             now.shuffle, Color.White, actions.shuffle,
         )
         IconAction(R.drawable.ic_previous, stringResource(R.string.previous), withClick(actions.previous), size = 64.dp, iconSize = 42.dp)
-        PlayButton(now.isPlaying, Color.White, background.value, 76.dp, withClick(actions.toggle))
+        PlayButton(now.isPlaying, Color.White, background.value, 76.dp, withClick(actions.toggle), connecting = now.connecting)
         IconAction(R.drawable.ic_next, stringResource(R.string.next), withClick(actions.next), size = 64.dp, iconSize = 42.dp)
         ToggleIcon(
             if (now.repeat == RepeatMode.ONE) R.drawable.ic_repeat_one else R.drawable.ic_repeat,

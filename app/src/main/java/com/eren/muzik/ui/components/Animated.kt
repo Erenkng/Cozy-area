@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
@@ -89,11 +90,19 @@ private val PAUSE = listOf(
 
 /** Ana çal düğmesi: basılıyken daireden yumuşak kareye döner [M05]. */
 @Composable
-fun PlayButton(isPlaying: Boolean, container: Color, content: Color, size: Dp, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun PlayButton(
+    isPlaying: Boolean,
+    container: Color,
+    content: Color,
+    size: Dp,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    connecting: Boolean = false,
+) {
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
     val corner by animateFloatAsState(if (pressed) 30f else 50f, Motion.fastSpatial(), label = "köşe")
-    val label = stringResource(if (isPlaying) R.string.pause else R.string.play)
+    val label = stringResource(if (isPlaying || connecting) R.string.pause else R.string.play)
     Surface(
         onClick = onClick,
         modifier = modifier.size(size).pressScale(source, 0.93f).semantics { contentDescription = label },
@@ -101,7 +110,11 @@ fun PlayButton(isPlaying: Boolean, container: Color, content: Color, size: Dp, o
         color = container,
         interactionSource = source,
     ) {
-        Box(contentAlignment = Alignment.Center) { PlayPauseIcon(isPlaying, content, size * 0.45f) }
+        Box(contentAlignment = Alignment.Center) { 
+            // Beklerken duraklat görünür: dokununca vazgeçilir.
+            PlayPauseIcon(isPlaying || connecting, content, size * 0.45f)
+            if (connecting) CircularProgressIndicator(Modifier.size(size * 0.86f), content, 3.dp)
+        }
     }
 }
 

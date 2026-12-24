@@ -41,9 +41,9 @@ interface YouTubeDao {
     @Query("DELETE FROM downloads WHERE id = :id")
     suspend fun removeDownload(id: String)
 
-    @Query("SELECT id FROM songs WHERE video_id = :videoId")
+    @Query("SELECT id FROM songs s WHERE video_id = :videoId AND $LOCAL")
     suspend fun songOf(videoId: String): Long?
 
-    @Query("SELECT video_id FROM songs WHERE video_id IS NOT NULL")
+    @Query("SELECT video_id FROM songs s WHERE video_id IS NOT NULL AND $LOCAL")
     fun observeOwned(): Flow<List<String>>
 }

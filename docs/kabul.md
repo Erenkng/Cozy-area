@@ -58,3 +58,7 @@ Birim testler: eşleştirme, çevrimdışı okuma, kopan bağlantı, "yanlış" 
 | Uçak modunda yerel sonuçlar var, YouTube bölümü durumu söylüyor | bağlantısızlık birim testte geçti, telefonda denenemedi | |
 
 Gerçek bir anahtarla **hiç arama yapılmadı**: anahtar Eren'de. Anahtarın Keystore ile şifrelenmesi de yalnız telefonda denenebilir. İndirme düğmesi yalnız kuyruğa ekler; indirme Aşama 5'te.
+
+## Çevrimiçi çalma (24.12.2026)
+
+Birim testler: Hızlı ve Uyumlu mod sırası, geri çevrilen adres, motor güncelleme, hız sınırında bekleme. Bilgisayarda bir kez, gerçek Media3 ve yerel sunucuyla denendi: parça parça okuma, ortadan başlama, 403'te yenileme, internetsiz önbellekten okuma, sıraya ve listeye girme, kütüphanede görünmeme. **YouTube'dan hiç ses çalınmadı**: bu ortamdan YouTube'a ulaşılamıyor. Aşama 0'daki Hızlı mod 403'ü burada da görülebilir; o zaman Uyumlu moda geçilir ve başlama yaklaşık 25 saniye sürer.

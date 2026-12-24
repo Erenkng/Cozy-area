@@ -260,7 +260,8 @@ fun AppScreen(
                                             Tab.SEARCH -> SearchScreen(
                                                 library, youTube, songs,
                                                 onLink = ::openLink,
-                                                onVideo = { openVideo = OpenVideo(it.id, it, null) },
+                                                onPlay = { list, video -> youTube.play(list, video, youTube.search.value.source) },
+                                                onMore = { openVideo = OpenVideo(it.id, it, null) },
                                                 onDownload = { download(listOf(it)) },
                                                 onAddKey = { open(Page.ApiKey) },
                                             )
@@ -292,6 +293,7 @@ fun AppScreen(
                                 is Page.YouTubeList -> PlaylistImportScreen(
                                     page.id, youTube, ::goBack,
                                     onAddKey = { open(Page.ApiKey) },
+                                    onPlay = { list -> list.firstOrNull { it.available }?.let { youTube.play(list, it, page.id) } },
                                     onDownload = { download(it); goBack() },
                                 )
                                 Page.Settings -> SettingsScreen(
@@ -415,6 +417,8 @@ fun AppScreen(
     openVideo?.let { shown ->
         VideoSheet(
             shown.id, shown.video, shown.playlistId, youTube,
+            onPlay = { youTube.play(listOf(it), it, null); openVideo = null },
+            onQueue = { youTube.addToQueue(it); tell(added); openVideo = null },
             onDownload = { download(listOf(it)); openVideo = null },
             onPlaylist = { open(Page.YouTubeList(it)); openVideo = null },
             onDismiss = { openVideo = null },
@@ -458,6 +462,11 @@ private fun ProblemMessage(player: PlayerViewModel, snackbar: SnackbarHostState)
                 ProblemKind.MISSING -> R.string.problem_missing
                 ProblemKind.UNSUPPORTED -> R.string.problem_unsupported
                 ProblemKind.BROKEN -> R.string.problem_broken
+                ProblemKind.OFFLINE -> R.string.problem_offline
+                ProblemKind.ONLINE_BUSY -> R.string.problem_online_busy
+                ProblemKind.ONLINE_GONE -> R.string.problem_online_gone
+                ProblemKind.ONLINE_ENGINE -> R.string.problem_online_engine
+                ProblemKind.ONLINE_FAILED -> R.string.problem_online_failed
             }
             haptics.reject()
             snackbar.showSnackbar(resources.getString(text, problem.title), duration = SnackbarDuration.Long)
@@ -499,5 +508,6 @@ private fun contextName(type: String?): Int = when (type) {
     "played" -> R.string.context_played
     "forgotten" -> R.string.context_forgotten
     "liked" -> R.string.liked_songs
+    "youtube" -> R.string.youtube
     else -> R.string.context_all
 }

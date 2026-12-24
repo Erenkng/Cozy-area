@@ -9,10 +9,12 @@ import androidx.work.WorkerParameters
 import com.eren.muzik.MuzikApp
 import java.util.concurrent.TimeUnit
 
-/** Günde bir kez 30 günü geçen arama sonuçlarını siler; uygulama hiç açılmasa da. */
+/** Günde bir kez 30 günü geçen arama sonuçlarını ve çevrimiçi şarkı satırlarını siler; uygulama hiç açılmasa da. */
 class CacheCleanupWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
-        (applicationContext as MuzikApp).container.youTubeRepo.deleteOldCache()
+        val container = (applicationContext as MuzikApp).container
+        container.youTubeRepo.deleteOldCache()
+        container.libraryRepo.deleteOldOnline(container.clock.wallMs())
         return Result.success()
     }
 

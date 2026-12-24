@@ -159,13 +159,16 @@ fun SongRow(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Text(
-                if (song.missing) stringResource(R.string.file_missing) else song.artist ?: stringResource(R.string.unknown_artist),
-                style = MaterialTheme.typography.bodySmall,
-                color = if (song.missing) colors.error else colors.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (song.online) Icon(painterResource(R.drawable.ic_cloud), stringResource(R.string.online), Modifier.size(14.dp), tint = colors.onSurfaceVariant)
+                Text(
+                    if (song.missing) stringResource(R.string.file_missing) else song.artist ?: stringResource(R.string.unknown_artist),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (song.missing) colors.error else colors.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
         if (trailing != null) {
             trailing()

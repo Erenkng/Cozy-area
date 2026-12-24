@@ -52,7 +52,7 @@ interface ArtistInfoDao {
      * eski. Çok şarkısı olan önce. Kullanıcının "yanlış" dediği (hidden) bir daha sorulmaz.
      */
     @Query(
-        """SELECT ar.id, ar.name FROM artists ar JOIN songs s ON s.artist_id = ar.id
+        """SELECT ar.id, ar.name FROM artists ar JOIN songs s ON s.artist_id = ar.id AND $LOCAL
         LEFT JOIN artist_info i ON i.artist_id = ar.id
         WHERE i.artist_id IS NULL OR (i.state = 'found' AND i.fetched_at < :foundBefore)
         OR (i.state = 'none' AND i.fetched_at < :missingBefore)
@@ -60,6 +60,6 @@ interface ArtistInfoDao {
     )
     suspend fun stale(foundBefore: Long, missingBefore: Long, limit: Int): List<ArtistRef>
 
-    @Query("$SONG_LIST_COLUMNS WHERE s.artist_id = :artistId AND s.play_count > 0 ORDER BY s.play_count DESC, s.last_played_at DESC LIMIT 5")
+    @Query("$SONG_LIST_COLUMNS WHERE $LOCAL AND s.artist_id = :artistId AND s.play_count > 0 ORDER BY s.play_count DESC, s.last_played_at DESC LIMIT 5")
     fun mostPlayed(artistId: Long): Flow<List<SongListItem>>
 }

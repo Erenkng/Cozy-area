@@ -13,6 +13,9 @@ import androidx.media3.common.Player
 import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy
+import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy
 import androidx.media3.session.CommandButton
 import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaLibraryService
@@ -23,6 +26,7 @@ import androidx.media3.session.SessionResult
 import com.eren.muzik.MainActivity
 import com.eren.muzik.MuzikApp
 import com.eren.muzik.R
+import com.eren.muzik.data.OnlineUri
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.SettableFuture
@@ -57,7 +61,13 @@ class PlaybackService : MediaLibraryService() {
     override fun onCreate() {
         super.onCreate()
         val music = AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build()
-        player = ExoPlayer.Builder(this)
+        val sources = DefaultMediaSourceFactory(container.playbackSources).setLoadErrorHandlingPolicy(
+            object : DefaultLoadErrorHandlingPolicy() {
+                override fun getRetryDelayMsFor(loadErrorInfo: LoadErrorHandlingPolicy.LoadErrorInfo): Long =
+                    if (loadErrorInfo.exception is OnlineAudioException) C.TIME_UNSET else super.getRetryDelayMsFor(loadErrorInfo)
+            },
+        )
+        player = ExoPlayer.Builder(this, sources)
             .setAudioAttributes(music, /* handleAudioFocus= */ true)
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_LOCAL)
@@ -78,6 +88,7 @@ class PlaybackService : MediaLibraryService() {
 
         watchLiked()
         watchSleepTimer()
+        watchOnlineSong()
         scope.launch {
             while (isActive) {
                 delay(SAVE_EVERY_MS)
@@ -124,6 +135,11 @@ class PlaybackService : MediaLibraryService() {
         }
 
         override fun onPlaybackStateChanged(playbackState: Int) {
+            val duration = player.duration
+            val song = queue.state.value.current?.songId
+            if (playbackState == Player.STATE_READY && duration > 0 && song != null && onlineItem) {
+                scope.launch { container.libraryRepo.fillDuration(song, duration) }
+            }
             if (playbackState == Player.STATE_ENDED) tracker.finish(completed = true)?.let(queue::record)
         }
 
@@ -133,7 +149,7 @@ class PlaybackService : MediaLibraryService() {
             if (error.errorCode == PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND && songId != null) {
                 scope.launch { container.libraryRepo.setMissing(listOf(songId), true) }
             }
-            skipBroken(ProblemKind.of(error.errorCode))
+            skipBroken(ProblemKind.of(error.errorCode, error.cause))
         }
 
         override fun onTracksChanged(tracks: Tracks) = skipIfSilent()
@@ -177,6 +193,21 @@ class PlaybackService : MediaLibraryService() {
             .map { it?.liked == true }
             .distinctUntilChanged()
             .collect { liked -> session.setMediaButtonPreferences(listOf(likeButton(liked))) }
+    }
+
+    private val onlineItem get() = player.currentMediaItem?.requestMetadata?.mediaUri?.scheme == OnlineUri.SCHEME
+
+    /** Çevrimiçi çalarken Wi-Fi uyumasın; büyük kapak gelince bildirim de yenilensin. */
+    private fun watchOnlineSong() = scope.launch {
+        queue.state.map { it.current }.distinctUntilChanged().collectLatest { item ->
+            val song = item?.let { container.libraryRepo.playable(listOf(it.songId)).firstOrNull() }
+            player.setWakeMode(if (song?.online == true) C.WAKE_MODE_NETWORK else C.WAKE_MODE_LOCAL)
+            if (song?.online != true || !container.onlineSongs.largeCover(song.id)) return@collectLatest
+            val fresh = container.libraryRepo.playable(listOf(song.id)).firstOrNull() ?: return@collectLatest
+            if (player.currentMediaItem?.mediaId == item.id.toString()) {
+                player.replaceMediaItem(player.currentMediaItemIndex, container.mediaItems.of(item, fresh))
+            }
+        }
     }
 
     private fun watchSleepTimer() = scope.launch {
@@ -226,14 +257,16 @@ class PlaybackService : MediaLibraryService() {
             return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
         }
 
-        /** Yalnız telefondaki müzik dosyaları; başka uygulama servise adres veremez. */
+        /** Başka uygulama yalnız telefondaki müzik dosyalarını verebilir; YouTube şarkısını yalnız Müzik'in kendisi. */
         override fun onAddMediaItems(
             mediaSession: MediaSession,
             controller: MediaSession.ControllerInfo,
             mediaItems: List<MediaItem>,
         ): ListenableFuture<List<MediaItem>> = Futures.immediateFuture(
             mediaItems.mapNotNull { item ->
-                val uri = item.requestMetadata.mediaUri?.takeIf { it.scheme == "content" && it.authority == "media" }
+                val uri = item.requestMetadata.mediaUri?.takeIf {
+                    it.scheme == "content" && it.authority == "media" || it.scheme == OnlineUri.SCHEME && controller.packageName == packageName
+                }
                 uri?.let { item.buildUpon().setUri(it).build() }
             },
         )

@@ -22,6 +22,7 @@ Eren'in seçimi, 24.12.2026 (25 seçenekli sayfadan, 2 numara). `ui/theme` ve bi
 | Logo | Ses çubuklarından M; zeminde uygulamanın fikri olan akan kapak rengi (mavi, mor, şeftali). Tek renkli hali Samsung'un tema renklerine uyar; bildirim simgesi de aynı M. `docs/ekranlar/logo.png` |
 | Karşılama | Üç adım: logo ve selam, müzik izni, isteğe bağlı YouTube anahtarı. Zeminde logonun renkleri; her adım atlanır. Ayarlar'dan yeniden açılır |
 | Ara | Üstte telefondaki şarkılar, altında ayrı YouTube bölümü: yatay resim, süre, kanal, indirme düğmesi. Bağlantı yapıştırınca video alt sayfası ya da liste ekranı |
+| Çevrimiçi şarkı | Satırda ve oynatıcıda küçük bulut. Ses beklenirken adın altında "Bağlanıyor…", çal düğmesinde dönen halka |
 | Ayarlar | Ana ve Kütüphane'de sağ üstte. Şimdilik YouTube anahtarı ve denemeler |
 | Seçim | Uzun bas: satır vurgulanır, altta işlem çubuğu (sıraya ekle, listeye ekle, listeden çıkar) |
 | Gezinme | Yalnız simge, 4 sekme; adları ekran okuyucuya okunur |

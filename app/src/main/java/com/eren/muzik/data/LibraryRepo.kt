@@ -28,6 +28,15 @@ class LibraryRepo(private val dao: SongDao) : LibraryStore {
     /** "Bir daha çalma": otomatik sıraya girmez, dokununca yine çalar. */
     suspend fun toggleNeverPlay(id: Long) = dao.toggleNeverPlay(id)
 
+    /** YouTube şarkıları için satır açar ya da var olanı bulur; kimlikler aynı sırada. */
+    suspend fun saveOnline(songs: List<OnlineSong>, now: Long): List<Long> = dao.saveOnline(songs, now)
+
+    /** Süresi bilinmeden açılan çevrimiçi şarkı, çalınca öğrenilir. */
+    suspend fun fillDuration(id: Long, durationMs: Long) = dao.fillDuration(id, durationMs)
+
+    /** 30 gündür dokunulmamış, beğenilmemiş ve listelenmemiş çevrimiçi satırları siler; müzik dosyası silmez. */
+    suspend fun deleteOldOnline(now: Long) = dao.deleteOldOnline(now - FORGOTTEN_MS)
+
     override suspend fun known() = dao.known()
 
     override suspend fun save(drafts: List<SongDraft>) = dao.save(drafts)

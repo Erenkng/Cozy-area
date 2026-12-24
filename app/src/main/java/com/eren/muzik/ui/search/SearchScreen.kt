@@ -47,6 +47,7 @@ import com.eren.muzik.ui.motion.Motion
 import com.eren.muzik.ui.youtube.DownloadButton
 import com.eren.muzik.ui.youtube.VideoRow
 import com.eren.muzik.ui.youtube.YouTubeViewModel
+import com.eren.muzik.ui.youtube.shownTitle
 import com.eren.muzik.ui.youtube.text
 import com.eren.muzik.youtube.LinkParser
 import com.eren.muzik.youtube.YouTubeProblem
@@ -64,7 +65,8 @@ fun SearchScreen(
     youTube: YouTubeViewModel,
     songs: SongActions,
     onLink: (String) -> Unit,
-    onVideo: (YouTubeVideo) -> Unit,
+    onPlay: (List<YouTubeVideo>, YouTubeVideo) -> Unit,
+    onMore: (YouTubeVideo) -> Unit,
     onDownload: (YouTubeVideo) -> Unit,
     onAddKey: () -> Unit,
 ) {
@@ -142,7 +144,7 @@ fun SearchScreen(
                 }
             }
             if (sameQuery && hasKey == true) {
-                videos(found.videos, known, youTube, onVideo, onDownload)
+                videos(found.videos, known, youTube, onPlay, onMore, onDownload)
                 if (!found.loading && found.problem == null && found.videos.isEmpty()) item("empty") { Quiet(stringResource(R.string.no_match)) }
                 found.problem?.let { problem ->
                     item("problem") {
@@ -175,10 +177,16 @@ private fun LazyListScope.videos(
     list: List<YouTubeVideo>,
     known: Set<String>,
     viewModel: YouTubeViewModel,
-    onVideo: (YouTubeVideo) -> Unit,
+    onPlay: (List<YouTubeVideo>, YouTubeVideo) -> Unit,
+    onMore: (YouTubeVideo) -> Unit,
     onDownload: (YouTubeVideo) -> Unit,
 ) = items(list, key = { "y${it.id}" }) { video ->
-    VideoRow(video, viewModel::thumbnail, { onVideo(video) }) { DownloadButton(video, video.id in known) { onDownload(video) } }
+    VideoRow(video, viewModel::thumbnail, { onPlay(list, video) }) {
+        DownloadButton(video, video.id in known) { onDownload(video) }
+        if (video.available) {
+            IconAction(R.drawable.ic_more, stringResource(R.string.video_more, video.shownTitle()), { onMore(video) }, size = 40.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
 }
 
 @Composable

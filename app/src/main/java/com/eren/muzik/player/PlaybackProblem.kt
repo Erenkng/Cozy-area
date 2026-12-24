@@ -10,9 +10,28 @@ enum class ProblemKind {
     UNSUPPORTED,
 
     /** Bozuk dosya ya da başka bir hata. */
-    BROKEN;
+    BROKEN,
+
+    /** Çevrimiçi şarkı, internet yok. */
+    OFFLINE,
+
+    /** YouTube bir süre istek istemiyor. */
+    ONLINE_BUSY,
+
+    /** Video kaldırılmış, gizli ya da kısıtlı. */
+    ONLINE_GONE,
+
+    /** Motor açılamadı ya da güncellenemedi. */
+    ONLINE_ENGINE,
+
+    /** Ses adresi alınamadı ya da geri çevrildi. */
+    ONLINE_FAILED;
 
     companion object {
+        /** [cause] zincirinde çevrimiçi kaynağın kendi hatası varsa o geçerlidir. */
+        fun of(errorCode: Int, cause: Throwable?): ProblemKind =
+            generateSequence(cause) { it.cause }.take(10).filterIsInstance<OnlineAudioException>().firstOrNull()?.kind ?: of(errorCode)
+
         fun of(errorCode: Int): ProblemKind = when (errorCode) {
             PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND -> MISSING
             PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED,
@@ -20,6 +39,10 @@ enum class ProblemKind {
             PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED,
             PlaybackException.ERROR_CODE_DECODING_FORMAT_EXCEEDS_CAPABILITIES,
             -> UNSUPPORTED
+            PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
+            PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT,
+            -> OFFLINE
+            PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS -> ONLINE_FAILED
             else -> BROKEN
         }
     }

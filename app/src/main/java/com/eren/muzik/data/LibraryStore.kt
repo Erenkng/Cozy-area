@@ -44,6 +44,8 @@ data class SongListItem(
     val missing: Boolean,
     @ColumnInfo(name = "added_at") val addedAt: Long,
     @ColumnInfo(name = "play_count") val playCount: Int,
+    /** Telefonda yok, YouTube'dan çalınır. */
+    val online: Boolean = false,
 )
 
 /** Çalmak ve oynatıcıda göstermek için gereken her şey. */
@@ -64,7 +66,9 @@ data class PlayableSong(
     val bitrate: Int?,
     val folder: String,
     @ColumnInfo(name = "size_bytes") val sizeBytes: Long,
-)
+) {
+    val online: Boolean get() = OnlineUri.videoId(mediaUri) != null
+}
 
 data class SongRef(val id: Long, val mediaUri: String)
 

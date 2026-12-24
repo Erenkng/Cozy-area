@@ -56,6 +56,17 @@ object YtDlpCommand {
         addAll(listOf("--print", "INFO|%(id)s|%(format_id)s|%(ext)s|%(duration)s|%(title)s"))
     }
 
+    /** Dinlemek için sesin adresi. 140 her zaman aynı dosyadır; önbellek buna güvenir (PlaybackSources). */
+    fun address(mode: ResolveMode, cacheDir: File): List<String> = buildList {
+        add("--no-playlist")
+        addAll(listOf("--match-filters", "!is_live"))
+        addAll(listOf("-f", "140/ba[protocol=https]"))
+        addAll(cache(cacheDir))
+        addAll(client(mode))
+        addAll(listOf("--simulate", "--no-quiet"))
+        addAll(listOf("--print", "ADRES|%(.{url,format_id,http_headers})j"))
+    }
+
     private fun cache(cacheDir: File) = listOf("--cache-dir", File(cacheDir, "ytdlp").path)
 
     private fun client(mode: ResolveMode) = when (mode) {

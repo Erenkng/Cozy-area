@@ -25,7 +25,7 @@ CREATE TABLE songs (
   album_id INTEGER REFERENCES albums(id) ON DELETE SET NULL,
   track_no INTEGER,
   duration_ms INTEGER NOT NULL,
-  media_uri TEXT NOT NULL UNIQUE,          -- MediaStore adresi
+  media_uri TEXT NOT NULL UNIQUE,          -- MediaStore adresi; yalnız çevrimiçi çalınan şarkıda "youtube:KİMLİK"
   folder TEXT NOT NULL,
   size_bytes INTEGER NOT NULL,
   modified_at INTEGER NOT NULL,

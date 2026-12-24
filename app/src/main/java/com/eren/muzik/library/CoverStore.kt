@@ -40,10 +40,15 @@ class CoverStore(private val context: Context) : CoverMaker {
         return store(key, bitmap)
     }
 
-    /** İnternetten gelen resim (sanatçı fotoğrafı); çözülemezse null. */
-    fun makeFrom(bytes: ByteArray): Cover? {
+    /** İnternetten gelen resim; çözülemezse null. [square] ise ortasından kare kesilir. */
+    fun makeFrom(bytes: ByteArray, square: Boolean = false): Cover? {
         val key = digest(bytes)
-        return cached(key) ?: decode(bytes)?.let { store(key, it) }
+        return cached(key) ?: decode(bytes)?.let { store(key, if (square) it.centerSquare() else it) }
+    }
+
+    private fun Bitmap.centerSquare(): Bitmap {
+        val side = minOf(width, height)
+        return Bitmap.createBitmap(this, (width - side) / 2, (height - side) / 2, side, side)
     }
 
     private fun store(key: String, bitmap: Bitmap): Cover {

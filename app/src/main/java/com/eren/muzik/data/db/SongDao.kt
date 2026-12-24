@@ -8,6 +8,8 @@ import androidx.room.Transaction
 import com.eren.muzik.core.TextKey
 import com.eren.muzik.data.CoverResult
 import com.eren.muzik.data.KnownSong
+import com.eren.muzik.data.OnlineSong
+import com.eren.muzik.data.OnlineUri
 import com.eren.muzik.data.PlayableSong
 import com.eren.muzik.data.SongDraft
 import com.eren.muzik.data.SongListItem
@@ -16,17 +18,17 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 abstract class SongDao {
     // cover_key '' : kapak arandı, yok.
-    @Query("$SONG_LIST_COLUMNS ORDER BY s.search_text, s.id")
+    @Query("$SONG_LIST_COLUMNS WHERE $LOCAL ORDER BY s.search_text, s.id")
     abstract fun observeAll(): Flow<List<SongListItem>>
 
-    @Query("$SONG_LIST_COLUMNS WHERE s.id IN (SELECT docid FROM songs_fts WHERE songs_fts MATCH :fts) ORDER BY s.search_text, s.id")
+    @Query("$SONG_LIST_COLUMNS WHERE $LOCAL AND s.id IN (SELECT docid FROM songs_fts WHERE songs_fts MATCH :fts) ORDER BY s.search_text, s.id")
     abstract fun observeMatches(fts: String): Flow<List<SongListItem>>
 
-    @Query("$SONG_LIST_COLUMNS WHERE s.id IN (SELECT docid FROM songs_fts WHERE songs_fts MATCH :fts) ORDER BY s.search_text, s.id")
+    @Query("$SONG_LIST_COLUMNS WHERE $LOCAL AND s.id IN (SELECT docid FROM songs_fts WHERE songs_fts MATCH :fts) ORDER BY s.search_text, s.id")
     abstract suspend fun matches(fts: String): List<SongListItem>
 
     /** "Son eklenenler" */
-    @Query("$SONG_LIST_COLUMNS WHERE s.missing = 0 ORDER BY s.added_at DESC, s.id DESC LIMIT :limit")
+    @Query("$SONG_LIST_COLUMNS WHERE $LOCAL AND s.missing = 0 ORDER BY s.added_at DESC, s.id DESC LIMIT :limit")
     abstract fun observeRecentlyAdded(limit: Int): Flow<List<SongListItem>>
 
     /** "Son döndürdüklerin" */
@@ -35,7 +37,7 @@ abstract class SongDao {
 
     /** "Bir süredir çalmadın": eskiden çok çalınan, [before]'dan beri çalınmayan. */
     @Query(
-        """$SONG_LIST_COLUMNS WHERE s.missing = 0 AND s.never_play = 0 AND s.last_played_at < :before
+        """$SONG_LIST_COLUMNS WHERE $LOCAL AND s.missing = 0 AND s.never_play = 0 AND s.last_played_at < :before
         ORDER BY s.play_count DESC, s.last_played_at LIMIT :limit""",
     )
     abstract fun observeForgotten(before: Long, limit: Int): Flow<List<SongListItem>>
@@ -52,13 +54,13 @@ abstract class SongDao {
     @Query("UPDATE songs SET never_play = NOT never_play WHERE id = :id")
     abstract suspend fun toggleNeverPlay(id: Long)
 
-    @Query("SELECT id, media_uri, size_bytes, modified_at, duration_ms, missing FROM songs")
+    @Query("SELECT id, media_uri, size_bytes, modified_at, duration_ms, missing FROM songs s WHERE $LOCAL")
     abstract suspend fun known(): List<KnownSong>
 
     @Query("UPDATE songs SET missing = :missing WHERE id IN (:ids)")
     abstract suspend fun setMissing(ids: List<Long>, missing: Boolean)
 
-    @Query("SELECT id, media_uri FROM songs WHERE cover_key IS NULL AND missing = 0 ORDER BY id")
+    @Query("SELECT id, media_uri FROM songs s WHERE $LOCAL AND cover_key IS NULL AND missing = 0 ORDER BY id")
     abstract suspend fun withoutCover(): List<CoverTarget>
 
     @Query("UPDATE songs SET cover_key = :key, cover_color = :color WHERE id = :id")
@@ -67,6 +69,52 @@ abstract class SongDao {
     @Transaction
     open suspend fun setCovers(covers: List<CoverResult>) =
         covers.forEach { setCover(it.songId, it.key.orEmpty(), it.color) }
+
+    /** Aynı video varsa (indirilmiş ya da çevrimiçi) onun kimliği verilir, satır bozulmaz. */
+    @Transaction
+    open suspend fun saveOnline(songs: List<OnlineSong>, now: Long): List<Long> = songs.map { song ->
+        val existing = findVideo(song.videoId)
+        if (existing != null) {
+            touchOnline(existing, now)
+            return@map existing
+        }
+        insertSong(
+            SongEntity(
+                title = song.title,
+                titleRaw = song.titleRaw,
+                artistId = song.artist?.let { artistId(it) },
+                albumId = null,
+                trackNo = null,
+                durationMs = song.durationMs,
+                mediaUri = OnlineUri.of(song.videoId),
+                folder = "",
+                sizeBytes = 0,
+                modifiedAt = 0,
+                codec = null,
+                bitrate = null,
+                searchText = TextKey.norm(listOfNotNull(song.title, song.artist).joinToString(" ")),
+                videoId = song.videoId,
+                channelTitle = song.channel,
+                addedAt = now,
+            ),
+        )
+    }
+
+    @Query("SELECT id FROM songs WHERE video_id = :videoId")
+    protected abstract suspend fun findVideo(videoId: String): Long?
+
+    @Query("UPDATE songs SET added_at = :now WHERE id = :id AND media_uri LIKE 'youtube:%'")
+    protected abstract suspend fun touchOnline(id: Long, now: Long)
+
+    @Query("UPDATE songs SET duration_ms = :durationMs WHERE id = :id AND duration_ms = 0")
+    abstract suspend fun fillDuration(id: Long, durationMs: Long)
+
+    /** Beğenilmemiş, listede ve sırada olmayan eski çevrimiçi satırlar. Dosyası olan şarkıya dokunmaz. */
+    @Query(
+        """DELETE FROM songs WHERE media_uri LIKE 'youtube:%' AND liked = 0 AND never_play = 0 AND added_at < :before
+        AND id NOT IN (SELECT song_id FROM playlist_songs) AND id NOT IN (SELECT song_id FROM queue_items)""",
+    )
+    abstract suspend fun deleteOldOnline(before: Long)
 
     @Transaction
     open suspend fun save(drafts: List<SongDraft>) = drafts.forEach { save(it) }
@@ -176,5 +224,9 @@ data class CoverTarget(val id: Long, @ColumnInfo(name = "media_uri") val mediaUr
 
 /** Şarkı satırı için sütunlar; ardından WHERE ya da ORDER BY gelir. */
 internal const val SONG_LIST_COLUMNS = """SELECT s.id, s.title, ar.name AS artist, al.name AS album, s.duration_ms,
-    NULLIF(s.cover_key, '') AS cover_key, s.cover_color, s.missing, s.added_at, s.play_count
+    NULLIF(s.cover_key, '') AS cover_key, s.cover_color, s.missing, s.added_at, s.play_count,
+    s.media_uri LIKE 'youtube:%' AS online
     FROM songs s LEFT JOIN artists ar ON ar.id = s.artist_id LEFT JOIN albums al ON al.id = s.album_id"""
+
+/** Telefonda dosyası olan şarkılar; çevrimiçi çalınanlar kütüphanede görünmez. */
+internal const val LOCAL = "s.media_uri NOT LIKE 'youtube:%'"
