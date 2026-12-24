@@ -1,0 +1,140 @@
+-- Muzik uygulaması veritabanı, sürüm 1.
+-- Room varlıkları bu şemayı birebir karşılamalı. SQLite üzerinde denendi (FTS4).
+
+CREATE TABLE artists (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  name_key TEXT NOT NULL UNIQUE            -- TextKey.norm(name)
+);
+
+CREATE TABLE albums (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  name_key TEXT NOT NULL,
+  artist_id INTEGER REFERENCES artists(id) ON DELETE SET NULL,
+  year INTEGER,
+  UNIQUE (name_key, artist_id)
+);
+
+CREATE TABLE songs (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,    -- tamsayı olmalı: FTS rowid'e bağlı, VACUUM metin anahtarda bağı bozar
+  title TEXT NOT NULL,
+  title_raw TEXT NOT NULL,                 -- etiketten ya da YouTube'dan gelen ham ad
+  user_edited INTEGER NOT NULL DEFAULT 0,  -- 1 ise tarama ve temizleme bu satıra dokunmaz
+  artist_id INTEGER REFERENCES artists(id) ON DELETE SET NULL,
+  album_id INTEGER REFERENCES albums(id) ON DELETE SET NULL,
+  track_no INTEGER,
+  duration_ms INTEGER NOT NULL,
+  media_uri TEXT NOT NULL UNIQUE,          -- MediaStore adresi
+  folder TEXT NOT NULL,
+  size_bytes INTEGER NOT NULL,
+  modified_at INTEGER NOT NULL,
+  codec TEXT,
+  bitrate INTEGER,
+  lufs REAL,                               -- v1: ses eşitleme
+  peak_db REAL,
+  cover_key TEXT,                          -- files/covers/{cover_key}_300.jpg ve _1080.jpg
+  cover_color INTEGER,
+  search_text TEXT NOT NULL,               -- norm(ad + sanatçı + albüm)
+  video_id TEXT UNIQUE,                    -- YouTube'dan geldiyse
+  channel_title TEXT,
+  added_at INTEGER NOT NULL,
+  missing INTEGER NOT NULL DEFAULT 0,      -- dosya gerçekten yoksa 1; satır silinmez
+  liked INTEGER NOT NULL DEFAULT 0,
+  never_play INTEGER NOT NULL DEFAULT 0,   -- "bir daha çalma"
+  play_count INTEGER NOT NULL DEFAULT 0,
+  last_played_at INTEGER,
+  resume_ms INTEGER NOT NULL DEFAULT 0     -- 20 dakikayı geçen parçalar için
+);
+CREATE INDEX index_songs_artist_id ON songs(artist_id);
+CREATE INDEX index_songs_album_id ON songs(album_id);
+CREATE INDEX index_songs_added_at ON songs(added_at);
+CREATE INDEX index_songs_last_played_at ON songs(last_played_at);
+
+CREATE VIRTUAL TABLE songs_fts USING fts4(search_text, content=`songs`);
+-- Room contentEntity kullanınca bu tetikleyicileri kendisi üretir.
+CREATE TRIGGER songs_fts_bu BEFORE UPDATE ON songs BEGIN DELETE FROM songs_fts WHERE docid = OLD.rowid; END;
+CREATE TRIGGER songs_fts_bd BEFORE DELETE ON songs BEGIN DELETE FROM songs_fts WHERE docid = OLD.rowid; END;
+CREATE TRIGGER songs_fts_au AFTER UPDATE ON songs BEGIN INSERT INTO songs_fts(docid, search_text) VALUES (NEW.rowid, NEW.search_text); END;
+CREATE TRIGGER songs_fts_ai AFTER INSERT ON songs BEGIN INSERT INTO songs_fts(docid, search_text) VALUES (NEW.rowid, NEW.search_text); END;
+
+CREATE TABLE playlists (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+
+CREATE TABLE playlist_songs (
+  playlist_id INTEGER NOT NULL REFERENCES playlists(id) ON DELETE CASCADE,
+  song_id INTEGER NOT NULL REFERENCES songs(id) ON DELETE CASCADE,
+  position REAL NOT NULL,                  -- sürükleyince komşuların ortası
+  added_at INTEGER NOT NULL,
+  PRIMARY KEY (playlist_id, song_id)
+);
+CREATE INDEX index_playlist_songs_song_id ON playlist_songs(song_id);
+
+CREATE TABLE queue_items (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  song_id INTEGER NOT NULL REFERENCES songs(id) ON DELETE CASCADE,
+  position REAL NOT NULL,
+  origin TEXT NOT NULL,                    -- 'user' (sıraya ekle) ya da 'context' (listeden)
+  source_index INTEGER                     -- listedeki asıl sıra; karıştırma kapanınca buna dönülür
+);
+CREATE INDEX index_queue_items_position ON queue_items(position);
+CREATE INDEX index_queue_items_song_id ON queue_items(song_id);
+
+CREATE TABLE player_state (
+  id INTEGER PRIMARY KEY NOT NULL CHECK (id = 1),
+  queue_item_id INTEGER,
+  position_ms INTEGER NOT NULL DEFAULT 0,
+  shuffle INTEGER NOT NULL DEFAULT 0,
+  repeat_mode INTEGER NOT NULL DEFAULT 0,
+  context_type TEXT,                       -- 'all','album','artist','playlist','folder','liked'
+  context_id TEXT,
+  updated_at INTEGER NOT NULL
+);
+
+CREATE TABLE play_events (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  song_id INTEGER NOT NULL REFERENCES songs(id) ON DELETE CASCADE,
+  started_at INTEGER NOT NULL,
+  listened_ms INTEGER NOT NULL,
+  end_reason TEXT NOT NULL                 -- 'completed','skipped','stopped'
+);
+CREATE INDEX index_play_events_song_id_started_at ON play_events(song_id, started_at);
+
+CREATE TABLE downloads (
+  id TEXT PRIMARY KEY NOT NULL,            -- aynı zamanda yt-dlp süreç kimliği
+  video_id TEXT NOT NULL UNIQUE,
+  url TEXT NOT NULL,
+  title TEXT NOT NULL,
+  channel_title TEXT,
+  thumb_url TEXT,
+  state TEXT NOT NULL,                     -- mimari.md bölüm 5
+  progress REAL NOT NULL DEFAULT 0,
+  client_mode TEXT NOT NULL DEFAULT 'fast',-- 'fast' = visionos, 'compat' = varsayılan
+  attempt INTEGER NOT NULL DEFAULT 0,
+  retry_at INTEGER,
+  error_code TEXT,
+  error_log TEXT,
+  song_id INTEGER REFERENCES songs(id) ON DELETE SET NULL,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+CREATE INDEX index_downloads_state_created_at ON downloads(state, created_at);
+CREATE INDEX index_downloads_song_id ON downloads(song_id);
+
+CREATE TABLE search_cache (
+  query_key TEXT NOT NULL,                 -- norm(sorgu) + '|' + bölge
+  page_token TEXT NOT NULL DEFAULT '',
+  json TEXT NOT NULL,
+  fetched_at INTEGER NOT NULL,             -- API verisi en fazla 30 gün saklanır
+  PRIMARY KEY (query_key, page_token)
+);
+
+CREATE TABLE api_usage (
+  day_pt TEXT PRIMARY KEY NOT NULL,        -- America/Los_Angeles tarihi, YYYY-MM-DD
+  searches INTEGER NOT NULL DEFAULT 0,
+  units INTEGER NOT NULL DEFAULT 0
+);

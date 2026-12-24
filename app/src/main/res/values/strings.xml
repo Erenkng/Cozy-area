@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="app_name">Müzik</string>
+
+    <string name="engine_test_title">Motor denemesi</string>
+    <string name="engine_versions">yt-dlp %1$s · Python %2$s · QuickJS %3$s</string>
+    <string name="unknown">?</string>
+    <string name="link_label">Video bağlantısı</string>
+    <string name="mode_fast">Hızlı</string>
+    <string name="mode_compat">Uyumlu</string>
+    <string name="resolve">Çöz</string>
+    <string name="download">İndir</string>
+    <string name="cancel">İptal</string>
+    <string name="update_engine">Motoru güncelle</string>
+    <string name="open_elsewhere">Başka uygulamada aç</string>
+    <string name="log_title">Günlük</string>
+    <string name="share_log">Günlüğü paylaş</string>
+    <string name="measurements_title">Ölçümler</string>
+    <string name="share_csv">CSV olarak paylaş</string>
+    <string name="summary_fast" tools:ignore="PluralsCandidate">Hızlı: %1$d / %2$d indi, çözümleme ortancası %3$s (hedef 9 / 10 ve 8 sn altı)</string>
+    <string name="summary_compat" tools:ignore="PluralsCandidate">Uyumlu: %1$d / %2$d indi, çözümleme ortancası %3$s (hedef en az 3)</string>
+
+    <string name="busy_preparing">Motor hazırlanıyor. İlk açılışta biraz sürer.</string>
+    <string name="busy_updating">Motor güncelleniyor</string>
+    <string name="busy_resolving">Çözümleniyor</string>
+    <string name="busy_downloading">İndiriliyor</string>
+    <string name="busy_cancelling">İptal ediliyor, kalan süreç var mı bakılıyor</string>
+
+    <string name="bad_link">Bağlantı https:// ile başlamalı</string>
+    <string name="engine_updated">Motor güncel</string>
+    <string name="engine_init_failed">Motor açılamadı. Günlüğü paylaş.</string>
+    <string name="engine_update_failed">Motor güncellenemedi. İnterneti kontrol edip “Motoru güncelle”ye bas; eski motorla Hızlı mod ölçülemez.</string>
+    <string name="engine_run_failed">Motor çalıştırılamadı. Günlüğü paylaş.</string>
+    <string name="engine_too_old">Bu motor Hızlı modu tanımıyor, ölçüm sayılmadı. “Motoru güncelle”ye bas.</string>
+    <string name="download_done">İndi. Başka bir müzik çalarda açıp dinle.</string>
+    <string name="resolve_done">Çözüldü</string>
+    <string name="cancel_clean">İptal edildi. 3 saniye sonra çalışan süreç kalmadı.</string>
+    <string name="cancel_dirty">İptal edildi ama geride çalışan süreç kaldı. Günlüğü paylaş.</string>
+
+    <string name="col_action">İşlem</string>
+    <string name="col_mode">Mod</string>
+    <string name="col_network">Ağ</string>
+    <string name="col_video">Video</string>
+    <string name="col_resolve">Çözme</string>
+    <string name="col_total">Toplam</string>
+    <string name="col_format">Biçim</string>
+    <string name="col_size">Boyut</string>
+    <string name="col_exit">Çıkış</string>
+    <string name="col_error">Hata</string>
+    <string name="col_cover">Kapak</string>
+    <string name="col_tags">Etiket</string>
+    <string name="col_leftover">Kalan süreç</string>
+
+    <!-- docs/mimari.md bölüm 5, "Hatalar" tablosu -->
+    <string name="error_format_yok">Bu videonun sesi alınamadı</string>
+    <string name="error_http_403">YouTube isteği reddetti</string>
+    <string name="error_js_yok">İndirme motorunu güncelleyelim</string>
+    <string name="error_bot_kontrolu">YouTube şimdilik izin vermiyor</string>
+    <string name="error_hiz_siniri">YouTube kısa süre beklememizi istiyor</string>
+    <string name="error_yas">Bu video giriş istiyor, indirilemez</string>
+    <string name="error_bolge">Bu video Türkiye’de açık değil</string>
+    <string name="error_yok">Bu video kaldırılmış ya da gizli</string>
+    <string name="error_henuz_yok">Bu video henüz yayınlanmadı</string>
+    <string name="error_yer_yok">Telefonda yer kalmadı</string>
+    <string name="error_ag_yok">İnternet yok, bağlanınca sürecek</string>
+    <string name="error_bilinmeyen">İndirilemedi. Günlüğü paylaş</string>
+</resources>

@@ -1,0 +1,261 @@
+# Mimari
+
+Tarih: 24 Aralık 2026. "Denendi" yazan parçalar bu doküman hazırlanırken çalıştırıldı. Diğer sayılar başlangıç değeri; telefonda ölçüp düzelt.
+
+## 1. Kararlar
+
+### Kişisel kullanım neyi değiştiriyor
+
+| Konu | Karar | Neden |
+|---|---|---|
+| Hedef cihaz | Yalnız Galaxy A55 5G | Tek telefon |
+| İşlemci | Yalnız `arm64-v8a` | APK küçülür; emülatör gerekirse debug'a `x86_64` ekle |
+| Android sürümü | `minSdk 37`, `targetSdk 37` (Android 17) | Eren'in kararı, 24.12.2026. Telefon Android 17'ye geçmeden uygulama kurulmaz; eski sürüm için kod yazılmaz |
+| Kurulum | `adb install -r` | Geliştirici doğrulamasından muaf |
+| Dağıtım | Yok | youtubedl-android GPL-3.0. Uygulamayı kimseye vermediğin sürece kaynak kodunu paylaşman gerekmez |
+| Dil | Yalnız Türkçe | Tek kullanıcı |
+| Hata takibi | Telefonda günlük dosyası, elle dışa aktarma | Dış servis yok |
+| Kurulum sihirbazı | Yok | İzin ekranı yeter; API anahtarı ayarlarda |
+
+### Kişisel kullanım neyi değiştirmiyor
+
+YouTube'un kuralları kişisel kullanımda da geçerli. Data API kullanan bir istemcinin izinsiz indirmesi, sesi videodan ayırması ve görünmeyen oynatıcıdan çalması yasak. Telif de aynı şekilde geçerli. Uygulamaya etkisi:
+
+- İndirmeyi kendi yüklediğin, izinli ya da açık lisanslı içerik için kullan.
+- API anahtarını yalnız bu uygulama için açılmış ayrı bir Google Cloud projesinden al. Kurallar zaten her istemciye ayrı proje istiyor. Proje kapatılırsa başka işin etkilenmez.
+- API anahtarı olmadan da uygulama tam çalışır: yerel müzik ve link yapıştırma anahtara bağlı değil.
+- YouTube sonuçları yerel sonuçlarla aynı listede karışmaz ve YouTube'dan geldiği yazar.
+- API'den gelen veri en çok 30 gün saklanır.
+
+### İmza anahtarı
+
+Uygulamayı hem Windows PC'de hem MacBook'ta derleyeceksen iki makinede **aynı keystore** olmalı. Farklı imzayla `adb install -r` çalışmaz; uygulamayı silmen gerekir ve kütüphane veritabanın gider.
+
+- Bir kez `muzik.jks` üret, git'e koyma, güvenli bir yerde yedekle.
+- Debug ve release aynı anahtarı kullansın. Yolu ve parolayı `local.properties` ya da ortam değişkeninden oku.
+
+## 2. Yapı
+
+Tek Gradle modülü, paket sınırlarıyla:
+
+```
+com.eren.muzik
+├─ core/       TextKey, TitleRules, Clock, Result, günlük
+├─ data/       Room, DAO'lar, depolar (LibraryRepo, QueueRepo, DownloadRepo)
+├─ library/    MediaStore tarama, içe aktarma, kapaklar
+├─ player/     PlaybackService, QueueEngine, PlayerConnection
+├─ youtube/    ApiKeyStore, YouTubeApi, QuotaTracker, LinkParser
+├─ download/   YtDlpRunner, DownloadEngine, DownloadWorker, ErrorMap
+├─ settings/   DataStore
+└─ ui/         theme, motion, gesture, components, ekranlar
+```
+
+Bağımlılık yönü: `ui → player, library, youtube, download → data → core`. `player` ve `library`, `youtube` ile `download` paketlerini hiç görmez. Böylece YouTube tarafı bozulunca müzik çalmaya devam eder.
+
+```
+MediaStore ──► library ──► Room ◄── download ◄── yt-dlp
+                            │            ▲
+                            ▼            │
+          PlaybackService ◄─ player      youtube (API, link)
+                 │            │            │
+                 └──────► ui (Compose) ◄───┘
+```
+
+Ekran durumu: her ekranda bir `ViewModel`, bir `StateFlow<UiState>`. Oynatıcı durumu tek kaynaktan gelir: `PlayerConnection`, `MediaController`'ı sarar. Ekran kendi tahminini göstermez; oynatıcı ne diyorsa onu gösterir. Henüz bilinmiyorsa kısa yer tutucu koyar, yanlış şarkı göstermez.
+
+## 3. Oynatma
+
+- `PlaybackService : MediaLibraryService`, `foregroundServiceType="mediaPlayback"`. Android Auto şimdi yok ama bu sınıf sonradan ağaç eklemeyi kolaylaştırır.
+- Media3 en az 1.11.2. ExoPlayer ayarları:
+  - Ses odağı otomatik (`handleAudioFocus = true`), kulaklık çıkınca durakla (`setHandleAudioBecomingNoisy(true)`).
+  - `setPreloadConfiguration` ile sıradaki parçayı hazırla; varsayılanı kapalıdır.
+  - İlerleme çubuğu sürüklenirken `setScrubbingModeEnabled(true)`, parmak kalkınca `false`.
+- Media3 duraklatmadan sonra servisi 10 dakika tutar, sonra bırakır. Bu yüzden `onPlaybackResumption` ve `MediaButtonReceiver` şart: 15 dakika sonra kulaklık düğmesine basınca kaldığı yerden sürmeli.
+- Konumu kaydet: çalarken 5 saniyede bir, ayrıca duraklatma, şarkı değişimi ve `onTaskRemoved` anında.
+- Android 17 kuralları (`minSdk 37` olduğu için baştan geçerli): çalmayı kullanıcı dokunuşu başlatır, telefon açılışında çalma yok, uyku zamanlayıcı sistem sesini değil `player.volume` değerini kısar. Ses odağı reddedilirse "Çalmak için dokun" göster.
+
+### Sıra (QueueEngine)
+
+Karıştırmayı ExoPlayer'a bırakma; `shuffleModeEnabled` hep kapalı. Sırayı uygulama kurar ve ExoPlayer'a düz liste verir. Böylece görünen sıra ile çalan sıra hep aynıdır.
+
+- Listeden bir şarkıya dokunulunca: sıra o listeyle baştan kurulur (`origin = context`), dokunulan şarkı hemen çalar. Eski sıra tamamen gider, 5 saniyelik "Geri al" çıkar.
+- "Sıraya ekle": çalan şarkıdan ve daha önce elle eklenenlerden sonra, listeden gelenlerden önce (`origin = user`).
+- Karıştır: çalan şarkı yerinde kalır, kalan `context` şarkıları karılır. Aynı sanatçı arka arkaya gelmesin diye bir düzeltme geçişi yap; olmuyorsa zorlama. Kapatınca `source_index` sırasına döner.
+- `never_play` ve `missing` şarkılar otomatik sıraya girmez. Doğrudan dokunulursa `never_play` yine çalar.
+- Sürükleme `position` değerini iki komşunun ortası yapar. Aralık 0,0001'in altına inerse tüm sırayı yeniden numarala.
+- Şarkı 30 saniyeden ya da süresinin yarısından fazla çaldıysa `play_count` artar. İlk 5 saniyede atlanırsa `play_events` içinde `skipped` olarak kalır.
+
+## 4. Kütüphane
+
+- İzinler: `READ_MEDIA_AUDIO`, `POST_NOTIFICATIONS`. Tüm dosya erişimi isteme.
+- Tarama MediaStore'dan. 30 saniyeden kısa dosyaları, ses kayıtlarını ve WhatsApp seslerini varsayılan olarak dışla. Bulunan şarkı tarama bitmeden listede görünür ve çalınır.
+- Yalnız `modified_at` ya da `size_bytes` değişen dosyayı yeniden oku. `user_edited = 1` satırın adını ezme.
+- Dosya MediaStore'da yoksa hemen "eksik" deme: `openFileDescriptor` ile dene, açılamıyorsa `missing = 1`. Satır, listeler ve beğeni silinmez.
+- Kapaklar `files/covers` altında 300 ve 1080 piksel. Baskın rengi bir kez hesapla, `cover_color` olarak sakla.
+
+### Metin kuralları (denendi)
+
+`TextKey.norm`: `İ → i`, `I → ı`, küçült, NFD, birleşen işaretleri at, `ı → i`, harf ve rakam dışını boşluk yap. Referans kod `docs/ornek/TextRules.java`; JVM'de tüm test verileriyle geçti. Kotlin'e çevir, `docs/testler/*.tsv` dosyalarını birim test yap.
+
+SQLite'ın hazır tokenizer'ları "isik" ile "ışık"ı eşleştiremiyor. Bu yüzden arama her zaman `search_text` sütununda, sorgu da `norm` edilip her sözcüğe `*` eklenerek yapılır.
+
+## 5. İndirme
+
+Kütüphane: `io.github.junkfood02.youtubedl-android` (`library` ve `ffmpeg`), en az 0.18.1. Manifest'te `extractNativeLibs="true"`, Gradle'da `packaging.jniLibs.useLegacyPackaging = true`. İlk açılışta ve haftada bir `updateYoutubeDL(STABLE)`; güncelleme başarısızsa eldekiyle devam et.
+
+- 0.18.1 paketinden çıkan yt-dlp 2025.11.12'dir ve `visionos` istemcisini **tanımaz**: uyarı yazıp varsayılan istemcilere döner. İlk güncelleme başarılı olmadan `fast` yok sayılır, `compat` ile başlanır.
+- Süreci kütüphanenin `execute()` çağrısı değil, `ProcessHost` başlatır. Kütüphaneden yalnız `init` ve `updateYoutubeDL` kullanılır. Nedenleri `docs/olcumler.md` içinde. Kütüphanenin eklediği `--js-runtimes quickjs:…/libqjs.so` ve `--ffmpeg-location …/libffmpeg.so` seçeneklerini `AndroidYtDlpRunner` aynen verir.
+
+### Komut (yt-dlp 2026.12.12 ile, üretilmiş ses dosyası üzerinde denendi)
+
+```
+--no-playlist
+--match-filters   !is_live
+-f                ba[ext=m4a]/ba
+-x --audio-format best
+--embed-metadata --embed-thumbnail --write-thumbnail
+--convert-thumbnails jpg
+--ppa             ThumbnailsConvertor+ffmpeg_o:-vf 'crop=min(iw\,ih):min(iw\,ih)'
+--write-info-json
+--cache-dir       <cacheDir>/ytdlp
+--extractor-args  youtube:player_client=visionos      ← yalnız "fast" modda
+--newline
+--progress-template  download:DL|%(progress.downloaded_bytes)s|%(progress.total_bytes)s|%(progress.eta)s
+--progress-template  postprocess:PP|%(info.id)s|%(progress.postprocessor)s|%(progress.status)s
+--print           after_move:FILE|%(filepath)s
+--no-simulate --no-quiet
+-o                <cacheDir>/dl/<downloadId>/%(id)s.%(ext)s
+```
+
+- Bu testte çıkan sonuç: yeniden kodlama yok, etiketler gömülü, kapak yatay ve dikey görselden 720×720 kare. Opus istenip yoksa AAC iniyor. Yalnız video biçimi varsa indirme "Requested format is not available" ile duruyor, yanlışlıkla video inmiyor.
+- Denenmeyen: gerçek YouTube bağlantısı ve telefondaki davranış. Aşama 0 bunun için var.
+- Seçenekleri dizi olarak ver, kabuk metni olarak birleştirme.
+- Kütüphane ilerlemeyi kendi ayrıştırıyorsa ve şablon onu bozuyorsa satır geri çağrısını kendin ayrıştır (`DL|`, `PP|`, `FILE|`).
+
+### İki yol
+
+yt-dlp'nin kendi kaynağında JS motoru yokken kullandığı istemci `visionos`. Hızlı yol bunu doğrudan seçer.
+
+| Mod | Ne yapar | Beklenen çözümleme | Zaman aşımı |
+|---|---|---|---|
+| `fast` | `player_client=visionos` | 1,4-6 sn (başkalarının ölçümü) | 25 sn |
+| `compat` | Seçenek yok; varsayılan istemciler + QuickJS | 15-20 sn | 90 sn |
+
+Kural: önce `fast`. `FORMAT_YOK`, `HTTP_403`, `BOT_KONTROLU` ya da zaman aşımı gelirse bir kez `compat`. O da olmazsa motoru güncelle ve bir kez daha dene. Sonra `FAILED`. Hangi modun çalıştığını sakla; `fast` arka arkaya 5 kez başarısızsa o gün `compat` ile başla.
+
+### Durumlar
+
+```
+QUEUED → RESOLVING → DOWNLOADING → PROCESSING → IMPORTING → DONE
+   │         │            │             │            │
+   ├─ WAITING_WIFI ◄──────┤             └────────────┴──► FAILED
+   └─ WAITING_RETRY ◄─────┘
+```
+
+- Aynı anda tek indirme. Kuyrukta sonrakine geçmeden 5-10 saniye bekle.
+- 6 saniyeden uzun `RESOLVING`: "Biraz uzun sürüyor" yaz.
+- İptal `YtDlpRunner.cancel(downloadId)` çağırır: python'u ve alt süreçlerini (QuickJS, ffmpeg) `/proc` ağacından bulup öldürür. Sonra geçici klasörü siler, süreç gerçekten öldü mü diye bakar. Kütüphanenin `destroyProcessById` çağrısı alt süreçleri öldürmez.
+- `IMPORTING`: MediaStore'a `IS_PENDING = 1` ile `Music/Muzik` altına yaz, kopyala, `IS_PENDING = 0`. Sonra dosyayı açıp süreyi doğrula, `songs` satırını ekle, geçici klasörü sil. Süre 2 saniyeden fazla sapıyorsa `FAILED`.
+- Kapak adımı hata verirse ses dosyası sağlamsa kapaksız içe aktar.
+- Ad ve sanatçı: info.json içinde `track` ve `artist` doluysa onlar, değilse `TitleRules`. Ham ad hep `title_raw` içinde kalır.
+- İş `WorkManager` ile, `dataSync` ön plan servisi olarak. Bildirimde aşama ve yüzde.
+
+### Hatalar
+
+Metinler yt-dlp 2026.12.12 kaynağından alındı; işaretli olanlar tahmin, ilk görüldüğünde düzelt. Büyük küçük harf önemsiz. Eşleştirme sırası `ErrorMap` içinde, dar olan önce: "Sign in to confirm your age" hem `YAS` hem `BOT_KONTROLU` metnini içerir; hız sınırı ve bölge hataları "Video unavailable" ile başlayabilir. Önce `ERROR:` satırlarına bakılır.
+
+| Çıktıda geçen | Kod | Otomatik davranış | Kullanıcıya |
+|---|---|---|---|
+| `Requested format is not available` | `FORMAT_YOK` | `compat` dene | Bu videonun sesi alınamadı |
+| `HTTP Error 403` | `HTTP_403` | `compat`, sonra güncelle | YouTube isteği reddetti |
+| `No supported JavaScript runtime` | `JS_YOK` | Güncelle | İndirme motorunu güncelleyelim |
+| `Sign in to confirm you` | `BOT_KONTROLU` | `compat`, sonra 1 saat bekle | YouTube şimdilik izin vermiyor |
+| `rate-limited by YouTube` | `HIZ_SINIRI` | Tüm kuyruğu 60 dakika beklet | YouTube kısa süre beklememizi istiyor. {saat}'te sürecek |
+| `confirm your age` | `YAS` | Deneme | Bu video giriş istiyor, indirilemez |
+| `not made this video available in your country` | `BOLGE` | Deneme | Bu video Türkiye'de açık değil |
+| `Private video`, `Video unavailable` | `YOK` | Deneme | Bu video kaldırılmış ya da gizli |
+| `premieres in` | `HENUZ_YOK` | Deneme | Bu video henüz yayınlanmadı |
+| `No space left on device` (tahmin) | `YER_YOK` | Kuyruğu durdur | Telefonda yer kalmadı |
+| Ağ hatası (tahmin) | `AG_YOK` | Bağlantı gelince sürdür | İnternet yok, bağlanınca sürecek |
+| Diğer | `BILINMEYEN` | Bir kez `compat` | İndirilemedi. Günlüğü paylaş |
+
+## 6. YouTube API
+
+- Anahtar: Android Keystore'daki AES-GCM anahtarıyla şifrelenip DataStore'a yazılır. Ekranda maskeli. `X-Goog-Api-Key` başlığıyla gider, URL'ye yazılmaz. HTTP günlüğü kapalı. Otomatik yedek kapalı (`allowBackup="false"`).
+- Kaydetmeden önce bilinen bir kimlikle `videos.list` çağırıp dene; bu 1 birim, arama hakkını harcamaz.
+
+| İş | Çağrı | Kota |
+|---|---|---|
+| Arama | `search.list` `part=snippet&type=video&videoCategoryId=10&maxResults=25&regionCode=TR` | Günde 100 çağrı, ayrı kova |
+| Süre ve durum | `videos.list` `part=snippet,contentDetails,status`, en çok 50 kimlik | 1 birim (günde 10.000) |
+| Liste | `playlistItems.list` `part=snippet&maxResults=50` | 1 birim |
+
+- Yazarken YouTube'a istek atma. Yerel sonuç anında gelir; YouTube için ayrı düğme ya da klavyedeki ara tuşu.
+- Aynı sorgu 24 saat içinde önbellekten gelir. 30 günü geçen satır silinir.
+- Sayaç `api_usage` içinde, gün Pasifik saatine göre döner: Türkiye'de kışın 11.00, yazın 10.00. Hatalı istek de sayılır.
+- `quotaExceeded` gelirse sayacı 100'e çek ve yenilenme saatini göster. Link yapıştırma açık kalır.
+- Link ayrıştırma kuralları `docs/testler/link.tsv` içinde ve denendi. Paylaş menüsünden gelen metnin içinden de linki bulur.
+
+## 7. Ekranlar ve jestler
+
+Alt gezinme: **Ana**, **Ara**, **Kütüphane**, **İndirilenler**. Üstünde mini oynatıcı.
+
+- **Ana:** Devam et, Son döndürdüklerin, Bir süredir çalmadın, Son eklenenler. Başka bölüm ekleme.
+- **Kütüphane:** Şarkılar, Albümler, Sanatçılar, Listeler, Klasörler. En çok iki düzey derinlik. Her listenin başında adıyla yazan "Karışık çal".
+- **Tam oynatıcı:** kare kapak (kırpılmaz), ad, ilerleme, önceki / çal / sonraki, altında en çok 4 ikincil eylem. Beğen ve listeye ekle kaydırmadan görünür.
+- **Sıra:** Şimdi, Sıraya eklediklerin, {liste adı} listesinden.
+
+| Jest | Alan | Sonuç | Eşik | Varsayılan |
+|---|---|---|---|---|
+| Yön kilidi | Tüm kaydırmalar | 20 dp bekle, baskın eksene kilitle (30° tolerans), bırakınca uygula | 20 dp | Hep |
+| Yukarı kaydır ya da dokun | Mini oynatıcı | Tam ekran | %30 ya da hızlı fırlatma | Açık |
+| Aşağı kaydır | Tam ekran | Mini oynatıcı | %25 ya da hızlı fırlatma | Açık |
+| Yatay kaydır | Tam ekran kapak | Önceki / sonraki, kapak parmakla gelir | %35 ya da hızlı fırlatma | Açık |
+| Yatay kaydır | Mini oynatıcı | Atla | %35, kenardan 32 dp ölü bölge | **Kapalı** |
+| Sağa kaydır | Şarkı satırı | Sıraya ekle, "Geri al" | %25, kenardan 32 dp ölü bölge | Açık |
+| Sola kaydır | Liste satırı | Listeden çıkar, "Geri al" | %40 | Kapalı |
+| Çift dokun sağ / sol | Tam ekran kapak | 10 sn ileri / geri | 250 ms | Açık |
+| Uzun bas | Şarkı satırı | Çoklu seçim | 400 ms | Açık |
+
+Dokunma alanı en az 48 dp, çal düğmesi 72 dp. Düğmeler arasında en az 8 dp tepkisiz boşluk. Titreşim yalnız sistem sabitleriyle; liste kaydırmada titreşim yok.
+
+## 8. Görünüm
+
+Yön: sade yüzey, tek ifadeli öğe. Rengi kapak verir; gürültüyü çal düğmesi dışında hiçbir şey yapmaz. Bu yönü değiştirmek istersen yalnız bu bölümü ve `ui/theme` paketini değiştir.
+
+- Tema sistem ayarını izler; açık, koyu ve saf siyah seçenekleri var. Kapaktan gelen renkte metin karşıtlığı en az 4,5:1, tutmuyorsa tonu kaydır.
+- Süre sayacı eş genişlikte rakamla yazılır, titremez.
+- Oynatıcı stili seçimi kalıcıdır.
+
+Hareket `ui/motion/Motion.kt` içinde tek yerde durur. Değerler Material 3 Expressive token'ları:
+
+| Ad | Sönüm | Sertlik | Kullanım |
+|---|---|---|---|
+| fastSpatial | 0,6 | 800 | Çal düğmesi şekli, beğeni |
+| defaultSpatial | 0,8 | 380 | Mini oynatıcı ↔ tam ekran |
+| slowSpatial | 0,8 | 200 | Alt sayfa |
+| pager (standart) | 0,9 | 700 | Kapak kaydırma |
+| defaultEffects | 1,0 | 1600 | Solma, renk |
+
+Mini oynatıcıdan tam ekrana geçiş parmağı izler, yarıda bırakılabilir ve geri jestiyle aynı ilerlemeyi kullanır. Sistem animasyonları kapalıysa hepsi 150 ms solmaya döner.
+
+## 9. Hedefler
+
+| Ölçü | Hedef |
+|---|---|
+| Soğuk açılıştan listeye | 1 sn altı |
+| Dokunmadan sese (yerel) | 150 ms altı |
+| Sonraki şarkıya geçiş | 100 ms altı |
+| 5.000 şarkıda arama | 50 ms altı (şema masaüstünde 1 ms altında) |
+| Ekran kapalı çalma | 2 saat kesintisiz |
+| `fast` çözümleme | 6 sn altı |
+
+## 10. Riskler
+
+| Risk | İşaret | Plan |
+|---|---|---|
+| `visionos` yolu kapanır | `fast` başarı oranı düşer | `compat` zaten var; mod sırası ayardan değişir |
+| Kütüphane güncellenmez | yt-dlp yeni Python ister | Chaquopy + yt-dlp + QuickJS; `YtDlpRunner` arayüzü bu yüzden ayrı |
+| Samsung uygulamayı uyutur | Çalma ortasında kesinti | Kesinti algılanınca "Hiç uyumayan uygulamalar" ayarına götüren ipucu |
+| Android 17 sesi susturur | `logcat` içinde `AudioHardening` | Bölüm 3 kuralları; `adb shell cmd audio set-enable-hardening throw` |
+| API projesi kapatılır | 403 | Link yapıştırma ve yerel müzik etkilenmez |
