@@ -1,5 +1,6 @@
 package com.eren.muzik
 
+import com.eren.muzik.player.BeatMeter
 import com.eren.muzik.artist.CatalogArtist
 import com.eren.muzik.data.ReleaseInfo
 import android.content.Context
@@ -131,12 +132,15 @@ class AppContainer(private val context: Context) {
         SupervisorJob() + Dispatchers.Main.immediate +
             CoroutineExceptionHandler { _, error -> Log.e("Uygulama", "Beklenmeyen hata", error) },
     )
-    private val queueRepo by lazy { QueueRepo(database.playbackDao(), clock) }
+    val queueRepo by lazy { QueueRepo(database.playbackDao(), clock) }
     val playbackQueue by lazy { PlaybackQueue(queueRepo, appScope) }
     val mediaItems by lazy { MediaItems(libraryRepo, coverStore) }
     val playerConnection by lazy { 
         PlayerConnection(context, libraryRepo, playbackQueue, mediaItems, appScope, { settings.shuffleMode.first() }, settings::setShuffleMode, clock)
     }
+
+    /** Çalan sesin vuruşları; söz ekranının zemini bununla kabarır. */
+    val beatMeter = BeatMeter()
 
     val audioResolver by lazy { AudioResolver(motor, clock, context.cacheDir) }
 

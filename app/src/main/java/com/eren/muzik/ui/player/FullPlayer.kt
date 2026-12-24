@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.player
 
+import com.eren.muzik.player.BeatMeter
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityManager
 import androidx.compose.animation.core.spring
@@ -171,6 +172,8 @@ fun FullPlayer(
     living: Boolean,
     /** Oynatıcının o anki konumu; [positionMs] saniyede dört kez yenilenir, söz için yetmez. */
     liveMs: () -> Long,
+    beat: BeatMeter,
+    beatPercent: Int,
     actions: PlayerActions,
     modifier: Modifier = Modifier,
 ) {
@@ -248,7 +251,7 @@ fun FullPlayer(
                     }.drawBehind { drawRect(background.value) },
                 ) {
                     Ambient(song.coverKey, Modifier.driftingAmbient(clock, ambientLife))
-                    if (lyricsOpen || reading > 0f) LiquidGround(rememberMeshColors(song.coverKey, song.coverColor), clock) { reading }
+                    if (lyricsOpen || reading > 0f) LiquidGround(rememberMeshColors(song.coverKey, song.coverColor), clock, rememberBeatFlow(beat, beatPercent, lyricsOpen && now.isPlaying)) { reading }
                 }
                 Box(Modifier.graphicsLayer { alpha = 1f - reading }) {
                     CoverArea(song, queue, songOf, side, width, sheet, cover, Modifier.livingCover(clock, coverLife), positionMs, haptics, actions) { itemId, color ->
@@ -288,7 +291,7 @@ fun FullPlayer(
                             Row {
                                 if (reading) {
                                     TranslateButton(translation, actions.lyrics.translate)
-                                    lyrics.saved?.let { LyricsMenu(it, translation, actions.lyrics) }
+                                    lyrics.saved?.let { LyricsMenu(it, translation, beatPercent, actions.lyrics) }
                                 } else {
                                     IconAction(R.drawable.ic_playlist_add, stringResource(R.string.add_to_playlist), actions.addToPlaylist)
                                     LikeButton(song.id, song.liked, Color.White, onClick = { haptics.confirm(); actions.like() })

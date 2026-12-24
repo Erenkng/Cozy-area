@@ -172,6 +172,7 @@ Eren 24.12.2026'da ML Kit Translation'ı istatistik göndermemesi şartıyla ona
 - ML Kit açılışta değil ilk çeviride kurulur.
 - Dil satır satır tanınır (`LineLanguages`). Bir dil en az üç ayrı satırda ya da sözün altıda birinde geçmiyorsa sayılmaz; kısa satır öncekinin dilindedir. Türkçe satırın altı boş kalır.
 - Ayarlardan bütün diller sırayla indirilebilir; önce boyut söylenir, boş yer denetlenir.
+- Satıra basılı tutunca çeviri elle düzeltilir (`translation_edited`); böyle sözün çevirisi kendiliğinden silinmez.
 - Çeviri `lyrics.translation` içinde satır satır saklanır; söz değişince silinir.
 
 ### Eksik etiketler
@@ -325,7 +326,7 @@ Metinler yt-dlp 2026.12.12 kaynağından alındı; işaretli olanlar tahmin, ilk
 
 Alt gezinme: **Ana**, **Ara**, **Kütüphane**, **İndirilenler**. Üstünde mini oynatıcı.
 
-- **Ana:** Devam et, Hazır listeler, Son döndürdüklerin, Bir süredir çalmadın, Son eklenenler.
+- **Ana:** Devam et, Sana özel (karışımlar), Son döndürdüklerin, Sanatçılarından yeni, haftanın özeti, Hazır listeler, Bunları da sevebilirsin, Bir süredir çalmadın, Son eklenenler. Karışımlar ve özet telefondaki dinleme geçmişinden hesaplanır (`data/Listening.kt`), dışarı bir şey gitmez; aynı gün aynı kalır, ertesi gün değişir. Yeniler ve benzer sanatçılar Deezer'dan, yalnız sanatçı adıyla.
 - **Kütüphane:** Şarkılar, Albümler, Sanatçılar, Listeler, Klasörler. En çok iki düzey derinlik. Her listenin başında adıyla yazan "Karışık çal".
 - **Tam oynatıcı:** kare kapak (kırpılmaz), ad, ilerleme, önceki / çal / sonraki, altında en çok 4 ikincil eylem. Beğen ve listeye ekle kaydırmadan görünür.
 - **Sıra:** Şimdi, Sıraya eklediklerin, {liste adı} listesinden.
@@ -375,7 +376,7 @@ Akıcılık kuralları (24.12.2026, telefonda takılma görülünce):
 - Kapak geçişi resim yüklenmeden başlamaz ve geciken karede atlamaz.
 - Açılış animasyonunun ilk yarısını sistem çizer (`ic_splash`, animasyonlu vektör); uygulama o sırada kurulur, en çok 1,8 saniye. İkinci yarı yalnız katman boyu ve saydamlığıdır.
 - Uzaktaki söz satırlarının bulanıklığı basamaklıdır; her karede yeniden hesaplanmaz. Elle gezdikten sonra söylenen satıra kayarak dönülür (`glideStep`).
-- Söz ekranının sıvı zemini sekizde bir boyda çizilir (`LiquidGround`).
+- Söz ekranının sıvı zemini sekizde bir boyda çizilir (`LiquidGround`). Vuruşlar `BeatSink` ile ses hoparlöre gitmeden okunur, ses değiştirilmez; yalnız söz ekranı açıkken ölçülür. Hassasiyet yüzde 10 ile başlar.
 - Sözler satır başına bir yayla kayar (`LyricSprings`); hareket sürerken yeni satır gelirse yer ve hız korunur.
 - Alttan açılan paneller `SongSheet` kullanır, çalan şarkının rengindedir; yarım açılma yoktur, boyları sonradan gelen veriye bağlı değildir.
 - Mini oynatıcı ve gezinme içeriğin üstünde yüzer. Kaydırılan her ekran sonunda `LocalBottomSpace` kadar boşluk bırakır.

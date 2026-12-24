@@ -110,6 +110,19 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     val shuffle: StateFlow<ShuffleMode?> = combine(connection.queueState.map { it.shuffle }, container.settings.shuffleMode) { on, mode -> mode.takeIf { on } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
+    val beatMeter = container.beatMeter
+    val beatPercent: StateFlow<Int> = container.settings.beatPercent.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 10)
+
+    fun setBeatPercent(value: Int) {
+        viewModelScope.launch { container.settings.setBeatPercent(value) }
+    }
+
+    /** Elle yazılan çeviri satırı; boş metin satırın çevirisini kaldırır. */
+    fun editTranslation(line: Int, text: String) {
+        val id = lyrics.value.songId ?: return
+        viewModelScope.launch { container.lyricsTranslation.edit(id, line, text) }
+    }
+
     val livingCover: StateFlow<Boolean> = container.settings.livingCover.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
 
     private val _translation = MutableStateFlow(TranslationView())

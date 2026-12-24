@@ -27,7 +27,7 @@ class SchemaTest {
         Regex("CREATE TRIGGER.*?END;|CREATE [^;]+;", RegexOption.DOT_MATCHES_ALL).findAll(sql).map { it.value }.toList()
 
     private fun roomStatements(): List<String> {
-        val json = File("schemas/com.eren.muzik.data.db.MuzikDatabase/4.json").readText()
+        val json = File("schemas/com.eren.muzik.data.db.MuzikDatabase/5.json").readText()
         val strings = "\"((?:[^\"\\\\]|\\\\.)*)\""
         var table = ""
         return Regex("\"tableName\": $strings|\"createSql\": $strings|\"(CREATE TRIGGER (?:[^\"\\\\]|\\\\.)*)\"")

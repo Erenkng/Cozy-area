@@ -115,7 +115,10 @@ fun PageStack(
                     .graphicsLayer { place(layer) }
                     .quietIf(i < layers.size - 1),
             ) {
-                saved.SaveableStateProvider(layer.name) { Surface(Modifier.fillMaxSize()) { page(layer.name) } }
+                saved.SaveableStateProvider(layer.name) { Surface(Modifier.fillMaxSize()) {
+                        // Surface çocuklarını kendi boyuna zorlar; araya giren Box olmadan geri düğmesi bütün ekrana yayılır.
+                        Box(Modifier.fillMaxSize()) { page(layer.name) }
+                    } }
             }
         }
     }

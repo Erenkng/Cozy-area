@@ -45,7 +45,6 @@
     <string name="never_play">Bir daha kendiliğinden çalma</string>
     <string name="allow_play">Yeniden sıraya girebilsin</string>
     <string name="file_info">Dosya bilgileri</string>
-    <string name="close">Kapat</string>
     <string name="megabytes">%1$s MB</string>
     <string name="kbps">%1$d kbps</string>
     <string name="lossless">Kayıpsız</string>
@@ -147,7 +146,6 @@
 
     <!-- Ayarlar ve API anahtarı -->
     <string name="settings">Ayarlar</string>
-    <string name="settings_youtube">YouTube</string>
     <string name="settings_other">Diğer</string>
     <string name="engine_test_about">İndirme motorunu ölçen ekran</string>
     <string name="key_title">YouTube anahtarı (isteğe bağlı)</string>
@@ -214,7 +212,37 @@
     <string name="main_lyric">Büyük yazılan</string>
     <string name="main_lyric_original">Özgün söz</string>
     <string name="main_lyric_translation">Çeviri</string>
+    <string name="beat_title">Zemin vuruşa uysun</string>
+    <string name="percent">%%%1$d</string>
+    <string name="edit_translation">Çeviriyi düzelt</string>
+    <string name="edit_translation_hint">Türkçesi</string>
+    <string name="edit_translation_note">Yazdığın bu telefonda kalır, üstüne yazılmaz. Boş bırakırsan bu satırın çevirisi görünmez.</string>
     <string name="lyrics_timing">Sözün zamanı</string>
+
+    <!-- Sana özel -->
+    <string name="for_you">Sana özel</string>
+    <string name="mix_daily">Günün karışımı</string>
+    <string name="mix_daily_about">Sevdiklerin, unuttukların ve hiç açmadıkların. Yarın yenisi gelir.</string>
+    <string name="mix_hours">Bu saatlerin müziği</string>
+    <string name="mix_hours_about">Günün bu vaktinde en çok çaldıkların</string>
+    <string name="mix_unheard">Hiç çalmadıkların</string>
+    <string name="mix_unheard_about">Telefonunda duruyor, sırasını bekliyor</string>
+    <string name="mix_artist">%1$s karışımı</string>
+    <string name="mix_artist_about">Onu dinlediğin günlerde yanında çalanlarla</string>
+    <string name="mix_keep">Liste olarak sakla</string>
+    <string name="fresh_releases">Sanatçılarından yeni</string>
+    <string name="new_artists">Bunları da sevebilirsin</string>
+    <string name="week_title">Bu hafta dinledin</string>
+    <string name="week_top">En çok: %1$s</string>
+    <string name="week_more">Geçen haftadan %1$s fazla</string>
+    <string name="week_less">Geçen haftadan %1$s az</string>
+    <string name="week_artists">En çok dinlediğin sanatçılar</string>
+    <string name="week_songs">En çok dinlediğin şarkılar</string>
+    <string name="streak">%1$d gün üst üste</string>
+    <string name="streak_long">%1$d gündür her gün müzik dinliyorsun</string>
+    <string name="fact_songs">şarkı</string>
+    <string name="fact_hours">saat</string>
+    <string name="fact_artists">sanatçı</string>
 
     <!-- Sanatçı rafları -->
     <string name="artist_popular">Popüler</string>

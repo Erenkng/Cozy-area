@@ -40,7 +40,18 @@ class LyricsTranslation(private val dao: LyricsDao, private val translator: Tran
         Result.Done
     }
 
-    /** Saklanan çeviriler silinir; ekrana gelen söz yeniden çevrilir. */
+    /** Bir satırın çevirisini elle değiştirir; ötekiler kalır. */
+    suspend fun edit(songId: Long, line: Int, text: String) = turn.withLock {
+        val saved = dao.get(songId) ?: return@withLock
+        val lyrics = saved.content?.let(Lyrics::parse) ?: return@withLock
+        val now = saved.translation?.split('\n').orEmpty()
+        val lines = lyrics.texts().indices.map { now.getOrElse(it) { "" } }.toMutableList()
+        if (line !in lines.indices) return@withLock
+        lines[line] = text.replace('\n', ' ').trim()
+        dao.editTranslation(songId, lines.joinToString("\n"))
+    }
+
+    /** Saklanan çeviriler silinir; elle düzeltilenler kalır; ekrana gelen söz yeniden çevrilir. */
     suspend fun clear() = dao.clearTranslations()
 
     private suspend fun languagesOf(lines: List<String>): List<String?> {

@@ -23,6 +23,8 @@ data class LyricsEntity(
     @ColumnInfo(name = "offset_ms", defaultValue = "0") val offsetMs: Long = 0,
     @ColumnInfo(name = "fetched_at") val fetchedAt: Long,
     val translation: String? = null,
+    /** Kullanıcı en az bir satırı elle düzeltti; kendiliğinden silinmez. */
+    @ColumnInfo(name = "translation_edited", defaultValue = "0") val translationEdited: Boolean = false,
 )
 
 /** Sözü aranacak şarkı. */
@@ -48,7 +50,10 @@ interface LyricsDao {
     @Query("UPDATE lyrics SET translation = :translation WHERE song_id = :songId")
     suspend fun setTranslation(songId: Long, translation: String)
 
-    @Query("UPDATE lyrics SET translation = NULL")
+    @Query("UPDATE lyrics SET translation = :translation, translation_edited = 1 WHERE song_id = :songId")
+    suspend fun editTranslation(songId: Long, translation: String)
+
+    @Query("UPDATE lyrics SET translation = NULL WHERE translation_edited = 0")
     suspend fun clearTranslations()
 
     @Query("UPDATE lyrics SET offset_ms = :offsetMs WHERE song_id = :songId")

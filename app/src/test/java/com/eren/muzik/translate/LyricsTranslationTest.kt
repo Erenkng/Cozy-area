@@ -22,6 +22,7 @@ class LyricsTranslationTest {
         override suspend fun get(songId: Long) = rows[songId]
         override suspend fun save(lyrics: LyricsEntity) { rows[lyrics.songId] = lyrics }
         override suspend fun setTranslation(songId: Long, translation: String) { rows[songId] = rows.getValue(songId).copy(translation = translation) }
+        override suspend fun editTranslation(songId: Long, translation: String) { rows[songId] = rows.getValue(songId).copy(translation = translation, translationEdited = true) }
         override suspend fun clearTranslations() = rows.keys.toList().forEach { rows[it] = rows.getValue(it).copy(translation = null) }
         override suspend fun setOffset(songId: Long, offsetMs: Long) = Unit
         override suspend fun target(songId: Long): LyricsTarget? = null
@@ -110,6 +111,16 @@ class LyricsTranslationTest {
         assertEquals("", result[2])
         assertEquals("kısa satır öncekinin dilinde", "en:Oh yeah", result[4])
         assertEquals("tek satırlık tahmine güvenilmez, dil indirtmez", "en:Lluvia sobre los tejados rojos", result[5])
+    }
+
+    @Test
+    fun `elle duzeltilen satir kalir, otekiler degismez`() {
+        ensure()
+        runBlocking { translation.edit(1, 2, " Damdaki kediler\n") }
+        assertEquals(listOf("en:Rain on the window", "", "Damdaki kediler"), rows[1]!!.translation!!.split('\n'))
+        assertTrue(rows[1]!!.translationEdited)
+        assertEquals(LyricsTranslation.Result.Done, ensure())
+        assertEquals(1, calls)
     }
 
     /** Eren'in onayı bu şartla verildi; satırlar silinirse test kalır. */

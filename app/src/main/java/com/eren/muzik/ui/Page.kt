@@ -19,6 +19,15 @@ sealed interface Page {
         override fun save() = "l:$id"
     }
 
+    /** Ana ekrandaki karışım. */
+    data class Mix(val id: String) : Page {
+        override fun save() = "m:$id"
+    }
+
+    data object Summary : Page {
+        override fun save() = "summary"
+    }
+
     data object Settings : Page {
         override fun save() = "settings"
     }
@@ -36,6 +45,8 @@ sealed interface Page {
             text.startsWith("c:") -> Collection(CollectionRef.restore(text.drop(2)))
             text.startsWith("y:") -> YouTubeList(text.drop(2))
             text.startsWith("l:") -> Chart(text.drop(2))
+            text.startsWith("m:") -> Mix(text.drop(2))
+            text == "summary" -> Summary
             text == "key" -> ApiKey
             text == "engine" -> EngineTest
             else -> Settings

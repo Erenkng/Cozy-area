@@ -1,5 +1,8 @@
 package com.eren.muzik.ui
 
+import com.eren.muzik.ui.home.HomeViewModel
+import com.eren.muzik.ui.home.MixScreen
+import com.eren.muzik.ui.home.SummaryScreen
 import com.eren.muzik.ui.song.SongMenu
 import com.eren.muzik.ui.song.SongMenuActions
 import com.eren.muzik.ui.song.SongMenuTarget
@@ -152,6 +155,7 @@ fun AppScreen(
     val library: LibraryViewModel = viewModel()
     val collections: CollectionViewModel = viewModel()
     val youTube: YouTubeViewModel = viewModel()
+    val home: HomeViewModel = viewModel()
     val connection = player.connection
     val now by player.now.collectAsStateWithLifecycle()
     val playContext by player.playContext.collectAsStateWithLifecycle()
@@ -161,6 +165,7 @@ fun AppScreen(
     val lyrics by player.lyrics.collectAsStateWithLifecycle()
     val translation by player.translation.collectAsStateWithLifecycle()
     val navLabels by library.navLabels.collectAsStateWithLifecycle()
+    val beatPercent by player.beatPercent.collectAsStateWithLifecycle()
     val livingCover by player.livingCover.collectAsStateWithLifecycle()
     var lyricsOpen by rememberSaveable { mutableStateOf(false) }
     var queueOpen by rememberSaveable { mutableStateOf(false) }
@@ -321,7 +326,7 @@ fun AppScreen(
                                     tabs.SaveableStateProvider(shown) {
                                         Box(if (shown == Tab.HOME || shown == Tab.LIBRARY) Modifier.fillMaxSize() else Modifier.fillMaxSize().statusBarsPadding()) {
                                             when (shown) {
-                                                Tab.HOME -> HomeScreen(now, { position }, songs, onOpen = sheet::expand, onToggle = connection::togglePlay, onSettings = { open(Page.Settings) }, onChart = { open(Page.Chart(it)) })
+                                                Tab.HOME -> HomeScreen(now, { position }, songs, onOpen = sheet::expand, onToggle = connection::togglePlay, onSettings = { open(Page.Settings) }, onChart = { open(Page.Chart(it)) }, onMix = { open(Page.Mix(it)) }, onSummary = { open(Page.Summary) }, home)
                                                 Tab.SEARCH -> SearchScreen(
                                                     library, youTube, songs,
                                                     onLink = ::openLink,
@@ -373,6 +378,11 @@ fun AppScreen(
                                         swipe = videoSwipe,
                                         onOpen = { open(Page.Chart(it)) },
                                     )
+                                    is Page.Mix -> MixScreen(page.id, home, songs, ::goBack) { title, ids ->
+                                        haptics.confirm()
+                                        collections.create(title, ids) { tell(resources.getString(R.string.added_to_playlist, title)) }
+                                    }
+                                    Page.Summary -> SummaryScreen(home, ::goBack)
                                     Page.Settings -> SettingsScreen(
                                         library, youTube,
                                         onKey = { open(Page.ApiKey) },
@@ -449,7 +459,7 @@ fun AppScreen(
                     FullPlayer(
                         song, now, queueState, player::song, listName, { position }, sheet, haptics,
                         rememberSleepMinutes(player.sleepTimer, sleepPlan), sleepPlan != null,
-                        lyrics, translation, lyricsOpen, livingCover, { connection.positionMs },
+                        lyrics, translation, lyricsOpen, livingCover, { connection.positionMs }, player.beatMeter, beatPercent,
                         PlayerActions(
                             toggle = connection::togglePlay,
                             next = connection::next,
@@ -483,6 +493,8 @@ fun AppScreen(
                                 downloadLanguages = player::downloadLanguages,
                                 dismissLanguages = player::dismissLanguages,
                                 translationFirst = player::setTranslationFirst,
+                                beat = player::setBeatPercent,
+                                editLine = player::editTranslation,
                             ),
                         ),
                     )
@@ -634,6 +646,7 @@ private fun contextName(type: String?): Int = when (type) {
     "search" -> R.string.context_search
     "recent" -> R.string.context_recent
     "played" -> R.string.context_played
+    "mix" -> R.string.for_you
     "forgotten" -> R.string.context_forgotten
     "liked" -> R.string.liked_songs
     "youtube" -> R.string.youtube

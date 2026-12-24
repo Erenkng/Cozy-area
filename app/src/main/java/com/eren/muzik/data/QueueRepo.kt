@@ -1,5 +1,6 @@
 package com.eren.muzik.data
 
+import kotlinx.coroutines.flow.Flow
 import com.eren.muzik.core.Clock
 import com.eren.muzik.data.db.PlayEventEntity
 import com.eren.muzik.data.db.PlaybackDao
@@ -38,6 +39,9 @@ class QueueRepo(private val dao: PlaybackDao, private val clock: Clock) {
             updatedAt = clock.wallMs(),
         ),
     )
+
+    /** Son dört ayın dinlemeleri. */
+    fun plays(): Flow<List<PlayRow>> = dao.plays(clock.wallMs() - 120L * 24 * 60 * 60 * 1000)
 
     suspend fun savePosition(itemId: Long, positionMs: Long) = dao.savePosition(itemId, positionMs, clock.wallMs())
 

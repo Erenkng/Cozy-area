@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.home
 
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.combinedClickable
 import com.eren.muzik.ui.gesture.rememberHaptics
 import com.eren.muzik.ui.components.LocalBottomSpace
@@ -84,8 +85,14 @@ fun HomeScreen(
     onToggle: () -> Unit,
     onSettings: () -> Unit,
     onChart: (String) -> Unit,
-    viewModel: HomeViewModel = viewModel(),
+    onMix: (String) -> Unit,
+    onSummary: () -> Unit,
+    viewModel: HomeViewModel,
 ) {
+    val summary by viewModel.summary.collectAsStateWithLifecycle()
+    val mixes by viewModel.mixes.collectAsStateWithLifecycle()
+    val fresh by viewModel.fresh.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { viewModel.findFresh() }
     val shelves by viewModel.shelves.collectAsStateWithLifecycle()
     val charts by viewModel.charts.collectAsStateWithLifecycle()
     val hour = remember { viewModel.hour() }
@@ -105,6 +112,28 @@ fun HomeScreen(
             }
         }
         now.song?.let { song -> item { ContinueCard(song, now.isPlaying, positionMs, onOpen, onToggle) } }
+        if (mixes.isNotEmpty()) {
+            item("mixes") {
+                ShelfTitle(R.string.for_you)
+                MixShelf(mixes, onMix)
+            }
+        }
+        if (shelves.played.isNotEmpty()) {
+            item { ShelfTitle(R.string.context_played) }
+            tiles(shelves.played.take(6), shelves.played, songs, PlayContext("played"))
+        }
+        if (fresh.releases.isNotEmpty()) {
+            item("fresh") {
+                ShelfTitle(R.string.fresh_releases)
+                FreshReleases(fresh.releases, viewModel::thumbnail, onChart)
+            }
+        }
+        summary?.let { week ->
+            item("summary") {
+                Spacer(Modifier.height(26.dp))
+                SummaryCard(week, onSummary)
+            }
+        }
         if (charts.isNotEmpty()) {
             item("charts") {
                 ShelfTitle(R.string.charts)
@@ -113,9 +142,11 @@ fun HomeScreen(
                 }
             }
         }
-        if (shelves.played.isNotEmpty()) {
-            item { ShelfTitle(R.string.context_played) }
-            tiles(shelves.played.take(6), shelves.played, songs, PlayContext("played"))
+        if (fresh.artists.isNotEmpty()) {
+            item("artists") {
+                ShelfTitle(R.string.new_artists)
+                NewArtists(fresh.artists, viewModel::thumbnail, onChart)
+            }
         }
         coverShelf(R.string.context_forgotten, shelves.forgotten, songs, PlayContext("forgotten"))
         if (shelves.played.isEmpty()) {

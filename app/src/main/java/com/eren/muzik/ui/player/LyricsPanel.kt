@@ -1,5 +1,18 @@
 package com.eren.muzik.ui.player
 
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.TextFieldValue
+import com.eren.muzik.ui.components.PercentSlider
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -112,10 +125,20 @@ data class LyricsActions(
     val downloadLanguages: () -> Unit,
     val dismissLanguages: () -> Unit,
     val translationFirst: (Boolean) -> Unit,
+    val beat: (Int) -> Unit,
+    /** Satırın yeri ve yeni çevirisi. */
+    val editLine: (Int, String) -> Unit,
 )
 
 /** Ekrandaki bir satır; [line] null ise sözsüz ara. */
-internal class LyricRow(val startMs: Long, val endMs: Long, val line: LyricLine?, val translation: String? = null)
+internal class LyricRow(
+    val startMs: Long,
+    val endMs: Long,
+    val line: LyricLine?,
+    val translation: String? = null,
+    /** Sözdeki yeri; sözsüz arada -1. */
+    val index: Int = -1,
+)
 
 /**
  * Uzun sözsüz bölümler (giriş dahil) üç nokta olur. [swapped] ise çevirisi olan satırda çeviri büyük, özgün söz altında
@@ -128,7 +151,7 @@ internal fun lyricRows(lyrics: Lyrics, translation: List<String>? = null, swappe
         val end = lines.getOrNull(i + 1)?.startMs ?: (line.startMs + 8_000)
         val other = translation?.getOrNull(i)?.takeIf { it.isNotBlank() && it != line.text }
         if (line.text.isNotBlank()) {
-            add(if (swapped && other != null) LyricRow(line.startMs, end, LyricLine(line.startMs, other, emptyList()), line.text) else LyricRow(line.startMs, end, line, other))
+            add(if (swapped && other != null) LyricRow(line.startMs, end, LyricLine(line.startMs, other, emptyList()), line.text, i) else LyricRow(line.startMs, end, line, other, i))
         }
         else if (i < lines.lastIndex && end - line.startMs > 4_000) add(LyricRow(line.startMs, end, null))
     }
@@ -151,9 +174,17 @@ fun LyricsPanel(view: LyricsView, translation: TranslationView, liveMs: () -> Lo
         screen.keepScreenOn = isPlaying && lyrics != null
         onDispose { screen.keepScreenOn = false }
     }
+    var editing by remember(view.songId) { mutableIntStateOf(-1) }
+    if (lyrics != null && editing >= 0) {
+        val original = lyrics.lines.getOrNull(editing)?.text.orEmpty()
+        EditTranslation(original, saved.translation?.getOrNull(editing).orEmpty(), { editing = -1 }) {
+            actions.editLine(editing, it)
+            editing = -1
+        }
+    }
     Box(modifier) {
         when {
-            lyrics != null && lyrics.timed -> Flowing(lyrics, turkish, translation.first, saved.offsetMs, view.songId, liveMs, isPlaying, above, bottomPx, onSeek)
+            lyrics != null && lyrics.timed -> Flowing(lyrics, turkish, translation.first, saved.offsetMs, view.songId, liveMs, isPlaying, above, bottomPx, onSeek) { index -> editing = index }
             lyrics != null -> Column(Modifier.fillMaxSize().softEdges(bottomPx).verticalScroll(rememberScrollState()).padding(24.dp, 40.dp, 24.dp, 300.dp), Arrangement.spacedBy(10.dp)) {
                 Text(stringResource(R.string.lyrics_untimed), style = MaterialTheme.typography.labelMedium, color = Color.White.copy(alpha = 0.7f))
                 lyrics.plain.orEmpty().split('\n').forEachIndexed { i, line ->
@@ -183,7 +214,7 @@ fun LyricsPanel(view: LyricsView, translation: TranslationView, liveMs: () -> Lo
 }
 
 @Composable
-private fun Flowing(lyrics: Lyrics, translation: List<String>?, swapped: Boolean, offsetMs: Long, songId: Long?, liveMs: () -> Long, isPlaying: Boolean, above: Dp, bottomPx: () -> Float, onSeek: (Long) -> Unit) {
+private fun Flowing(lyrics: Lyrics, translation: List<String>?, swapped: Boolean, offsetMs: Long, songId: Long?, liveMs: () -> Long, isPlaying: Boolean, above: Dp, bottomPx: () -> Float, onSeek: (Long) -> Unit, onEdit: (Int) -> Unit) {
     val rows = remember(lyrics, translation, swapped) { lyricRows(lyrics, translation, swapped) }
     val live by rememberUpdatedState(liveMs)
     val offset by rememberUpdatedState(offsetMs)
@@ -260,7 +291,7 @@ private fun Flowing(lyrics: Lyrics, translation: List<String>?, swapped: Boolean
                     if (frame >= 0) translationY = springs.offset(i)
                 }
                 if (row.line == null) Gap(row, distance == 0, place) { time }
-                else Line(row, row.line, distance, held, place, { time }) { onSeek((row.startMs - offset).coerceAtLeast(0)) }
+                else Line(row, row.line, distance, held, place, { time }, { onEdit(row.index) }) { onSeek((row.startMs - offset).coerceAtLeast(0)) }
             }
         }
     }
@@ -268,7 +299,7 @@ private fun Flowing(lyrics: Lyrics, translation: List<String>?, swapped: Boolean
 
 /** [distance]: söylenen satıra uzaklık; eksi ise söylendi. Uzaklaştıkça solar ve bulanıklaşır; elle gezerken netleşir. */
 @Composable
-private fun Line(row: LyricRow, line: LyricLine, distance: Int, held: Boolean, modifier: Modifier, time: () -> Long, onClick: () -> Unit) {
+private fun Line(row: LyricRow, line: LyricLine, distance: Int, held: Boolean, modifier: Modifier, time: () -> Long, onHold: () -> Unit, onClick: () -> Unit) {
     val isActive = distance == 0
     val glow by animateFloatAsState(if (isActive) 1f else 0f, tween(if (isActive) 260 else 520), label = "satır")
     val far = abs(distance)
@@ -284,7 +315,7 @@ private fun Line(row: LyricRow, line: LyricLine, distance: Int, held: Boolean, m
             // İçeriğini kırptığı için boşluğun dışında durur; yoksa ışıltı satırın kenarında kesilir.
             .animateContentSize(Motion.defaultSpatial())
             .clip(RoundedCornerShape(16.dp))
-            .clickable(onClickLabel = stringResource(R.string.lyrics_jump), role = Role.Button, onClick = onClick)
+            .combinedClickable(onClickLabel = stringResource(R.string.lyrics_jump), role = Role.Button, onLongClickLabel = stringResource(R.string.edit_translation), onLongClick = onHold, onClick = onClick)
             .semantics { selected = isActive }
             .padding(horizontal = 24.dp, vertical = 11.dp)
             .graphicsLayer {
@@ -429,7 +460,7 @@ private fun Modifier.softEdges(bottomPx: () -> Float) = graphicsLayer { composit
 
 /** Söz ayarları: şarkı panelleri gibi alttan, şarkının renginde çıkar. */
 @Composable
-internal fun LyricsMenu(saved: SongLyrics, translation: TranslationView, actions: LyricsActions) {
+internal fun LyricsMenu(saved: SongLyrics, translation: TranslationView, beatPercent: Int, actions: LyricsActions) {
     var open by remember { mutableStateOf(false) }
     IconAction(R.drawable.ic_settings, stringResource(R.string.lyrics_options), { open = true })
     if (!open) return
@@ -453,6 +484,7 @@ internal fun LyricsMenu(saved: SongLyrics, translation: TranslationView, actions
             }
             if (translation.on && translation.needed) MainLyricChoice(translation.first, actions.translationFirst)
             SheetRow(R.drawable.ic_translate, stringResource(if (translation.on) R.string.translate_off else R.string.translate_on)) { open = false; actions.translate() }
+            PercentSlider(stringResource(R.string.beat_title), beatPercent, actions.beat, Modifier.padding(22.dp, 8.dp))
             SheetRow(R.drawable.ic_refresh, stringResource(R.string.lyrics_other)) { open = false; actions.nextVersion() }
             SheetRow(R.drawable.ic_close, stringResource(R.string.lyrics_wrong)) { open = false; actions.hide() }
         }
@@ -483,3 +515,24 @@ private fun ShiftButton(text: Int, onClick: () -> Unit) = Box(
     Modifier.height(40.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.16f)).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 16.dp),
     Alignment.Center,
 ) { Text(stringResource(text), style = MaterialTheme.typography.labelLarge) }
+
+/** Satıra basılı tutunca: özgün söz üstte, çevirisi yazılabilir kutuda. */
+@Composable
+private fun EditTranslation(original: String, current: String, onDismiss: () -> Unit, onSave: (String) -> Unit) = SongSheet(onDismiss) {
+    var text by remember { mutableStateOf(TextFieldValue(current, TextRange(current.length))) }
+    Column(Modifier.imePadding().navigationBarsPadding().padding(22.dp, 0.dp, 22.dp, 16.dp), Arrangement.spacedBy(14.dp)) {
+        Text(stringResource(R.string.edit_translation), style = MaterialTheme.typography.titleMedium)
+        Text(original, style = MaterialTheme.typography.headlineSmall.copy(lineHeight = 32.sp))
+        // Kutunun köşesi 20; altındaki düğme tam yuvarlak.
+        TextField(
+            text, { text = it }, Modifier.fillMaxWidth(), placeholder = { Text(stringResource(R.string.edit_translation_hint)) }, shape = RoundedCornerShape(20.dp),
+            keyboardOptions = KeyboardOptions(KeyboardCapitalization.Sentences, imeAction = ImeAction.Done), keyboardActions = KeyboardActions { onSave(text.text) },
+            colors = TextFieldDefaults.colors(
+                focusedContainerColor = Color.White.copy(alpha = 0.12f), unfocusedContainerColor = Color.White.copy(alpha = 0.12f),
+                focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent, cursorColor = Color.White,
+            ),
+        )
+        Text(stringResource(R.string.edit_translation_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Button({ onSave(text.text) }, Modifier.fillMaxWidth().height(52.dp), shape = CircleShape, colors = ButtonDefaults.buttonColors(Color.White, Color.Black)) { Text(stringResource(R.string.save)) }
+    }
+}

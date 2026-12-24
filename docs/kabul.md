@@ -102,3 +102,7 @@ Bilgisayarda ekran görüntüsüyle görüldü: raf (liste ve ızgara), süzgeç
 ## Şarkı paneli, satırı çekme, sanatçı rafları, sıvı zemin (24.12.2026)
 
 Bilgisayarda görüldü: sağa ve sola çekme (sıra uzadı, beğeni değişti), basılı tutunca panel, liste indirme düğmesi, gerçek Deezer verisiyle sanatçı sayfası, çevirinin büyük yazılması. Spotify'ın davranışı arama sonuçlarından alındı; kaynak sayfalar buradan açılamadı. **Telefonda denenmedi:** jestlerin hissi ve titreşimi, liste ekrandayken inmesi, sözlerin akıcılığı.
+
+## Dolu Ana ekran, yeni Ayarlar, vuruşa uyan zemin, çeviri düzeltme (24.12.2026)
+
+Birim testler: haftanın özeti, karışımların gün boyu aynı kalması, vuruşun duyulduğu anda yükselmesi (yapay davul sesiyle), elle düzeltilen satırın korunması. Ekranlar bilgisayarda görüldü; sürüm 1 veritabanı sürüm 5'e yükseldi. **Telefonda denenmedi:** vuruşun gerçek şarkıda sesle eş zamanlı olması, Bluetooth kulaklıkta gecikme.

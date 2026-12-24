@@ -1,5 +1,8 @@
 package com.eren.muzik.player
 
+import android.content.Context
+import androidx.media3.exoplayer.DefaultRenderersFactory
+import androidx.media3.exoplayer.audio.AudioSink
 import android.app.PendingIntent
 import android.content.Intent
 import android.os.Bundle
@@ -67,7 +70,11 @@ class PlaybackService : MediaLibraryService() {
                     if (loadErrorInfo.exception is OnlineAudioException) C.TIME_UNSET else super.getRetryDelayMsFor(loadErrorInfo)
             },
         )
-        player = ExoPlayer.Builder(this, sources)
+        val renderers = object : DefaultRenderersFactory(this) {
+            override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioOutputPlaybackParams: Boolean): AudioSink? =
+                super.buildAudioSink(context, enableFloatOutput, enableAudioOutputPlaybackParams)?.let { BeatSink(it, container.beatMeter, container.clock) }
+        }
+        player = ExoPlayer.Builder(this, renderers, sources)
             .setAudioAttributes(music, /* handleAudioFocus= */ true)
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_LOCAL)

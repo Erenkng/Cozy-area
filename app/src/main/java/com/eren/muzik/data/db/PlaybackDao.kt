@@ -1,5 +1,7 @@
 package com.eren.muzik.data.db
 
+import com.eren.muzik.data.PlayRow
+import kotlinx.coroutines.flow.Flow
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.Query
@@ -29,6 +31,14 @@ abstract class PlaybackDao {
         insertEvent(event)
         if (counts) countPlay(event.songId, event.startedAt)
     }
+
+    /** Yarıda bırakılmayan dinlemeler. */
+    @Query(
+        """SELECT e.song_id, s.title, ar.name AS artist, NULLIF(s.cover_key, '') AS cover_key, s.cover_color, e.started_at, e.listened_ms
+        FROM play_events e JOIN songs s ON s.id = e.song_id LEFT JOIN artists ar ON ar.id = s.artist_id
+        WHERE e.started_at > :since AND e.listened_ms > 15000 ORDER BY e.started_at""",
+    )
+    abstract fun plays(since: Long): Flow<List<PlayRow>>
 
     @Query("DELETE FROM queue_items")
     protected abstract suspend fun clearQueue()

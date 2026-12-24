@@ -105,6 +105,13 @@ class SettingsStore(private val context: Context) {
         context.settings.edit { it[TRANSLATE] = value }
     }
 
+    /** Söz zemininin vuruşa ne kadar uyacağı, yüzde; 0 kapalı. */
+    val beatPercent: Flow<Int> = read(BEAT) { it ?: 10 }
+
+    suspend fun setBeatPercent(value: Int) {
+        context.settings.edit { it[BEAT] = value.coerceIn(0, 100) }
+    }
+
     /** Büyük yazılan söz çevirisi mi olsun? Değilse özgün söz büyük, çeviri altında. */
     val translationFirst: Flow<Boolean> = read(TRANSLATION_FIRST) { it == true }
 
@@ -192,6 +199,7 @@ class SettingsStore(private val context: Context) {
         const val TRANSLATION_VERSION = 2
         val COMPLETE_TAGS = booleanPreferencesKey("complete_tags")
         val LIVING_COVER = booleanPreferencesKey("living_cover")
+        val BEAT = intPreferencesKey("beat_percent")
         val TRANSLATION_FIRST = booleanPreferencesKey("translation_first")
         val TRANSLATE = booleanPreferencesKey("translate_lyrics")
         val RECENT_SEARCHES = stringPreferencesKey("recent_searches")
