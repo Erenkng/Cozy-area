@@ -98,3 +98,7 @@ Bilgisayarda: sıra panelinin önce tam ekran açılıp yarıya düştüğü gö
 ## Kitaplık rafı, liste sayfası, söz ekranı, çok dilli çeviri (24.12.2026)
 
 Bilgisayarda ekran görüntüsüyle görüldü: raf (liste ve ızgara), süzgeç, liste sayfası, denetimlerin 5 saniyede çekilip dokununca dönmesi, sıra paneli. Birim testler: satır satır dil, söz yaylarının sıçramaması, çerçeveli kapak, sanatçı yedeği, sanatçının bütün şarkıları. Canlı Deezer'da bir sanatçının şarkı sayısı 50'den 206'ya çıktı. **Telefonda denenmedi:** açılış animasyonu, kapakların yenilenmesi, dillerin toplu inmesi, iki dilli sözün gerçek çevirisi, akıcılık.
+
+## Şarkı paneli, satırı çekme, sanatçı rafları, sıvı zemin (24.12.2026)
+
+Bilgisayarda görüldü: sağa ve sola çekme (sıra uzadı, beğeni değişti), basılı tutunca panel, liste indirme düğmesi, gerçek Deezer verisiyle sanatçı sayfası, çevirinin büyük yazılması. Spotify'ın davranışı arama sonuçlarından alındı; kaynak sayfalar buradan açılamadı. **Telefonda denenmedi:** jestlerin hissi ve titreşimi, liste ekrandayken inmesi, sözlerin akıcılığı.

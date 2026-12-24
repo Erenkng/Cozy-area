@@ -180,6 +180,10 @@ Eren 24.12.2026'da ML Kit Translation'ı istatistik göndermemesi şartıyla ona
 - Sanatçısı, albümü ya da kapağı eksik şarkı Deezer'da aranır (`TagMatcher`): sanatçı dosya adında geçiyor ve süre 4 saniyeden az farklıysa kesindir. Yalnız şarkı adı varsa ad birebir ve süre 2 saniye içinde tutmalı, o adda tek sanatçı olmalı. Yoksa etiketlenmez.
 - Yalnız veritabanı değişir, müzik dosyası değişmez. `title_raw` durur, `user_edited = 1` satırlara dokunulmaz. Bulunamayan bir ay sonra yeniden denenir (`tagged_at`).
 
+### Sanatçı rafları
+
+- Yayınlar, benzer sanatçılar ve popüler şarkılar Deezer'dan (`artistShelf`), yalnız okunan alanlarıyla saklanır; 12 saatte bir yenilenir, internetsiz de açılır. Sıra: şarkıların, kitaplığındaki albümler, popüler, son çıkan, albümler, tekli ve EP, derleme ve canlı, benzerler, hakkında.
+
 ### Kapak yenileme
 
 - Eksik, 480 pikselden küçük, kare olmayan ya da çevresi düz çerçeveli (`CoverFrame`) kapaklar ile YouTube'dan gelenlerin kapağı, kesin eşleşme varsa Deezer'dakiyle değişir. Yalnız uygulamanın kapak deposu değişir, müzik dosyası değişmez.
@@ -333,10 +337,10 @@ Alt gezinme: **Ana**, **Ara**, **Kütüphane**, **İndirilenler**. Üstünde min
 | Aşağı kaydır | Tam ekran | Mini oynatıcı | %25 ya da hızlı fırlatma | Açık |
 | Yatay kaydır | Tam ekran kapak | Önceki / sonraki, kapak parmakla gelir | %35 ya da hızlı fırlatma | Açık |
 | Yatay kaydır | Mini oynatıcı | Atla | %35, kenardan 32 dp ölü bölge | **Kapalı** |
-| Sağa kaydır | Şarkı satırı | Sıraya ekle, "Geri al" | %25, kenardan 32 dp ölü bölge | Açık |
-| Sola kaydır | Liste satırı | Listeden çıkar, "Geri al" | %40 | Kapalı |
+| Sağa kaydır | Şarkı satırı | Sıraya ekle | %25, kenardan 32 dp ölü bölge | Açık, ayardan kapanır |
+| Sola kaydır | Şarkı satırı | Beğen ya da geri al | %25, kenardan 32 dp ölü bölge | Açık, ayardan kapanır |
 | Çift dokun sağ / sol | Tam ekran kapak | 10 sn ileri / geri | 250 ms | Açık |
-| Uzun bas | Şarkı satırı | Çoklu seçim | 400 ms | Açık |
+| Uzun bas | Şarkı satırı, Ana ekrandaki kapak | Şarkı paneli; çoklu seçim panelin içinde | 400 ms | Açık |
 
 Dokunma alanı en az 48 dp, çal düğmesi 72 dp. Düğmeler arasında en az 8 dp tepkisiz boşluk. Titreşim yalnız sistem sabitleriyle; liste kaydırmada titreşim yok.
 
@@ -370,6 +374,8 @@ Akıcılık kuralları (24.12.2026, telefonda takılma görülünce):
 - Geniş bulanıklık `lightBlur` ile dörtte bir boyda çizilir. Oynatıcı tam açıkken altındaki ekran çizilmez.
 - Kapak geçişi resim yüklenmeden başlamaz ve geciken karede atlamaz.
 - Açılış animasyonunun ilk yarısını sistem çizer (`ic_splash`, animasyonlu vektör); uygulama o sırada kurulur, en çok 1,8 saniye. İkinci yarı yalnız katman boyu ve saydamlığıdır.
+- Uzaktaki söz satırlarının bulanıklığı basamaklıdır; her karede yeniden hesaplanmaz. Elle gezdikten sonra söylenen satıra kayarak dönülür (`glideStep`).
+- Söz ekranının sıvı zemini sekizde bir boyda çizilir (`LiquidGround`).
 - Sözler satır başına bir yayla kayar (`LyricSprings`); hareket sürerken yeni satır gelirse yer ve hız korunur.
 - Alttan açılan paneller `SongSheet` kullanır, çalan şarkının rengindedir; yarım açılma yoktur, boyları sonradan gelen veriye bağlı değildir.
 - Mini oynatıcı ve gezinme içeriğin üstünde yüzer. Kaydırılan her ekran sonunda `LocalBottomSpace` kadar boşluk bırakır.

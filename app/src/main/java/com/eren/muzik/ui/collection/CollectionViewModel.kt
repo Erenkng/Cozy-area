@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.collection
 
+import kotlinx.coroutines.flow.first
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -52,6 +53,13 @@ class CollectionViewModel(app: Application) : AndroidViewModel(app) {
     fun delete(playlistId: Long) = launch { repo.delete(playlistId) }
 
     fun remove(playlistId: Long, songIds: List<Long>) = launch { repo.remove(playlistId, songIds) }
+
+    /** [onDone] çıkarmadan önceki sırayı alır. */
+    fun removeWithUndo(playlistId: Long, songId: Long, onDone: (before: List<Long>) -> Unit) = launch {
+        val before = repo.songs(CollectionType.PLAYLIST, playlistId.toString()).first().map { it.id }
+        repo.remove(playlistId, listOf(songId))
+        onDone(before)
+    }
 
     /** Çıkarmayı geri alır: şarkılar eski yerlerine döner. */
     fun restore(playlistId: Long, songIds: List<Long>) = launch {

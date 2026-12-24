@@ -1,28 +1,28 @@
 package com.eren.muzik.ui.youtube
 
+import android.graphics.BitmapFactory
+import androidx.compose.runtime.CompositionLocalProvider
+import com.eren.muzik.ui.components.LocalSongColor
+import com.eren.muzik.ui.components.MeshColors
+import com.eren.muzik.ui.components.SheetLine
+import com.eren.muzik.ui.components.SongSheetBody
+import com.eren.muzik.ui.player.formatTime
+import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import com.eren.muzik.ui.components.SongSheet
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -41,6 +41,7 @@ fun VideoSheet(
     onPlay: (YouTubeVideo) -> Unit,
     onQueue: (YouTubeVideo) -> Unit,
     onDownload: (YouTubeVideo) -> Unit,
+    onLike: (YouTubeVideo) -> Unit,
     onPlaylist: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -48,45 +49,55 @@ fun VideoSheet(
         viewModel.warmUp()
         if (value == null) value = viewModel.video(videoId)
     }
-    val known by viewModel.known.collectAsStateWithLifecycle()
     val browser = LocalUriHandler.current
-    SongSheet(onDismiss) {
-        Column(Modifier.navigationBarsPadding().padding(20.dp, 0.dp, 20.dp, 12.dp), Arrangement.spacedBy(12.dp)) {
+    val have by viewModel.have.collectAsStateWithLifecycle()
+    val pending by viewModel.pending.collectAsStateWithLifecycle()
+    // Panel şarkının kendi resminin renginde.
+    val color by produceState<Int?>(null, loaded?.thumbnail) {
+        value = loaded?.thumbnail?.let { viewModel.thumbnail(it) }?.let { file -> withContext(Dispatchers.IO) { vividColor(file) } }
+    }
+    CompositionLocalProvider(LocalSongColor provides (color ?: LocalSongColor.current)) {
+        SongSheet(onDismiss) {
             val shown = loaded
             if (shown == null) {
-                Text(stringResource(R.string.video_loading))
-                LinearProgressIndicator(Modifier.fillMaxWidth())
-                return@Column
+                Column(Modifier.navigationBarsPadding().padding(20.dp, 0.dp, 20.dp, 24.dp), Arrangement.spacedBy(12.dp)) {
+                    Text(stringResource(R.string.video_loading))
+                    LinearProgressIndicator(Modifier.fillMaxWidth())
+                }
+                return@SongSheet
             }
-            Thumbnail(shown, viewModel::thumbnail, Modifier.size(180.dp).align(Alignment.CenterHorizontally))
-            Text(shown.shownTitle(), style = MaterialTheme.typography.titleMedium)
-            Text(
-                listOfNotNull(shown.channel, shown.album ?: stringResource(R.string.youtube)).joinToString(" · "),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            val waiting = videoId in pending
+            val owned = have(shown) && !waiting
+            SongSheetBody(
+                title = shown.shownTitle(),
+                subtitle = shown.channel.orEmpty(),
+                note = listOfNotNull(shown.album ?: stringResource(R.string.youtube), shown.durationMs?.let(::formatTime)).joinToString(" · "),
+                lines = listOfNotNull(
+                    SheetLine(R.drawable.ic_play, stringResource(if (shown.available) R.string.listen else R.string.video_unavailable), shown.available) { onPlay(shown) },
+                    SheetLine(R.drawable.ic_queue_add, stringResource(R.string.queue_video), shown.available) { onQueue(shown) },
+                    SheetLine(
+                        if (owned) R.drawable.ic_check else R.drawable.ic_download,
+                        stringResource(if (owned) R.string.on_phone else if (waiting) R.string.song_downloading else R.string.download), shown.available && !owned && !waiting,
+                    ) { onDownload(shown) },
+                    SheetLine(R.drawable.ic_heart, stringResource(R.string.like_toggle), shown.available) { onLike(shown) },
+                    if (playlistId == null) null else SheetLine(R.drawable.ic_playlist_add, stringResource(R.string.open_whole_list)) { onPlaylist(playlistId) },
+                    SheetLine(R.drawable.ic_forward, stringResource(R.string.open_youtube)) {
+                        browser.openUri(
+                            if (OnlineUri.isCatalog(videoId)) "https://www.youtube.com/results?search_query=" + Http.encode("${shown.channel.orEmpty()} ${shown.title}")
+                            else "https://www.youtube.com/watch?v=$videoId",
+                        )
+                    },
+                ),
+                facts = emptyList(), factsOpen = false,
+                cover = { Thumbnail(shown, viewModel::thumbnail, it) },
             )
-            if (!shown.available) {
-                Text(stringResource(R.string.video_unavailable_long))
-            } else {
-                Button({ onPlay(shown) }, Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = MaterialTheme.shapes.medium) {
-                    Icon(painterResource(R.drawable.ic_play), null, Modifier.size(20.dp))
-                    Text(stringResource(R.string.listen), Modifier.padding(start = 8.dp))
-                }
-                FilledTonalButton({ onQueue(shown) }, Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = MaterialTheme.shapes.medium) {
-                    Icon(painterResource(R.drawable.ic_queue_add), null, Modifier.size(20.dp))
-                    Text(stringResource(R.string.queue_video), Modifier.padding(start = 8.dp))
-                }
-                FilledTonalButton({ onDownload(shown) }, Modifier.fillMaxWidth().heightIn(min = 52.dp), enabled = videoId !in known, shape = MaterialTheme.shapes.medium) {
-                    Icon(painterResource(if (videoId in known) R.drawable.ic_check else R.drawable.ic_download), null, Modifier.size(20.dp))
-                    Text(stringResource(if (videoId in known) R.string.queued else R.string.download), Modifier.padding(start = 8.dp))
-                }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextButton({ browser.openUri(
-                        if (OnlineUri.isCatalog(videoId)) "https://www.youtube.com/results?search_query=" + Http.encode("${shown.channel.orEmpty()} ${shown.title}")
-                        else "https://www.youtube.com/watch?v=$videoId",
-                    ) }) { Text(stringResource(R.string.open_youtube)) }
-                if (playlistId != null) TextButton({ onPlaylist(playlistId) }) { Text(stringResource(R.string.open_whole_list)) }
-            }
         }
     }
+}
+
+private fun vividColor(file: File): Int? {
+    val bitmap = BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inSampleSize = 4 }) ?: return null
+    val pixels = IntArray(bitmap.width * bitmap.height)
+    bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+    return if (bitmap.width < 2 || bitmap.height < 2) null else MeshColors.vivid(pixels, bitmap.width, bitmap.height).first()
 }

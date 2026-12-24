@@ -1,12 +1,15 @@
 package com.eren.muzik.ui.collection
 
+import com.eren.muzik.ui.components.MenuSheet
+import com.eren.muzik.ui.components.SheetLine
+import com.eren.muzik.ui.components.DownloadLook
+import com.eren.muzik.ui.components.DownloadRound
 import androidx.compose.foundation.background
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.ui.graphics.Color
 import com.eren.muzik.ui.components.Cover
 import com.eren.muzik.ui.components.ListHero
 import com.eren.muzik.ui.components.ListTheme
-import com.eren.muzik.ui.components.RoundAction
 import com.eren.muzik.ui.components.onMesh
 import com.eren.muzik.ui.components.rememberListColors
 import com.eren.muzik.ui.components.LocalBottomSpace
@@ -23,8 +26,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -103,9 +104,13 @@ fun CollectionScreen(
                     art = if (ref.type != CollectionType.ALBUM) null else {
                         { Cover(all.firstOrNull()?.coverKey, all.firstOrNull()?.coverColor, Modifier.size(224.dp), large = true, shape = MaterialTheme.shapes.large) }
                     },
-                    extra = { RoundAction(R.drawable.ic_queue_add, stringResource(R.string.queue_all), all.isNotEmpty()) { songs.queueAll(all) } },
+                    extra = {
+                    val online = all.filter { it.online }
+                    val look = DownloadLook(all.size, all.size - online.size, online.any { it.onlineKey in songs.pending })
+                    DownloadRound(look, stringResource(if (look.done) R.string.list_downloaded else R.string.chart_download), colors.ground) { songs.download(online) }
+                },
                 ) {
-                    if (isPlaylist) PlaylistMenu(ref.id.toLong(), title, editing, { editing = !editing }, viewModel, onBack)
+                    PlaylistMenu(ref.id.toLongOrNull().takeIf { isPlaylist }, title, editing, { editing = !editing }, { songs.queueAll(all) }, viewModel, onBack)
                 }
             }
             if (list != null && all.isEmpty()) {
@@ -140,7 +145,7 @@ fun CollectionScreen(
             } else {
                 items(all, key = { it.id }) { song ->
                     Box(Modifier.animateItem()) {
-                        SongRow(song, songs, { songs.play(all, song, from) })
+                        SongRow(song, songs, { songs.play(all, song, from) }, playlist = ref.id.toLongOrNull().takeIf { isPlaylist })
                         // Beğenilen şarkının solunda küçük kalp; ayraç yalnız yazının altında.
                         if (song.liked && ref.type != CollectionType.LIKED) {
                             Icon(painterResource(R.drawable.ic_heart_filled), stringResource(R.string.liked_songs), Modifier.align(Alignment.CenterStart).padding(start = 3.dp).size(10.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -186,12 +191,14 @@ fun PlayButtons(enabled: Boolean, onPlay: () -> Unit, onShuffle: () -> Unit, mod
     }
 }
 
+/** [id] yalnız çalma listesinde; ötekilerin adı ve içeriği değişmez. */
 @Composable
 private fun PlaylistMenu(
-    id: Long,
+    id: Long?,
     name: String,
     editing: Boolean,
     onEdit: () -> Unit,
+    onQueue: () -> Unit,
     viewModel: CollectionViewModel,
     onDeleted: () -> Unit,
 ) {
@@ -203,13 +210,19 @@ private fun PlaylistMenu(
         if (editing) TextButton(onEdit) { Text(stringResource(R.string.done)) }
         Box {
             IconAction(R.drawable.ic_more, stringResource(R.string.more), { open = true }, Modifier.onMesh(), tint = Color.White)
-            DropdownMenu(open, { open = false }) {
-                DropdownMenuItem({ Text(stringResource(R.string.edit_playlist)) }, { open = false; if (!editing) onEdit() })
-                DropdownMenuItem({ Text(stringResource(R.string.rename)) }, { open = false; naming = true })
-                DropdownMenuItem({ Text(stringResource(R.string.delete_playlist)) }, { open = false; deleting = true })
+            if (open) {
+                MenuSheet(
+                    name,
+                    listOf(SheetLine(R.drawable.ic_queue_add, stringResource(R.string.queue_all), onClick = onQueue)) + if (id == null) emptyList() else listOf(
+                        SheetLine(R.drawable.ic_drag, stringResource(R.string.edit_playlist)) { if (!editing) onEdit() },
+                        SheetLine(R.drawable.ic_playlist_add, stringResource(R.string.rename)) { naming = true },
+                        SheetLine(R.drawable.ic_remove, stringResource(R.string.delete_playlist)) { deleting = true },
+                    ),
+                ) { open = false }
             }
         }
     }
+    if (id == null) return
     if (naming) {
         NameDialog(stringResource(R.string.rename), name, onDone = { naming = false; viewModel.rename(id, it) }, onDismiss = { naming = false })
     }

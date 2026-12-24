@@ -19,3 +19,11 @@ data class CatalogPage(val tracks: List<CatalogTrack>, val next: Int?)
  * "deezer/chart-132" (tür).
  */
 data class CatalogList(val id: String, val title: String, val coverUrl: String?, val subtitle: String? = null)
+
+enum class ReleaseKind { ALBUM, SINGLE, COLLECTION }
+
+/** Sanatçının bir yayını. [id] "deezer/album-1". */
+data class CatalogRelease(val id: String, val title: String, val coverUrl: String?, val year: Int?, val kind: ReleaseKind, val ep: Boolean = false, /** "2026-11-20"; bilinmiyorsa null. */ val date: String? = null)
+
+/** Sanatçı sayfasının katalogdan gelen kısmı; yayınlar yeniden eskiye. */
+data class ArtistShelf(val id: String, val popular: List<CatalogTrack>, val releases: List<CatalogRelease>, val related: List<CatalogList>)

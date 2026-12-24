@@ -1,5 +1,7 @@
 package com.eren.muzik.ui.components
 
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.runtime.LaunchedEffect
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.animateColorAsState
@@ -110,8 +112,9 @@ fun IconAction(
 }
 
 /**
- * Kapaklı şarkı satırı. Çalan şarkının adı vurgu renginde, kapağında oynayan çubuklar var. Uzun basınca seçim
- * başlar; seçim sürerken dokunmak seçer. [trailing] verilmezse sağda "sıraya ekle" durur.
+ * Kapaklı şarkı satırı. Çalan şarkının adı vurgu renginde, kapağında oynayan çubuklar var. Üç nokta ya da basılı
+ * tutmak şarkı panelini açar; sağa çekmek sıraya ekler, sola çekmek beğenir ([SwipeRow]). Seçim sürerken dokunmak seçer.
+ * [playlist] satırın içinde durduğu çalma listesi.
  */
 @Composable
 fun SongRow(
@@ -119,6 +122,7 @@ fun SongRow(
     songs: SongActions,
     onPlay: () -> Unit,
     modifier: Modifier = Modifier,
+    playlist: Long? = null,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val haptics = rememberHaptics()
@@ -131,60 +135,71 @@ fun SongRow(
     val isCurrent = song.id == songs.currentId
     val titleColor by animateColorAsState(if (isCurrent) colors.primary else colors.onSurface, Motion.defaultEffects(), label = "ad")
     val coverPlace = remember { arrayOfNulls<LayoutCoordinates>(1) }
-    Row(
-        modifier
-            .fillMaxWidth()
-            .background(tint)
-            .combinedClickable(
-                onLongClickLabel = stringResource(R.string.select_song),
-                onLongClick = { haptics.longPress(); selection.toggle(song.id) },
-                onClick = { if (selection.active) selection.toggle(song.id) else onPlay() },
-            )
-            .semantics { if (selection.active) this.selected = selected }
-            .heightIn(min = 64.dp)
-            .padding(start = 16.dp, end = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    val source = remember { MutableInteractionSource() }
+    SwipeRow(
+        enabled = songs.swipe && trailing == null && !selection.active,
+        liked = song.liked,
+        onQueue = { songs.addToQueue(song, coverPlace[0]?.takeIf { it.isAttached }?.positionInRoot()) },
+        onLike = { songs.like(song) },
+        modifier,
     ) {
-        Box(Modifier.size(50.dp).onGloballyPositioned { coverPlace[0] = it }) {
-            Cover(song.coverKey, song.coverColor, Modifier.fillMaxSize())
-            androidx.compose.animation.AnimatedVisibility(isCurrent, enter = fadeIn(Motion.fade()), exit = fadeOut(Motion.fade())) {
-                PlayingBars(songs.isPlaying, colors.primary, Modifier.fillMaxSize().clip(CoverShape))
-            }
-            androidx.compose.animation.AnimatedVisibility(selected, enter = fadeIn(Motion.fade()), exit = fadeOut(Motion.fade())) {
-                Box(Modifier.fillMaxSize().clip(CoverShape).background(colors.primary), contentAlignment = Alignment.Center) {
-                    Icon(painterResource(R.drawable.ic_check), null, tint = colors.onPrimary)
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .pressScale(source, 0.975f)
+                .background(tint)
+                .combinedClickable(
+                    source,
+                    LocalIndication.current,
+                    onLongClickLabel = stringResource(R.string.song_menu),
+                    onLongClick = { haptics.longPress(); if (selection.active) selection.toggle(song.id) else if (trailing == null) songs.openMenu(song, playlist) },
+                    onClick = { if (selection.active) selection.toggle(song.id) else onPlay() },
+                )
+                .semantics { if (selection.active) this.selected = selected }
+                .heightIn(min = 64.dp)
+                .padding(start = 16.dp, end = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(Modifier.size(50.dp).onGloballyPositioned { coverPlace[0] = it }) {
+                Cover(song.coverKey, song.coverColor, Modifier.fillMaxSize())
+                androidx.compose.animation.AnimatedVisibility(isCurrent, enter = fadeIn(Motion.fade()), exit = fadeOut(Motion.fade())) {
+                    PlayingBars(songs.isPlaying, colors.primary, Modifier.fillMaxSize().clip(CoverShape))
+                }
+                androidx.compose.animation.AnimatedVisibility(selected, enter = fadeIn(Motion.fade()), exit = fadeOut(Motion.fade())) {
+                    Box(Modifier.fillMaxSize().clip(CoverShape).background(colors.primary), contentAlignment = Alignment.Center) {
+                        Icon(painterResource(R.drawable.ic_check), null, tint = colors.onPrimary)
+                    }
                 }
             }
-        }
-        Column(Modifier.weight(1f)) {
-            Text(
-                song.title,
-                color = titleColor,
-                style = if (isCurrent) MaterialTheme.typography.labelLarge else MaterialTheme.typography.bodyLarge,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (song.online) Icon(painterResource(R.drawable.ic_cloud), stringResource(R.string.online), Modifier.size(14.dp), tint = colors.onSurfaceVariant)
+            Column(Modifier.weight(1f)) {
                 Text(
-                    if (song.missing) stringResource(R.string.file_missing) else song.artist ?: stringResource(R.string.unknown_artist),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (song.missing) colors.error else colors.onSurfaceVariant,
+                    song.title,
+                    color = titleColor,
+                    style = if (isCurrent) MaterialTheme.typography.labelLarge else MaterialTheme.typography.bodyLarge,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+                Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (song.online) Icon(painterResource(R.drawable.ic_cloud), stringResource(R.string.online), Modifier.size(14.dp), tint = colors.onSurfaceVariant)
+                    Text(
+                        if (song.missing) stringResource(R.string.file_missing) else song.artist ?: stringResource(R.string.unknown_artist),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (song.missing) colors.error else colors.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
-        }
-        if (trailing != null) {
-            trailing()
-        } else if (!selection.active) {
-            IconAction(
-                R.drawable.ic_add,
-                stringResource(R.string.add_to_queue, song.title),
-                { songs.addToQueue(song, coverPlace[0]?.takeIf { it.isAttached }?.positionInRoot()) },
-                tint = colors.onSurfaceVariant,
-            )
+            if (trailing != null) {
+                trailing()
+            } else if (!selection.active) {
+                IconAction(R.drawable.ic_more, stringResource(R.string.song_menu_of, song.title), { haptics.click(); songs.openMenu(song, playlist) }, tint = colors.onSurfaceVariant)
+            }
         }
     }
 }
+
+/** Çekilen satırın kendi zemini; altındaki renk yazının arkasından görünmesin. */
+@Composable
+internal fun Modifier.rowGround(): Modifier = background(MaterialTheme.colorScheme.background)

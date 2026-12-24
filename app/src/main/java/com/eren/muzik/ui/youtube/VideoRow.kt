@@ -1,7 +1,11 @@
 package com.eren.muzik.ui.youtube
 
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import com.eren.muzik.ui.components.SwipeRow
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -44,9 +48,16 @@ fun VideoRow(
     loadThumbnail: suspend (String) -> File?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Verilirse satır çekilebilir ve basılı tutulunca paneli açılır. */
+    swipe: VideoSwipe? = null,
     trailing: @Composable () -> Unit,
-) = Row(
-    modifier.fillMaxWidth().clickable(enabled = video.available, onClick = onClick).heightIn(min = 64.dp).padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 6.dp)
+) = SwipeRow(swipe != null && swipe.enabled && video.available, liked = false, { swipe?.onQueue(video) }, { swipe?.onLike(video) }, modifier) { Row(
+    Modifier.fillMaxWidth().combinedClickable(
+        enabled = video.available,
+        onLongClickLabel = stringResource(R.string.song_menu).takeIf { swipe != null },
+        onLongClick = swipe?.let { { it.onMenu(video) } },
+        onClick = onClick,
+    ).heightIn(min = 64.dp).padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 6.dp)
         .alpha(if (video.available) 1f else 0.45f),
     horizontalArrangement = Arrangement.spacedBy(12.dp),
     verticalAlignment = Alignment.CenterVertically,
@@ -68,7 +79,9 @@ fun VideoRow(
         )
     }
     trailing()
-}
+} }
+
+class VideoSwipe(val enabled: Boolean, val onQueue: (YouTubeVideo) -> Unit, val onLike: (YouTubeVideo) -> Unit, val onMenu: (YouTubeVideo) -> Unit)
 
 @Composable
 fun YouTubeVideo.shownTitle(): String = (if (OnlineUri.isCatalog(id)) title else TitleRules.clean(title)).ifEmpty { stringResource(R.string.video_untitled) }
@@ -84,8 +97,14 @@ fun Thumbnail(video: YouTubeVideo, load: suspend (String) -> File?, modifier: Mo
 
 /** İndir düğmesi; sırada ya da kütüphanede olan videoda tik. */
 @Composable
-fun DownloadButton(video: YouTubeVideo, isKnown: Boolean, onClick: () -> Unit) {
+fun DownloadButton(video: YouTubeVideo, isKnown: Boolean, isPending: Boolean = false, onClick: () -> Unit) {
     if (!video.available) return
+    if (isPending) {
+        val label = stringResource(R.string.song_downloading)
+        return Box(Modifier.size(44.dp).semantics { contentDescription = label }, Alignment.Center) {
+            CircularProgressIndicator(Modifier.size(22.dp), MaterialTheme.colorScheme.primary, 2.5.dp)
+        }
+    }
     IconAction(
         if (isKnown) R.drawable.ic_check else R.drawable.ic_download,
         stringResource(if (isKnown) R.string.already_queued else R.string.download_video, video.shownTitle()),

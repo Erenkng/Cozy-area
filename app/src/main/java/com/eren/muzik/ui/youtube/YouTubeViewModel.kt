@@ -1,5 +1,7 @@
 package com.eren.muzik.ui.youtube
 
+import com.eren.muzik.data.ArtistShelf
+import com.eren.muzik.data.DownloadState
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -171,6 +173,8 @@ class YouTubeViewModel(app: Application) : AndroidViewModel(app) {
         // Bağlantı sorulmaz, denenir; olmazsa kayıtlısı gelir.
         container.catalogRepo.load(id, online = true)?.let { (list, tracks) -> list to tracks.map { it.toVideo() } }
 
+    suspend fun artistShelf(artist: String): ArtistShelf? = container.catalogRepo.artistShelf(artist)
+
     fun openPlaylist(id: String) {
         if (_playlist.value.source == id && _playlist.value.problem == null) return
         playlistJob?.cancel()
@@ -209,6 +213,13 @@ class YouTubeViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun shuffle(videos: List<YouTubeVideo>, source: String?) = withSongs(videos) { ids, _ -> container.playerConnection.shuffleAll(ids, PlayContext("youtube", source)) }
+
+    /** Kuyrukta bekleyen ya da inen şarkıların anahtarları. */
+    val pending: StateFlow<Set<String>> = container.downloadRepo.items.map { list ->
+        list.filter { it.state != DownloadState.DONE && it.state != DownloadState.FAILED }.mapTo(HashSet()) { it.videoId }
+    }.shared(emptySet())
+
+    fun like(video: YouTubeVideo) = withSongs(listOf(video)) { ids, _ -> viewModelScope.launch { container.libraryRepo.toggleLiked(ids.single()) } }
 
     fun addToQueue(video: YouTubeVideo) = withSongs(listOf(video)) { ids, _ -> container.playerConnection.addToQueue(ids.single()) }
 

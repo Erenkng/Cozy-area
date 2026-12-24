@@ -21,4 +21,12 @@ class LyricRowsTest {
     fun `soylenen satir zamana gore bulunur`() {
         assertEquals(listOf(-1, 0, 1, 2, 4), listOf(-5L, 0, 11_999, 12_000, 99_000).map { activeRow(rows, it) })
     }
+
+    @Test
+    fun `ceviri buyukken ozgun soz altta, cevirisi olmayan satir oldugu gibi kalir`() {
+        val lyrics = Lyrics(listOf(LyricLine(0, "Rain"), LyricLine(3_000, "Yağmur")), null)
+        val (first, second) = lyricRows(lyrics, listOf("Yağmur yağıyor", ""), swapped = true)
+        assertEquals("Yağmur yağıyor" to "Rain", first.line!!.text to first.translation)
+        assertEquals("Yağmur" to null, second.line!!.text to second.translation)
+    }
 }

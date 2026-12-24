@@ -217,6 +217,8 @@ fun FullPlayer(
     LaunchedEffect(growing) { snapshotFlow { sheet.progress < 0.98f }.collect { if (it) growing.close() } }
     val context = LocalContext.current
     val clock = rememberCoverClock(living && now.isPlaying)
+    // Sözler açılınca kapak, zeminde akan renklere karışır.
+    val reading by animateFloatAsState(if (lyricsOpen) 1f else 0f, Motion.colorFlow(), label = "sözler")
     val coverLife = rememberLife(living && now.isPlaying && !lyricsOpen)
     val ambientLife = rememberLife(living && now.isPlaying)
     CompositionLocalProvider(LocalContentColor provides Color.White) {
@@ -244,9 +246,10 @@ fun FullPlayer(
                         )
                         clip = true
                     }.drawBehind { drawRect(background.value) },
-                ) { Ambient(song.coverKey, Modifier.driftingAmbient(clock, ambientLife)) }
-                // Sözler açılınca kapak zemindeki bulanık haline karışır.
-                val reading by animateFloatAsState(if (lyricsOpen) 1f else 0f, Motion.colorFlow(), label = "sözler")
+                ) {
+                    Ambient(song.coverKey, Modifier.driftingAmbient(clock, ambientLife))
+                    if (lyricsOpen || reading > 0f) LiquidGround(rememberMeshColors(song.coverKey, song.coverColor), clock) { reading }
+                }
                 Box(Modifier.graphicsLayer { alpha = 1f - reading }) {
                     CoverArea(song, queue, songOf, side, width, sheet, cover, Modifier.livingCover(clock, coverLife), positionMs, haptics, actions) { itemId, color ->
                         pageColors[itemId] = Color(ReadableColor.ambient(color ?: fallback))
@@ -285,7 +288,7 @@ fun FullPlayer(
                             Row {
                                 if (reading) {
                                     TranslateButton(translation, actions.lyrics.translate)
-                                    lyrics.saved?.let { LyricsMenu(it, actions.lyrics) }
+                                    lyrics.saved?.let { LyricsMenu(it, translation, actions.lyrics) }
                                 } else {
                                     IconAction(R.drawable.ic_playlist_add, stringResource(R.string.add_to_playlist), actions.addToPlaylist)
                                     LikeButton(song.id, song.liked, Color.White, onClick = { haptics.confirm(); actions.like() })

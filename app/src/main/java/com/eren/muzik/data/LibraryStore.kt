@@ -47,6 +47,8 @@ data class SongListItem(
     /** Telefonda yok, YouTube'dan çalınır. */
     val online: Boolean = false,
     val liked: Boolean = false,
+    /** Çevrimiçi şarkının anahtarı; telefondakilerde null. */
+    @ColumnInfo(name = "online_key") val onlineKey: String? = null,
 )
 
 /** Çalmak ve oynatıcıda göstermek için gereken her şey. */
@@ -70,6 +72,7 @@ data class PlayableSong(
     @ColumnInfo(name = "play_count") val playCount: Int = 0,
     @ColumnInfo(name = "last_played_at") val lastPlayedAt: Long? = null,
     @ColumnInfo(name = "added_at") val addedAt: Long = 0,
+    @ColumnInfo(name = "album_id") val albumId: Long? = null,
 ) {
     val online: Boolean get() = OnlineUri.key(mediaUri) != null
 }

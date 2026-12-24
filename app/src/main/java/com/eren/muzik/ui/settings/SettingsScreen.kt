@@ -84,6 +84,8 @@ fun SettingsScreen(
     Group(stringResource(R.string.settings_look))
     val navLabels by library.navLabels.collectAsStateWithLifecycle()
     ChoiceItem(stringResource(R.string.nav_labels), NavLabels.entries, navLabels, { it.label }, { it.detail }, library::setNavLabels)
+    val swipe by library.swipeRows.collectAsStateWithLifecycle()
+    SwitchItem(stringResource(R.string.swipe_rows), stringResource(R.string.swipe_rows_note), swipe, library::setSwipeRows)
     Group(stringResource(R.string.settings_player))
     val living by library.livingCover.collectAsStateWithLifecycle()
     SwitchItem(stringResource(R.string.living_cover), stringResource(R.string.living_cover_note), living, library::setLivingCover)

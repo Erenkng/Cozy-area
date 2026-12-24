@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.components
 
+import kotlin.math.abs
 import android.graphics.BitmapFactory
 import android.graphics.RuntimeShader
 import androidx.compose.animation.animateColorAsState
@@ -20,7 +21,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -47,7 +47,27 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 /** Listenin sayfasını boyayan renkler: dördü başlıktaki ağ, [ground] sayfanın zemini. */
-class ListColors(val mesh: List<Color>, val ground: Color)
+class ListColors(val mesh: List<Color>, val ground: Color) {
+    /** Ağın en canlı rengi, zeminin üstünde okunacak açıklıkta: sanatçının adı ve çal düğmesi. */
+    val accent: Color = Color(accentOn(mesh.map { it.toArgb() }, ground.toArgb()))
+}
+
+internal fun accentOn(colors: List<Int>, ground: Int): Int {
+    fun parts(color: Int) = listOf(color shr 16 and 0xFF, color shr 8 and 0xFF, color and 0xFF)
+    val base = parts(ground)
+    // Canlı ve zeminden uzak olan kazanır: yeşil sayfada turuncu, mavi sayfada mercan.
+    fun score(color: Int): Double {
+        val own = parts(color)
+        val top = own.max().coerceAtLeast(1)
+        // Yalnız tonu karşılaştırılır; zemin aynı rengin koyusu da olabilir.
+        val hue = own.zip(base).sumOf { (a, b) -> abs(a * 255 / top - b * 255 / base.max().coerceAtLeast(1)) } / 765.0
+        return (own.max() - own.min()) / 255.0 * (0.25 + hue)
+    }
+    var color = colors.maxBy(::score)
+    var step = 0
+    while (ReadableColor.contrast(color, ground) < 5.0 && step++ < 20) color = ReadableColor.mix(color, WHITE, 0.1)
+    return color
+}
 
 private const val WHITE = 0xFFFFFFFF.toInt()
 private const val NIGHT = 0xFF0E0E11.toInt()
@@ -130,17 +150,23 @@ fun ListHero(
         if (detail != null) {
             Text(detail, Modifier.padding(24.dp, 4.dp), color = Color.White.copy(alpha = ReadableColor.SECONDARY_ALPHA), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
         }
-        Row(Modifier.padding(top = 18.dp, bottom = 20.dp), Arrangement.spacedBy(18.dp), Alignment.CenterVertically) {
-            RoundAction(R.drawable.ic_shuffle, stringResource(R.string.shuffle_play), enabled, onShuffle)
-            Button(
-                onPlay, Modifier.size(176.dp, 54.dp), enabled, CircleShape,
-                ButtonDefaults.buttonColors(Color.White, colors.ground, Color.White.copy(alpha = 0.3f), colors.ground),
-            ) {
-                Icon(painterResource(R.drawable.ic_play), null, Modifier.size(20.dp))
-                Text(stringResource(R.string.play), Modifier.padding(start = 8.dp), style = MaterialTheme.typography.titleMedium)
-            }
-            extra()
+        HeroButtons(colors, enabled, onPlay, onShuffle, extra = extra)
+    }
+}
+
+/** Karıştır, Çal hapı ve [extra]. */
+@Composable
+fun HeroButtons(colors: ListColors, enabled: Boolean, onPlay: () -> Unit, onShuffle: () -> Unit, modifier: Modifier = Modifier, extra: @Composable () -> Unit) {
+    Row(modifier.padding(top = 18.dp, bottom = 20.dp), Arrangement.spacedBy(18.dp), Alignment.CenterVertically) {
+        RoundAction(R.drawable.ic_shuffle, stringResource(R.string.shuffle_play), enabled, onShuffle)
+        Button(
+            onPlay, Modifier.size(176.dp, 54.dp), enabled, CircleShape,
+            ButtonDefaults.buttonColors(Color.White, colors.ground, Color.White.copy(alpha = 0.3f), colors.ground),
+        ) {
+            Icon(painterResource(R.drawable.ic_play), null, Modifier.size(20.dp))
+            Text(stringResource(R.string.play), Modifier.padding(start = 8.dp), style = MaterialTheme.typography.titleMedium)
         }
+        extra()
     }
 }
 
@@ -153,7 +179,7 @@ fun RoundAction(icon: Int, description: String, enabled: Boolean, onClick: () ->
 }
 
 @Composable
-private fun Modifier.listMesh(colors: ListColors): Modifier {
+internal fun Modifier.listMesh(colors: ListColors): Modifier {
     val shader = remember { RuntimeShader(HERO) }
     val brush = remember(shader) { ShaderBrush(shader) }
     return drawBehind {

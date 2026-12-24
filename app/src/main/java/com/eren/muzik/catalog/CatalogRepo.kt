@@ -1,5 +1,6 @@
 package com.eren.muzik.catalog
 
+import com.eren.muzik.data.ArtistShelf
 import com.eren.muzik.core.Clock
 import com.eren.muzik.data.CatalogList
 import com.eren.muzik.data.CatalogPage
@@ -32,6 +33,12 @@ class CatalogRepo(private val deezer: DeezerCatalog, private val apple: AppleCha
         id.substringAfter('/').let { own -> cached(id, online) { deezer.list(own) }?.let { DeezerCatalog.parseList(own, it) } }
     }
 
+    /** Sanatçının rafları; [artist] "deezer/artist-1" ya da sanatçının adı. Bulunamazsa null. */
+    suspend fun artistShelf(artist: String): ArtistShelf? = cached("raf/$artist", online = true) {
+        val number = if (artist.startsWith(ARTIST)) artist.removePrefix(ARTIST) else deezer.artistNumber(artist)?.toString() ?: throw IOException("Katalogda yok")
+        deezer.shelf(number)
+    }?.let(DeezerCatalog::parseShelf)
+
     private suspend fun cached(id: String, online: Boolean, fetch: suspend () -> String): String? {
         val key = if ("/artist-" in id) "sanatci|$id" else "liste|$id"
         val saved = dao.cached(key, "")
@@ -44,6 +51,7 @@ class CatalogRepo(private val deezer: DeezerCatalog, private val apple: AppleCha
     }
 
     companion object {
+        private const val ARTIST = "deezer/artist-"
         const val APPLE_TR = "apple/songs"
         const val DEEZER_TR = "deezer/1116189071"
         const val DEEZER_WORLD = "deezer/3155776842"

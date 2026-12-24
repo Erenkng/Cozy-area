@@ -1,5 +1,7 @@
 package com.eren.muzik.ui.search
 
+import com.eren.muzik.ui.chart.RemoteImage
+import com.eren.muzik.ui.youtube.VideoSwipe
 import com.eren.muzik.ui.components.LocalBottomSpace
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
@@ -100,12 +102,14 @@ fun SearchScreen(
     onMore: (YouTubeVideo) -> Unit,
     onDownload: (YouTubeVideo) -> Unit,
     onList: (String) -> Unit,
+    swipe: VideoSwipe,
     discoverModel: DiscoverViewModel = viewModel(),
 ) {
     val query by local.query.collectAsStateWithLifecycle()
     val results by local.results.collectAsStateWithLifecycle()
     val found by youTube.results.collectAsStateWithLifecycle()
     val have by youTube.have.collectAsStateWithLifecycle()
+    val pending by youTube.pending.collectAsStateWithLifecycle()
     val discover by discoverModel.discover.collectAsStateWithLifecycle()
     val recent by discoverModel.recent.collectAsStateWithLifecycle()
     val focus = LocalFocusManager.current
@@ -174,7 +178,7 @@ fun SearchScreen(
                     item("all") { TextButton({ showAll = true }, Modifier.padding(horizontal = 8.dp)) { Text(stringResource(R.string.show_all, onPhone.size)) } }
                 }
             }
-            onlineSongs(found, have, youTube, play, onMore, onDownload)
+            onlineSongs(found, have, pending, swipe, youTube, play, onMore, onDownload)
             if (found.albums.isNotEmpty()) {
                 item("albums") { Albums(found.albums, youTube::thumbnail, openList) }
             }
@@ -292,17 +296,11 @@ private fun Albums(albums: List<CatalogList>, load: suspend (String) -> File?, o
     }
 }
 
-@Composable
-private fun RemoteImage(url: String?, load: suspend (String) -> File?, modifier: Modifier) {
-    val file by produceState<File?>(null, url) { value = url?.let { load(it) } }
-    Box(modifier.background(MaterialTheme.colorScheme.surfaceVariant)) {
-        file?.let { AsyncImage(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
-    }
-}
-
 private fun LazyListScope.onlineSongs(
     found: OnlineResults,
     have: (YouTubeVideo) -> Boolean,
+    pending: Set<String>,
+    swipe: VideoSwipe,
     viewModel: YouTubeViewModel,
     onPlay: (List<YouTubeVideo>, YouTubeVideo) -> Unit,
     onMore: (YouTubeVideo) -> Unit,
@@ -312,8 +310,8 @@ private fun LazyListScope.onlineSongs(
     val rest = found.shown.drop(1)
     if (rest.isNotEmpty()) item("online") { SearchHeading(R.string.section_songs) }
     items(rest, key = { "y${it.id}" }) { video ->
-        VideoRow(video, viewModel::thumbnail, { onPlay(found.shown, video) }, Modifier.animateItem(Motion.fade(), Motion.defaultSpatial(), Motion.fade())) {
-            DownloadButton(video, have(video)) { onDownload(video) }
+        VideoRow(video, viewModel::thumbnail, { onPlay(found.shown, video) }, Modifier.animateItem(Motion.fade(), Motion.defaultSpatial(), Motion.fade()), swipe) {
+            DownloadButton(video, have(video), video.id in pending) { onDownload(video) }
             if (video.available) {
                 IconAction(R.drawable.ic_more, stringResource(R.string.video_more, video.shownTitle()), { onMore(video) }, size = 40.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }

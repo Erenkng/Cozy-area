@@ -1,10 +1,20 @@
 package com.eren.muzik.ui.chart
 
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.ui.graphics.Color
+import com.eren.muzik.ui.components.ArtistHero
+import com.eren.muzik.ui.components.onMesh
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import com.eren.muzik.data.ArtistShelf
+import com.eren.muzik.ui.components.DownloadLook
+import com.eren.muzik.ui.components.DownloadRound
+import com.eren.muzik.ui.youtube.VideoSwipe
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.foundation.shape.CircleShape
 import com.eren.muzik.ui.components.ListHero
 import com.eren.muzik.ui.components.ListTheme
-import com.eren.muzik.ui.components.RoundAction
 import com.eren.muzik.ui.components.rememberListColors
 import com.eren.muzik.ui.components.LocalBottomSpace
 import androidx.compose.foundation.background
@@ -62,21 +72,46 @@ fun ChartScreen(
     onShuffle: (List<YouTubeVideo>) -> Unit,
     onMore: (YouTubeVideo) -> Unit,
     onDownload: (List<YouTubeVideo>) -> Unit,
+    swipe: VideoSwipe,
+    /** Sanatçının albümü ya da benzer sanatçı. */
+    onOpen: (String) -> Unit,
 ) {
     // İlk değer yükleniyor, ikinci değer yok demektir.
     val loaded by produceState<Loaded>(Loaded(true, null), id) { value = Loaded(false, viewModel.chart(id)) }
     val have by viewModel.have.collectAsStateWithLifecycle()
+    val pending by viewModel.pending.collectAsStateWithLifecycle()
     val list = loaded.chart?.first
     val songs = loaded.chart?.second.orEmpty()
     // Birkaç kapağın rengi; listenin kendi resmi çoğu zaman yazılı bir afiştir.
     val files by produceState(emptyList<File>(), songs) { value = songs.mapNotNull { it.thumbnail }.distinct().take(4).mapNotNull { viewModel.thumbnail(it) } }
-    val colors = rememberListColors(files)
     val isArtist = "/artist-" in id
+    // Fotoğraf ekranı enine kaplar; katalogdaki en büyüğü istenir.
+    val photo by produceState<File?>(null, list?.coverUrl) { value = if (isArtist) list?.coverUrl?.let { viewModel.thumbnail(it.replace("500x500", "1000x1000")) } else null }
+    val colors = rememberListColors(photo?.let(::listOf) ?: files)
+    val shelf by produceState<ArtistShelf?>(null, id) { value = if (isArtist) viewModel.artistShelf(id) else null }
+    var showAll by remember(id) { mutableStateOf(!isArtist) }
     ListTheme(colors) {
-        LazyColumn(Modifier.fillMaxSize().background(colors.ground), contentPadding = PaddingValues(bottom = 28.dp + LocalBottomSpace.current)) {
+        val state = rememberLazyListState()
+        LazyColumn(Modifier.fillMaxSize().background(colors.ground), state, contentPadding = PaddingValues(bottom = 28.dp + LocalBottomSpace.current)) {
             if (list != null) {
                 item("header") {
                     val missing = songs.filterNot(have)
+                    val download = @Composable {
+                        val waiting = songs.count { it.id in pending }
+                        val look = DownloadLook(songs.size, songs.size - missing.size - songs.count { it.id in pending && have(it) }, waiting > 0)
+                        DownloadRound(look, stringResource(if (look.done) R.string.list_downloaded else R.string.chart_download), colors.ground) { if (missing.isNotEmpty()) onDownload(missing) }
+                    }
+                    if (isArtist) {
+                        Box {
+                            ArtistHero(
+                                list.title, pluralStringResource(R.plurals.song_count, songs.size, songs.size), photo ?: files.firstOrNull(), colors, songs.isNotEmpty(),
+                                scrolled = { if (state.firstVisibleItemIndex == 0) state.firstVisibleItemScrollOffset.toFloat() else 0f },
+                                onPlay = { onPlay(songs, songs.first()) }, onShuffle = { onShuffle(songs) }, download,
+                            )
+                            IconAction(R.drawable.ic_back, stringResource(R.string.back), onBack, Modifier.statusBarsPadding().padding(12.dp, 6.dp).onMesh(), tint = Color.White)
+                        }
+                        return@item
+                    }
                     ListHero(
                         list.shownTitle(),
                         line = pluralStringResource(R.plurals.song_count, songs.size, songs.size),
@@ -84,10 +119,10 @@ fun ChartScreen(
                         colors, enabled = songs.isNotEmpty(), onBack,
                         onPlay = { onPlay(songs, songs.first()) },
                         onShuffle = { onShuffle(songs) },
-                        art = if (!isArtist && "/album-" !in id) null else {
-                            { ChartCover(list.coverUrl ?: songs.firstOrNull()?.thumbnail, viewModel::thumbnail, Modifier.size(210.dp), if (isArtist) CircleShape else MaterialTheme.shapes.large) }
+                        art = if ("/album-" !in id) null else {
+                            { ChartCover(list.coverUrl ?: songs.firstOrNull()?.thumbnail, viewModel::thumbnail, Modifier.size(210.dp), MaterialTheme.shapes.large) }
                         },
-                        extra = { RoundAction(R.drawable.ic_download, stringResource(R.string.chart_download), missing.isNotEmpty()) { onDownload(missing) } },
+                        extra = download,
                     ) {}
                 }
             } else {
@@ -99,7 +134,9 @@ fun ChartScreen(
                     }
                 }
             }
-            itemsIndexed(songs, key = { _, song -> song.id }) { i, song ->
+            if (isArtist) latestRelease(shelf, viewModel::thumbnail, onOpen)
+            if (isArtist && songs.isNotEmpty()) item("popular") { ShelfHeading(R.string.artist_popular) }
+            itemsIndexed(if (showAll) songs else songs.take(5), key = { _, song -> song.id }) { i, song ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         "${i + 1}",
@@ -108,8 +145,8 @@ fun ChartScreen(
                         style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
                         textAlign = TextAlign.Center,
                     )
-                    VideoRow(song, viewModel::thumbnail, { onPlay(songs, song) }, Modifier.weight(1f)) {
-                        DownloadButton(song, have(song)) { onDownload(listOf(song)) }
+                    VideoRow(song, viewModel::thumbnail, { onPlay(songs, song) }, Modifier.weight(1f), swipe) {
+                        DownloadButton(song, have(song), song.id in pending) { onDownload(listOf(song)) }
                         IconAction(
                             R.drawable.ic_more, stringResource(R.string.video_more, song.shownTitle()), { onMore(song) },
                             size = 40.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -117,6 +154,10 @@ fun ChartScreen(
                     }
                 }
             }
+            if (!showAll && songs.size > 5) {
+                item("all") { TextButton({ showAll = true }, Modifier.padding(horizontal = 8.dp)) { Text(stringResource(R.string.show_all, songs.size)) } }
+            }
+            shelf?.let { artistShelves(it, emptySet(), viewModel::thumbnail, onOpen) }
         }
     }
 }

@@ -1,5 +1,8 @@
 package com.eren.muzik.catalog
 
+import com.eren.muzik.data.ArtistShelf
+import com.eren.muzik.data.CatalogRelease
+import com.eren.muzik.data.ReleaseKind
 import com.eren.muzik.data.CatalogList
 import com.eren.muzik.data.CatalogPage
 import com.eren.muzik.data.CatalogTrack
@@ -22,10 +25,25 @@ class DeezerCatalog(private val http: Http, private val base: String = "https://
         .filter { (it.long("nb_fan") ?: 0) > 500 }
         .mapNotNull { CatalogList("deezer/artist-${it.long("id") ?: return@mapNotNull null}", it.text("name").orEmpty(), it.text("picture_big")) }
 
+    /** Adı birebir tutan, en çok takipçili sanatçının numarası. */
+    private suspend fun find(name: String): JsonObject? = Json.parse(get("search/artist?q=${Http.encode(name)}&limit=12")).objects("data")
+        .filter { TextKey.norm(it.text("name").orEmpty()) == TextKey.norm(name) }.maxByOrNull { it.long("nb_fan") ?: 0 }
+
+    suspend fun artistNumber(name: String): Long? = find(name)?.long("id")
+
+    /** Sanatçı sayfasının rafları, yalnız okunan alanlarla; [parseShelf] okur. */
+    suspend fun shelf(number: String): String = coroutineScope {
+        val top = async { slim(Json.parse(get("artist/$number/top?limit=10")).objects("data"), withCover = true) }
+        val related = async { Json.parse(get("artist/$number/related?limit=16")).objects("data") }
+        val releases = Json.parse(get("artist/$number/albums?limit=100")).objects("data")
+        val some = releases.joinToString(",") { """{"id":${it.long("id")},"title":${quote(it.text("title"))},"cover_big":${quote(it.text("cover_big"))},"release_date":${quote(it.text("release_date"))},"record_type":${quote(it.text("record_type"))}}""" }
+        val others = related.await().joinToString(",") { """{"id":${it.long("id")},"name":${quote(it.text("name"))},"picture_big":${quote(it.text("picture_big"))}}""" }
+        """{"id":$number,"top":${top.await()},"releases":[$some],"related":[$others]}"""
+    }
+
     /** Adı birebir tutan sanatçının fotoğrafı ve albümleri (yıl, ad); yeniden eskiye. */
     suspend fun profile(name: String): Pair<String?, List<Pair<Int?, String>>>? {
-        val found = Json.parse(get("search/artist?q=${Http.encode(name)}&limit=12")).objects("data")
-            .filter { TextKey.norm(it.text("name").orEmpty()) == TextKey.norm(name) }.maxByOrNull { it.long("nb_fan") ?: 0 } ?: return null
+        val found = find(name) ?: return null
         val albums = Json.parse(get("artist/${found.long("id")}/albums?limit=100")).objects("data")
             .filter { it.text("record_type") == "album" }
             .mapNotNull { album -> album.text("title")?.let { album.text("release_date")?.take(4)?.toIntOrNull() to it } }
@@ -128,6 +146,24 @@ class DeezerCatalog(private val http: Http, private val base: String = "https://
                     .map { it.copy(album = entry.text("title"), coverUrl = entry.text("cover_medium")) }
             }.filter { TextKey.norm(it.artist) == TextKey.norm(list.title) && seen.add(TextKey.norm(it.title)) }
             return list to own + rest
+        }
+
+        private val LIVE = Regex("\\b(live|canlı|konser|unplugged)\\b", RegexOption.IGNORE_CASE)
+
+        fun parseShelf(json: String): ArtistShelf {
+            val root = Json.parse(json)
+            val releases = root.objects("releases").mapNotNull { entry ->
+                val title = entry.text("title") ?: return@mapNotNull null
+                val type = entry.text("record_type")
+                val kind = when {
+                    type == "compile" || LIVE.containsMatchIn(title) -> ReleaseKind.COLLECTION
+                    type == "single" || type == "ep" -> ReleaseKind.SINGLE
+                    else -> ReleaseKind.ALBUM
+                }
+                entry.text("release_date").orEmpty() to CatalogRelease("deezer/album-${entry.long("id")}", title, entry.text("cover_big"), entry.text("release_date")?.take(4)?.toIntOrNull()?.takeIf { it > 1900 }, kind, type == "ep", entry.text("release_date")?.takeIf { it > "1900" })
+            }.sortedByDescending { it.first }.map { it.second }.distinctBy { TextKey.norm(it.title) to it.kind }
+            val related = root.objects("related").map { CatalogList("deezer/artist-${it.long("id")}", it.text("name").orEmpty(), it.text("picture_big")) }
+            return ArtistShelf("deezer/artist-${root.long("id")}", root.obj("top")?.objects("data").orEmpty().mapNotNull(::track), releases, related)
         }
 
         /** Seçtiklerimiz, bizim sıramızla. */

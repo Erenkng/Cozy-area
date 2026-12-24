@@ -96,6 +96,20 @@ class LibraryViewModel(private val app: Application) : AndroidViewModel(app) {
     val grid: StateFlow<Boolean> = container.settings.libraryGrid.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
     val byName: StateFlow<Boolean> = container.settings.libraryByName.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
+    val swipeRows: StateFlow<Boolean> = container.settings.swipeRows.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+
+    fun setSwipeRows(value: Boolean) {
+        viewModelScope.launch { container.settings.setSwipeRows(value) }
+    }
+
+    fun toggleLiked(songId: Long) {
+        viewModelScope.launch { container.libraryRepo.toggleLiked(songId) }
+    }
+
+    fun toggleNeverPlay(songId: Long) {
+        viewModelScope.launch { container.libraryRepo.toggleNeverPlay(songId) }
+    }
+
     fun setNavLabels(value: NavLabels) {
         viewModelScope.launch { container.settings.setNavLabels(value) }
     }

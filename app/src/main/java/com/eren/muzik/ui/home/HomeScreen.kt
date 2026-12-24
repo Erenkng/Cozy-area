@@ -1,5 +1,7 @@
 package com.eren.muzik.ui.home
 
+import androidx.compose.foundation.combinedClickable
+import com.eren.muzik.ui.gesture.rememberHaptics
 import com.eren.muzik.ui.components.LocalBottomSpace
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.LocalIndication
@@ -214,14 +216,14 @@ private fun Elapsed(positionMs: () -> Long, style: TextStyle) {
 private fun LazyListScope.tiles(shown: List<SongListItem>, all: List<SongListItem>, songs: SongActions, from: PlayContext) {
     items(shown.chunked(2), key = { row -> "t${row.first().id}" }) { row ->
         Row(Modifier.padding(horizontal = 16.dp, vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            row.forEach { song -> Tile(song, song.id == songs.currentId, Modifier.weight(1f)) { songs.play(all, song, from) } }
+            row.forEach { song -> Tile(song, song.id == songs.currentId, Modifier.weight(1f), { songs.openMenu(song, null) }) { songs.play(all, song, from) } }
             if (row.size == 1) Spacer(Modifier.weight(1f))
         }
     }
 }
 
 @Composable
-private fun Tile(song: SongListItem, isCurrent: Boolean, modifier: Modifier, onPlay: () -> Unit) {
+private fun Tile(song: SongListItem, isCurrent: Boolean, modifier: Modifier, onMenu: () -> Unit, onPlay: () -> Unit) {
     val surface = MaterialTheme.colorScheme.surfaceVariant
     val color = song.coverColor?.let { Color(ReadableColor.background(ReadableColor.mix(surface.toArgb(), it, 0.45))) } ?: surface
     val source = remember { MutableInteractionSource() }
@@ -230,7 +232,7 @@ private fun Tile(song: SongListItem, isCurrent: Boolean, modifier: Modifier, onP
             .pressScale(source)
             .clip(MaterialTheme.shapes.small)
             .background(color)
-            .clickable(source, LocalIndication.current, onClick = onPlay)
+            .songClicks(source, onMenu, onPlay)
             .heightIn(min = 60.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -251,7 +253,7 @@ private fun LazyListScope.coverShelf(title: Int, list: List<SongListItem>, songs
     item { ShelfTitle(title) }
     item {
         LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            items(list, key = { it.id }) { song -> CoverCard(song, Modifier.width(148.dp)) { songs.play(list, song, from) } }
+            items(list, key = { it.id }) { song -> CoverCard(song, Modifier.width(148.dp), { songs.openMenu(song, null) }) { songs.play(list, song, from) } }
         }
     }
 }
@@ -261,18 +263,18 @@ private fun LazyListScope.coverGrid(title: Int, list: List<SongListItem>, songs:
     item { ShelfTitle(title) }
     items(list.chunked(2), key = { row -> "g${row.first().id}" }) { row ->
         Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            row.forEach { song -> CoverCard(song, Modifier.weight(1f)) { songs.play(list, song, from) } }
+            row.forEach { song -> CoverCard(song, Modifier.weight(1f), { songs.openMenu(song, null) }) { songs.play(list, song, from) } }
             if (row.size == 1) Spacer(Modifier.weight(1f))
         }
     }
 }
 
 @Composable
-private fun CoverCard(song: SongListItem, modifier: Modifier, onPlay: () -> Unit) {
+private fun CoverCard(song: SongListItem, modifier: Modifier, onMenu: () -> Unit, onPlay: () -> Unit) {
     // Altı köşeli: yuvarlak köşe sanatçı adının ilk harfini kesiyordu.
     val touch = MaterialTheme.shapes.medium.copy(bottomStart = CornerSize(0.dp), bottomEnd = CornerSize(0.dp))
     val source = remember { MutableInteractionSource() }
-    Column(modifier.pressScale(source).clip(touch).clickable(source, LocalIndication.current, onClick = onPlay)) {
+    Column(modifier.pressScale(source).clip(touch).songClicks(source, onMenu, onPlay)) {
         Cover(song.coverKey, song.coverColor, Modifier.fillMaxWidth().aspectRatio(1f), large = true, shape = MaterialTheme.shapes.medium)
         Text(
             song.title,
@@ -294,3 +296,10 @@ private fun CoverCard(song: SongListItem, modifier: Modifier, onPlay: () -> Unit
 @Composable
 private fun ShelfTitle(title: Int) =
     Text(stringResource(title), Modifier.padding(16.dp, 26.dp, 16.dp, 10.dp), style = MaterialTheme.typography.titleMedium.copy(fontSize = 20.sp))
+
+/** Dokununca çalar, basılı tutunca şarkı panelini açar. */
+@Composable
+private fun Modifier.songClicks(source: MutableInteractionSource, onMenu: () -> Unit, onPlay: () -> Unit): Modifier {
+    val haptics = rememberHaptics()
+    return combinedClickable(source, LocalIndication.current, onLongClickLabel = stringResource(R.string.song_menu), onLongClick = { haptics.longPress(); onMenu() }, onClick = onPlay)
+}

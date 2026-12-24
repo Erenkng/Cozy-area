@@ -41,6 +41,8 @@ data class TranslationView(
     /** false: söz zaten Türkçe. */
     val needed: Boolean = true,
     val justAsked: Boolean = false,
+    /** Büyük yazılan çeviri, altındaki özgün söz. */
+    val first: Boolean = false,
 )
 
 data class QueueView(val current: QueueEntry? = null, val upcoming: List<QueueEntry> = emptyList())
@@ -112,6 +114,14 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
 
     private val _translation = MutableStateFlow(TranslationView())
     val translation: StateFlow<TranslationView> = _translation
+
+    init {
+        viewModelScope.launch { container.settings.translationFirst.collect { first -> _translation.update { it.copy(first = first) } } }
+    }
+
+    fun setTranslationFirst(value: Boolean) {
+        viewModelScope.launch { container.settings.setTranslationFirst(value) }
+    }
 
     /** Çeviri açıkken açılan her yabancı sözü çevirir; ekran görünürken çağrılır. */
     suspend fun keepTranslated() {

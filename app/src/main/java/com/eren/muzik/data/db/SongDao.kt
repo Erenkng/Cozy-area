@@ -328,7 +328,7 @@ abstract class SongDao {
             FROM songs s LEFT JOIN artists ar ON ar.id = s.artist_id LEFT JOIN albums al ON al.id = s.album_id"""
         const val PLAYABLE_COLUMNS = """SELECT s.id, s.title, ar.name AS artist, al.name AS album, s.artist_id,
             s.duration_ms, s.media_uri, NULLIF(s.cover_key, '') AS cover_key, s.cover_color, s.missing, s.liked,
-            s.never_play, s.codec, s.bitrate, s.folder, s.size_bytes, s.play_count, s.last_played_at, s.added_at
+            s.never_play, s.codec, s.bitrate, s.folder, s.size_bytes, s.play_count, s.last_played_at, s.added_at, s.album_id
             FROM songs s LEFT JOIN artists ar ON ar.id = s.artist_id LEFT JOIN albums al ON al.id = s.album_id"""
     }
 }
@@ -340,7 +340,8 @@ data class CoverTarget(val id: Long, @ColumnInfo(name = "media_uri") val mediaUr
 /** Şarkı satırı için sütunlar; ardından WHERE ya da ORDER BY gelir. */
 internal const val SONG_LIST_COLUMNS = """SELECT s.id, s.title, ar.name AS artist, al.name AS album, s.duration_ms,
     NULLIF(s.cover_key, '') AS cover_key, s.cover_color, s.missing, s.added_at, s.play_count,
-    s.media_uri LIKE 'youtube:%' AS online, s.liked
+    s.media_uri LIKE 'youtube:%' AS online, s.liked,
+    CASE WHEN s.media_uri LIKE 'youtube:%' THEN substr(s.media_uri, 9) END AS online_key
     FROM songs s LEFT JOIN artists ar ON ar.id = s.artist_id LEFT JOIN albums al ON al.id = s.album_id"""
 
 /** Telefonda dosyası olan şarkılar; çevrimiçi çalınanlar kütüphanede görünmez. */

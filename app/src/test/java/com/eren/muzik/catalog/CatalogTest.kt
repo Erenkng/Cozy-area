@@ -9,6 +9,7 @@ import com.eren.muzik.net.webSample
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
+import com.eren.muzik.data.ReleaseKind
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
@@ -75,6 +76,22 @@ class CatalogTest {
         assertEquals(listOf("Ünlü", "Az Bilinen"), songs.map { it.title })
         assertEquals("İlk" to "c", songs.last().album to songs.last().coverUrl)
         assertEquals("\"a\\\"b\\\\c\\u000a\"", DeezerCatalog.quote("a\"b\\c\n"))
+    }
+
+    @Test
+    fun `sanatci raflari turune ve tarihine gore ayrilir`() {
+        fun release(id: Int, title: String, type: String, date: String) = """{"id":$id,"title":"$title","release_date":"$date","record_type":"$type","cover_big":"k"}"""
+        val shelf = DeezerCatalog.parseShelf(
+            """{"id":7,"top":{"data":[]},"releases":[${release(1, "Eski", "album", "1999-01-01")},${release(2, "Yeni", "album", "2020-05-01")},
+                ${release(3, "Tek", "single", "2024-01-01")},${release(4, "Kısa", "ep", "2010-01-01")},${release(5, "Harbiye Konser", "album", "2015-01-01")},
+                ${release(6, "yeni", "album", "0000-00-00")}],"related":[{"id":9,"name":"Komşu","picture_big":"p"}]}""",
+        )
+        fun titles(kind: ReleaseKind) = shelf.releases.filter { it.kind == kind }.map { it.title to it.year }
+        assertEquals("Tek", shelf.releases.first().title)
+        assertEquals("aynı albüm bir kez", listOf("Yeni" to 2020, "Eski" to 1999), titles(ReleaseKind.ALBUM))
+        assertEquals(listOf("Tek" to 2024, "Kısa" to 2010), titles(ReleaseKind.SINGLE))
+        assertEquals(listOf("Harbiye Konser" to 2015), titles(ReleaseKind.COLLECTION))
+        assertEquals("deezer/artist-9" to "Komşu", shelf.related.single().let { it.id to it.title })
     }
 
     @Test

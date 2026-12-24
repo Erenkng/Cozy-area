@@ -35,7 +35,6 @@
     <string name="queue_user">Sıraya eklediklerin</string>
     <string name="queue_context">%1$s listesinden</string>
     <string name="queue_end">Sırada başka şarkı yok</string>
-    <string name="add_to_queue">%1$s: sıraya ekle</string>
     <string name="remove_from_queue">%1$s: sıradan çıkar</string>
     <string name="added_to_queue">Sıraya eklendi</string>
     <string name="queue_replaced">Sıra değişti</string>
@@ -74,7 +73,6 @@
     <string name="hours_minutes">%1$d sa %2$d dk</string>
 
     <!-- Seçim ve çalma listeleri -->
-    <string name="select_song">Seç</string>
     <string name="selection_clear">Seçimi kapat</string>
     <string name="selection_count">%1$d seçildi</string>
     <string name="selection_queue">Seçilenleri sıraya ekle</string>
@@ -193,6 +191,42 @@
     <string name="languages_all_text">%1$d dil daha inecek; telefonda yaklaşık %2$s GB yer kaplar. Wi-Fi’dayken indirmen iyi olur. Uygulama kapanırsa durur, yeniden basınca kaldığı yerden sürer.</string>
     <string name="languages_all_failed">Yarıda kaldı. İnenler duruyor, devam etmek için dokun.</string>
     <string name="languages_all_space">Yer yetmiyor: yaklaşık %1$s GB gerekiyor.</string>
+
+    <!-- Şarkı paneli ve satırı çekme -->
+    <string name="swipe_queue">Sıraya ekle</string>
+    <string name="song_menu">Seçenekler</string>
+    <string name="song_menu_of">%1$s: seçenekler</string>
+    <string name="open_album">Albüme git</string>
+    <string name="select_many">Birden çok seç</string>
+    <string name="song_facts">Şarkı bilgileri</string>
+    <string name="song_downloading">İndiriliyor</string>
+    <string name="on_phone">Telefonunda var</string>
+    <string name="like_toggle">Beğen ya da geri al</string>
+    <string name="liked_done">Beğendiklerin güncellendi</string>
+    <string name="unliked_done">Beğendiklerinden çıkarıldı</string>
+    <string name="list_downloaded">Hepsi telefonunda</string>
+    <string name="fact_format">Biçim</string>
+    <string name="fact_played">Çalınma</string>
+    <string name="fact_times">%1$d kez</string>
+    <string name="swipe_rows">Şarkıyı sağa sola çekme</string>
+    <string name="swipe_rows_note">Sağa çekince sıraya ekler, sola çekince beğenir. İkisi üç nokta menüsünde de var.</string>
+
+    <string name="main_lyric">Büyük yazılan</string>
+    <string name="main_lyric_original">Özgün söz</string>
+    <string name="main_lyric_translation">Çeviri</string>
+    <string name="lyrics_timing">Sözün zamanı</string>
+
+    <!-- Sanatçı rafları -->
+    <string name="artist_popular">Popüler</string>
+    <string name="artist_your_songs">Kitaplığındaki şarkılar</string>
+    <string name="artist_latest">Son çıkan</string>
+    <string name="artist_releases">Albümler</string>
+    <string name="artist_singles">Tekliler ve EP’ler</string>
+    <string name="artist_collections">Derleme ve canlı</string>
+    <string name="artist_related">Benzer sanatçılar</string>
+    <string name="kind_single">Tekli</string>
+    <string name="kind_ep">EP</string>
+    <string name="kind_collection">Derleme</string>
 
     <!-- Kitaplık -->
     <string name="library_all">Bütün şarkılar</string>
@@ -357,14 +391,12 @@
     <string name="video_untitled">Adsız video</string>
     <string name="video_loading">Video bilgisi getiriliyor</string>
     <string name="video_unavailable">Kullanılamıyor</string>
-    <string name="video_unavailable_long">Bu video gizli, silinmiş ya da canlı yayın; indirilemez.</string>
     <string name="download_video">%1$s: indirme sırasına ekle</string>
     <string name="already_queued">%1$s: zaten sırada ya da kitaplığında</string>
     <string name="video_more">%1$s: diğer seçenekler</string>
     <string name="listen">Dinle</string>
     <string name="listen_online">Listeyi çevrimiçi dinle</string>
     <string name="queue_video">Sıraya ekle</string>
-    <string name="queued">Sırada</string>
     <string name="open_youtube">YouTube’da aç</string>
     <string name="open_whole_list">Listenin tamamı</string>
     <string name="youtube_list">YouTube listesi</string>

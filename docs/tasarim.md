@@ -34,6 +34,7 @@ Eren'in seçimi, 24.12.2026 (25 seçenekli sayfadan, 2 numara). `ui/theme` ve bi
 | Köşeler | İç içe köşeler eş merkezlidir: iç yarıçap = dış yarıçap - boşluk. Hap 52 içinde düğme 44, boşluk 4; kart 40 = düğme 24 + boşluk 16; kart 20 = kapak 10 + boşluk 10 |
 | Kitaplık | Tek raf: listeler, albümler, sanatçılar son dinlenene göre; üstte süzgeç hapları, liste ya da ızgara. "Beğendiklerim" ve "Bütün şarkılar" sabit |
 | Liste sayfası | Listenin kapaklarından geniş renk ağı, sol üstte büyük ad, altta bilgi, yuvarlak karıştır, beyaz Çal hapı, sıraya ekle; sayfa zemini aynı tonda |
+| Sanatçı sayfası | Ekranı enine kaplayan fotoğraf zemine erir; ortada büyük harfli, geniş aralıklı ad ve fotoğrafın zemine zıt en canlı renginde 80 dp çal dairesi; hemen altında son çıkan yayının kartı |
 | Söz ekranı | Çeviri ve söz ayarı şarkı adının sağında, liste ve kalbin yerinde. Denetimler 5 saniye dokunulmazsa çekilir, ad ve iki düğme altta kalır; oraya dokununca döner |
 
 Açık tema ve saf siyah (mimari bölüm 8) ayarlar ekranıyla birlikte gelecek. `docs/ekranlar` içindeki görüntüler örnek verilerle bilgisayarda alındı.
@@ -51,6 +52,10 @@ Yaylar ve süreler `ui/motion/Motion.kt` içinde. Sistem animasyonları kapalıy
 | Söylenen kelime | Soldan sağa dolar, 2 dp yükselir; 0,7 saniyeden uzun söyleniyorsa ışıldar. Her kelime ayrı ölçülüp kırpmadan çizilir, ışıltı yalnız o kelimede olur | |
 | Mini oynatıcı | Gezinmenin üstünde yüzen hap. İçinde kapağın dört renginden ağ alttan yükselir, tepeye varmadan erir; çalarken yavaşça akar. İlerleme, çalma düğmesinin halkasında. Açılınca hap ekrana büyür | |
 | Gezinme | Zemini ortasından yukarı doğru eriyip listeye karışır; seçili sekmenin arkasındaki hap kayar ve şarkının rengini alır | |
+| Satırı çekme | Altından alan açılır: eşiğe kadar gri, eşikte yeşil (sıra) ya da pembe (beğeni); simge ortasında büyür, eşikte zıplar ve titreşim gelir; bırakınca tik olur, satır yaylanıp oturur | |
+| Şarkı paneli | Alttan yaylanarak çıkar, o şarkının kapağının renginde; satırlar sırayla kabarıp oturur. Üç nokta menülerinin hepsi bu biçimde | |
+| Liste indirme | Ok, inerken dolan halka, bitince beyaz dairede tik | |
+| Söz zemini | Kapağın dört rengi birbirinin içine ağır ağır akar | |
 | Beğenme | Kalbin içi alttan dolar, 200 ms; başka hareket yok | |
 | Büyüyen düğmeler | Ses çıkışı, ses biçimi ve üç nokta kendi yerinden, kendi biçiminde yaylanarak karta büyür; içeriği kadar yer kaplar, dışarı dokununca düğmeye geri çekilir (`GrowCard`) | |
 | Dil sorusu | Yerden tümsek gibi kabarır, yayılır, yerden kopup karta dönüşür | |

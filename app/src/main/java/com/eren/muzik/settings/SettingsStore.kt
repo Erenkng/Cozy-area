@@ -58,6 +58,13 @@ class SettingsStore(private val context: Context) {
         context.settings.edit { it[COMPLETE_TAGS] = value }
     }
 
+    /** Şarkı satırını sağa ya da sola çekince iş yapılsın mı? */
+    val swipeRows: Flow<Boolean> = read(SWIPE_ROWS) { it != false }
+
+    suspend fun setSwipeRows(value: Boolean) {
+        context.settings.edit { it[SWIPE_ROWS] = value }
+    }
+
     /** Alt çubukta sekme adları. */
     val navLabels: Flow<NavLabels> = read(NAV_LABELS) { name -> NavLabels.entries.find { it.name == name } ?: NavLabels.ALWAYS }
 
@@ -96,6 +103,13 @@ class SettingsStore(private val context: Context) {
 
     suspend fun setTranslateLyrics(value: Boolean) {
         context.settings.edit { it[TRANSLATE] = value }
+    }
+
+    /** Büyük yazılan söz çevirisi mi olsun? Değilse özgün söz büyük, çeviri altında. */
+    val translationFirst: Flow<Boolean> = read(TRANSLATION_FIRST) { it == true }
+
+    suspend fun setTranslationFirst(value: Boolean) {
+        context.settings.edit { it[TRANSLATION_FIRST] = value }
     }
 
     /** Yeniden eskiye son aramalar; yalnız telefonda durur. */
@@ -168,6 +182,7 @@ class SettingsStore(private val context: Context) {
         val WIFI_QUALITY = stringPreferencesKey("wifi_quality")
         val MOBILE_QUALITY = stringPreferencesKey("mobile_quality")
         val SHUFFLE_MODE = stringPreferencesKey("shuffle_mode")
+        val SWIPE_ROWS = booleanPreferencesKey("swipe_rows")
         val NAV_LABELS = stringPreferencesKey("nav_labels")
         val LIBRARY_GRID = booleanPreferencesKey("library_grid")
         val LIBRARY_BY_NAME = booleanPreferencesKey("library_by_name")
@@ -177,6 +192,7 @@ class SettingsStore(private val context: Context) {
         const val TRANSLATION_VERSION = 2
         val COMPLETE_TAGS = booleanPreferencesKey("complete_tags")
         val LIVING_COVER = booleanPreferencesKey("living_cover")
+        val TRANSLATION_FIRST = booleanPreferencesKey("translation_first")
         val TRANSLATE = booleanPreferencesKey("translate_lyrics")
         val RECENT_SEARCHES = stringPreferencesKey("recent_searches")
         val DOWNLOAD_QUALITY = stringPreferencesKey("download_quality")
