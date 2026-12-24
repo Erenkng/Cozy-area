@@ -1,91 +1,240 @@
 package com.eren.muzik.ui.home
 
-import android.app.Application
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Icon
+import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.draw.BlurredEdgeTreatment
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.AndroidViewModel
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.eren.muzik.MuzikApp
+import coil3.compose.AsyncImage
 import com.eren.muzik.R
 import com.eren.muzik.data.PlayableSong
 import com.eren.muzik.data.SongListItem
+import com.eren.muzik.player.NowPlaying
 import com.eren.muzik.player.PlayContext
 import com.eren.muzik.ui.SongActions
 import com.eren.muzik.ui.components.Cover
-import com.eren.muzik.ui.components.SongRow
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.stateIn
+import com.eren.muzik.ui.components.IconAction
+import com.eren.muzik.ui.components.LocalCovers
+import com.eren.muzik.ui.motion.Motion
+import com.eren.muzik.ui.player.formatTime
+import com.eren.muzik.ui.theme.ReadableColor
 
-data class HomeShelves(
-    val played: List<SongListItem> = emptyList(),
-    val forgotten: List<SongListItem> = emptyList(),
-    val recent: List<SongListItem> = emptyList(),
-    val loaded: Boolean = false,
-)
-
-class HomeViewModel(app: Application) : AndroidViewModel(app) {
-    private val container = (app as MuzikApp).container
-    private val library = container.libraryRepo
-
-    val shelves = combine(
-        library.recentlyPlayed(),
-        library.forgotten(container.clock.wallMs()),
-        library.recentlyAdded(),
-    ) { played, forgotten, recent -> HomeShelves(played, forgotten, recent, loaded = true) }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeShelves())
-}
-
+/** Rengi çalan şarkının kapağı verir. Bölümler mimari bölüm 7'dekiler; yenisi eklenmez. */
 @Composable
-fun HomeScreen(current: PlayableSong?, songs: SongActions, onContinue: () -> Unit, viewModel: HomeViewModel = viewModel()) {
+fun HomeScreen(
+    now: NowPlaying,
+    positionMs: () -> Long,
+    songs: SongActions,
+    onOpen: () -> Unit,
+    onToggle: () -> Unit,
+    viewModel: HomeViewModel = viewModel(),
+) {
     val shelves by viewModel.shelves.collectAsStateWithLifecycle()
-    LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
+    val hour = remember { viewModel.hour() }
+    val list = rememberLazyListState()
+    val background = MaterialTheme.colorScheme.background
+    val glow by animateColorAsState(
+        now.song?.coverColor?.let { Color(ReadableColor.background(it)) } ?: background,
+        Motion.defaultEffects(),
+        label = "ışık",
+    )
+    LazyColumn(
+        state = list,
+        modifier = Modifier.fillMaxSize().drawBehind {
+            // Işık listeyle birlikte yukarı kayar.
+            if (list.firstVisibleItemIndex > 0) return@drawBehind
+            val height = GLOW_HEIGHT.dp.toPx()
+            val top = -list.firstVisibleItemScrollOffset.toFloat()
+            drawRect(
+                Brush.verticalGradient(
+                    0f to glow.copy(alpha = 0.85f),
+                    0.35f to glow.copy(alpha = 0.5f),
+                    0.7f to glow.copy(alpha = 0.14f),
+                    1f to glow.copy(alpha = 0f),
+                    startY = top,
+                    endY = top + height,
+                ),
+                Offset(0f, top),
+                Size(size.width, height),
+            )
+        },
+        contentPadding = PaddingValues(bottom = 28.dp),
+    ) {
         item {
-            Text(stringResource(R.string.tab_home), Modifier.padding(16.dp), style = MaterialTheme.typography.headlineLarge)
+            Text(
+                stringResource(greeting(hour)),
+                Modifier.statusBarsPadding().padding(16.dp, 20.dp, 16.dp, 16.dp),
+                style = MaterialTheme.typography.headlineLarge,
+            )
         }
-        if (current != null) item { ContinueCard(current, onContinue) }
-        coverShelf(R.string.context_played, shelves.played, songs, PlayContext("played"))
-        if (shelves.forgotten.isNotEmpty()) {
-            item { ShelfTitle(R.string.context_forgotten) }
-            items(shelves.forgotten.take(6), key = { "f${it.id}" }) { song ->
-                SongRow(
-                    song,
-                    song.id == songs.currentId,
-                    { songs.play(shelves.forgotten, song, PlayContext("forgotten")) },
-                    { songs.addToQueue(song) },
-                )
-            }
+        now.song?.let { song -> item { ContinueCard(song, now.isPlaying, positionMs, onOpen, onToggle) } }
+        if (shelves.played.isNotEmpty()) {
+            item { ShelfTitle(R.string.context_played) }
+            tiles(shelves.played.take(6), shelves.played, songs, PlayContext("played"))
         }
-        coverShelf(R.string.context_recent, shelves.recent, songs, PlayContext("recent"))
+        coverShelf(R.string.context_forgotten, shelves.forgotten, songs, PlayContext("forgotten"))
+        if (shelves.played.isEmpty()) {
+            // Yeni kurulumda geçmiş yok; ekran boş kalmasın diye son eklenenler büyük açılır.
+            coverGrid(R.string.context_recent, shelves.recent, songs, PlayContext("recent"))
+        } else {
+            coverShelf(R.string.context_recent, shelves.recent, songs, PlayContext("recent"))
+        }
         if (shelves.loaded && shelves.recent.isEmpty()) {
             item { Text(stringResource(R.string.home_empty), Modifier.padding(16.dp)) }
         }
+    }
+}
+
+/** Kaldığın şarkı: kartın zemini kapağın bulanık hali. Karta dokununca oynatıcı açılır, düğme çalar. */
+@Composable
+private fun ContinueCard(song: PlayableSong, isPlaying: Boolean, positionMs: () -> Long, onOpen: () -> Unit, onToggle: () -> Unit) {
+    val base = Color(ReadableColor.background(song.coverColor ?: MaterialTheme.colorScheme.surfaceVariant.toArgb()))
+    Box(
+        Modifier
+            .padding(horizontal = 16.dp)
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.large)
+            .background(base)
+            .clickable(onClickLabel = stringResource(R.string.open_player), onClick = onOpen),
+    ) {
+        if (song.coverKey != null) {
+            // Zeminin koyuluğunu bozmayacak kadar: yazının okunurluğu renkten gelir.
+            AsyncImage(
+                LocalCovers.current.small(song.coverKey),
+                null,
+                Modifier.matchParentSize().blur(40.dp, BlurredEdgeTreatment.Rectangle).alpha(0.22f),
+                contentScale = ContentScale.Crop,
+            )
+            Box(Modifier.matchParentSize().background(base.copy(alpha = 0.35f)))
+        }
+        Column(Modifier.padding(14.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                Cover(song.coverKey, song.coverColor, Modifier.size(112.dp), large = true)
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        stringResource(if (isPlaying) R.string.now_playing else R.string.continue_listening),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = Color.White,
+                    )
+                    Text(
+                        song.title,
+                        Modifier.padding(top = 4.dp),
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = Color.White,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        song.artist ?: stringResource(R.string.unknown_artist),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Color.White,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            Row(
+                Modifier.fillMaxWidth().padding(top = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                val digits = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum", color = Color.White)
+                Text(formatTime(positionMs()), style = digits)
+                Box(
+                    Modifier.weight(1f).height(4.dp).drawBehind {
+                        val fraction = (positionMs().toFloat() / song.durationMs.coerceAtLeast(1)).coerceIn(0f, 1f)
+                        val y = size.height / 2
+                        drawLine(Color.White.copy(alpha = 0.3f), Offset(0f, y), Offset(size.width, y), size.height, StrokeCap.Round)
+                        drawLine(Color.White, Offset(0f, y), Offset(size.width * fraction, y), size.height, StrokeCap.Round)
+                    },
+                )
+                Text(formatTime(song.durationMs), style = digits)
+                IconAction(
+                    if (isPlaying) R.drawable.ic_pause else R.drawable.ic_play,
+                    stringResource(if (isPlaying) R.string.pause else R.string.play),
+                    onToggle,
+                    Modifier.background(Color.White, CircleShape),
+                    size = 52.dp,
+                    tint = base,
+                )
+            }
+        }
+    }
+}
+
+/** İki sütun kısa yol; her biri kendi kapağının renginde. */
+private fun LazyListScope.tiles(shown: List<SongListItem>, all: List<SongListItem>, songs: SongActions, from: PlayContext) {
+    items(shown.chunked(2), key = { row -> "t${row.first().id}" }) { row ->
+        Row(Modifier.padding(horizontal = 16.dp, vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            row.forEach { song -> Tile(song, song.id == songs.currentId, Modifier.weight(1f)) { songs.play(all, song, from) } }
+            if (row.size == 1) Spacer(Modifier.weight(1f))
+        }
+    }
+}
+
+@Composable
+private fun Tile(song: SongListItem, isCurrent: Boolean, modifier: Modifier, onPlay: () -> Unit) {
+    val surface = MaterialTheme.colorScheme.surfaceVariant
+    val color = song.coverColor?.let { Color(ReadableColor.background(ReadableColor.mix(surface.toArgb(), it, 0.45))) } ?: surface
+    Row(
+        modifier.clip(MaterialTheme.shapes.small).background(color).clickable(onClick = onPlay).heightIn(min = 60.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Cover(song.coverKey, song.coverColor, Modifier.size(60.dp), shape = RectangleShape)
+        Text(
+            song.title,
+            Modifier.weight(1f).padding(horizontal = 10.dp),
+            style = if (isCurrent) MaterialTheme.typography.labelLarge else MaterialTheme.typography.bodyMedium,
+            color = Color.White,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
@@ -93,57 +242,48 @@ private fun LazyListScope.coverShelf(title: Int, list: List<SongListItem>, songs
     if (list.isEmpty()) return
     item { ShelfTitle(title) }
     item {
-        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            items(list, key = { it.id }) { song ->
-                Column(Modifier.width(120.dp).clickable { songs.play(list, song, from) }) {
-                    Cover(song.coverKey, song.coverColor, Modifier.size(120.dp))
-                    Text(
-                        song.title,
-                        Modifier.padding(top = 6.dp),
-                        style = MaterialTheme.typography.bodyMedium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        song.artist ?: stringResource(R.string.unknown_artist),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
+        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            items(list, key = { it.id }) { song -> CoverCard(song, Modifier.width(148.dp)) { songs.play(list, song, from) } }
         }
+    }
+}
+
+private fun LazyListScope.coverGrid(title: Int, list: List<SongListItem>, songs: SongActions, from: PlayContext) {
+    if (list.isEmpty()) return
+    item { ShelfTitle(title) }
+    items(list.chunked(2), key = { row -> "g${row.first().id}" }) { row ->
+        Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            row.forEach { song -> CoverCard(song, Modifier.weight(1f)) { songs.play(list, song, from) } }
+            if (row.size == 1) Spacer(Modifier.weight(1f))
+        }
+    }
+}
+
+@Composable
+private fun CoverCard(song: SongListItem, modifier: Modifier, onPlay: () -> Unit) {
+    // Altı köşeli: yuvarlak köşe sanatçı adının ilk harfini kesiyordu.
+    val touch = MaterialTheme.shapes.medium.copy(bottomStart = CornerSize(0.dp), bottomEnd = CornerSize(0.dp))
+    Column(modifier.clip(touch).clickable(onClick = onPlay)) {
+        Cover(song.coverKey, song.coverColor, Modifier.fillMaxWidth().aspectRatio(1f), large = true, shape = MaterialTheme.shapes.medium)
+        Text(
+            song.title,
+            Modifier.padding(top = 8.dp),
+            style = MaterialTheme.typography.labelLarge,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            song.artist ?: stringResource(R.string.unknown_artist),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
 @Composable
 private fun ShelfTitle(title: Int) =
-    Text(stringResource(title), Modifier.padding(16.dp, 20.dp, 16.dp, 8.dp), style = MaterialTheme.typography.titleMedium)
+    Text(stringResource(title), Modifier.padding(16.dp, 26.dp, 16.dp, 10.dp), style = MaterialTheme.typography.titleMedium.copy(fontSize = 20.sp))
 
-@Composable
-private fun ContinueCard(song: PlayableSong, onContinue: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    Surface(
-        onClick = onContinue,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-        shape = MaterialTheme.shapes.medium,
-        color = colors.surfaceVariant,
-    ) {
-        Row(
-            Modifier.padding(10.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Cover(song.coverKey, song.coverColor, Modifier.size(84.dp))
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.continue_listening), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
-                Text(song.title, style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                song.artist?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, maxLines = 1) }
-            }
-            Surface(shape = CircleShape, color = colors.primary) {
-                Icon(painterResource(R.drawable.ic_play), null, Modifier.padding(14.dp).size(24.dp))
-            }
-        }
-    }
-}
+private const val GLOW_HEIGHT = 460

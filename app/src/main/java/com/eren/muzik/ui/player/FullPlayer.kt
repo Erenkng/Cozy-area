@@ -8,8 +8,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -29,7 +27,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -40,8 +37,8 @@ import com.eren.muzik.R
 import com.eren.muzik.data.PlayableSong
 import com.eren.muzik.player.NowPlaying
 import com.eren.muzik.player.RepeatMode
-import com.eren.muzik.ui.components.Cover
 import com.eren.muzik.ui.components.IconAction
+import com.eren.muzik.ui.components.MeltingCover
 import com.eren.muzik.ui.motion.Motion
 import com.eren.muzik.ui.theme.ReadableColor
 
@@ -76,20 +73,13 @@ fun FullPlayer(
             val coverSide = minOf(maxWidth, maxHeight * 0.52f)
             Column(Modifier.fillMaxSize().navigationBarsPadding()) {
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-                    Cover(
-                        song.coverKey,
-                        song.coverColor,
-                        Modifier.size(coverSide).aspectRatio(1f),
-                        large = true,
-                        shape = RectangleShape,
-                    )
+                    MeltingCover(song.coverKey, song.coverColor, coverSide, background)
                     TopBar(listName, actions)
                 }
                 Column(
                     Modifier.fillMaxSize().padding(horizontal = 20.dp).padding(bottom = 12.dp),
                     verticalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    Spacer(Modifier.size(4.dp))
                     Column {
                         Text(song.title, style = MaterialTheme.typography.headlineSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         Text(

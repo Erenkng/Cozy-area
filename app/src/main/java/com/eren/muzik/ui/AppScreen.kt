@@ -129,13 +129,12 @@ fun AppScreen(onOpenEngineTest: () -> Unit) {
 
     Surface(Modifier.fillMaxSize().onSizeChanged { sheet.heightPx.floatValue = it.height.toFloat().coerceAtLeast(1f) }) {
         Box {
-            Column(Modifier.statusBarsPadding()) {
-                Box(Modifier.weight(1f).fillMaxWidth()) {
+            Column {
+                // Ana ekranın renkli zemini durum çubuğunun altına da uzanır; ötekiler altından başlar.
+                val top = if (tab == Tab.HOME) Modifier else Modifier.statusBarsPadding()
+                Box(Modifier.weight(1f).fillMaxWidth().then(top)) {
                     when (tab) {
-                        Tab.HOME -> HomeScreen(now.song, songs, onContinue = {
-                            if (!now.isPlaying) connection.togglePlay()
-                            sheet.expand()
-                        })
+                        Tab.HOME -> HomeScreen(now, { position }, songs, onOpen = sheet::expand, onToggle = connection::togglePlay)
                         Tab.SEARCH -> SearchScreen(library, songs)
                         Tab.LIBRARY -> LibraryScreen(library, songs)
                         Tab.DOWNLOADS -> DownloadsScreen(library, onOpenEngineTest)

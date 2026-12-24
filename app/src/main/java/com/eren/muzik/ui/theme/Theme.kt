@@ -47,7 +47,7 @@ fun MuzikTheme(content: @Composable () -> Unit) {
     val base = Typography()
     MaterialTheme(
         colorScheme = DarkColors,
-        shapes = Shapes(medium = RoundedCornerShape(14.dp), small = RoundedCornerShape(10.dp)),
+        shapes = Shapes(large = RoundedCornerShape(20.dp), medium = RoundedCornerShape(14.dp), small = RoundedCornerShape(10.dp)),
         typography = Typography(
             headlineLarge = base.headlineLarge.copy(fontFamily = Outfit, fontWeight = FontWeight.Bold, fontSize = 30.sp),
             headlineSmall = base.headlineSmall.copy(fontFamily = Outfit, fontWeight = FontWeight.Bold, fontSize = 25.sp),

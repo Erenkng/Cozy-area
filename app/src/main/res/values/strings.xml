@@ -41,6 +41,11 @@
     <string name="tab_library">Kütüphane</string>
     <string name="tab_downloads">İndirilenler</string>
     <string name="continue_listening">Devam et</string>
+    <string name="now_playing">Şimdi çalıyor</string>
+    <string name="good_morning">Günaydın</string>
+    <string name="good_day">İyi günler</string>
+    <string name="good_evening">İyi akşamlar</string>
+    <string name="good_night">İyi geceler</string>
     <string name="home_empty">Henüz şarkı yok. Kütüphane sekmesinden taramayı başlat.</string>
     <string name="downloads_empty">İndirme henüz hazır değil. Denemeler burada:</string>
 
