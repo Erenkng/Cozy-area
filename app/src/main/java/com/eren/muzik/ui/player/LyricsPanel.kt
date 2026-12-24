@@ -59,7 +59,6 @@ import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.translate
 import com.eren.muzik.ui.theme.LyricStyle
 import androidx.compose.ui.graphics.graphicsLayer
@@ -70,7 +69,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.ResolvedTextDirection
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -251,9 +253,14 @@ private fun Line(row: LyricRow, line: LyricLine, distance: Int, held: Boolean, m
     val blur by animateFloatAsState(if (held || isActive) 0f else (far * 1.1f).coerceAtMost(5f), tween(420), label = "bulanıklık")
     val rest by animateFloatAsState(if (held) 0.6f else if (far <= 1) 0.42f else 0.3f, tween(420), label = "solukluk")
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
+    val measurer = rememberTextMeasurer(cacheSize = 0)
+    // Sırası gelmeden bir satır önce ölçülür ki öne geçerken kare kaçmasın.
+    val pieces = remember(layout, line, far <= 1) { layout?.takeIf { far <= 1 && line.words.isNotEmpty() }?.let { wordPieces(it, line, measurer) } }
     Column(
         modifier
             .fillMaxWidth()
+            // İçeriğini kırptığı için boşluğun dışında durur; yoksa ışıltı satırın kenarında kesilir.
+            .animateContentSize(Motion.defaultSpatial())
             .clip(RoundedCornerShape(16.dp))
             .clickable(onClickLabel = stringResource(R.string.lyrics_jump), role = Role.Button, onClick = onClick)
             .semantics { selected = isActive }
@@ -264,8 +271,7 @@ private fun Line(row: LyricRow, line: LyricLine, distance: Int, held: Boolean, m
                 scaleY = scale
                 transformOrigin = TransformOrigin(0f, 0.5f)
                 renderEffect = if (blur > 0.2f) BlurEffect(blur.dp.toPx(), blur.dp.toPx(), TileMode.Decal) else null
-            }
-            .animateContentSize(Motion.defaultSpatial()),
+            },
     ) {
         Text(
             line.text,
@@ -273,11 +279,11 @@ private fun Line(row: LyricRow, line: LyricLine, distance: Int, held: Boolean, m
                 val text = layout
                 when {
                     text == null || glow <= 0f -> drawContent()
-                    line.words.isEmpty() || !isActive -> {
+                    pieces == null -> {
                         drawContent()
                         drawText(text, Color.White, alpha = glow)
                     }
-                    else -> drawWords(text, line, row.endMs, time(), rest, glow)
+                    else -> drawWords(pieces, line, row.endMs, time(), rest, glow)
                 }
             },
             color = Color.White.copy(alpha = rest),
@@ -310,37 +316,57 @@ private fun TranslateButton(view: TranslationView, onClick: () -> Unit) = Box(co
     if (view.on && view.missing.isNotEmpty()) Box(Modifier.align(Alignment.TopEnd).padding(9.dp).size(9.dp).background(Color.White, CircleShape))
 }
 
-/** Her kelime ayrı çizilir: söylenirken soldan sağa yumuşak kenarla dolar, hafifçe yükselir; uzun kelime ışıldar. */
-private fun DrawScope.drawWords(text: TextLayoutResult, line: LyricLine, endMs: Long, time: Long, rest: Float, glow: Float) {
-    val length = text.layoutInput.text.length
-    var from = 0
-    line.words.forEachIndexed { i, word ->
-        val to = (from + word.text.trimEnd().length).coerceAtMost(length)
-        val next = line.words.getOrNull(i + 1)?.startMs ?: endMs
-        val span = (minOf(next, word.startMs + 1_600) - word.startMs).coerceAtLeast(120)
-        val part = ((time - word.startMs).toFloat() / span).coerceIn(0f, 1f)
-        if (to > from) {
-            val first = text.getBoundingBox(from)
-            val last = text.getBoundingBox(to - 1)
-            // Satır sonunda bölünen kelimede yalnız ilk parça hareketlidir, kalanı onunla birlikte dolar.
-            val oneLine = last.top == first.top
-            val right = if (oneLine) last.right else size.width
-            val rise = -3.dp.toPx() * smooth(part) * glow
-            val halo = if (span > 700) sin(part * PI).toFloat() * 0.55f else 0f
-            val pad = 12.dp.toPx()
-            translate(top = rise) {
-                clipRect(first.left - if (halo > 0f) pad else 1f, first.top - pad / 3, right + if (halo > 0f) pad else 1f, (if (oneLine) first else last).bottom + pad / 3) {
-                    drawText(text, Color.White, alpha = rest)
-                    if (part > 0f) {
-                        val edge = lerp(first.left - SOFT.toPx(), right, part)
-                        val sweep = Brush.horizontalGradient(0f to Color.White, 1f to Color.Transparent, startX = edge, endX = edge + SOFT.toPx())
-                        val shadow = if (halo > 0.02f) Shadow(Color.White.copy(alpha = halo), blurRadius = 26f) else null
-                        drawText(text, if (part >= 1f) SolidColor(Color.White) else sweep, alpha = 1f, shadow = shadow)
-                    }
-                }
-            }
+/** Bir kelimenin tek satırdaki parçası; satıra sığmayıp bölünen kelimenin birden çok parçası olur. */
+private class WordPiece(val word: Int, val text: TextLayoutResult, val at: Offset, /** Kelimenin neresi: 0-1. */ val from: Float, val to: Float, val rtl: Boolean)
+
+/** Kelimeleri tek tek ölçer. Böylece ışıltı ve yükselme komşu harflere bulaşmaz, kırpmaya da gerek kalmaz. */
+private fun wordPieces(text: TextLayoutResult, line: LyricLine, measurer: TextMeasurer): List<WordPiece> = buildList {
+    val full = text.layoutInput.text.text
+    var start = 0
+    line.words.forEachIndexed { index, word ->
+        val end = (start + word.text.trimEnd().length).coerceAtMost(full.length)
+        var from = start
+        while (from < end) {
+            val row = text.getLineForOffset(from)
+            val to = text.getLineEnd(row).coerceIn(from + 1, end)
+            val measured = measurer.measure(full.substring(from, to), text.layoutInput.style, softWrap = false, maxLines = 1)
+            val left = minOf(text.getBoundingBox(from).left, text.getBoundingBox(to - 1).left)
+            val length = (end - start).toFloat()
+            add(
+                WordPiece(
+                    index, measured, Offset(left, text.getLineBaseline(row) - measured.firstBaseline), (from - start) / length, (to - start) / length,
+                    text.getBidiRunDirection(from) == ResolvedTextDirection.Rtl,
+                ),
+            )
+            from = to
         }
-        from = (from + word.text.length).coerceAtMost(length)
+        start = (start + word.text.length).coerceAtMost(full.length)
+    }
+}
+
+/** Kelime söylenirken yumuşak kenarla dolar, hafifçe yükselir; uzun söylenen kelime ışıldar. */
+private fun DrawScope.drawWords(pieces: List<WordPiece>, line: LyricLine, endMs: Long, time: Long, rest: Float, glow: Float) = pieces.forEach { piece ->
+    val word = line.words[piece.word]
+    val next = line.words.getOrNull(piece.word + 1)?.startMs ?: endMs
+    val span = (minOf(next, word.startMs + 1_600) - word.startMs).coerceAtLeast(120)
+    val sung = ((time - word.startMs).toFloat() / span).coerceIn(0f, 1f)
+    val part = ((sung - piece.from) / (piece.to - piece.from)).coerceIn(0f, 1f)
+    val halo = if (span > 700) sin(sung * PI).toFloat() * 0.5f * glow else 0f
+    translate(piece.at.x, piece.at.y - 2.dp.toPx() * smooth(sung) * glow) {
+        // Gölge her seferinde açıkça verilir: null bırakılınca Compose bir önceki çizimin gölgesini sürdürür.
+        drawText(piece.text, Color.White, alpha = rest, shadow = Shadow.None)
+        if (part > 0f) {
+            val shadow = if (halo > 0.02f) Shadow(Color.White.copy(alpha = halo), blurRadius = 11.dp.toPx()) else Shadow.None
+            val soft = SOFT.toPx()
+            val width = piece.text.size.width.toFloat()
+            val edge = lerp(-soft, width, part)
+            val brush = when {
+                part >= 1f -> SolidColor(Color.White)
+                piece.rtl -> Brush.horizontalGradient(0f to Color.Transparent, 1f to Color.White, startX = width - edge - soft, endX = width - edge)
+                else -> Brush.horizontalGradient(0f to Color.White, 1f to Color.Transparent, startX = edge, endX = edge + soft)
+            }
+            drawText(piece.text, brush, alpha = glow, shadow = shadow)
+        }
     }
 }
 
