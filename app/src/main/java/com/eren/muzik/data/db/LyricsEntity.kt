@@ -48,6 +48,9 @@ interface LyricsDao {
     @Query("UPDATE lyrics SET translation = :translation WHERE song_id = :songId")
     suspend fun setTranslation(songId: Long, translation: String)
 
+    @Query("UPDATE lyrics SET translation = NULL")
+    suspend fun clearTranslations()
+
     @Query("UPDATE lyrics SET offset_ms = :offsetMs WHERE song_id = :songId")
     suspend fun setOffset(songId: Long, offsetMs: Long)
 

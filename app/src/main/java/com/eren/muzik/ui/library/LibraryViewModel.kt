@@ -1,10 +1,13 @@
 package com.eren.muzik.ui.library
 
+import android.os.storage.StorageManager
+import kotlinx.coroutines.withContext
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.eren.muzik.MuzikApp
 import com.eren.muzik.data.DownloadQuality
+import com.eren.muzik.data.NavLabels
 import com.eren.muzik.data.OnlineQuality
 import com.eren.muzik.data.SongListItem
 import com.eren.muzik.data.SongSort
@@ -21,6 +24,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.io.IOException
 
@@ -28,6 +32,16 @@ data class ScanState(val progress: ScanProgress? = null, val failed: Boolean = f
 
 /** [letters] harf çubuğu için; harfe göre sıralı değilse boş. */
 data class SortedSongs(val songs: List<SongListItem>, val sort: SongSort, val letters: List<Pair<String, Int>>)
+
+/** [changed] bitince değişen kapak sayısı. */
+data class CoverRefresh(val running: Boolean = false, val looked: Int = 0, val changed: Int? = null)
+
+data class LanguageDownload(val running: Boolean = false, val done: Int = 0, val total: Int = 0, val failed: Boolean = false, val noSpace: Boolean = false)
+
+/** Bir dil paketi yaklaşık 30 MB; telefonda ayrıca yer kalsın. */
+const val LANGUAGE_MEGABYTES = 30
+private const val LANGUAGE_BYTES = LANGUAGE_MEGABYTES * 1_000_000L
+private const val SPARE_BYTES = 1_000_000_000L
 
 data class BenchmarkState(val running: Boolean = false, val result: BenchmarkResult? = null)
 
@@ -78,6 +92,39 @@ class LibraryViewModel(private val app: Application) : AndroidViewModel(app) {
         }
     }
 
+    val navLabels: StateFlow<NavLabels> = container.settings.navLabels.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), NavLabels.ALWAYS)
+    val grid: StateFlow<Boolean> = container.settings.libraryGrid.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+    val byName: StateFlow<Boolean> = container.settings.libraryByName.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    fun setNavLabels(value: NavLabels) {
+        viewModelScope.launch { container.settings.setNavLabels(value) }
+    }
+
+    fun setGrid(value: Boolean) {
+        viewModelScope.launch { container.settings.setLibraryGrid(value) }
+    }
+
+    fun setByName(value: Boolean) {
+        viewModelScope.launch { container.settings.setLibraryByName(value) }
+    }
+
+    private val _covers = MutableStateFlow(CoverRefresh())
+    val covers: StateFlow<CoverRefresh> = _covers
+
+    /** Küçük, bulanık ya da eksik kapakları şimdi yeniler. */
+    fun refreshCovers() {
+        if (_covers.value.running) return
+        _covers.value = CoverRefresh(running = true)
+        viewModelScope.launch {
+            var changed: Int? = null
+            try {
+                changed = container.songTagger.refreshCovers(Int.MAX_VALUE, all = true, container::isPoorCover) { _covers.update { it.copy(looked = it.looked + 1) } }
+            } finally {
+                _covers.update { it.copy(running = false, changed = changed) }
+            }
+        }
+    }
+
     val livingCover: StateFlow<Boolean> = container.settings.livingCover.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
 
     fun setLivingCover(value: Boolean) {
@@ -108,6 +155,53 @@ class LibraryViewModel(private val app: Application) : AndroidViewModel(app) {
 
     fun loadLanguages() {
         viewModelScope.launch { _languages.value = languagesOrEmpty() }
+    }
+
+    /** Kaç dil daha var ve yaklaşık boyutu. */
+    fun missingLanguages(): List<String> = container.translator.all() - languages.value.toSet()
+
+    private val _allLanguages = MutableStateFlow(LanguageDownload())
+    val allLanguages: StateFlow<LanguageDownload> = _allLanguages
+    private var languageJob: Job? = null
+
+    /** Eksik dilleri sırayla indirir. İnenler kalır; yarıda kalırsa yeniden basınca kaldığı yerden sürer. */
+    fun downloadAllLanguages() {
+        if (languageJob?.isActive == true) return
+        val missing = missingLanguages()
+        _allLanguages.value = LanguageDownload(running = true, total = missing.size)
+        languageJob = viewModelScope.launch {
+            if (freeBytes() < missing.size * LANGUAGE_BYTES + SPARE_BYTES) {
+                _allLanguages.value = LanguageDownload(noSpace = true)
+                return@launch
+            }
+            var failed = false
+            try {
+                missing.forEach { language ->
+                    container.translator.download(language)
+                    _allLanguages.update { it.copy(done = it.done + 1) }
+                }
+            } catch (_: IOException) {
+                failed = true
+            } finally {
+                _allLanguages.update { it.copy(running = false, failed = failed) }
+            }
+            _languages.value = languagesOrEmpty()
+        }
+    }
+
+    private suspend fun freeBytes(): Long = withContext(Dispatchers.IO) {
+        val storage = app.getSystemService(StorageManager::class.java)
+        try {
+            storage.getAllocatableBytes(storage.getUuidForPath(app.filesDir))
+        } catch (_: IOException) {
+            // Öğrenilemiyorsa engelleme; yer yetmezse indirme kendisi durur.
+            Long.MAX_VALUE
+        }
+    }
+
+    fun stopLanguages() {
+        languageJob?.cancel()
+        loadLanguages()
     }
 
     fun deleteLanguages() {

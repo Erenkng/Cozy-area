@@ -33,7 +33,7 @@ class CatalogRepo(private val deezer: DeezerCatalog, private val apple: AppleCha
     }
 
     private suspend fun cached(id: String, online: Boolean, fetch: suspend () -> String): String? {
-        val key = "liste|$id"
+        val key = if ("/artist-" in id) "sanatci|$id" else "liste|$id"
         val saved = dao.cached(key, "")
         if (!online || saved != null && saved.fetchedAt > clock.wallMs() - FRESH_MS) return saved?.json
         return try {

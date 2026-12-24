@@ -22,22 +22,25 @@ class LyricsTranslationTest {
         override suspend fun get(songId: Long) = rows[songId]
         override suspend fun save(lyrics: LyricsEntity) { rows[lyrics.songId] = lyrics }
         override suspend fun setTranslation(songId: Long, translation: String) { rows[songId] = rows.getValue(songId).copy(translation = translation) }
+        override suspend fun clearTranslations() = rows.keys.toList().forEach { rows[it] = rows.getValue(it).copy(translation = null) }
         override suspend fun setOffset(songId: Long, offsetMs: Long) = Unit
         override suspend fun target(songId: Long): LyricsTarget? = null
         override suspend fun unsearched(limit: Int) = emptyList<LyricsTarget>()
     }
     private var language: String? = "en"
     private val have = mutableListOf("tr")
+    private var byLine: ((String) -> String?)? = null
     private var calls = 0
     private var during: () -> Unit = {}
     private val translator = object : Translator {
-        override suspend fun languageOf(text: String) = language
+        override suspend fun languageOf(text: String) = byLine?.invoke(text) ?: language
+        override fun all() = listOf("tr", "es")
         override suspend fun missing(from: String, to: String) = listOf(from, to).filter { it != "en" && it !in have }
         override suspend fun download(language: String) { have += language }
         override suspend fun translate(lines: List<String>, from: String, to: String): List<String> {
             calls++
             during()
-            return lines.map { if (it.isBlank()) "" else "tr:$it" }
+            return lines.map { if (it.isBlank()) "" else "$from:$it" }
         }
         override suspend fun downloaded() = have
         override suspend fun delete(language: String) { have -= language }
@@ -54,7 +57,7 @@ class LyricsTranslationTest {
     @Test
     fun `satirlar ayni sirada cevrilir ve bir kez yapilir`() {
         assertEquals(LyricsTranslation.Result.Done, ensure())
-        assertEquals(listOf("tr:Rain on the window", "", "tr:Cats on the roof"), rows[1]!!.translation!!.split('\n'))
+        assertEquals(listOf("en:Rain on the window", "", "en:Cats on the roof"), rows[1]!!.translation!!.split('\n'))
         ensure()
         assertEquals(1, calls)
     }
@@ -82,6 +85,31 @@ class LyricsTranslationTest {
         during = { rows[1] = rows.getValue(1).copy(content = "başka") }
         ensure()
         assertNull(rows[1]!!.translation)
+    }
+
+    private val mixed = Lyrics.parse(
+        """[00:01.00]Pencerede yağmur sesi var
+[00:02.00]Rain keeps falling on my window
+[00:03.00]Hiç uyumadım bu gece yine
+[00:04.00]Every little drop is a drum
+[00:05.00]Oh yeah
+[00:06.00]Lluvia sobre los tejados rojos
+[00:07.00]I will count them until the morning
+[00:08.00]Sabah olunca susar belki""",
+    )!!
+
+    @Test
+    fun `iki dilli sarkida her satir kendi dilinden cevrilir`() {
+        val english = setOf("Rain", "Every", "I will")
+        byLine = { text -> if ('\n' in text) "tr" else if (english.any(text::startsWith)) "en" else if (text.startsWith("Lluvia")) "es" else "tr" }
+        rows[1] = LyricsEntity(1, "found", "lrclib", content = mixed.toText(), fetchedAt = 0)
+        assertEquals(LyricsTranslation.Result.Done, runBlocking { translation.ensure(1, mixed) })
+        val result = rows[1]!!.translation!!.split('\n')
+        assertEquals("Türkçe satırın altı boş", "", result[0])
+        assertEquals("en:Rain keeps falling on my window", result[1])
+        assertEquals("", result[2])
+        assertEquals("kısa satır öncekinin dilinde", "en:Oh yeah", result[4])
+        assertEquals("tek satırlık tahmine güvenilmez, dil indirtmez", "en:Lluvia sobre los tejados rojos", result[5])
     }
 
     /** Eren'in onayı bu şartla verildi; satırlar silinirse test kalır. */

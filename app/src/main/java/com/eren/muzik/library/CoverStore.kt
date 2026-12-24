@@ -19,6 +19,18 @@ class CoverStore(private val context: Context) : CoverMaker {
     fun small(key: String) = File(dir, "${key}_300.jpg")
     fun large(key: String) = File(dir, "${key}_1080.jpg")
 
+    /** Ekranda kötü duran kapak: küçük, kare değil ya da çevresi düz renkli çerçeve (YouTube resmi). */
+    fun isPoor(key: String): Boolean {
+        val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(large(key).path, options)
+        val short = minOf(options.outWidth, options.outHeight)
+        if (short < POOR || maxOf(options.outWidth, options.outHeight) > short * 1.08f) return true
+        val bitmap = BitmapFactory.decodeFile(small(key).path) ?: return true
+        val pixels = IntArray(bitmap.width * bitmap.height)
+        bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+        return CoverFrame.isFramed(pixels, bitmap.width, bitmap.height)
+    }
+
     override suspend fun make(uri: String): Cover? {
         val parsed = uri.toUri()
         val embedded = embeddedPicture(parsed)
@@ -115,5 +127,6 @@ class CoverStore(private val context: Context) : CoverMaker {
     private companion object {
         const val SMALL = 300
         const val LARGE = 1080
+        const val POOR = 480
     }
 }

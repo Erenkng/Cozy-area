@@ -1,13 +1,215 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Sistemin açılış ekranı; boyu ve yeri ui/onboarding/Intro.kt ile aynı. -->
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- Sistemin açılış ekranı. Animasyonu telefonun kendisi çizer; uygulama arkada yüklenirken takılmaz. Son hali ui/onboarding/Intro.kt ile aynı. -->
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     xmlns:tools="http://schemas.android.com/tools"
-    android:width="288dp"
-    android:height="288dp"
-    android:viewportWidth="288"
-    android:viewportHeight="288"
     tools:ignore="VectorRaster">
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M92,104.35 A8.17,8.17 0 0,1 108.34,104.35 V183.65 A8.17,8.17 0 0,1 92,183.65 Z M113.92,110.09 A8.17,8.17 0 0,1 130.25,110.09 V147.31 A8.17,8.17 0 0,1 113.92,147.31 Z M135.83,134.95 A8.17,8.17 0 0,1 152.17,134.95 V172.17 A8.17,8.17 0 0,1 135.83,172.17 Z M157.75,110.09 A8.17,8.17 0 0,1 174.08,110.09 V147.31 A8.17,8.17 0 0,1 157.75,147.31 Z M179.66,104.35 A8.17,8.17 0 0,1 196,104.35 V183.65 A8.17,8.17 0 0,1 179.66,183.65 Z" />
-</vector>
+    <aapt:attr name="android:drawable">
+        <vector
+            android:width="288dp"
+            android:height="288dp"
+            android:viewportWidth="288"
+            android:viewportHeight="288">
+            <path
+                android:name="bar0"
+                android:pathData="M100.17,104.35 L100.17,183.65"
+                android:strokeColor="#FFFFFF"
+                android:strokeWidth="16.34"
+                android:strokeLineCap="round" />
+            <path
+                android:name="bar1"
+                android:pathData="M122.08,110.09 L122.08,147.31"
+                android:strokeColor="#FFFFFF"
+                android:strokeWidth="16.34"
+                android:strokeLineCap="round" />
+            <path
+                android:name="bar2"
+                android:pathData="M144.0,134.95 L144.0,172.17"
+                android:strokeColor="#FFFFFF"
+                android:strokeWidth="16.34"
+                android:strokeLineCap="round" />
+            <path
+                android:name="bar3"
+                android:pathData="M165.92,110.09 L165.92,147.31"
+                android:strokeColor="#FFFFFF"
+                android:strokeWidth="16.34"
+                android:strokeLineCap="round" />
+            <path
+                android:name="bar4"
+                android:pathData="M187.83,104.35 L187.83,183.65"
+                android:strokeColor="#FFFFFF"
+                android:strokeWidth="16.34"
+                android:strokeLineCap="round" />
+        </vector>
+    </aapt:attr>
+    <target android:name="bar0">
+        <aapt:attr name="android:animation">
+            <set android:ordering="sequentially">
+                <objectAnimator
+                    android:duration="170"
+                    android:interpolator="@android:interpolator/linear_out_slow_in"
+                    android:propertyName="pathData"
+                    android:valueFrom="M100.17,141.00 L100.17,147.00"
+                    android:valueTo="M100.17,118.50 L100.17,169.50"
+                    android:valueType="pathType" />
+                <objectAnimator
+                    android:duration="170"
+                    android:interpolator="@android:interpolator/accelerate_decelerate"
+                    android:propertyName="pathData"
+                    android:valueFrom="M100.17,118.50 L100.17,169.50"
+                    android:valueTo="M100.17,108.43 L100.17,179.57"
+                    android:valueType="pathType" />
+                <objectAnimator
+                    android:duration="180"
+                    android:interpolator="@android:interpolator/accelerate_decelerate"
+                    android:propertyName="pathData"
+                    android:valueFrom="M100.17,108.43 L100.17,179.57"
+                    android:valueTo="M100.17,131.91 L100.17,156.09"
+                    android:valueType="pathType" />
+                <objectAnimator
+                    android:duration="300"
+                    android:interpolator="@android:interpolator/fast_out_slow_in"
+                    android:propertyName="pathData"
+                    android:valueFrom="M100.17,131.91 L100.17,156.09"
+                    android:valueTo="M100.17,104.35 L100.17,183.65"
+                    android:valueType="pathType" />
+            </set>
+        </aapt:attr>
+    </target>
+    <target android:name="bar1">
+        <aapt:attr name="android:animation">
+            <set android:ordering="sequentially">
+                <objectAnimator
+                    android:duration="170"
+                    android:interpolator="@android:interpolator/linear_out_slow_in"
+                    android:propertyName="pathData"
+                    android:valueFrom="M122.08,141.00 L122.08,147.00"
+                    android:valueTo="M122.08,105.33 L122.08,182.67"
+                    android:valueType="pathType" />
+                <objectAnimator
+                    android:duration="170"
+                    android:interpolator="@android:interpolator/accelerate_decelerate"
+                    android:propertyName="pathData"
+                    android:valueFrom="M122.08,105.33 L122.08,182.67"
+                    android:valueTo="M122.08,125.07 L122.08,162.93"
+                    android:valueType="pathType" />
+                <objectAnimator
+                    android:duration="180"
+                    android:interpolator="@android:interpolator/accelerate_decelerate"
+                    android:propertyName="pathData"
+                    android:valueFrom="M122.08,125.07 L122.08,162.93"
+                    android:valueTo="M122.08,122.92 L122.08,165.08"
+                    android:valueType="pathType" />
+                <objectAnimator
+                    android:duration="300"
+                    android:interpolator="@android:interpolator/fast_out_slow_in"
+                    android:propertyName="pathData"
+                    android:valueFrom="M122.08,122.92 L122.08,165.08"
+                    android:valueTo="M122.08,110.09 L122.08,147.31"
+                    android:valueType="pathType" />
+            </set>
+        </aapt:attr>
+    </target>
+    <target android:name="bar2">
+        <aapt:attr name="android:animation">
+            <set android:ordering="sequentially">
+                <objectAnimator
+                    android:duration="170"
+                    android:interpolator="@android:interpolator/linear_out_slow_in"
+                    android:propertyName="pathData"
+                    android:valueFrom="M144.0,141.00 L144.0,147.00"
+                    android:valueTo="M144.0,112.73 L144.0,175.27"
+                    android:valueType="pathType" />
+                <objectAnimator
+                    android:duration="170"
+                    android:interpolator="@android:interpolator/accelerate_decelerate"
+                    android:propertyName="pathData"
+                    android:valueFrom="M144.0,112.73 L144.0,175.27"
+                    android:valueTo="M144.0,131.45 L144.0,156.55"
+                    android:valueType="pathType" />
+                <objectAnimator
+                    android:duration="180"
+                    android:interpolator="@android:interpolator/accelerate_decelerate"
+                    android:propertyName="pathData"
+                    android:valueFrom="M144.0,131.45 L144.0,156.55"
+                    android:valueTo="M144.0,107.02 L144.0,180.98"
+                    android:valueType="pathType" />
+                <objectAnimator
+                    android:duration="300"
+                    android:interpolator="@android:interpolator/fast_out_slow_in"
+                    android:propertyName="pathData"
+                    android:valueFrom="M144.0,107.02 L144.0,180.98"
+                    android:valueTo="M144.0,134.95 L144.0,172.17"
+                    android:valueType="pathType" />
+            </set>
+        </aapt:attr>
+    </target>
+    <target android:name="bar3">
+        <aapt:attr name="android:animation">
+            <set android:ordering="sequentially">
+                <objectAnimator
+                    android:duration="170"
+                    android:interpolator="@android:interpolator/linear_out_slow_in"
+                    android:propertyName="pathData"
+                    android:valueFrom="M165.92,141.00 L165.92,147.00"
+                    android:valueTo="M165.92,129.15 L165.92,158.85"
+                    android:valueType="pathType" />
+                <objectAnimator
+                    android:duration="170"
+                    android:interpolator="@android:interpolator/accelerate_decelerate"
+                    android:propertyName="pathData"
+                    android:valueFrom="M165.92,129.15 L165.92,158.85"
+                    android:valueTo="M165.92,117.60 L165.92,170.40"
+                    android:valueType="pathType" />
+                <objectAnimator
+                    android:duration="180"
+                    android:interpolator="@android:interpolator/accelerate_decelerate"
+                    android:propertyName="pathData"
+                    android:valueFrom="M165.92,117.60 L165.92,170.40"
+                    android:valueTo="M165.92,109.06 L165.92,178.94"
+                    android:valueType="pathType" />
+                <objectAnimator
+                    android:duration="300"
+                    android:interpolator="@android:interpolator/fast_out_slow_in"
+                    android:propertyName="pathData"
+                    android:valueFrom="M165.92,109.06 L165.92,178.94"
+                    android:valueTo="M165.92,110.09 L165.92,147.31"
+                    android:valueType="pathType" />
+            </set>
+        </aapt:attr>
+    </target>
+    <target android:name="bar4">
+        <aapt:attr name="android:animation">
+            <set android:ordering="sequentially">
+                <objectAnimator
+                    android:duration="170"
+                    android:interpolator="@android:interpolator/linear_out_slow_in"
+                    android:propertyName="pathData"
+                    android:valueFrom="M187.83,141.00 L187.83,147.00"
+                    android:valueTo="M187.83,128.93 L187.83,159.07"
+                    android:valueType="pathType" />
+                <objectAnimator
+                    android:duration="170"
+                    android:interpolator="@android:interpolator/accelerate_decelerate"
+                    android:propertyName="pathData"
+                    android:valueFrom="M187.83,128.93 L187.83,159.07"
+                    android:valueTo="M187.83,105.16 L187.83,182.84"
+                    android:valueType="pathType" />
+                <objectAnimator
+                    android:duration="180"
+                    android:interpolator="@android:interpolator/accelerate_decelerate"
+                    android:propertyName="pathData"
+                    android:valueFrom="M187.83,105.16 L187.83,182.84"
+                    android:valueTo="M187.83,125.84 L187.83,162.16"
+                    android:valueType="pathType" />
+                <objectAnimator
+                    android:duration="300"
+                    android:interpolator="@android:interpolator/fast_out_slow_in"
+                    android:propertyName="pathData"
+                    android:valueFrom="M187.83,125.84 L187.83,162.16"
+                    android:valueTo="M187.83,104.35 L187.83,183.65"
+                    android:valueType="pathType" />
+            </set>
+        </aapt:attr>
+    </target>
+</animated-vector>

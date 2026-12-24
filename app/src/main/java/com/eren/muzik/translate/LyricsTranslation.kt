@@ -23,14 +23,38 @@ class LyricsTranslation(private val dao: LyricsDao, private val translator: Tran
         val saved = dao.get(songId) ?: return@withLock Result.NotNeeded
         if (saved.translation != null) return@withLock Result.Done
         val lines = lyrics.texts()
-        val from = translator.languageOf(lines.joinToString("\n"))
-        if (from == null || from == target) return@withLock Result.NotNeeded
-        val missing = translator.missing(from, target)
+        val languages = languagesOf(lines)
+        val foreign = languages.filterNotNull().distinct() - target
+        if (foreign.isEmpty()) return@withLock Result.NotNeeded
+        val missing = foreign.flatMap { translator.missing(it, target) }.distinct()
         if (missing.isNotEmpty()) return@withLock Result.Missing(missing)
-        val translated = translator.translate(lines, from, target).joinToString("\n") { it.replace('\n', ' ') }
+        // Her dil kendi satırlarıyla çevrilir; Türkçe satırın altı boş kalır.
+        val done = Array(lines.size) { "" }
+        foreign.forEach { from ->
+            val at = lines.indices.filter { languages[it] == from }
+            translator.translate(at.map(lines::get), from, target).forEachIndexed { i, text -> done[at[i]] = text.replace('\n', ' ') }
+        }
+        val translated = done.joinToString("\n")
         // Bu sırada başka sürüm seçilmiş olabilir; eski sözün çevirisi yeniye yazılmaz.
         if (dao.get(songId)?.content == saved.content) dao.setTranslation(songId, translated)
         Result.Done
+    }
+
+    /** Saklanan çeviriler silinir; ekrana gelen söz yeniden çevrilir. */
+    suspend fun clear() = dao.clearTranslations()
+
+    private suspend fun languagesOf(lines: List<String>): List<String?> {
+        val known = HashMap<String, String?>()
+        val guesses = lines.map { line ->
+            val text = line.trim()
+            if (text.count(Char::isLetter) < MIN_LETTERS) null else known.getOrPut(text) { translator.languageOf(text) }
+        }
+        return LineLanguages.assign(lines, guesses, translator.languageOf(lines.joinToString("\n")))
+    }
+
+    private companion object {
+        /** Daha kısa satırın dili anlaşılmaz ("oh yeah"). */
+        const val MIN_LETTERS = 10
     }
 }
 

@@ -1,5 +1,6 @@
 package com.eren.muzik.tags
 
+import com.eren.muzik.data.PlayableSong
 import com.eren.muzik.catalog.CatalogRepo
 import com.eren.muzik.core.Clock
 import com.eren.muzik.core.TextKey
@@ -7,7 +8,11 @@ import com.eren.muzik.data.CoverResult
 import com.eren.muzik.data.LibraryRepo
 import com.eren.muzik.data.TagTarget
 import com.eren.muzik.library.Cover
+import com.eren.muzik.data.CatalogTrack
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.asFlow
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.io.IOException
@@ -54,13 +59,49 @@ class SongTagger(
         songs.size
     }
 
-    private suspend fun complete(song: TagTarget) {
+    /**
+     * Kapağı olmayan, küçük ya da kare olmayan şarkılara katalogdan yenisini koyar. [all] değilse yalnız daha önce
+     * denenmemişler. Eşleşme kesin değilse eski kapak kalır. Değişen kapak sayısı.
+     */
+    suspend fun refreshCovers(limit: Int, all: Boolean, isPoor: suspend (key: String) -> Boolean, onEach: () -> Unit = {}): Int = turn.withLock {
+        if (!allowed()) return@withLock 0
+        var changed = 0
+        val songs = library.coverTargets(all).asFlow().filter { it.coverKey.isNullOrEmpty() || it.fromVideo || isPoor(it.coverKey) }.take(limit)
+        try {
+            songs.collect { row ->
+                val song = TagTarget(row.id, row.title, row.titleRaw, row.artist, null, row.durationMs, false)
+                if (match(song)?.let { cover(song.id, it) } == true) changed++
+                library.markTagged(row.id, clock.wallMs())
+                onEach()
+                delay(GAP_MS)
+            }
+        } catch (_: IOException) {
+            // Kalanlar sonraki sefere.
+        }
+        changed
+    }
+
+    /** Çalan çevrimiçi şarkının büyük albüm kapağı. */
+    suspend fun coverUrl(song: PlayableSong): String? =
+        match(TagTarget(song.id, song.title, song.title, song.artist, song.album, song.durationMs, true))?.coverUrl?.replace("250x250", "1000x1000")
+
+    private suspend fun match(song: TagTarget): CatalogTrack? {
         val query = listOfNotNull(song.artist, song.title).joinToString(" ").replace(Regex("[_\\-–.()\\[\\]|]+"), " ").trim()
-        val match = if (query.length < 3) null else TagMatcher.pick(song, catalog.search(query).tracks)
+        return if (query.length < 3) null else TagMatcher.pick(song, catalog.search(query).tracks)
+    }
+
+    private suspend fun cover(songId: Long, match: CatalogTrack): Boolean {
+        val cover = match.coverUrl?.let { loadCover(it.replace("250x250", "1000x1000")) } ?: return false
+        library.setCovers(listOf(CoverResult(songId, cover.key, cover.color)))
+        return true
+    }
+
+    private suspend fun complete(song: TagTarget) {
+        val match = match(song)
         if (match != null) {
             // Dosyanın kendi sanatçısı doğruysa yazılışına dokunma; adı yalnız sanatçı eksikse katalogdan al.
             library.retag(song.id, if (song.artist == null) match.title else song.title, song.artist ?: match.artist, match.album)
-            if (!song.hasCover) match.coverUrl?.let { loadCover(it.replace("250x250", "1000x1000")) }?.let { library.setCovers(listOf(CoverResult(song.id, it.key, it.color))) }
+            if (!song.hasCover) cover(song.id, match)
         }
         library.markTagged(song.id, clock.wallMs())
     }

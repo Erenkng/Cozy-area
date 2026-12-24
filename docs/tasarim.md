@@ -14,7 +14,7 @@ Eren'in seçimi, 24.12.2026 (25 seçenekli sayfadan, 2 numara). `ui/theme` ve bi
 | Süre satırı | Solda geçen, sağda kalan süre; ortada dosyanın gerçek biçimi: "FLAC Hi-Res", "FLAC Kayıpsız", "MP3 320 kbps" (`QualityLabel`) |
 | Alt haplar | Ses çıkışı (Android'in kendi penceresini açar); uyku zamanlayıcı ve sıra. Örnekteki söz ve mikrofon düğmeleri özellikleri gelince eklenecek; iş yapmayan düğme konmaz |
 | Liste | Kapaklı satır, 64 dp; çalan şarkı vurgu renginde |
-| Mini oynatıcı | Zemini şarkı ilerledikçe dolan şerit |
+| Mini oynatıcı | Gezinmenin üstünde yüzen hap (aşağıda) |
 | Ana | Saate göre selam; zeminde çalan şarkının renginde ışık; kapağın bulanık haliyle büyük "Devam et" kartı; son döndürdüklerin iki sütun renkli kısa yol; ötekiler büyük kapak rafı. Hiç geçmiş yokken son eklenenler iki sütun büyük kapak |
 | Kütüphane | Tepede çalan kapağın renginde ışık. Başlık, altında sayı ve süre, sağda yeniden tara; aşağı kaydırınca başlık kapanır, bölümler kalır. Şarkılar: tek satırda sıralama, karıştır, çal; 40 şarkıdan sonra sağda Türkçe harf çubuğu. Listeler: "Beğendiklerim" bandı ve iki sütun kapak. Albümler iki sütun, sanatçılar üç sütun yuvarlak, klasörler satır |
 | Küme sayfası | Liste, albüm, sanatçı, klasör: ortada kapak (dört farklı kapak varsa ikişerli), ad, şarkı sayısı ve süre, Çal ve Karışık çal. Çalma listesinde Düzenle: sürükle ya da çıkar |
@@ -30,7 +30,11 @@ Eren'in seçimi, 24.12.2026 (25 seçenekli sayfadan, 2 numara). `ui/theme` ve bi
 | Hazır listeler | Ana ekranda yana kayan kapaklar; sayfasında sıra numarası, Çal, Karışık çal, Tümünü indir |
 | Ayarlar | Ana ve Kütüphane'de sağ üstte. Şimdilik YouTube anahtarı ve denemeler |
 | Seçim | Uzun bas: satır vurgulanır, altta işlem çubuğu (sıraya ekle, listeye ekle, listeden çıkar) |
-| Gezinme | Yalnız simge, 4 sekme; adları ekran okuyucuya okunur |
+| Gezinme | Simge ve ad, 4 sekme; yazılar ayardan hep, yalnız seçili ya da gizli |
+| Köşeler | İç içe köşeler eş merkezlidir: iç yarıçap = dış yarıçap - boşluk. Hap 52 içinde düğme 44, boşluk 4; kart 40 = düğme 24 + boşluk 16; kart 20 = kapak 10 + boşluk 10 |
+| Kitaplık | Tek raf: listeler, albümler, sanatçılar son dinlenene göre; üstte süzgeç hapları, liste ya da ızgara. "Beğendiklerim" ve "Bütün şarkılar" sabit |
+| Liste sayfası | Listenin kapaklarından geniş renk ağı, sol üstte büyük ad, altta bilgi, yuvarlak karıştır, beyaz Çal hapı, sıraya ekle; sayfa zemini aynı tonda |
+| Söz ekranı | Çeviri ve söz ayarı şarkı adının sağında, liste ve kalbin yerinde. Denetimler 5 saniye dokunulmazsa çekilir, ad ve iki düğme altta kalır; oraya dokununca döner |
 
 Açık tema ve saf siyah (mimari bölüm 8) ayarlar ekranıyla birlikte gelecek. `docs/ekranlar` içindeki görüntüler örnek verilerle bilgisayarda alındı.
 
@@ -47,6 +51,7 @@ Yaylar ve süreler `ui/motion/Motion.kt` içinde. Sistem animasyonları kapalıy
 | Söylenen kelime | Soldan sağa dolar, 2 dp yükselir; 0,7 saniyeden uzun söyleniyorsa ışıldar. Her kelime ayrı ölçülüp kırpmadan çizilir, ışıltı yalnız o kelimede olur | |
 | Mini oynatıcı | Gezinmenin üstünde yüzen hap. İçinde kapağın dört renginden ağ alttan yükselir, tepeye varmadan erir; çalarken yavaşça akar. İlerleme, çalma düğmesinin halkasında. Açılınca hap ekrana büyür | |
 | Gezinme | Zemini ortasından yukarı doğru eriyip listeye karışır; seçili sekmenin arkasındaki hap kayar ve şarkının rengini alır | |
+| Beğenme | Kalbin içi alttan dolar, 200 ms; başka hareket yok | |
 | Büyüyen düğmeler | Ses çıkışı, ses biçimi ve üç nokta kendi yerinden, kendi biçiminde yaylanarak karta büyür; içeriği kadar yer kaplar, dışarı dokununca düğmeye geri çekilir (`GrowCard`) | |
 | Dil sorusu | Yerden tümsek gibi kabarır, yayılır, yerden kopup karta dönüşür | |
 | Geri | Sayfa parmakla küçülür, köşeleri yuvarlanır, altından önceki sayfa kayarak aydınlanır; vazgeçince yaylanıp oturur. Geri düğmesinde aynı kayma | |

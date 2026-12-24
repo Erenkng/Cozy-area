@@ -1,5 +1,17 @@
 package com.eren.muzik.ui.player
 
+import android.os.SystemClock
+import android.view.accessibility.AccessibilityManager
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.zIndex
+import kotlinx.coroutines.delay
 import com.eren.muzik.ui.components.lightBlur
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedContent
@@ -180,6 +192,25 @@ fun FullPlayer(
         liveMs,
     )
     val growing = remember { GrowState() }
+    val hasLyrics = lyrics.saved?.lyrics != null
+    // Sözler açıkken denetimler 5 saniye dokunulmazsa çekilir; bulundukları yere dokununca döner.
+    val touched = remember { longArrayOf(0L) }
+    var hidden by remember { mutableStateOf(false) }
+    val screenReader = LocalContext.current.getSystemService(AccessibilityManager::class.java).isTouchExplorationEnabled
+    LaunchedEffect(lyricsOpen, hasLyrics, hidden) {
+        if (!lyricsOpen || !hasLyrics || screenReader) {
+            hidden = false
+            return@LaunchedEffect
+        }
+        touched[0] = SystemClock.uptimeMillis()
+        while (!hidden) {
+            delay(250)
+            if (growing.open != null || sheet.progress < 1f) touched[0] = SystemClock.uptimeMillis()
+            if (SystemClock.uptimeMillis() - touched[0] > CONTROLS_MS) hidden = true
+        }
+    }
+    val hide = animateFloatAsState(if (hidden) 1f else 0f, if (Motion.enabled) spring(dampingRatio = 0.92f, stiffness = 130f) else tween(150), label = "denetimler")
+    val controlsPx = remember { mutableFloatStateOf(0f) }
     // İzin verilince çıkış yeniden okunur.
     var permissionTurn by remember { mutableIntStateOf(0) }
     val output = rememberOutput(permissionTurn)
@@ -214,23 +245,6 @@ fun FullPlayer(
                         clip = true
                     }.drawBehind { drawRect(background.value) },
                 ) { Ambient(song.coverKey, Modifier.driftingAmbient(clock, ambientLife)) }
-                Column(
-                    Modifier.fillMaxSize().navigationBarsPadding().padding(top = MeltTop + side + MeltHeight).graphicsLayer {
-                        val p = sheet.progress
-                        alpha = segment(p, 0.45f, 0.95f)
-                        translationY = (1 - p) * sheet.miniTopPx.floatValue * 0.4f
-                    }.padding(horizontal = 20.dp).padding(bottom = 12.dp),
-                    verticalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        SongTitle(song, now, queue.currentIndex, actions.openArtist, Modifier.weight(1f))
-                        IconAction(R.drawable.ic_playlist_add, stringResource(R.string.add_to_playlist), actions.addToPlaylist, Modifier.offset(x = 10.dp))
-                        LikeButton(song.id, song.liked, Color.White, onClick = { haptics.confirm(); actions.like() }, Modifier.offset(x = 10.dp))
-                    }
-                    ProgressLine(positionMs, song.durationMs, now.isPlaying, Color.White, actions.seek) { QualityChip(song, now.quality, growing) }
-                    MainControls(now, background, haptics, actions)
-                    BottomPills(output, growing, sleepMinutes, sleepOn, lyricsOpen, lyrics.saved?.lyrics != null, actions)
-                }
                 // Sözler açılınca kapak zemindeki bulanık haline karışır.
                 val reading by animateFloatAsState(if (lyricsOpen) 1f else 0f, Motion.colorFlow(), label = "sözler")
                 Box(Modifier.graphicsLayer { alpha = 1f - reading }) {
@@ -239,11 +253,68 @@ fun FullPlayer(
                     }
                 }
                 if (lyricsOpen || reading > 0f) {
+                    val short = MeltTop + side + MeltHeight - 60.dp
+                    val shortPx = with(LocalDensity.current) { short.toPx() }
+                    // Uzun hali: altta yalnız şarkının adı kalana dek.
+                    val tall = with(LocalDensity.current) { controlsPx.floatValue.toDp() } + short
                     LyricsPanel(
                         lyrics, translation, liveMs, now.isPlaying, actions.seek, actions.lyrics,
-                        Modifier.fillMaxWidth().statusBarsPadding().padding(top = 60.dp).height(MeltTop + side + MeltHeight - 84.dp)
+                        above = short * 0.26f,
+                        bottomPx = { shortPx + controlsPx.floatValue * hide.value },
+                        Modifier.fillMaxWidth().padding(top = 60.dp).height(if (hasLyrics) tall else short)
                             .graphicsLayer { alpha = reading * segment(sheet.progress, 0.6f, 1f) },
                     )
+                }
+                Column(
+                    Modifier.fillMaxSize().navigationBarsPadding().padding(top = MeltTop + side + MeltHeight).graphicsLayer {
+                        val p = sheet.progress
+                        alpha = segment(p, 0.45f, 0.95f)
+                        translationY = (1 - p) * sheet.miniTopPx.floatValue * 0.4f
+                    }.padding(horizontal = 20.dp).padding(bottom = 12.dp),
+                ) {
+                    Row(
+                        // Denetimler çekilince aşağı iner; dokunma katmanının üstünde kalır.
+                        Modifier.zIndex(1f).graphicsLayer { translationY = hide.value * controlsPx.floatValue }.catchesTaps(lyricsOpen),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        SongTitle(song, now, queue.currentIndex, actions.openArtist, Modifier.weight(1f))
+                        AnimatedContent(
+                            lyricsOpen && hasLyrics, Modifier.offset(x = 10.dp),
+                            transitionSpec = { fadeIn(Motion.defaultEffects()) togetherWith fadeOut(Motion.fade()) }, label = "ad düğmeleri",
+                        ) { reading ->
+                            Row {
+                                if (reading) {
+                                    TranslateButton(translation, actions.lyrics.translate)
+                                    lyrics.saved?.let { LyricsMenu(it, actions.lyrics) }
+                                } else {
+                                    IconAction(R.drawable.ic_playlist_add, stringResource(R.string.add_to_playlist), actions.addToPlaylist)
+                                    LikeButton(song.id, song.liked, Color.White, onClick = { haptics.confirm(); actions.like() })
+                                }
+                            }
+                        }
+                    }
+                    Box(Modifier.weight(1f).onSizeChanged { controlsPx.floatValue = it.height.toFloat() }) {
+                        Column(
+                            Modifier.fillMaxSize().graphicsLayer {
+                                alpha = 1f - segment(hide.value, 0f, 0.7f)
+                                translationY = hide.value * 48.dp.toPx()
+                            }.pointerInput(Unit) {
+                                awaitPointerEventScope {
+                                    while (true) {
+                                        awaitPointerEvent(PointerEventPass.Initial)
+                                        touched[0] = SystemClock.uptimeMillis()
+                                    }
+                                }
+                            }.catchesTaps(lyricsOpen),
+                            verticalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Spacer(Modifier)
+                            ProgressLine(positionMs, song.durationMs, now.isPlaying, Color.White, actions.seek) { QualityChip(song, now.quality, growing) }
+                            MainControls(now, background, haptics, actions)
+                            BottomPills(output, growing, sleepMinutes, sleepOn, lyricsOpen, hasLyrics, actions)
+                        }
+                        if (hidden) Box(Modifier.matchParentSize().clickable(null, null, onClickLabel = stringResource(R.string.show_controls)) { hidden = false })
+                    }
                 }
                 TopBar(
                     listName,
@@ -265,6 +336,8 @@ fun FullPlayer(
                             song.title,
                             listOfNotNull(
                                 MenuLine(R.drawable.ic_download, stringResource(R.string.download)) { growing.close(); actions.download() }.takeIf { song.online },
+                                // Sözler açıkken kalbin yerinde çeviri durur; beğenme buradan.
+                                MenuLine(if (song.liked) R.drawable.ic_heart_filled else R.drawable.ic_heart, stringResource(if (song.liked) R.string.unlike else R.string.like)) { growing.close(); haptics.confirm(); actions.like() },
                                 MenuLine(R.drawable.ic_quality, stringResource(R.string.file_info)) { growing.open(Growing.QUALITY) },
                                 MenuLine(R.drawable.ic_playlist_add, stringResource(R.string.add_to_playlist)) { growing.close(); actions.addToPlaylist() },
                                 MenuLine(R.drawable.ic_remove, stringResource(if (song.neverPlay) R.string.allow_play else R.string.never_play)) { growing.close(); actions.neverPlay() },
@@ -277,6 +350,11 @@ fun FullPlayer(
         }
     }
 }
+
+private const val CONTROLS_MS = 5_000L
+
+/** Boşluğa dokunmak alttaki sözlere geçmesin; sürükleme oynatıcıya gitmeye devam eder. */
+private fun Modifier.catchesTaps(on: Boolean) = if (on) pointerInput(Unit) { detectTapGestures {} } else this
 
 /** Mini kapağın yerinden tam boya büyüyen kapak şeridi; kendi içinde yana kayar. */
 @Composable
@@ -531,8 +609,9 @@ private fun BottomPills(output: Output, growing: GrowState, sleepMinutes: Int?, 
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         val name = output.name ?: stringResource(R.string.audio_output)
         Pill(output.kind.icon, name, Modifier.weight(1f).growsInto(growing, Growing.OUTPUT), output.battery?.let { "%$it" }) { growing.open(Growing.OUTPUT) }
-        Row(
-            Modifier.clip(CircleShape).background(PillColor).heightIn(min = 52.dp).padding(horizontal = 6.dp),
+        // Hap 52, düğme 44, boşluk her yanda 4: seçili beyaz daire hapla eş merkezli.
+        CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) { Row(
+            Modifier.clip(CircleShape).background(PillColor).height(52.dp).padding(horizontal = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconAction(
@@ -540,6 +619,7 @@ private fun BottomPills(output: Output, growing: GrowState, sleepMinutes: Int?, 
                 stringResource(if (lyricsOpen) R.string.lyrics_close else R.string.lyrics_open),
                 actions.toggleLyrics,
                 if (lyricsOpen) Modifier.background(Color.White, CircleShape) else Modifier,
+                size = 44.dp,
                 tint = if (lyricsOpen) Color.Black else Color.White.copy(alpha = if (hasLyrics) 1f else 0.55f),
             )
             val sleep = stringResource(R.string.sleep_timer)
@@ -547,7 +627,7 @@ private fun BottomPills(output: Output, growing: GrowState, sleepMinutes: Int?, 
                 Modifier
                     .clip(CircleShape)
                     .clickable(onClickLabel = sleep, role = Role.Button, onClick = actions.openSleep)
-                    .heightIn(min = 48.dp)
+                    .height(44.dp)
                     .padding(horizontal = 12.dp)
                     .animateContentSize(Motion.defaultSpatial()),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -561,8 +641,8 @@ private fun BottomPills(output: Output, growing: GrowState, sleepMinutes: Int?, 
                     )
                 }
             }
-            IconAction(R.drawable.ic_queue, stringResource(R.string.queue), actions.openQueue)
-        }
+            IconAction(R.drawable.ic_queue, stringResource(R.string.queue), actions.openQueue, size = 44.dp)
+        } }
     }
 }
 

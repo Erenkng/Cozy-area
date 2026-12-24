@@ -94,6 +94,31 @@ class ArtistInfoRepoTest {
         assertEquals("foto" to "Yeni", rows[1]!!.imageKey to rows[1]!!.bio)
     }
 
+    private val withCatalog = ArtistInfoRepo(dao, source, { "foto" to 5 }, clock) { CatalogArtist("https://katalog", listOf(ReleaseInfo(2001, "Katalog albümü"))) }
+
+    @Test
+    fun `ansiklopediye ulasilamazsa sayfa katalogdan dolar, sonra yeniden denenir`() = runTest {
+        failure = IOException("engelli")
+        withCatalog.refresh(1)
+        val info = withCatalog.info(1).first()!!
+        assertEquals("foto" to listOf(ReleaseInfo(2001, "Katalog albümü")), info.imageKey to info.discography)
+        failure = null
+        withCatalog.refresh(1)
+        assertEquals("hemen yeniden sorulmaz", null, withCatalog.info(1).first()?.bio)
+        clock.now += DAY / 12
+        withCatalog.refresh(1)
+        assertEquals("Metin", withCatalog.info(1).first()?.bio)
+    }
+
+    @Test
+    fun `katalogdaki kayit ansiklopediden gelen bilgiyi ezmez`() = runTest {
+        withCatalog.refresh(1)
+        clock.now += 2 * DAY
+        failure = IOException("koptu")
+        withCatalog.refresh(1)
+        assertEquals("Metin", withCatalog.info(1).first()?.bio)
+    }
+
     @Test
     fun `yanlis denen bilgi gosterilmez ve kendiliginden geri gelmez`() = runTest {
         repo.refresh(1)

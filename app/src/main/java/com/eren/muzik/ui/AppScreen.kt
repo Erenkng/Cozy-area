@@ -1,5 +1,6 @@
 package com.eren.muzik.ui
 
+import com.eren.muzik.ui.components.LocalSongColor
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.layout.onSizeChanged
@@ -122,6 +123,7 @@ class SongActions(
     val play: (List<SongListItem>, SongListItem, PlayContext) -> Unit,
     val playInOrder: (List<SongListItem>, PlayContext) -> Unit,
     val shuffle: (List<SongListItem>, PlayContext) -> Unit,
+    val queueAll: (List<SongListItem>) -> Unit,
     /** İkinci değer kapağın ekrandaki yeri; oradan mini oynatıcıya uçar. */
     val addToQueue: (SongListItem, Offset?) -> Unit,
 )
@@ -145,6 +147,7 @@ fun AppScreen(
     var tab by rememberSaveable { mutableStateOf(Tab.LIBRARY) }
     val lyrics by player.lyrics.collectAsStateWithLifecycle()
     val translation by player.translation.collectAsStateWithLifecycle()
+    val navLabels by library.navLabels.collectAsStateWithLifecycle()
     val livingCover by player.livingCover.collectAsStateWithLifecycle()
     var lyricsOpen by rememberSaveable { mutableStateOf(false) }
     var queueOpen by rememberSaveable { mutableStateOf(false) }
@@ -215,6 +218,11 @@ fun AppScreen(
             play = { list, song, from -> connection.play(list.map { it.id }, song.id, from) },
             playInOrder = { list, from -> connection.playInOrder(list.map { it.id }, from) },
             shuffle = { list, from -> connection.shuffleAll(list.map { it.id }, from) },
+            queueAll = { list ->
+                haptics.click()
+                connection.addAllToQueue(list.map { it.id })
+                tell(resources.getString(R.string.added_count_to_queue, list.size))
+            },
             addToQueue = { song, from ->
                 haptics.click()
                 if (from != null && now.song != null && Motion.enabled) flight = Flight((flight?.id ?: 0) + 1, song, from)
@@ -354,7 +362,7 @@ fun AppScreen(
                     )
                 }
             }
-            Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().onSizeChanged { barHeight = it.height }.bottomFade()) {
+            Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().onSizeChanged { barHeight = it.height }.bottomFade(navLabels)) {
                 AnimatedVisibility(selection.active) {
                     val playlist = (pages.lastOrNull()?.let(Page::restore) as? Page.Collection)?.ref?.takeIf { it.type == CollectionType.PLAYLIST }?.id?.toLong()
                     SelectionBar(
@@ -387,7 +395,7 @@ fun AppScreen(
                 }
                 // Oynatıcı yükselirken gezinme aşağı çekilir.
                 val accent by mesh[1]
-                NavigationRow(tab, if (now.song == null) MaterialTheme.colorScheme.primary.copy(alpha = 0.25f) else accent, Modifier.padding(top = 6.dp).graphicsLayer {
+                NavigationRow(tab, if (now.song == null) MaterialTheme.colorScheme.primary.copy(alpha = 0.25f) else accent, navLabels, Modifier.padding(top = 6.dp).graphicsLayer {
                     translationY = sheet.progress * size.height
                     alpha = 1f - segment(sheet.progress, 0f, 0.4f)
                 }) {
@@ -450,60 +458,62 @@ fun AppScreen(
             }
         }
     }
-    addingToPlaylist?.let { ids ->
-        val playlists by collections.playlists.collectAsStateWithLifecycle()
-        fun finish() {
-            addingToPlaylist = null
-            selection.clear()
+    CompositionLocalProvider(LocalSongColor provides now.song?.coverColor) {
+        addingToPlaylist?.let { ids ->
+            val playlists by collections.playlists.collectAsStateWithLifecycle()
+            fun finish() {
+                addingToPlaylist = null
+                selection.clear()
+            }
+            AddToPlaylistSheet(
+                playlists.orEmpty(),
+                onPick = { playlist ->
+                    finish()
+                    collections.add(playlist.id, ids) { count ->
+                        tell(resources.getString(if (count == 0) R.string.already_in_playlist else R.string.added_to_playlist, playlist.name))
+                    }
+                },
+                onCreate = { name ->
+                    finish()
+                    collections.create(name, ids) { tell(resources.getString(R.string.added_to_playlist, name)) }
+                },
+                onDismiss = { addingToPlaylist = null },
+            )
         }
-        AddToPlaylistSheet(
-            playlists.orEmpty(),
-            onPick = { playlist ->
-                finish()
-                collections.add(playlist.id, ids) { count ->
-                    tell(resources.getString(if (count == 0) R.string.already_in_playlist else R.string.added_to_playlist, playlist.name))
-                }
-            },
-            onCreate = { name ->
-                finish()
-                collections.create(name, ids) { tell(resources.getString(R.string.added_to_playlist, name)) }
-            },
-            onDismiss = { addingToPlaylist = null },
-        )
-    }
-    awaitingNotice?.let { videos ->
-        AlertDialog(
-            onDismissRequest = { awaitingNotice = null },
-            title = { Text(stringResource(R.string.notice_title)) },
-            text = { Text(stringResource(R.string.notice_text)) },
-            confirmButton = {
-                TextButton({
-                    youTube.markNoticeSeen()
-                    awaitingNotice = null
-                    enqueue(videos)
-                }) { Text(stringResource(R.string.notice_ok)) }
-            },
-            dismissButton = { TextButton({ awaitingNotice = null }) { Text(stringResource(R.string.dismiss)) } },
-        )
-    }
-    openVideo?.let { shown ->
-        VideoSheet(
-            shown.id, shown.video, shown.playlistId, youTube,
-            onPlay = { youTube.play(listOf(it), it, null); openVideo = null },
-            onQueue = { youTube.addToQueue(it); tell(added); openVideo = null },
-            onDownload = { download(listOf(it)); openVideo = null },
-            onPlaylist = { open(Page.YouTubeList(it)); openVideo = null },
-            onDismiss = { openVideo = null },
-        )
-    }
-    if (sleepOpen) SleepSheet(player.sleepTimer, sleepPlan, onDismiss = { sleepOpen = false })
-    if (queueOpen) {
-        val queue by player.queue.collectAsStateWithLifecycle()
-        val shuffleMode by player.shuffle.collectAsStateWithLifecycle()
-        QueueSheet(
-            queue, now.isPlaying, listName, shuffleMode, { haptics.click(); connection.shuffleAs(it) }, { connection.jumpTo(it) }, connection::removeFromQueue, player::moveUpcoming,
-            onDismiss = { queueOpen = false },
-        )
+        awaitingNotice?.let { videos ->
+            AlertDialog(
+                onDismissRequest = { awaitingNotice = null },
+                title = { Text(stringResource(R.string.notice_title)) },
+                text = { Text(stringResource(R.string.notice_text)) },
+                confirmButton = {
+                    TextButton({
+                        youTube.markNoticeSeen()
+                        awaitingNotice = null
+                        enqueue(videos)
+                    }) { Text(stringResource(R.string.notice_ok)) }
+                },
+                dismissButton = { TextButton({ awaitingNotice = null }) { Text(stringResource(R.string.dismiss)) } },
+            )
+        }
+        openVideo?.let { shown ->
+            VideoSheet(
+                shown.id, shown.video, shown.playlistId, youTube,
+                onPlay = { youTube.play(listOf(it), it, null); openVideo = null },
+                onQueue = { youTube.addToQueue(it); tell(added); openVideo = null },
+                onDownload = { download(listOf(it)); openVideo = null },
+                onPlaylist = { open(Page.YouTubeList(it)); openVideo = null },
+                onDismiss = { openVideo = null },
+            )
+        }
+        if (sleepOpen) SleepSheet(player.sleepTimer, sleepPlan, onDismiss = { sleepOpen = false })
+        if (queueOpen) {
+            val queue by player.queue.collectAsStateWithLifecycle()
+            val shuffleMode by player.shuffle.collectAsStateWithLifecycle()
+            QueueSheet(
+                queue, now.isPlaying, listName, shuffleMode, { haptics.click(); connection.shuffleAs(it) }, { connection.jumpTo(it) }, connection::removeFromQueue, player::moveUpcoming,
+                onDismiss = { queueOpen = false },
+            )
+        }
     }
 }
 

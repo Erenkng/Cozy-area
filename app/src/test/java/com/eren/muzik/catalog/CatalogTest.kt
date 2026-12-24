@@ -65,6 +65,19 @@ class CatalogTest {
     }
 
     @Test
+    fun `sanatcinin albumlerindeki sarkilar da gelir, ayni sarki bir kez`() {
+        fun song(id: Int, title: String, artist: String = "Biri") = """{"id":$id,"title":"$title","duration":200,"artist":{"name":"$artist"}}"""
+        val (_, songs) = DeezerCatalog.parseList(
+            "artist-7",
+            """{"list":{"name":"Biri"},"tracks":{"data":[${song(1, "Ünlü")}]},"albums":[
+                {"title":"İlk","cover_medium":"c","tracks":{"data":[${song(2, "ünlü")},${song(3, "Az Bilinen")},${song(4, "Konuk", "Başkası")}]}}]}""",
+        )
+        assertEquals(listOf("Ünlü", "Az Bilinen"), songs.map { it.title })
+        assertEquals("İlk" to "c", songs.last().album to songs.last().coverUrl)
+        assertEquals("\"a\\\"b\\\\c\\u000a\"", DeezerCatalog.quote("a\"b\\c\n"))
+    }
+
+    @Test
     fun `apple listesi okunur`() {
         val song = AppleCharts.parse(webSample("apple-songs.json")).first()
         assertTrue(song.key.startsWith("apple/") && song.title.isNotEmpty() && song.artist.isNotEmpty())

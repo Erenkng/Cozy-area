@@ -1,5 +1,8 @@
 package com.eren.muzik.ui.settings
 
+import androidx.compose.ui.platform.LocalLocale
+import com.eren.muzik.ui.library.LANGUAGE_MEGABYTES
+import com.eren.muzik.data.NavLabels
 import com.eren.muzik.ui.components.LocalBottomSpace
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -78,6 +81,9 @@ fun SettingsScreen(
     val benchmark by library.benchmark.collectAsStateWithLifecycle()
     Group(stringResource(R.string.settings_youtube))
     Item(stringResource(R.string.key_title), stringResource(if (hasKey == true) R.string.key_set else R.string.key_unset), onKey)
+    Group(stringResource(R.string.settings_look))
+    val navLabels by library.navLabels.collectAsStateWithLifecycle()
+    ChoiceItem(stringResource(R.string.nav_labels), NavLabels.entries, navLabels, { it.label }, { it.detail }, library::setNavLabels)
     Group(stringResource(R.string.settings_player))
     val living by library.livingCover.collectAsStateWithLifecycle()
     SwitchItem(stringResource(R.string.living_cover), stringResource(R.string.living_cover_note), living, library::setLivingCover)
@@ -89,6 +95,16 @@ fun SettingsScreen(
     if (completeTags && (untagged > 0 || tagging)) {
         Item(stringResource(if (tagging) R.string.tagging else R.string.tag_now), pluralStringResource(R.plurals.untagged, untagged, untagged), library::tagAll)
     }
+    val covers by library.covers.collectAsStateWithLifecycle()
+    Item(
+        stringResource(if (covers.running) R.string.covers_running else R.string.covers_refresh),
+        when {
+            covers.running -> stringResource(R.string.covers_looked, covers.looked)
+            covers.changed != null -> stringResource(R.string.covers_changed, covers.changed ?: 0)
+            else -> stringResource(R.string.covers_note)
+        },
+        library::refreshCovers,
+    )
     Group(stringResource(R.string.settings_quality))
     val wifi by library.wifiQuality.collectAsStateWithLifecycle()
     val mobile by library.mobileQuality.collectAsStateWithLifecycle()
@@ -109,6 +125,30 @@ fun SettingsScreen(
         stringResource(R.string.languages_installed),
         languages.joinToString { Locale.forLanguageTag(it).getDisplayLanguage(turkish) }.ifEmpty { stringResource(R.string.languages_empty) },
     ) { if (languages.isNotEmpty()) deleting = true }
+    val bulk by library.allLanguages.collectAsStateWithLifecycle()
+    var askingAll by remember { mutableStateOf(false) }
+    val missing = remember(languages) { library.missingLanguages().size }
+    val size = String.format(LocalLocale.current.platformLocale, "%.1f", missing * LANGUAGE_MEGABYTES / 1000f)
+    if (missing > 0 || bulk.running) {
+        Item(
+            stringResource(if (bulk.running) R.string.languages_all_running else R.string.languages_all),
+            when {
+                bulk.running -> stringResource(R.string.languages_all_progress, bulk.done, bulk.total)
+                bulk.noSpace -> stringResource(R.string.languages_all_space, size)
+                bulk.failed -> stringResource(R.string.languages_all_failed)
+                else -> stringResource(R.string.languages_all_note, missing, size)
+            },
+        ) { if (bulk.running) library.stopLanguages() else askingAll = true }
+    }
+    if (askingAll) {
+        AlertDialog(
+            onDismissRequest = { askingAll = false },
+            title = { Text(stringResource(R.string.languages_all)) },
+            text = { Text(stringResource(R.string.languages_all_text, missing, size)) },
+            confirmButton = { TextButton({ library.downloadAllLanguages(); askingAll = false }) { Text(stringResource(R.string.download)) } },
+            dismissButton = { TextButton({ askingAll = false }) { Text(stringResource(R.string.dismiss)) } },
+        )
+    }
     if (deleting) {
         AlertDialog(
             onDismissRequest = { deleting = false },
@@ -138,6 +178,20 @@ fun SettingsScreen(
     )
     Item(stringResource(R.string.engine_test_title), stringResource(R.string.engine_test_about), onEngineTest)
 }
+
+private val NavLabels.label
+    get() = when (this) {
+        NavLabels.ALWAYS -> R.string.nav_always
+        NavLabels.SELECTED -> R.string.nav_selected
+        NavLabels.NEVER -> R.string.nav_never
+    }
+
+private val NavLabels.detail
+    get() = when (this) {
+        NavLabels.ALWAYS -> R.string.nav_always_detail
+        NavLabels.SELECTED -> R.string.nav_selected_detail
+        NavLabels.NEVER -> R.string.nav_never_detail
+    }
 
 private val OnlineQuality.label
     get() = when (this) {

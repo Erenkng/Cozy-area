@@ -93,9 +93,9 @@ fun OutputCard(output: Output, onPermission: () -> Unit, onSwitch: () -> Unit) {
         val refused = activity?.shouldShowRequestPermissionRationale(Manifest.permission.BLUETOOTH_CONNECT) != false
         if (output.bluetooth && !allowed && !refused) request.launch(Manifest.permission.BLUETOOTH_CONNECT)
     }
-    Column(Modifier.fillMaxWidth().padding(22.dp), Arrangement.spacedBy(16.dp)) {
+    Column(Modifier.fillMaxWidth().padding(CardGap), Arrangement.spacedBy(16.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(52.dp).background(Color.White.copy(alpha = 0.14f), CircleShape), Alignment.Center) { Icon(painterResource(output.kind.icon), null, Modifier.size(26.dp)) }
+            Box(Modifier.size(48.dp).background(Color.White.copy(alpha = 0.14f), CircleShape), Alignment.Center) { Icon(painterResource(output.kind.icon), null, Modifier.size(26.dp)) }
             Column(Modifier.weight(1f)) {
                 Text(output.name ?: stringResource(R.string.audio_output), style = MaterialTheme.typography.headlineSmall)
                 Text(stringResource(output.kind.label(output.bluetooth)), style = MaterialTheme.typography.bodyMedium, color = Quiet)
@@ -175,7 +175,7 @@ private fun Volume(context: Context) {
 
 /** Çalan sesin gerçek biçimi. */
 @Composable
-fun QualityCard(song: PlayableSong, quality: AudioQuality?) = Column(Modifier.fillMaxWidth().padding(22.dp), Arrangement.spacedBy(12.dp)) {
+fun QualityCard(song: PlayableSong, quality: AudioQuality?) = Column(Modifier.fillMaxWidth().padding(26.dp), Arrangement.spacedBy(12.dp)) {
     val label = QualityLabel.of(if (song.online) quality?.codec else song.codec, song.bitrate, quality)
     Text(label?.format ?: stringResource(R.string.online), style = LyricStyle)
     val note = when {
@@ -205,11 +205,11 @@ fun QualityCard(song: PlayableSong, quality: AudioQuality?) = Column(Modifier.fi
 class MenuLine(@param:DrawableRes val icon: Int, val text: String, val onClick: () -> Unit)
 
 @Composable
-fun MenuCard(title: String, lines: List<MenuLine>) = Column(Modifier.width(300.dp).verticalScroll(rememberScrollState()).padding(vertical = 14.dp)) {
-    Text(title, Modifier.padding(20.dp, 6.dp, 20.dp, 8.dp), style = MaterialTheme.typography.titleMedium, maxLines = 2)
+fun MenuCard(title: String, lines: List<MenuLine>) = Column(Modifier.width(300.dp).verticalScroll(rememberScrollState()).padding(vertical = 18.dp)) {
+    Text(title, Modifier.padding(24.dp, 6.dp, 24.dp, 8.dp), style = MaterialTheme.typography.titleMedium, maxLines = 2)
     lines.forEach { line ->
         Row(
-            Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = line.onClick).heightIn(min = 52.dp).padding(horizontal = 20.dp),
+            Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = line.onClick).heightIn(min = 52.dp).padding(horizontal = 24.dp),
             Arrangement.spacedBy(16.dp),
             Alignment.CenterVertically,
         ) {
@@ -221,7 +221,7 @@ fun MenuCard(title: String, lines: List<MenuLine>) = Column(Modifier.width(300.d
 
 @Composable
 private fun WhiteButton(text: Int, onClick: () -> Unit) = Button(
-    onClick, Modifier.fillMaxWidth().heightIn(min = 50.dp), shape = CircleShape, colors = ButtonDefaults.buttonColors(Color.White, Color.Black),
+    onClick, Modifier.fillMaxWidth().height(48.dp), shape = CircleShape, colors = ButtonDefaults.buttonColors(Color.White, Color.Black),
 ) { Text(stringResource(text)) }
 
 private fun OutputKind.label(bluetooth: Boolean): Int = when (this) {

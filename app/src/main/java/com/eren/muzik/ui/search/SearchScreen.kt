@@ -238,8 +238,9 @@ private fun BestResult(song: YouTubeVideo, load: suspend (String) -> File?, modi
         file?.let { AsyncImage(it, null, Modifier.matchParentSize().blur(48.dp, BlurredEdgeTreatment.Rectangle), contentScale = ContentScale.Crop) }
         // Kapak ne renk olursa olsun beyaz yazı okunsun.
         Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.58f)))
-        Row(Modifier.padding(14.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
-            Thumbnail(song, load, Modifier.size(104.dp))
+        // Boşluk = dış köşe (20) - kapağın köşesi (10): iki kenar eş merkezli.
+        Row(Modifier.padding(10.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+            Thumbnail(song, load, Modifier.size(112.dp))
             Column(Modifier.weight(1f), Arrangement.spacedBy(3.dp)) {
                 Text(stringResource(R.string.best_result), style = MaterialTheme.typography.labelMedium, color = Color.White.copy(alpha = 0.85f))
                 Text(song.shownTitle(), style = MaterialTheme.typography.headlineSmall, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)

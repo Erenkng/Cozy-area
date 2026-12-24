@@ -1,9 +1,17 @@
 package com.eren.muzik.ui.collection
 
+import androidx.compose.foundation.background
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.ui.graphics.Color
+import com.eren.muzik.ui.components.Cover
+import com.eren.muzik.ui.components.ListHero
+import com.eren.muzik.ui.components.ListTheme
+import com.eren.muzik.ui.components.RoundAction
+import com.eren.muzik.ui.components.onMesh
+import com.eren.muzik.ui.components.rememberListColors
 import com.eren.muzik.ui.components.LocalBottomSpace
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -11,7 +19,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
@@ -41,7 +48,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
@@ -75,96 +81,74 @@ fun CollectionScreen(
     var editing by remember(ref) { mutableStateOf(false) }
     val reorder = rememberReorderState(all, SongListItem::id)
     val title = if (ref.type == CollectionType.LIKED) stringResource(R.string.liked_songs) else name.orEmpty()
-    val background = MaterialTheme.colorScheme.background
+    val covers = LocalCovers.current
+    val keys = remember(list) { all.mapNotNull { it.coverKey }.distinct().take(if (ref.type == CollectionType.ALBUM) 1 else 4) }
+    val colors = rememberListColors(remember(keys) { keys.map(covers.small) })
 
-    LazyColumn(Modifier.fillMaxSize(), reorder.list, PaddingValues(bottom = 24.dp + LocalBottomSpace.current), userScrollEnabled = reorder.draggedKey == null) {
-        item("header") {
-            Header(
-                ref, title, all, onBack,
-                onPlay = { songs.playInOrder(all, from) },
-                onShuffle = { songs.shuffle(all, from) },
-            ) {
-                if (isPlaylist) PlaylistMenu(ref.id.toLong(), title, editing, { editing = !editing }, viewModel, onBack)
-            }
-        }
-        if (list != null && all.isEmpty()) {
-            item("empty") {
-                Text(
-                    stringResource(if (isPlaylist) R.string.playlist_empty else R.string.liked_empty),
-                    Modifier.fillMaxWidth().padding(32.dp),
-                    textAlign = TextAlign.Center,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-        if (editing) {
-            items(reorder.entries, key = { it.id }) { song ->
-                ReorderRow(reorder, song.id, background) {
-                    SongRow(song, songs, onPlay = {}, trailing = {
-                        IconAction(
-                            R.drawable.ic_close,
-                            stringResource(R.string.remove_song, song.title),
-                            {
-                                viewModel.remove(ref.id.toLong(), listOf(song.id))
-                                onRemoved(ref.id.toLong(), all.map { it.id }, song.title)
-                            },
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        DragHandle(reorder, song.id, song.title) { _, _ ->
-                            viewModel.reorder(ref.id.toLong(), reorder.entries.map { it.id })
-                        }
-                    })
+    ListTheme(colors) {
+        val background = colors.ground
+        LazyColumn(Modifier.fillMaxSize().background(background), reorder.list, PaddingValues(bottom = 24.dp + LocalBottomSpace.current), userScrollEnabled = reorder.draggedKey == null) {
+            item("header") {
+                val days by remember(ref) { viewModel.updatedDaysAgo(ref) }.collectAsStateWithLifecycle(null)
+                val artist = all.firstOrNull()?.artist.takeIf { ref.type == CollectionType.ALBUM }
+                ListHero(
+                    title,
+                    line = listOfNotNull(
+                        artist, pluralStringResource(R.plurals.song_count, all.size, all.size), durationText(all.sumOf { it.durationMs }).takeIf { all.isNotEmpty() },
+                    ).joinToString(" · "),
+                    detail = days?.let { if (it == 0) stringResource(R.string.updated_today) else pluralStringResource(R.plurals.updated_days, it, it) },
+                    colors, enabled = all.isNotEmpty(), onBack,
+                    onPlay = { songs.playInOrder(all, from) },
+                    onShuffle = { songs.shuffle(all, from) },
+                    art = if (ref.type != CollectionType.ALBUM) null else {
+                        { Cover(all.firstOrNull()?.coverKey, all.firstOrNull()?.coverColor, Modifier.size(224.dp), large = true, shape = MaterialTheme.shapes.large) }
+                    },
+                    extra = { RoundAction(R.drawable.ic_queue_add, stringResource(R.string.queue_all), all.isNotEmpty()) { songs.queueAll(all) } },
+                ) {
+                    if (isPlaylist) PlaylistMenu(ref.id.toLong(), title, editing, { editing = !editing }, viewModel, onBack)
                 }
             }
-        } else {
-            items(all, key = { it.id }) { song -> SongRow(song, songs, { songs.play(all, song, from) }, Modifier.animateItem()) }
-        }
-    }
-}
-
-@Composable
-private fun Header(
-    ref: CollectionRef,
-    title: String,
-    songs: List<SongListItem>,
-    onBack: () -> Unit,
-    onPlay: () -> Unit,
-    onShuffle: () -> Unit,
-    menu: @Composable () -> Unit,
-) {
-    val covers = songs.mapNotNull { song -> song.coverKey?.let { it to song.coverColor } }.distinct().take(4)
-    Box {
-        covers.firstOrNull()?.let { HeaderGlow(it.first) }
-        Column(Modifier.fillMaxWidth().statusBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                IconAction(R.drawable.ic_back, stringResource(R.string.back), onBack)
-                menu()
+            if (list != null && all.isEmpty()) {
+                item("empty") {
+                    Text(
+                        stringResource(if (isPlaylist) R.string.playlist_empty else R.string.liked_empty),
+                        Modifier.fillMaxWidth().padding(32.dp),
+                        textAlign = TextAlign.Center,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
-            val size = Modifier.size(196.dp)
-            if (ref.type == CollectionType.LIKED) {
-                LikedCover(size, MaterialTheme.shapes.large)
+            if (editing) {
+                items(reorder.entries, key = { it.id }) { song ->
+                    ReorderRow(reorder, song.id, background) {
+                        SongRow(song, songs, onPlay = {}, trailing = {
+                            IconAction(
+                                R.drawable.ic_close,
+                                stringResource(R.string.remove_song, song.title),
+                                {
+                                    viewModel.remove(ref.id.toLong(), listOf(song.id))
+                                    onRemoved(ref.id.toLong(), all.map { it.id }, song.title)
+                                },
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            DragHandle(reorder, song.id, song.title) { _, _ ->
+                                viewModel.reorder(ref.id.toLong(), reorder.entries.map { it.id })
+                            }
+                        })
+                    }
+                }
             } else {
-                Collage(if (ref.type == CollectionType.ALBUM) covers.take(1) else covers, size, large = true, MaterialTheme.shapes.large)
+                items(all, key = { it.id }) { song ->
+                    Box(Modifier.animateItem()) {
+                        SongRow(song, songs, { songs.play(all, song, from) })
+                        // Beğenilen şarkının solunda küçük kalp; ayraç yalnız yazının altında.
+                        if (song.liked && ref.type != CollectionType.LIKED) {
+                            Icon(painterResource(R.drawable.ic_heart_filled), stringResource(R.string.liked_songs), Modifier.align(Alignment.CenterStart).padding(start = 3.dp).size(10.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        HorizontalDivider(Modifier.align(Alignment.BottomEnd).padding(start = 78.dp, end = 16.dp), 0.6.dp, Color.White.copy(alpha = 0.12f))
+                    }
+                }
             }
-            Text(
-                title,
-                Modifier.padding(24.dp, 18.dp, 24.dp, 2.dp),
-                style = MaterialTheme.typography.headlineSmall,
-                textAlign = TextAlign.Center,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            val artist = songs.firstOrNull()?.artist.takeIf { ref.type == CollectionType.ALBUM }
-            Text(
-                listOfNotNull(
-                    artist,
-                    pluralStringResource(R.plurals.song_count, songs.size, songs.size),
-                    durationText(songs.sumOf { it.durationMs }).takeIf { songs.isNotEmpty() },
-                ).joinToString(" · "),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            PlayButtons(songs.isNotEmpty(), onPlay, onShuffle)
         }
     }
 }
@@ -218,7 +202,7 @@ private fun PlaylistMenu(
         // Düzenlerken çıkış her zaman görünür olsun.
         if (editing) TextButton(onEdit) { Text(stringResource(R.string.done)) }
         Box {
-            IconAction(R.drawable.ic_more, stringResource(R.string.more), { open = true })
+            IconAction(R.drawable.ic_more, stringResource(R.string.more), { open = true }, Modifier.onMesh(), tint = Color.White)
             DropdownMenu(open, { open = false }) {
                 DropdownMenuItem({ Text(stringResource(R.string.edit_playlist)) }, { open = false; if (!editing) onEdit() })
                 DropdownMenuItem({ Text(stringResource(R.string.rename)) }, { open = false; naming = true })

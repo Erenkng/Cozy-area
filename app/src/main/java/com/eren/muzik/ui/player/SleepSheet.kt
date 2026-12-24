@@ -1,6 +1,6 @@
 package com.eren.muzik.ui.player
 
-import com.eren.muzik.ui.components.rememberWholeSheet
+import com.eren.muzik.ui.components.SongSheet
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -10,9 +10,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -44,10 +42,9 @@ fun rememberSleepMinutes(timer: SleepTimer, plan: SleepPlan?): Int? {
     return minutes
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SleepSheet(timer: SleepTimer, plan: SleepPlan?, onDismiss: () -> Unit) {
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberWholeSheet(), containerColor = MaterialTheme.colorScheme.surfaceContainer) {
+    SongSheet(onDismiss) {
         Column(Modifier.navigationBarsPadding().padding(bottom = 12.dp)) {
             Text(stringResource(R.string.sleep_timer), Modifier.padding(horizontal = 20.dp), style = MaterialTheme.typography.titleMedium)
             Text(

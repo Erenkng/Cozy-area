@@ -1,7 +1,7 @@
 package com.eren.muzik.ui.player
 
+import com.eren.muzik.ui.components.SongSheet
 import androidx.compose.foundation.layout.fillMaxHeight
-import com.eren.muzik.ui.components.rememberWholeSheet
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,9 +15,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -53,7 +51,6 @@ import com.eren.muzik.ui.theme.CoverShape
 data class QueueEntry(val item: QueueItem, val song: PlayableSong)
 
 /** Şimdi, elle eklenenler, listeden gelenler. Görünen sıra çalacak sıradır. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun QueueSheet(
     queue: QueueView,
@@ -71,8 +68,8 @@ fun QueueSheet(
     val reorder = rememberReorderState(queue.upcoming, key = { it.item.id }, group = { it.item.origin })
     // Satır taşınırken panel ve liste yerinde durur.
     val still = reorder.draggedKey != null
-    val color = MaterialTheme.colorScheme.surfaceContainer
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberWholeSheet(), containerColor = color, sheetGesturesEnabled = !still) {
+    SongSheet(onDismiss, gesturesEnabled = !still) {
+        val color = MaterialTheme.colorScheme.surfaceContainer
         val upcoming = reorder.entries
         val user = upcoming.takeWhile { it.item.origin == Origin.USER }
         val rest = upcoming.drop(user.size)

@@ -28,6 +28,9 @@ interface Translator {
     suspend fun download(language: String)
     suspend fun translate(lines: List<String>, from: String, to: String): List<String>
     suspend fun downloaded(): List<String>
+
+    /** İndirilebilen bütün diller. */
+    fun all(): List<String>
     suspend fun delete(language: String)
 }
 
@@ -72,6 +75,8 @@ class MlKitTranslator(context: Context) : Translator {
     override suspend fun downloaded(): List<String> = background {
         models.getDownloadedModels(TranslateRemoteModel::class.java).await().map { it.language }.filter { it != TranslateLanguage.ENGLISH }
     }
+
+    override fun all(): List<String> = TranslateLanguage.getAllLanguages().filter { it != TranslateLanguage.ENGLISH }
 
     override suspend fun delete(language: String) = background<Unit> {
         models.deleteDownloadedModel(TranslateRemoteModel.Builder(language).build()).await()

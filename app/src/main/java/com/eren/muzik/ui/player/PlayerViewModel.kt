@@ -114,12 +114,15 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     val translation: StateFlow<TranslationView> = _translation
 
     /** Çeviri açıkken açılan her yabancı sözü çevirir; ekran görünürken çağrılır. */
-    suspend fun keepTranslated() = combine(lyrics, container.settings.translateLyrics) { view, on -> Triple(view.songId, view.saved?.lyrics, on) }
-        .distinctUntilChanged()
-        .collectLatest { (id, words, on) ->
-            _translation.update { it.copy(on = on, missing = emptyList(), asking = false, failed = false, needed = true) }
-            if (id != null && words != null && on) translate(id, words)
-        }
+    suspend fun keepTranslated() {
+        container.settings.onNewTranslationMethod { container.lyricsTranslation.clear() }
+        combine(lyrics, container.settings.translateLyrics) { view, on -> Triple(view.songId, view.saved?.lyrics, on) }
+            .distinctUntilChanged()
+            .collectLatest { (id, words, on) ->
+                _translation.update { it.copy(on = on, missing = emptyList(), asking = false, failed = false, needed = true) }
+                if (id != null && words != null && on) translate(id, words)
+            }
+    }
 
     /** Düğme: kapalıysa açar, dil eksikse sorar, açıksa kapatır. */
     fun tapTranslate() {

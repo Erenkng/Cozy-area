@@ -15,19 +15,19 @@ import kotlinx.coroutines.flow.distinctUntilChanged
  */
 fun onlineFlow(context: Context): Flow<Boolean> = callbackFlow {
     val manager = context.getSystemService(ConnectivityManager::class.java)
+    fun NetworkCapabilities.reachesInternet() =
+        hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) && !hasCapability(NetworkCapabilities.NET_CAPABILITY_CAPTIVE_PORTAL)
     val callback = object : ConnectivityManager.NetworkCallback() {
         override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
-            trySend(
-                capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
-                    !capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_CAPTIVE_PORTAL),
-            )
+            trySend(capabilities.reachesInternet())
         }
 
         override fun onLost(network: Network) {
             trySend(false)
         }
     }
-    trySend(false)
+    // İlk değer gerçek durum olmalı: bir kez soranlar (first) yalnız bunu görür.
+    trySend(manager.getNetworkCapabilities(manager.activeNetwork)?.reachesInternet() == true)
     manager.registerDefaultNetworkCallback(callback)
     awaitClose { manager.unregisterNetworkCallback(callback) }
 }.distinctUntilChanged()

@@ -10,9 +10,11 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.eren.muzik.data.DownloadQuality
 import com.eren.muzik.data.OnlineQuality
+import com.eren.muzik.data.NavLabels
 import com.eren.muzik.data.ShuffleMode
 import com.eren.muzik.data.SongSort
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 private val Context.settings by preferencesDataStore("ayarlar")
@@ -54,6 +56,32 @@ class SettingsStore(private val context: Context) {
 
     suspend fun setCompleteTags(value: Boolean) {
         context.settings.edit { it[COMPLETE_TAGS] = value }
+    }
+
+    /** Alt çubukta sekme adları. */
+    val navLabels: Flow<NavLabels> = read(NAV_LABELS) { name -> NavLabels.entries.find { it.name == name } ?: NavLabels.ALWAYS }
+
+    suspend fun setNavLabels(value: NavLabels) {
+        context.settings.edit { it[NAV_LABELS] = value.name }
+    }
+
+    /** Kitaplık ızgara mı, liste mi; ada göre mi, son kullanılana göre mi? */
+    val libraryGrid: Flow<Boolean> = read(LIBRARY_GRID) { it == true }
+    val libraryByName: Flow<Boolean> = read(LIBRARY_BY_NAME) { it == true }
+
+    suspend fun setLibraryGrid(value: Boolean) {
+        context.settings.edit { it[LIBRARY_GRID] = value }
+    }
+
+    suspend fun setLibraryByName(value: Boolean) {
+        context.settings.edit { it[LIBRARY_BY_NAME] = value }
+    }
+
+    /** Çeviri yöntemi değişince eski çeviriler bir kez silinir; [clear] yalnız o zaman çağrılır. */
+    suspend fun onNewTranslationMethod(clear: suspend () -> Unit) {
+        if (context.settings.data.first()[TRANSLATION_METHOD] == TRANSLATION_VERSION) return
+        clear()
+        context.settings.edit { it[TRANSLATION_METHOD] = TRANSLATION_VERSION }
     }
 
     /** Kapağın kendiliğinden hafifçe hareket etmesi. */
@@ -140,6 +168,13 @@ class SettingsStore(private val context: Context) {
         val WIFI_QUALITY = stringPreferencesKey("wifi_quality")
         val MOBILE_QUALITY = stringPreferencesKey("mobile_quality")
         val SHUFFLE_MODE = stringPreferencesKey("shuffle_mode")
+        val NAV_LABELS = stringPreferencesKey("nav_labels")
+        val LIBRARY_GRID = booleanPreferencesKey("library_grid")
+        val LIBRARY_BY_NAME = booleanPreferencesKey("library_by_name")
+        val TRANSLATION_METHOD = intPreferencesKey("translation_method")
+
+        /** 2: satır satır dil tanıma. */
+        const val TRANSLATION_VERSION = 2
         val COMPLETE_TAGS = booleanPreferencesKey("complete_tags")
         val LIVING_COVER = booleanPreferencesKey("living_cover")
         val TRANSLATE = booleanPreferencesKey("translate_lyrics")

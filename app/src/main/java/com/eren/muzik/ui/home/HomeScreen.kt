@@ -153,7 +153,8 @@ private fun ContinueCard(song: PlayableSong, isPlaying: Boolean, positionMs: () 
             )
             Box(Modifier.matchParentSize().background(background.copy(alpha = 0.35f)))
         }
-        Column(Modifier.padding(14.dp)) {
+        // Boşluk = dış köşe (20) - kapağın köşesi (10): iki kenar eş merkezli.
+        Column(Modifier.padding(10.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
                 Cover(song.coverKey, song.coverColor, Modifier.size(112.dp), large = true)
                 Column(Modifier.weight(1f)) {
@@ -180,7 +181,7 @@ private fun ContinueCard(song: PlayableSong, isPlaying: Boolean, positionMs: () 
                 }
             }
             Row(
-                Modifier.fillMaxWidth().padding(top = 12.dp),
+                Modifier.fillMaxWidth().padding(start = 6.dp, top = 10.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {

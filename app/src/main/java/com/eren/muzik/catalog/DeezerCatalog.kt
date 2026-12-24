@@ -6,6 +6,11 @@ import com.eren.muzik.data.CatalogTrack
 import com.eren.muzik.net.Http
 import com.eren.muzik.net.Json
 import com.eren.muzik.net.JsonObject
+import com.eren.muzik.core.TextKey
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import java.io.IOException
 
 /** Deezer'ın herkese açık servisi: hesap ve anahtar istemez, günlük sınırı yoktur (5 saniyede 50 istek). Ses alınmaz. */
@@ -17,6 +22,18 @@ class DeezerCatalog(private val http: Http, private val base: String = "https://
         .filter { (it.long("nb_fan") ?: 0) > 500 }
         .mapNotNull { CatalogList("deezer/artist-${it.long("id") ?: return@mapNotNull null}", it.text("name").orEmpty(), it.text("picture_big")) }
 
+    /** Adı birebir tutan sanatçının fotoğrafı ve albümleri (yıl, ad); yeniden eskiye. */
+    suspend fun profile(name: String): Pair<String?, List<Pair<Int?, String>>>? {
+        val found = Json.parse(get("search/artist?q=${Http.encode(name)}&limit=12")).objects("data")
+            .filter { TextKey.norm(it.text("name").orEmpty()) == TextKey.norm(name) }.maxByOrNull { it.long("nb_fan") ?: 0 } ?: return null
+        val albums = Json.parse(get("artist/${found.long("id")}/albums?limit=100")).objects("data")
+            .filter { it.text("record_type") == "album" }
+            .mapNotNull { album -> album.text("title")?.let { album.text("release_date")?.take(4)?.toIntOrNull() to it } }
+            .distinctBy { TextKey.norm(it.second) }.sortedByDescending { it.first ?: 0 }
+        // Fotoğrafı olmayanın adresinde kimlik boştur.
+        return found.text("picture_xl")?.takeUnless { "/artist//" in it } to albums
+    }
+
     suspend fun albums(text: String): List<CatalogList> = Json.parse(get("search/album?q=${Http.encode(text)}&limit=12")).objects("data")
         .mapNotNull { CatalogList("deezer/album-${it.long("id") ?: return@mapNotNull null}", it.text("title").orEmpty(), it.text("cover_big"), it.obj("artist")?.text("name")) }
 
@@ -26,11 +43,32 @@ class DeezerCatalog(private val http: Http, private val base: String = "https://
     suspend fun list(id: String): String {
         val number = id.substringAfter('-')
         return when {
-            id.startsWith("artist-") -> """{"list":${get("artist/$number")},"tracks":${get("artist/$number/top?limit=50")}}"""
+            id.startsWith("artist-") -> artist(number)
             id.startsWith("album-") -> get("album/$number").let { """{"list":$it}""" }
             id.startsWith("chart-") -> """{"tracks":${get("chart/$number/tracks?limit=100")}}"""
             else -> get("playlist/$id").let { """{"list":$it}""" }
         }
+    }
+
+    /** Sanatçının en çok dinlenenleri, arkasından bütün albümleri: "top" listesi şarkıların yalnız bir bölümünü verir. */
+    private suspend fun artist(number: String): String = coroutineScope {
+        val head = async { get("artist/$number") }
+        val top = async { slim(Json.parse(get("artist/$number/top?limit=300")).objects("data"), withCover = true) }
+        val albums = Json.parse(get("artist/$number/albums?limit=100")).objects("data").mapNotNull { it.long("id") }.take(MAX_ALBUMS)
+        // Servisin sınırı 5 saniyede 50 istek.
+        val each = albums.chunked(8).flatMap { some ->
+            some.map { id ->
+                async {
+                    try {
+                        val album = Json.parse(get("album/$id"))
+                        """{"title":${quote(album.text("title"))},"cover_medium":${quote(album.text("cover_medium"))},"tracks":${slim(album.obj("tracks")?.objects("data").orEmpty(), withCover = false)}}"""
+                    } catch (_: IOException) {
+                        null
+                    }
+                }
+            }.awaitAll().also { delay(250) }
+        }
+        """{"list":${head.await()},"tracks":${top.await()},"albums":[${each.filterNotNull().joinToString(",")}]}"""
     }
 
     /** Deezer'ın o günkü öne çıkan listeleri. */
@@ -49,6 +87,25 @@ class DeezerCatalog(private val http: Http, private val base: String = "https://
 
     companion object {
         const val PAGE = 30
+        private const val MAX_ALBUMS = 40
+
+        /** Cevabın yalnız okunan alanları; yüzlerce şarkının tam cevabı veritabanının satır sınırını aşar. */
+        private fun slim(tracks: List<JsonObject>, withCover: Boolean): String = tracks.joinToString(",", """{"data":[""", "]}") { track ->
+            val album = track.obj("album")?.takeIf { withCover }?.let { ""","album":{"title":${quote(it.text("title"))},"cover_medium":${quote(it.text("cover_medium"))}}""" }.orEmpty()
+            """{"id":${track.long("id")},"title":${quote(track.text("title"))},"duration":${track.long("duration") ?: 0},"artist":{"name":${quote(track.obj("artist")?.text("name"))}}$album}"""
+        }
+
+        internal fun quote(text: String?): String = if (text == null) "null" else buildString {
+            append('"')
+            text.forEach { c ->
+                when {
+                    c == '"' || c == '\\' -> append('\\').append(c)
+                    c < ' ' -> append("\\u%04x".format(c.code))
+                    else -> append(c)
+                }
+            }
+            append('"')
+        }
 
         internal fun parsePage(json: String, from: Int): CatalogPage {
             val root = Json.parse(json)
@@ -63,7 +120,14 @@ class DeezerCatalog(private val http: Http, private val base: String = "https://
             val data = (root.obj("tracks") ?: head?.obj("tracks"))?.objects("data").orEmpty()
             // Albümün şarkılarında albüm bilgisi tekrar edilmez.
             val album = if (id.startsWith("album-")) list.title else null
-            return list to data.mapNotNull(::track).map { it.copy(album = it.album ?: album, coverUrl = it.coverUrl ?: head?.text("cover_medium")) }.distinctBy { it.key }
+            val own = data.mapNotNull(::track).map { it.copy(album = it.album ?: album, coverUrl = it.coverUrl ?: head?.text("cover_medium")) }.distinctBy { it.key }
+            // Aynı şarkı toplama albümlerde de vardır; ilk görülen kalır.
+            val seen = own.mapTo(HashSet()) { TextKey.norm(it.title) }
+            val rest = root.objects("albums").flatMap { entry ->
+                entry.obj("tracks")?.objects("data").orEmpty().mapNotNull(::track)
+                    .map { it.copy(album = entry.text("title"), coverUrl = entry.text("cover_medium")) }
+            }.filter { TextKey.norm(it.artist) == TextKey.norm(list.title) && seen.add(TextKey.norm(it.title)) }
+            return list to own + rest
         }
 
         /** Seçtiklerimiz, bizim sıramızla. */

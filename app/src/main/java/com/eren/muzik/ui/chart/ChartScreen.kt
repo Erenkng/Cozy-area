@@ -1,8 +1,13 @@
 package com.eren.muzik.ui.chart
 
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.foundation.shape.CircleShape
+import com.eren.muzik.ui.components.ListHero
+import com.eren.muzik.ui.components.ListTheme
+import com.eren.muzik.ui.components.RoundAction
+import com.eren.muzik.ui.components.rememberListColors
 import com.eren.muzik.ui.components.LocalBottomSpace
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -20,7 +25,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -39,7 +43,6 @@ import coil3.compose.AsyncImage
 import com.eren.muzik.R
 import com.eren.muzik.catalog.CatalogRepo
 import com.eren.muzik.data.CatalogList
-import com.eren.muzik.ui.collection.PlayButtons
 import com.eren.muzik.ui.components.IconAction
 import com.eren.muzik.ui.search.genreTitle
 import com.eren.muzik.ui.youtube.DownloadButton
@@ -65,47 +68,53 @@ fun ChartScreen(
     val have by viewModel.have.collectAsStateWithLifecycle()
     val list = loaded.chart?.first
     val songs = loaded.chart?.second.orEmpty()
-    LazyColumn(Modifier.fillMaxSize().statusBarsPadding(), contentPadding = PaddingValues(bottom = 28.dp + LocalBottomSpace.current)) {
-        item("top") {
-            Row(Modifier.fillMaxWidth().padding(6.dp, 4.dp), Arrangement.SpaceBetween) {
-                IconAction(R.drawable.ic_back, stringResource(R.string.back), onBack)
-                val missing = songs.filterNot(have)
-                if (missing.isNotEmpty()) TextButton({ onDownload(missing) }) { Text(stringResource(R.string.chart_download)) }
-            }
-        }
-        if (list != null) {
-            item("header") {
-                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), Arrangement.spacedBy(6.dp), Alignment.CenterHorizontally) {
-                    ChartCover(list.coverUrl ?: songs.firstOrNull()?.thumbnail, viewModel::thumbnail, Modifier.size(190.dp))
-                    Text(list.shownTitle(), Modifier.padding(top = 12.dp), style = MaterialTheme.typography.headlineLarge, textAlign = TextAlign.Center)
-                    Text(
-                        (list.subtitle ?: list.source()) + " · " + pluralStringResource(R.plurals.song_count, songs.size, songs.size),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+    // Birkaç kapağın rengi; listenin kendi resmi çoğu zaman yazılı bir afiştir.
+    val files by produceState(emptyList<File>(), songs) { value = songs.mapNotNull { it.thumbnail }.distinct().take(4).mapNotNull { viewModel.thumbnail(it) } }
+    val colors = rememberListColors(files)
+    val isArtist = "/artist-" in id
+    ListTheme(colors) {
+        LazyColumn(Modifier.fillMaxSize().background(colors.ground), contentPadding = PaddingValues(bottom = 28.dp + LocalBottomSpace.current)) {
+            if (list != null) {
+                item("header") {
+                    val missing = songs.filterNot(have)
+                    ListHero(
+                        list.shownTitle(),
+                        line = pluralStringResource(R.plurals.song_count, songs.size, songs.size),
+                        detail = list.subtitle ?: list.source(),
+                        colors, enabled = songs.isNotEmpty(), onBack,
+                        onPlay = { onPlay(songs, songs.first()) },
+                        onShuffle = { onShuffle(songs) },
+                        art = if (!isArtist && "/album-" !in id) null else {
+                            { ChartCover(list.coverUrl ?: songs.firstOrNull()?.thumbnail, viewModel::thumbnail, Modifier.size(210.dp), if (isArtist) CircleShape else MaterialTheme.shapes.large) }
+                        },
+                        extra = { RoundAction(R.drawable.ic_download, stringResource(R.string.chart_download), missing.isNotEmpty()) { onDownload(missing) } },
+                    ) {}
                 }
-                PlayButtons(songs.isNotEmpty(), { onPlay(songs, songs.first()) }, { onShuffle(songs) })
+            } else {
+                item("empty") {
+                    Column(Modifier.statusBarsPadding().padding(12.dp, 6.dp)) {
+                        IconAction(R.drawable.ic_back, stringResource(R.string.back), onBack)
+                        if (loaded.loading) LinearProgressIndicator(Modifier.fillMaxWidth().padding(16.dp))
+                        else Text(stringResource(R.string.chart_missing), Modifier.padding(16.dp))
+                    }
+                }
             }
-        } else {
-            item("empty") {
-                if (loaded.loading) LinearProgressIndicator(Modifier.fillMaxWidth().padding(16.dp))
-                else Text(stringResource(R.string.chart_missing), Modifier.padding(16.dp))
-            }
-        }
-        itemsIndexed(songs, key = { _, song -> song.id }) { i, song ->
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    "${i + 1}",
-                    Modifier.padding(start = 12.dp).width(30.dp),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
-                    textAlign = TextAlign.Center,
-                )
-                VideoRow(song, viewModel::thumbnail, { onPlay(songs, song) }, Modifier.weight(1f)) {
-                    DownloadButton(song, have(song)) { onDownload(listOf(song)) }
-                    IconAction(
-                        R.drawable.ic_more, stringResource(R.string.video_more, song.shownTitle()), { onMore(song) },
-                        size = 40.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            itemsIndexed(songs, key = { _, song -> song.id }) { i, song ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "${i + 1}",
+                        Modifier.padding(start = 12.dp).width(30.dp),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
+                        textAlign = TextAlign.Center,
                     )
+                    VideoRow(song, viewModel::thumbnail, { onPlay(songs, song) }, Modifier.weight(1f)) {
+                        DownloadButton(song, have(song)) { onDownload(listOf(song)) }
+                        IconAction(
+                            R.drawable.ic_more, stringResource(R.string.video_more, song.shownTitle()), { onMore(song) },
+                            size = 40.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
         }
@@ -125,9 +134,9 @@ fun ChartTile(chart: CatalogList, load: suspend (String) -> File?, onClick: () -
 }
 
 @Composable
-private fun ChartCover(url: String?, load: suspend (String) -> File?, modifier: Modifier) {
+private fun ChartCover(url: String?, load: suspend (String) -> File?, modifier: Modifier, shape: Shape = MaterialTheme.shapes.medium) {
     val file by produceState<File?>(null, url) { value = url?.let { load(it) } }
-    Box(modifier.aspectRatio(1f).clip(MaterialTheme.shapes.medium).background(MaterialTheme.colorScheme.surfaceVariant)) {
+    Box(modifier.aspectRatio(1f).clip(shape).background(MaterialTheme.colorScheme.surfaceVariant)) {
         file?.let { AsyncImage(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
     }
 }

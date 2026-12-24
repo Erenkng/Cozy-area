@@ -29,8 +29,11 @@ class CollectionViewModel(app: Application) : AndroidViewModel(app) {
     val artists = repo.artists.shared()
     val folders = repo.folders.shared()
     val likedCount = repo.likedCount.shared()
+    val shelf = repo.shelf.shared()
 
     fun songs(ref: CollectionRef): Flow<List<SongListItem>> = repo.songs(ref.type, ref.id)
+
+    fun updatedDaysAgo(ref: CollectionRef): Flow<Int?> = repo.updatedDaysAgo(ref.type, ref.id)
 
     fun name(ref: CollectionRef): Flow<String?> = repo.name(ref.type, ref.id)
 

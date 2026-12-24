@@ -1,6 +1,6 @@
 package com.eren.muzik.ui.youtube
 
-import com.eren.muzik.ui.components.rememberWholeSheet
+import com.eren.muzik.ui.components.SongSheet
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,12 +10,10 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -34,7 +32,6 @@ import com.eren.muzik.net.Http
 import com.eren.muzik.youtube.YouTubeVideo
 
 /** Tek video: ne olduğu, nereden geldiği, indir. [video] verilmişse sorulmaz; bağlantıdan geldiyse ayrıntısı getirilir. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun VideoSheet(
     videoId: String,
@@ -53,7 +50,7 @@ fun VideoSheet(
     }
     val known by viewModel.known.collectAsStateWithLifecycle()
     val browser = LocalUriHandler.current
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberWholeSheet(), containerColor = MaterialTheme.colorScheme.surfaceContainer) {
+    SongSheet(onDismiss) {
         Column(Modifier.navigationBarsPadding().padding(20.dp, 0.dp, 20.dp, 12.dp), Arrangement.spacedBy(12.dp)) {
             val shown = loaded
             if (shown == null) {

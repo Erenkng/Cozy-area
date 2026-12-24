@@ -1,4 +1,4 @@
-package com.eren.muzik.ui.player
+package com.eren.muzik.ui.components
 
 import com.eren.muzik.ui.theme.ReadableColor
 import org.junit.Assert.assertTrue

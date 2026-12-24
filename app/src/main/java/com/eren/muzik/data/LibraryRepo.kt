@@ -51,6 +51,8 @@ class LibraryRepo(private val dao: SongDao) : LibraryStore {
 
     fun untaggedCount(): Flow<Int> = dao.untaggedCount()
 
+    suspend fun coverTargets(all: Boolean): List<CoverCandidate> = dao.coverTargets(all)
+
     suspend fun markTagged(id: Long, at: Long) = dao.markTagged(id, at)
 
     suspend fun retag(id: Long, title: String, artist: String?, album: String?) = dao.retag(id, title, artist, album)

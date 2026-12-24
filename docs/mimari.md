@@ -170,6 +170,8 @@ Eren 24.12.2026'da ML Kit Translation'ı istatistik göndermemesi şartıyla ona
 - Dil tanıma ve çeviri telefonda yapılır; söz dışarı çıkmaz. Dil paketi (yaklaşık 30 MB) yalnız kullanıcı "İndir" deyince iner. Çeviriler İngilizce üzerinden geçer: İspanyolca söz için İspanyolca ve Türkçe paketi gerekir.
 - Kütüphanenin Google'a istatistik gönderen üç parçası (`com.google.android.datatransport…`) manifestte `tools:node="remove"` ile çıkarılır. Baytkoduna bakıldı: gönderici bulunamayınca olay ne saklanır ne gönderilir. Geri konmaması `LyricsTranslationTest` ile denetlenir. Kütüphane yükseltilirse bu yol yeniden doğrulanmalı.
 - ML Kit açılışta değil ilk çeviride kurulur.
+- Dil satır satır tanınır (`LineLanguages`). Bir dil en az üç ayrı satırda ya da sözün altıda birinde geçmiyorsa sayılmaz; kısa satır öncekinin dilindedir. Türkçe satırın altı boş kalır.
+- Ayarlardan bütün diller sırayla indirilebilir; önce boyut söylenir, boş yer denetlenir.
 - Çeviri `lyrics.translation` içinde satır satır saklanır; söz değişince silinir.
 
 ### Eksik etiketler
@@ -178,8 +180,14 @@ Eren 24.12.2026'da ML Kit Translation'ı istatistik göndermemesi şartıyla ona
 - Sanatçısı, albümü ya da kapağı eksik şarkı Deezer'da aranır (`TagMatcher`): sanatçı dosya adında geçiyor ve süre 4 saniyeden az farklıysa kesindir. Yalnız şarkı adı varsa ad birebir ve süre 2 saniye içinde tutmalı, o adda tek sanatçı olmalı. Yoksa etiketlenmez.
 - Yalnız veritabanı değişir, müzik dosyası değişmez. `title_raw` durur, `user_edited = 1` satırlara dokunulmaz. Bulunamayan bir ay sonra yeniden denenir (`tagged_at`).
 
+### Kapak yenileme
+
+- Eksik, 480 pikselden küçük, kare olmayan ya da çevresi düz çerçeveli (`CoverFrame`) kapaklar ile YouTube'dan gelenlerin kapağı, kesin eşleşme varsa Deezer'dakiyle değişir. Yalnız uygulamanın kapak deposu değişir, müzik dosyası değişmez.
+
 ### Sanatçı bilgisi (internet)
 
+- Önce Deezer'dan fotoğraf ve albümler gelir (adı birebir tutan, en çok takipçili sanatçı), sonra MusicBrainz ve Vikipedi üstüne eklenir. Ansiklopediye ulaşılamazsa sayfa katalog bilgisiyle kalır, bir saat sonra yeniden denenir.
+- `onlineFlow` ilk değer olarak gerçek durumu verir. Önceden hep `false` ile başlıyordu; `first()` ile soran liste sayfası bu yüzden hiç açılmıyordu (0.13.0).
 - Bağlantı önceden sorulmaz, denenir; olmazsa nedeni yazar. Android'in `VALIDATED` işaretine güvenilmez: reklam engelleyen DNS'te internet çalışırken bile gelmez.
 
 Eren'in isteği, 24.12.2026. Sayfa her zaman telefondaki `artist_info` tablosundan ve kendi şarkılarından açılır; internet yalnız tazeler. Gerçek cevaplarla ayrıştırma denendi.
@@ -361,7 +369,9 @@ Akıcılık kuralları (24.12.2026, telefonda takılma görülünce):
 - Telefona **release** APK kurulur (`assembleRelease`, aynı imza, küçültme kapalı). Debug sürümü Compose'u belirgin yavaşlatır.
 - Geniş bulanıklık `lightBlur` ile dörtte bir boyda çizilir. Oynatıcı tam açıkken altındaki ekran çizilmez.
 - Kapak geçişi resim yüklenmeden başlamaz ve geciken karede atlamaz.
-- Alttan açılan paneller `rememberWholeSheet` kullanır; yarım açılma yoktur, boyları sonradan gelen veriye bağlı değildir.
+- Açılış animasyonunun ilk yarısını sistem çizer (`ic_splash`, animasyonlu vektör); uygulama o sırada kurulur, en çok 1,8 saniye. İkinci yarı yalnız katman boyu ve saydamlığıdır.
+- Sözler satır başına bir yayla kayar (`LyricSprings`); hareket sürerken yeni satır gelirse yer ve hız korunur.
+- Alttan açılan paneller `SongSheet` kullanır, çalan şarkının rengindedir; yarım açılma yoktur, boyları sonradan gelen veriye bağlı değildir.
 - Mini oynatıcı ve gezinme içeriğin üstünde yüzer. Kaydırılan her ekran sonunda `LocalBottomSpace` kadar boşluk bırakır.
 
 Kapak geçişi: şarkının son 5,5 saniyesinde sıradaki kapak konumla birlikte belirir (`CoverMix`); durdurunca durur, geri sarınca geri gider. Düğmeyle geçince aynı efekt kısa sürede tamamlanır, parmakla kaydırınca kapaklar yan yana kayar. Efektler AGSL gölgelendiricidir; CanvasKit ile bilgisayarda çizilerek denendi.

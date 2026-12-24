@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.player
 
+import androidx.compose.ui.unit.Dp
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.fadeIn
@@ -87,10 +88,7 @@ import com.eren.muzik.ui.motion.lerp
 import kotlinx.coroutines.delay
 import kotlin.math.PI
 import kotlin.math.abs
-import kotlin.math.cos
-import kotlin.math.exp
 import kotlin.math.sin
-import kotlin.math.sqrt
 
 /** Sözün ekrandaki hali. */
 data class LyricsView(val songId: Long? = null, val saved: SongLyrics? = null, val searching: Boolean = false, val offline: Boolean = false)
@@ -122,9 +120,12 @@ internal fun lyricRows(lyrics: Lyrics, translation: List<String>? = null): List<
 /** [time] anında söylenen satır; henüz başlamadıysa -1. */
 internal fun activeRow(rows: List<LyricRow>, time: Long): Int = rows.indexOfLast { it.startMs <= time }
 
-/** Kapağın yerini alan sözler. [liveMs] her karede sorulan gerçek konum. */
+/**
+ * Kapağın yerini alan sözler. [liveMs] her karede sorulan gerçek konum. Panel hep en uzun haliyle ölçülür; ne kadarının
+ * göründüğünü [bottomPx] söyler, böylece denetimler gizlenirken liste yeniden yerleşmez. [above] söylenen satırın yeri.
+ */
 @Composable
-fun LyricsPanel(view: LyricsView, translation: TranslationView, liveMs: () -> Long, isPlaying: Boolean, onSeek: (Long) -> Unit, actions: LyricsActions, modifier: Modifier = Modifier) {
+fun LyricsPanel(view: LyricsView, translation: TranslationView, liveMs: () -> Long, isPlaying: Boolean, onSeek: (Long) -> Unit, actions: LyricsActions, above: Dp, bottomPx: () -> Float, modifier: Modifier = Modifier) {
     val saved = view.saved
     val lyrics = saved?.lyrics
     val turkish = saved?.translation?.takeIf { translation.on }
@@ -135,8 +136,8 @@ fun LyricsPanel(view: LyricsView, translation: TranslationView, liveMs: () -> Lo
     }
     Box(modifier) {
         when {
-            lyrics != null && lyrics.timed -> Flowing(lyrics, turkish, saved.offsetMs, view.songId, liveMs, isPlaying, onSeek)
-            lyrics != null -> Column(Modifier.fillMaxSize().softEdges().verticalScroll(rememberScrollState()).padding(24.dp, 40.dp), Arrangement.spacedBy(10.dp)) {
+            lyrics != null && lyrics.timed -> Flowing(lyrics, turkish, saved.offsetMs, view.songId, liveMs, isPlaying, above, bottomPx, onSeek)
+            lyrics != null -> Column(Modifier.fillMaxSize().softEdges(bottomPx).verticalScroll(rememberScrollState()).padding(24.dp, 40.dp, 24.dp, 300.dp), Arrangement.spacedBy(10.dp)) {
                 Text(stringResource(R.string.lyrics_untimed), style = MaterialTheme.typography.labelMedium, color = Color.White.copy(alpha = 0.7f))
                 lyrics.plain.orEmpty().split('\n').forEachIndexed { i, line ->
                     Column(Modifier.animateContentSize(Motion.defaultSpatial())) {
@@ -160,53 +161,25 @@ fun LyricsPanel(view: LyricsView, translation: TranslationView, liveMs: () -> Lo
                 if (!view.searching) TextButton(actions.search) { Text(stringResource(R.string.lyrics_search), color = Color.White) }
             }
         }
-        if (lyrics != null) {
-            Row(Modifier.align(Alignment.BottomEnd).padding(end = 8.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
-                TranslateButton(translation, actions.translate)
-                LyricsMenu(saved, actions)
-            }
-        }
-    }
-}
-
-/**
- * Listenin bir satır ilerlemesi. Liste yerine hemen geçer, satırlar ise [deltaPx] kadar geriden yaylanarak gelir;
- * alttakiler biraz geç kalkar, dalga gibi. Hepsi tek saatten hesaplanır.
- */
-private class Move(val startMs: Long, val deltaPx: Float) {
-    fun offset(nowMs: Long, order: Int): Float {
-        val t = (nowMs - startMs - order.coerceIn(0, 8) * 38L) / 1000f
-        if (t <= 0f) return deltaPx
-        if (t > 1.6f) return 0f
-        // Sönümlü yay: hafifçe geçer, yumuşak oturur.
-        val decay = exp(-DAMPING * STIFFNESS * t)
-        val swing = STIFFNESS * sqrt(1 - DAMPING * DAMPING)
-        return deltaPx * decay * (cos(swing * t) + DAMPING * STIFFNESS / swing * sin(swing * t))
-    }
-
-    private companion object {
-        const val DAMPING = 0.84f
-        const val STIFFNESS = 10.5f
     }
 }
 
 @Composable
-private fun Flowing(lyrics: Lyrics, translation: List<String>?, offsetMs: Long, songId: Long?, liveMs: () -> Long, isPlaying: Boolean, onSeek: (Long) -> Unit) {
+private fun Flowing(lyrics: Lyrics, translation: List<String>?, offsetMs: Long, songId: Long?, liveMs: () -> Long, isPlaying: Boolean, above: Dp, bottomPx: () -> Float, onSeek: (Long) -> Unit) {
     val rows = remember(lyrics, translation) { lyricRows(lyrics, translation) }
     val live by rememberUpdatedState(liveMs)
     val offset by rememberUpdatedState(offsetMs)
     var time by remember(songId) { mutableLongStateOf(liveMs() + offsetMs) }
     var frame by remember { mutableLongStateOf(0L) }
     var active by remember(rows) { mutableIntStateOf(activeRow(rows, time)) }
-    var move by remember(rows) { mutableStateOf<Move?>(null) }
+    val springs = remember(rows) { LyricSprings(rows.size) }
     var heldUntil by remember { mutableLongStateOf(0L) }
     val held = heldUntil > frame
     val list = rememberLazyListState(active.coerceAtLeast(0))
     LaunchedEffect(list) {
         list.interactionSource.interactions.collect { if (it is DragInteraction.Start) heldUntil = frame + 4_000 }
     }
-    BoxWithConstraints(Modifier.fillMaxSize().softEdges()) {
-        val above = maxHeight * 0.26f
+    BoxWithConstraints(Modifier.fillMaxSize().softEdges(bottomPx)) {
         LaunchedEffect(rows, isPlaying) {
             var placed = -2
             while (true) {
@@ -220,23 +193,26 @@ private fun Flowing(lyrics: Lyrics, translation: List<String>?, offsetMs: Long, 
                         // Görünen satıra dalga gibi, uzağa (sarınca) doğrudan gidilir.
                         val item = list.layoutInfo.visibleItemsInfo.find { it.index == target }
                         if (item != null && Motion.enabled) {
-                            val before = move?.offset(now, 0) ?: 0f
-                            val moved = list.dispatchRawDelta(item.offset.toFloat())
-                            move = Move(now, moved + before)
+                            val next = rows.getOrNull(target + 1)?.startMs ?: Long.MAX_VALUE
+                            springs.move(list.dispatchRawDelta(item.offset.toFloat()), target, (next - time).coerceIn(0, 60_000), now)
                         } else {
                             list.requestScrollToItem(target)
-                            move = null
+                            springs.jump()
                         }
                         placed = target
                     }
+                    springs.advance(now)
                 }
-                if (!isPlaying && move?.let { frame - it.startMs > 2_000 } != false) delay(200)
+                if (!isPlaying && springs.settled) delay(200)
             }
         }
         LazyColumn(Modifier.fillMaxSize(), list, PaddingValues(top = above, bottom = maxHeight * 0.7f)) {
             itemsIndexed(rows) { i, row ->
                 val distance = i - active
-                val place = Modifier.graphicsLayer { translationY = move?.offset(frame, i - active + 1) ?: 0f }
+                val place = Modifier.graphicsLayer {
+                    // Her karede yenilensin diye kare saati okunur.
+                    if (frame >= 0) translationY = springs.offset(i)
+                }
                 if (row.line == null) Gap(row, distance == 0, place) { time }
                 else Line(row, row.line, distance, held, place, { time }) { onSeek((row.startMs - offset).coerceAtLeast(0)) }
             }
@@ -303,7 +279,7 @@ private fun Line(row: LyricRow, line: LyricLine, distance: Int, held: Boolean, m
 
 /** Kapalıyken boş, açıkken dolu; dil eksikse köşesinde nokta. Söz zaten Türkçeyse soluk. */
 @Composable
-private fun TranslateButton(view: TranslationView, onClick: () -> Unit) = Box(contentAlignment = Alignment.Center) {
+internal fun TranslateButton(view: TranslationView, onClick: () -> Unit) = Box(contentAlignment = Alignment.Center) {
     val filled = view.on && view.missing.isEmpty() && view.needed
     IconAction(
         R.drawable.ic_translate,
@@ -390,13 +366,16 @@ private fun Gap(row: LyricRow, isActive: Boolean, modifier: Modifier, time: () -
     },
 ) { Text("", fontSize = 16.sp) }
 
-private fun Modifier.softEdges() = graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
+/** Üstte ve [bottomPx]'te yumuşakça kaybolur; altı hiç görünmez. */
+private fun Modifier.softEdges(bottomPx: () -> Float) = graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
     drawContent()
-    drawRect(Brush.verticalGradient(0f to Color.Transparent, 0.12f to Color.Black, 0.82f to Color.Black, 1f to Color.Transparent), blendMode = BlendMode.DstIn)
+    val end = bottomPx().coerceIn(1f, size.height)
+    val soft = (72.dp.toPx() / end).coerceAtMost(0.4f)
+    drawRect(Brush.verticalGradient(0f to Color.Transparent, soft * 0.7f to Color.Black, 1f - soft to Color.Black, 1f to Color.Transparent, endY = end), blendMode = BlendMode.DstIn)
 }
 
 @Composable
-private fun LyricsMenu(saved: SongLyrics, actions: LyricsActions) {
+internal fun LyricsMenu(saved: SongLyrics, actions: LyricsActions) {
     var open by remember { mutableStateOf(false) }
     Box {
         IconAction(R.drawable.ic_settings, stringResource(R.string.lyrics_options), { open = true })

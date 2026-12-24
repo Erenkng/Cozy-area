@@ -98,7 +98,7 @@ fun MiniPlayer(
                 .border(1.dp, Color.White.copy(alpha = 0.10f), CircleShape)
                 .clickable(onClickLabel = stringResource(R.string.open_player), onClick = onOpen)
                 .heightIn(min = MiniHeight)
-                .padding(start = MiniCoverLeft - MiniMargin, end = 6.dp),
+                .padding(start = MiniCoverLeft - MiniMargin, end = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {

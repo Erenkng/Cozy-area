@@ -1,0 +1,191 @@
+package com.eren.muzik.ui.components
+
+import android.graphics.BitmapFactory
+import android.graphics.RuntimeShader
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ShaderBrush
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.eren.muzik.R
+import com.eren.muzik.ui.motion.Motion
+import com.eren.muzik.ui.theme.ReadableColor
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.File
+
+/** Listenin sayfasını boyayan renkler: dördü başlıktaki ağ, [ground] sayfanın zemini. */
+class ListColors(val mesh: List<Color>, val ground: Color)
+
+private const val WHITE = 0xFFFFFFFF.toInt()
+private const val NIGHT = 0xFF0E0E11.toInt()
+private val CALM = listOf(0xFF7C9CFF, 0xFF5AD1C8, 0xFF6E5BD6, 0xFF274A8C).map { it.toInt() }
+
+/** Tek kapakta dört köşesi, çok kapakta her birinin en canlı köşesi. */
+@Composable
+fun rememberListColors(covers: List<File>): ListColors {
+    val found by produceState(CALM, covers) {
+        value = withContext(Dispatchers.IO) {
+            val each = covers.take(4).mapNotNull(::corners)
+            when {
+                each.isEmpty() -> CALM
+                each.size == 1 -> each[0]
+                else -> List(4) { i -> each[i % each.size][i] }
+            }
+        }
+    }
+    val mesh = List(4) { animateColorAsState(Color(found[it]), Motion.colorFlow(), label = "liste rengi").value }
+    val ground = remember(mesh) { Color(ReadableColor.mix(NIGHT, ReadableColor.background(mesh[3].toArgb()), 0.5)) }
+    return remember(mesh, ground) { ListColors(mesh, ground) }
+}
+
+private fun corners(file: File): List<Int>? {
+    val bitmap = BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inSampleSize = 8 }) ?: return null
+    val pixels = IntArray(bitmap.width * bitmap.height)
+    bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+    return if (bitmap.width < 2 || bitmap.height < 2) null else MeshColors.vivid(pixels, bitmap.width, bitmap.height)
+}
+
+/** Sayfanın geri kalanı zeminle aynı tonda. */
+@Composable
+fun ListTheme(colors: ListColors, content: @Composable () -> Unit) {
+    val old = MaterialTheme.colorScheme
+    val light = ReadableColor.mix(colors.mesh[0].toArgb(), WHITE, 0.6)
+    MaterialTheme(old.copy(background = colors.ground, surface = colors.ground, onSurfaceVariant = Color(light), primary = Color(ReadableColor.mix(light, WHITE, 0.25)), onPrimary = colors.ground), content = content)
+}
+
+/**
+ * Liste sayfasının başı: listenin renklerinden akan geniş bir alan, sol üstte büyük ad, altta bilgi ve düğmeler.
+ * [art] verilirse (albüm) ortada kapak durur, ad onun altına iner. [extra] sağdaki yuvarlak düğme.
+ */
+@Composable
+fun ListHero(
+    title: String,
+    line: String,
+    detail: String?,
+    colors: ListColors,
+    enabled: Boolean,
+    onBack: () -> Unit,
+    onPlay: () -> Unit,
+    onShuffle: () -> Unit,
+    modifier: Modifier = Modifier,
+    art: (@Composable () -> Unit)? = null,
+    extra: @Composable () -> Unit,
+    menu: @Composable () -> Unit,
+) {
+    // Büyük ad ağın sol üst rengine oturur; açık renkte siyah, koyuda beyaz.
+    val ink = if (colors.mesh[0].luminance() > 0.32f) Color(0xFF0B0B0D) else Color.White
+    Column(modifier.fillMaxWidth().listMesh(colors).statusBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Row(Modifier.fillMaxWidth().padding(12.dp, 6.dp), Arrangement.SpaceBetween) {
+            IconAction(R.drawable.ic_back, stringResource(R.string.back), onBack, Modifier.onMesh(), tint = Color.White)
+            menu()
+        }
+        if (art == null) {
+            Text(
+                title,
+                Modifier.fillMaxWidth().padding(24.dp, 10.dp, 24.dp, 0.dp).height(250.dp),
+                color = ink, maxLines = 3, overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.headlineLarge.copy(fontSize = 46.sp, lineHeight = 50.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-1).sp),
+            )
+        } else {
+            art()
+            Text(
+                title, Modifier.padding(24.dp, 18.dp, 24.dp, 0.dp), color = Color.White, textAlign = TextAlign.Center, maxLines = 2,
+                overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.headlineSmall,
+            )
+        }
+        Text(line, Modifier.padding(24.dp, 6.dp, 24.dp, 0.dp), color = Color.White, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+        if (detail != null) {
+            Text(detail, Modifier.padding(24.dp, 4.dp), color = Color.White.copy(alpha = ReadableColor.SECONDARY_ALPHA), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
+        }
+        Row(Modifier.padding(top = 18.dp, bottom = 20.dp), Arrangement.spacedBy(18.dp), Alignment.CenterVertically) {
+            RoundAction(R.drawable.ic_shuffle, stringResource(R.string.shuffle_play), enabled, onShuffle)
+            Button(
+                onPlay, Modifier.size(176.dp, 54.dp), enabled, CircleShape,
+                ButtonDefaults.buttonColors(Color.White, colors.ground, Color.White.copy(alpha = 0.3f), colors.ground),
+            ) {
+                Icon(painterResource(R.drawable.ic_play), null, Modifier.size(20.dp))
+                Text(stringResource(R.string.play), Modifier.padding(start = 8.dp), style = MaterialTheme.typography.titleMedium)
+            }
+            extra()
+        }
+    }
+}
+
+/** Açık renkli ağın üstünde de görünsün diye düğmenin arkasındaki koyu daire. */
+fun Modifier.onMesh(): Modifier = background(Color.Black.copy(alpha = 0.42f), CircleShape)
+
+@Composable
+fun RoundAction(icon: Int, description: String, enabled: Boolean, onClick: () -> Unit) = Box(Modifier.graphicsLayer { alpha = if (enabled) 1f else 0.4f }) {
+    IconAction(icon, description, { if (enabled) onClick() }, Modifier.background(Color.White.copy(alpha = 0.14f), CircleShape), size = 54.dp, tint = Color.White)
+}
+
+@Composable
+private fun Modifier.listMesh(colors: ListColors): Modifier {
+    val shader = remember { RuntimeShader(HERO) }
+    val brush = remember(shader) { ShaderBrush(shader) }
+    return drawBehind {
+        shader.setFloatUniform("size", size.width, size.height)
+        colors.mesh.forEachIndexed { i, color -> shader.setColorUniform("c$i", color.toArgb()) }
+        shader.setColorUniform("ground", colors.ground.toArgb())
+        drawRect(brush)
+    }
+}
+
+private const val HERO = """
+uniform float2 size;
+layout(color) uniform half4 c0;
+layout(color) uniform half4 c1;
+layout(color) uniform half4 c2;
+layout(color) uniform half4 c3;
+layout(color) uniform half4 ground;
+
+float near(float2 uv, float2 at) {
+    float2 d = uv - at;
+    return 1.0 / (dot(d, d) * 7.0 + 0.05);
+}
+half4 main(float2 p) {
+    float2 uv = p / size;
+    uv += 0.045 * float2(sin(uv.y * 6.0 + 0.7), cos(uv.x * 5.0 + 1.9));
+    float w0 = near(uv, float2(0.05, 0.22));
+    float w1 = near(uv, float2(0.98, 0.10));
+    float w2 = near(uv, float2(0.25, 0.62));
+    float w3 = near(uv, float2(0.95, 0.60));
+    half3 color = half3((c0.rgb * w0 + c1.rgb * w1 + c2.rgb * w2 + c3.rgb * w3) / (w0 + w1 + w2 + w3));
+    // Alta doğru zemine karışır; sınır düz değil, hafif eğik.
+    float down = p.y / size.y + 0.06 * (uv.x - 0.5);
+    return half4(mix(color, ground.rgb, half(smoothstep(0.36, 0.80, down))), 1.0);
+}
+"""

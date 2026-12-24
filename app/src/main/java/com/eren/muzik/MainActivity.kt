@@ -1,5 +1,13 @@
 package com.eren.muzik
 
+import android.os.SystemClock
+import android.view.View
+import android.view.ViewTreeObserver
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.withFrameMillis
+import kotlinx.coroutines.delay
+import java.time.Duration
+import java.time.Instant
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
@@ -35,7 +43,14 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge(SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT))
         super.onCreate(savedInstanceState)
         // Sistemin logosu tam altındaki açılış animasyonuna atlamadan geçsin.
-        splashScreen.setOnExitAnimationListener { it.remove() }
+        splashScreen.setOnExitAnimationListener { view ->
+            // Çubuklar M'ye oturmadan kaldırma.
+            val start = view.iconAnimationStart
+            val length = view.iconAnimationDuration
+            val left = if (start == null || length == null) 0 else Duration.between(Instant.now(), start.plus(length)).toMillis().coerceIn(0, 900)
+            view.postDelayed({ view.remove(); splashGone.value = true }, left)
+        }
+        if (savedInstanceState == null) holdSplash()
         if (savedInstanceState == null) readShared(intent)
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) { container.keepFresh() }
@@ -47,10 +62,36 @@ class MainActivity : ComponentActivity() {
                     val library: LibraryViewModel = viewModel()
                     val songs by library.songs.collectAsStateWithLifecycle()
                     val welcomed by container.settings.welcomed.collectAsStateWithLifecycle(null)
-                    Intro(ready = welcomed == false || (welcomed == true && songs != null)) { Root(welcomed) }
+                    val gone by splashGone.collectAsStateWithLifecycle()
+                    LaunchedEffect(welcomed, songs != null) {
+                        if (welcomed == null || welcomed == true && songs == null) return@LaunchedEffect
+                        // Liste kurulsun, sonra perde açılsın.
+                        repeat(4) { withFrameMillis {} }
+                        ready = true
+                        // Sistem logosu gösterilmediyse (yeniden açılış) bekletme.
+                        delay(1_200)
+                        splashGone.value = true
+                    }
+                    Intro(released = gone) { Root(welcomed) }
                 }
             }
         }
+    }
+
+    private val splashGone = MutableStateFlow(false)
+    private var ready = false
+
+    /** Uygulama kurulana dek ilk kareyi çizme; bu sırada sistemin logosu oynar. En çok 1,8 saniye. */
+    private fun holdSplash() {
+        val until = SystemClock.uptimeMillis() + 1_800
+        val content = findViewById<View>(android.R.id.content)
+        content.viewTreeObserver.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
+            override fun onPreDraw(): Boolean {
+                if (!ready && SystemClock.uptimeMillis() < until) return false
+                content.viewTreeObserver.removeOnPreDrawListener(this)
+                return true
+            }
+        })
     }
 
     @Composable
@@ -59,7 +100,7 @@ class MainActivity : ComponentActivity() {
         fun setWelcomed(value: Boolean) {
             lifecycleScope.launch { container.settings.setWelcomed(value) }
         }
-        Crossfade(welcomed, animationSpec = tween(350), label = "karşılama") { seen ->
+        Crossfade(welcomed, animationSpec = tween(if (welcomed == null) 0 else 350), label = "karşılama") { seen ->
             when {
                 seen == null -> Unit
                 !seen -> WelcomeScreen(onDone = { setWelcomed(true) })

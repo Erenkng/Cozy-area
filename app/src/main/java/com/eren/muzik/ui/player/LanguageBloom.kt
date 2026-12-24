@@ -84,7 +84,7 @@ fun LanguageBloom(view: TranslationView, color: Color, onDownload: () -> Unit, o
                     translationY = (1f - grow.value) * 70.dp.toPx()
                 }
                 .navigationBarsPadding()
-                .padding(36.dp, 24.dp, 36.dp, 30.dp),
+                .padding(32.dp, 28.dp, 32.dp, 30.dp),
             Arrangement.spacedBy(10.dp),
         ) {
             Icon(painterResource(R.drawable.ic_translate), null, Modifier.size(30.dp), tint = Color.White)
@@ -117,6 +117,7 @@ fun LanguageBloom(view: TranslationView, color: Color, onDownload: () -> Unit, o
     }
 }
 
+// Kartın köşesi 44 = düğmenin yarıçapı 26 + boşluk 18.
 /** Dil paketi başına yaklaşık boyut. */
 private const val MEGABYTES = 30
 
@@ -132,7 +133,7 @@ private fun DrawScope.mound(amount: Float): Path {
     val right = left + width
     val bottom = size.height - lift
     val top = bottom - height
-    val round = minOf(34.dp.toPx(), width / 2, height / 2)
+    val round = minOf(44.dp.toPx(), width / 2, height / 2)
     // Etek: yere dokunduğu sürece dışa doğru yumuşakça yayılır.
     val skirt = minOf(46.dp.toPx() * (1f - segment(t, 0.45f, 0.8f)), height / 2)
     return Path().apply {

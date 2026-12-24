@@ -6,6 +6,7 @@ import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Transaction
 import com.eren.muzik.core.TextKey
+import com.eren.muzik.data.CoverCandidate
 import com.eren.muzik.data.CoverResult
 import com.eren.muzik.data.KnownSong
 import com.eren.muzik.data.OnlineRow
@@ -162,6 +163,14 @@ abstract class SongDao {
         AND (s.artist_id IS NULL OR s.album_id IS NULL OR s.cover_key = '') AND s.tagged_at IS NULL""",
     )
     abstract fun untaggedCount(): Flow<Int>
+
+    @Query(
+        """SELECT s.id, s.title, s.title_raw, ar.name AS artist, s.duration_ms, s.cover_key, s.video_id IS NOT NULL AS from_video
+        FROM songs s LEFT JOIN artists ar ON ar.id = s.artist_id
+        WHERE $LOCAL AND s.user_edited = 0 AND s.missing = 0 AND s.duration_ms BETWEEN 40000 AND 900000 AND (:all OR s.tagged_at IS NULL)
+        ORDER BY s.play_count DESC, s.id DESC""",
+    )
+    abstract suspend fun coverTargets(all: Boolean): List<CoverCandidate>
 
     @Query("UPDATE songs SET tagged_at = :at WHERE id = :id")
     abstract suspend fun markTagged(id: Long, at: Long)
@@ -331,7 +340,7 @@ data class CoverTarget(val id: Long, @ColumnInfo(name = "media_uri") val mediaUr
 /** Şarkı satırı için sütunlar; ardından WHERE ya da ORDER BY gelir. */
 internal const val SONG_LIST_COLUMNS = """SELECT s.id, s.title, ar.name AS artist, al.name AS album, s.duration_ms,
     NULLIF(s.cover_key, '') AS cover_key, s.cover_color, s.missing, s.added_at, s.play_count,
-    s.media_uri LIKE 'youtube:%' AS online
+    s.media_uri LIKE 'youtube:%' AS online, s.liked
     FROM songs s LEFT JOIN artists ar ON ar.id = s.artist_id LEFT JOIN albums al ON al.id = s.album_id"""
 
 /** Telefonda dosyası olan şarkılar; çevrimiçi çalınanlar kütüphanede görünmez. */

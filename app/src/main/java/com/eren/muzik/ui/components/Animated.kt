@@ -1,5 +1,7 @@
 package com.eren.muzik.ui.components
 
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
@@ -41,9 +43,7 @@ import androidx.compose.ui.unit.dp
 import com.eren.muzik.R
 import com.eren.muzik.ui.motion.Motion
 import com.eren.muzik.ui.motion.lerp
-import kotlin.math.PI
 import kotlin.math.abs
-import kotlin.math.cos
 import kotlin.math.sin
 
 /** Basınca hafifçe içeri çöker, bırakınca yaylanır. */
@@ -118,40 +118,18 @@ fun PlayButton(
     }
 }
 
-/** Kalp büyüyüp dolar, çevresine sekiz nokta saçılır [M06]. Yalnız beğenince; açılışta ve geri alınca saçılmaz. */
+/** Beğenince kalbin içi alttan dolar, geri alınca boşalır; başka hareket yok. */
 @Composable
 fun LikeButton(songId: Long, liked: Boolean, tint: Color, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val scale = remember { Animatable(1f) }
-    val burst = remember { Animatable(1f) }
-    var seen by remember { mutableStateOf(songId to liked) }
-    LaunchedEffect(songId, liked) {
-        val before = seen
-        seen = songId to liked
-        if (before.first != songId || before.second == liked || !liked || !Motion.enabled) return@LaunchedEffect
-        burst.snapTo(0f)
-        scale.animateTo(1.25f, Motion.fastSpatial())
-        scale.animateTo(1f, Motion.fastSpatial())
-    }
-    LaunchedEffect(burst.value == 0f) { if (burst.value == 0f) burst.animateTo(1f, Motion.colorFlow()) }
+    // Şarkı değişince dolmaz, doğrudan doğru haliyle gelir.
+    val filled = remember(songId) { Animatable(if (liked) 1f else 0f) }
+    LaunchedEffect(songId, liked) { filled.animateTo(if (liked) 1f else 0f, Motion.iconMorph()) }
     IconButton(onClick, modifier.size(48.dp)) {
-        Box(contentAlignment = Alignment.Center) {
-            Canvas(Modifier.size(48.dp)) {
-                val t = burst.value
-                if (t >= 1f) return@Canvas
-                repeat(8) { i ->
-                    val angle = i * PI / 4
-                    val distance = lerp(10.dp.toPx(), 23.dp.toPx(), t)
-                    drawCircle(
-                        tint.copy(alpha = 1f - t),
-                        lerp(3.dp.toPx(), 1.dp.toPx(), t),
-                        center + Offset(cos(angle).toFloat() * distance, sin(angle).toFloat() * distance),
-                    )
-                }
-            }
+        Box {
+            Icon(painterResource(R.drawable.ic_heart), stringResource(if (liked) R.string.unlike else R.string.like), Modifier.size(24.dp), tint = tint)
             Icon(
-                painterResource(if (liked) R.drawable.ic_heart_filled else R.drawable.ic_heart),
-                stringResource(if (liked) R.string.unlike else R.string.like),
-                Modifier.size(24.dp).graphicsLayer { scaleX = scale.value; scaleY = scale.value },
+                painterResource(R.drawable.ic_heart_filled), null,
+                Modifier.size(24.dp).drawWithContent { clipRect(top = size.height * (1f - filled.value)) { this@drawWithContent.drawContent() } },
                 tint = tint,
             )
         }

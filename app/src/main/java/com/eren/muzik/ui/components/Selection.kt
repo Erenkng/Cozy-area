@@ -41,7 +41,7 @@ class Selection {
 fun SelectionBar(selection: Selection, onQueue: () -> Unit, onPlaylist: () -> Unit, onRemove: (() -> Unit)?, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     Row(
-        modifier.padding(12.dp, 0.dp, 12.dp, 8.dp).fillMaxWidth().clip(CircleShape).background(colors.surfaceContainerHighest).heightIn(min = 56.dp).padding(horizontal = 8.dp),
+        modifier.padding(12.dp, 0.dp, 12.dp, 8.dp).fillMaxWidth().clip(CircleShape).background(colors.surfaceContainerHighest).heightIn(min = 56.dp).padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconAction(R.drawable.ic_close, stringResource(R.string.selection_clear), selection::clear)

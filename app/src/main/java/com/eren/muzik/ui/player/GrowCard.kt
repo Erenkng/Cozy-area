@@ -35,6 +35,10 @@ import com.eren.muzik.ui.motion.Motion
 import com.eren.muzik.ui.motion.lerp
 import com.eren.muzik.ui.motion.segment
 
+/** Kartın köşesi: içindeki 48 dp düğmenin yarıçapı (24) + çevresindeki boşluk (16). Kenarlar eş merkezli durur. */
+internal val CardCorner = 40.dp
+internal val CardGap = 16.dp
+
 /** Oynatıcıda kendi içinden büyüyüp bilgisini gösteren düğmeler. */
 enum class Growing { OUTPUT, QUALITY, MENU }
 
@@ -98,7 +102,7 @@ fun GrowCard(state: GrowState, color: () -> Color, content: @Composable (Growing
             .drawWithContent {
                 val t = grow.value
                 val rect = Rect(lerp(from.left, target.left, t), lerp(from.top, target.top, t), lerp(from.right, target.right, t), lerp(from.bottom, target.bottom, t))
-                val corner = CornerRadius(lerp(from.height / 2, 30.dp.toPx(), t.coerceIn(0f, 1f)))
+                val corner = CornerRadius(lerp(from.height / 2, CardCorner.toPx(), t.coerceIn(0f, 1f)))
                 val shape = Path().apply { addRoundRect(RoundRect(rect, corner)) }
                 drawPath(shape, color(), alpha = segment(t, 0f, 0.25f))
                 clipPath(shape) { this@drawWithContent.drawContent() }

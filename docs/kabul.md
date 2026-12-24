@@ -94,3 +94,7 @@ Bilgisayarda ekran görüntüsüyle görüldü: üç düğmenin büyüyüp kapan
 ## Takılma, sıra paneli, yüzen mini oynatıcı, sanatçı sayfası (24.12.2026)
 
 Bilgisayarda: sıra panelinin önce tam ekran açılıp yarıya düştüğü görüldü, düzeltmeden sonra tek yönde açıldı. Kapak geçişi, hapın ekrana büyümesi ve dört ekran görüntüyle denetlendi; renk ağı CanvasKit'te çizildi. 1000 şarkılık sırada uzun karelerin %96'sı çizim çıktı, uygulama kodunda tıkanma yok. **Telefonda denenmedi:** gerçek kare hızı, release sürümün kurulması ve motorun onda çalışması, sanatçı bilgisinin gelmesi.
+
+## Kitaplık rafı, liste sayfası, söz ekranı, çok dilli çeviri (24.12.2026)
+
+Bilgisayarda ekran görüntüsüyle görüldü: raf (liste ve ızgara), süzgeç, liste sayfası, denetimlerin 5 saniyede çekilip dokununca dönmesi, sıra paneli. Birim testler: satır satır dil, söz yaylarının sıçramaması, çerçeveli kapak, sanatçı yedeği, sanatçının bütün şarkıları. Canlı Deezer'da bir sanatçının şarkı sayısı 50'den 206'ya çıktı. **Telefonda denenmedi:** açılış animasyonu, kapakların yenilenmesi, dillerin toplu inmesi, iki dilli sözün gerçek çevirisi, akıcılık.

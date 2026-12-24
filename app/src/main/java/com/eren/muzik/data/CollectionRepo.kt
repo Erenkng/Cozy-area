@@ -1,11 +1,14 @@
 package com.eren.muzik.data
 
+import kotlinx.coroutines.flow.map
 import androidx.room.ColumnInfo
 import com.eren.muzik.core.Clock
 import com.eren.muzik.data.db.CollectionDao
 import com.eren.muzik.data.db.PlaylistEntity
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.flowOf
 
 /** [dbName] sıranın nereden geldiği olarak player_state'e de yazılır. */
@@ -26,6 +29,20 @@ data class CollectionRow(
     @ColumnInfo(name = "cover_color") val coverColor: Int?,
 )
 
+data class CollectionUse(val type: String, val id: String, @ColumnInfo(name = "used_at") val usedAt: Long)
+
+/** Kitaplığın karışık listesindeki bir satır. */
+data class ShelfEntry(
+    val type: CollectionType,
+    val id: String,
+    val title: String,
+    /** Albümde sanatçının adı. */
+    val owner: String?,
+    val count: Int,
+    val covers: List<Pair<String, Int?>>,
+    val usedAt: Long,
+)
+
 data class PlaylistRow(val id: Long, val name: String, val count: Int)
 
 data class PlaylistCover(
@@ -35,6 +52,8 @@ data class PlaylistCover(
 )
 
 data class Playlist(val id: Long, val name: String, val count: Int, val covers: List<PlaylistCover>)
+
+private const val DAY_MS = 24 * 60 * 60 * 1000L
 
 class CollectionRepo(private val dao: CollectionDao, private val clock: Clock) {
     val albums = dao.albums()
@@ -48,6 +67,19 @@ class CollectionRepo(private val dao: CollectionDao, private val clock: Clock) {
         rows.map { Playlist(it.id, it.name, it.count, byList[it.id].orEmpty().distinctBy(PlaylistCover::coverKey).take(4)) }
     }
 
+    /** Listeler, albümler ve sanatçılar bir arada; son çalınan üstte. */
+    val shelf: Flow<List<ShelfEntry>> = combine(playlists, albums, artists, dao.uses()) { lists, albums, artists, uses ->
+        val used = uses.associate { (it.type to it.id) to it.usedAt }
+        fun row(type: CollectionType, row: CollectionRow) = ShelfEntry(
+            type, row.id, row.title, row.subtitle, row.count, listOfNotNull(row.coverKey?.let { it to row.coverColor }), used[type.dbName to row.id] ?: 0,
+        )
+        val all = lists.map { list ->
+            val id = list.id.toString()
+            ShelfEntry(CollectionType.PLAYLIST, id, list.name, null, list.count, list.covers.map { it.coverKey to it.coverColor }, used["playlist" to id] ?: 0)
+        } + albums.map { row(CollectionType.ALBUM, it) } + artists.map { row(CollectionType.ARTIST, it) }
+        all.sortedByDescending { it.usedAt }
+    }.flowOn(Dispatchers.Default)
+
     fun albumsOf(artistId: Long): Flow<List<CollectionRow>> = dao.albumsOf(artistId)
 
     fun songs(type: CollectionType, id: String): Flow<List<SongListItem>> = when (type) {
@@ -57,6 +89,10 @@ class CollectionRepo(private val dao: CollectionDao, private val clock: Clock) {
         CollectionType.ARTIST -> dao.artistSongs(id.toLong())
         CollectionType.FOLDER -> dao.folderSongs(id)
     }
+
+    /** Çalma listesinin en son kaç gün önce değiştiği; ötekilerde null. */
+    fun updatedDaysAgo(type: CollectionType, id: String): Flow<Int?> =
+        if (type != CollectionType.PLAYLIST) flowOf(null) else dao.playlistUpdated(id.toLong()).map { at -> at?.let { ((clock.wallMs() - it) / DAY_MS).toInt().coerceAtLeast(0) } }
 
     /** Beğenilenlerin adı ekranda yazılır; null döner. */
     fun name(type: CollectionType, id: String?): Flow<String?> = when (type) {

@@ -6,6 +6,7 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
 import com.eren.muzik.data.CollectionRow
+import com.eren.muzik.data.CollectionUse
 import com.eren.muzik.data.PlaylistCover
 import com.eren.muzik.data.PlaylistRow
 import com.eren.muzik.data.SongListItem
@@ -19,7 +20,7 @@ abstract class CollectionDao {
         """SELECT CAST(al.id AS TEXT) AS id, al.name AS title, ar.name AS subtitle, COUNT(*) AS count,
         MAX(NULLIF(s.cover_key, '')) AS cover_key, s.cover_color
         FROM songs s JOIN albums al ON al.id = s.album_id LEFT JOIN artists ar ON ar.id = al.artist_id
-        GROUP BY al.id ORDER BY al.name_key""",
+        WHERE $LOCAL GROUP BY al.id ORDER BY al.name_key""",
     )
     abstract fun albums(): Flow<List<CollectionRow>>
 
@@ -27,7 +28,7 @@ abstract class CollectionDao {
         """SELECT CAST(al.id AS TEXT) AS id, al.name AS title, ar.name AS subtitle, COUNT(*) AS count,
         MAX(NULLIF(s.cover_key, '')) AS cover_key, s.cover_color
         FROM songs s JOIN albums al ON al.id = s.album_id LEFT JOIN artists ar ON ar.id = al.artist_id
-        WHERE s.artist_id = :artistId GROUP BY al.id ORDER BY al.year DESC, al.name_key""",
+        WHERE $LOCAL AND s.artist_id = :artistId GROUP BY al.id ORDER BY al.year DESC, al.name_key""",
     )
     abstract fun albumsOf(artistId: Long): Flow<List<CollectionRow>>
 
@@ -47,6 +48,17 @@ abstract class CollectionDao {
         FROM songs s WHERE $LOCAL GROUP BY s.folder ORDER BY s.folder COLLATE NOCASE""",
     )
     abstract fun folders(): Flow<List<CollectionRow>>
+
+    /** Kümelerin en son ne zaman çalındığı, çalınmadıysa eklendiği. */
+    @Query(
+        """SELECT 'album' AS type, CAST(s.album_id AS TEXT) AS id, MAX(MAX(COALESCE(s.last_played_at, 0), s.added_at)) AS used_at
+        FROM songs s WHERE $LOCAL AND s.album_id IS NOT NULL GROUP BY s.album_id
+        UNION ALL SELECT 'artist', CAST(s.artist_id AS TEXT), MAX(MAX(COALESCE(s.last_played_at, 0), s.added_at))
+        FROM songs s WHERE $LOCAL AND s.artist_id IS NOT NULL GROUP BY s.artist_id
+        UNION ALL SELECT 'playlist', CAST(p.id AS TEXT), MAX(p.updated_at, COALESCE((SELECT MAX(COALESCE(s.last_played_at, 0))
+        FROM playlist_songs ps JOIN songs s ON s.id = ps.song_id WHERE ps.playlist_id = p.id), 0)) FROM playlists p""",
+    )
+    abstract fun uses(): Flow<List<CollectionUse>>
 
     @Query("SELECT COUNT(*) FROM songs WHERE liked = 1")
     abstract fun likedCount(): Flow<Int>
@@ -77,6 +89,9 @@ abstract class CollectionDao {
         WHERE s.cover_key <> '' ORDER BY ps.playlist_id, ps.position""",
     )
     abstract fun playlistCovers(): Flow<List<PlaylistCover>>
+
+    @Query("SELECT updated_at FROM playlists WHERE id = :id")
+    abstract fun playlistUpdated(id: Long): Flow<Long?>
 
     @Query("SELECT name FROM playlists WHERE id = :id")
     abstract fun playlistName(id: Long): Flow<String?>

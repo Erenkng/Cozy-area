@@ -168,7 +168,8 @@ class YouTubeViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Hazır liste; önce kayıtlı olan, çevrimiçiyse yenisi. */
     suspend fun chart(id: String): Pair<CatalogList, List<YouTubeVideo>>? =
-        container.catalogRepo.load(id, container.online.first())?.let { (list, tracks) -> list to tracks.map { it.toVideo() } }
+        // Bağlantı sorulmaz, denenir; olmazsa kayıtlısı gelir.
+        container.catalogRepo.load(id, online = true)?.let { (list, tracks) -> list to tracks.map { it.toVideo() } }
 
     fun openPlaylist(id: String) {
         if (_playlist.value.source == id && _playlist.value.problem == null) return

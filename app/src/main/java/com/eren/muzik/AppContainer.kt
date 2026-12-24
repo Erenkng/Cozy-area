@@ -1,5 +1,7 @@
 package com.eren.muzik
 
+import com.eren.muzik.artist.CatalogArtist
+import com.eren.muzik.data.ReleaseInfo
 import android.content.Context
 import android.net.ConnectivityManager
 import android.os.SystemClock
@@ -87,6 +89,7 @@ class AppContainer(private val context: Context) {
             WebArtistSource(clock, http),
             images = { bytes -> withContext(Dispatchers.IO) { coverStore.makeFrom(bytes)?.let { it.key to it.color } } },
             clock,
+            catalog = { name -> deezer.profile(name)?.let { (photo, albums) -> CatalogArtist(photo, albums.map { (year, title) -> ReleaseInfo(year, title) }) } },
         )
     }
     private val http = Http()
@@ -109,6 +112,7 @@ class AppContainer(private val context: Context) {
             if (!ready) return@collectLatest
             // Önce etiket: sanatçısı düzelen şarkının sözü ve fotoğrafı da bulunabilsin.
             songTagger.complete(if (isMetered()) 10 else 80)
+            songTagger.refreshCovers(if (isMetered()) 5 else 60, all = false, ::isPoorCover)
             artistInfoRepo.refreshStale(if (isMetered()) 5 else 25)
             lyricsRepo.fill(if (isMetered()) 5 else 40)
         }
@@ -157,9 +161,12 @@ class AppContainer(private val context: Context) {
             allowed = { settings.completeTags.first() },
         )
     }
+    /** Kapak küçük ya da kare değil mi? */
+    suspend fun isPoorCover(key: String) = withContext(Dispatchers.IO) { coverStore.isPoor(key) }
+
     val translator: Translator by lazy { MlKitTranslator(context) }
     val lyricsTranslation by lazy { LyricsTranslation(database.lyricsDao(), translator) }
-    val onlineSongs by lazy { OnlineSongs(libraryRepo, coverStore, thumbnails, http, deezer, clock) }
+    val onlineSongs by lazy { OnlineSongs(libraryRepo, coverStore, thumbnails, http, deezer, clock) { songTagger.coverUrl(it) } }
 
     val ytDlpRunner: YtDlpRunner by lazy { AndroidYtDlpRunner(context) }
     val motor by lazy { Motor(ytDlpRunner, clock, { settings.motorUpdatedAt.first() }, settings::setMotorUpdatedAt) }

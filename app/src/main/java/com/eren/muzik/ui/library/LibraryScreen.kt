@@ -1,5 +1,7 @@
 package com.eren.muzik.ui.library
 
+import androidx.activity.compose.BackHandler
+import com.eren.muzik.data.CollectionType
 import com.eren.muzik.ui.components.LocalBottomSpace
 import android.Manifest
 import android.content.Intent
@@ -81,28 +83,26 @@ import com.eren.muzik.data.SongSort
 import com.eren.muzik.library.ScanProgress
 import com.eren.muzik.player.PlayContext
 import com.eren.muzik.ui.SongActions
-import com.eren.muzik.ui.collection.AlbumsSection
-import com.eren.muzik.ui.collection.ArtistsSection
 import com.eren.muzik.ui.collection.CollectionRef
 import com.eren.muzik.ui.collection.CollectionViewModel
 import com.eren.muzik.ui.collection.FoldersSection
-import com.eren.muzik.ui.collection.PlaylistsSection
 import com.eren.muzik.ui.collection.durationText
 import com.eren.muzik.ui.components.IconAction
 import com.eren.muzik.ui.components.SongRow
 import com.eren.muzik.ui.components.coverGlow
 import com.eren.muzik.ui.motion.Motion
 
-private enum class Section(@param:StringRes val label: Int) {
+/** Üstteki süzgeçler; hiçbiri seçili değilse her şey bir arada. */
+private enum class Section(@param:StringRes val label: Int, val type: CollectionType? = null) {
+    PLAYLISTS(R.string.section_playlists, CollectionType.PLAYLIST),
     SONGS(R.string.section_songs),
-    PLAYLISTS(R.string.section_playlists),
-    ALBUMS(R.string.section_albums),
-    ARTISTS(R.string.section_artists),
+    ALBUMS(R.string.section_albums, CollectionType.ALBUM),
+    ARTISTS(R.string.section_artists, CollectionType.ARTIST),
     FOLDERS(R.string.section_folders),
 }
 
 /**
- * Üstte başlık ve bölümler, altta seçilen bölüm. Aşağı kaydırınca başlık kapanır, bölümler yerinde kalır.
+ * Üstte başlık ve süzgeçler, altta tek raf. Aşağı kaydırınca başlık kapanır, süzgeçler yerinde kalır.
  * [onMessage] taramanın sonucunu bir kez söyler; ekranda durup kalmaz.
  */
 @Composable
@@ -128,9 +128,10 @@ fun LibraryScreen(
     LaunchedEffect(granted) { if (granted && scan == ScanState()) viewModel.startScan() }
     ScanResult(scan, onMessage)
 
-    var section by rememberSaveable { mutableStateOf(Section.SONGS) }
+    var section by rememberSaveable { mutableStateOf<Section?>(null) }
     val places = rememberSaveableStateHolder()
     val header = remember { CollapsingHeader() }
+    BackHandler(section != null && !songs.selection.active) { section = null }
 
     Column(Modifier.fillMaxSize().coverGlow(coverColor).statusBarsPadding().nestedScroll(header)) {
         Row(
@@ -139,12 +140,10 @@ fun LibraryScreen(
         ) {
             Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.tab_library), style = MaterialTheme.typography.headlineLarge)
-                Text(
-                    subtitle(section, scan, sorted, collections),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                )
+                val status = subtitle(section, scan, sorted)
+                AnimatedVisibility(status.isNotEmpty()) {
+                    Text(status, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                }
             }
             IconAction(R.drawable.ic_refresh, stringResource(R.string.rescan), { if (granted) viewModel.startScan() })
             IconAction(R.drawable.ic_settings, stringResource(R.string.settings), onSettings)
@@ -154,65 +153,54 @@ fun LibraryScreen(
         if (!granted) Box(Modifier.padding(16.dp, 8.dp)) { PermissionNotice(onResult = { granted = it }) }
         Crossfade(section, Modifier.weight(1f).softTop(), Motion.fade(), label = "bölüm") { shown ->
             // Bölüme dönünce liste kaldığı yerde.
-            places.SaveableStateProvider(shown) {
+            places.SaveableStateProvider(shown?.name ?: "raf") {
                 when (shown) {
                     Section.SONGS -> SongsSection(sorted, viewModel::setSort, songs)
-                    Section.PLAYLISTS -> PlaylistsSection(collections, onOpen)
-                    Section.ALBUMS -> AlbumsSection(collections, onOpen)
-                    Section.ARTISTS -> ArtistsSection(collections, onOpen)
                     Section.FOLDERS -> FoldersSection(collections, onOpen)
+                    else -> ShelfSection(shown?.type, sorted?.songs?.size ?: 0, viewModel, collections, onSongs = { section = Section.SONGS }, onOpen)
                 }
             }
         }
     }
 }
 
+/** Tarama sürerken nerede olduğu, şarkılarda sayı ve süre; başka yerde boş. */
 @Composable
-private fun subtitle(section: Section, scan: ScanState, sorted: SortedSongs?, collections: CollectionViewModel): String {
+private fun subtitle(section: Section?, scan: ScanState, sorted: SortedSongs?): String {
     when (val progress = scan.progress) {
         ScanProgress.Listing -> return stringResource(R.string.scan_listing)
         is ScanProgress.Songs -> if (progress.total > 0) return stringResource(R.string.scan_songs, progress.done, progress.total)
         is ScanProgress.Covers -> return stringResource(R.string.scan_covers, progress.done, progress.total)
         else -> Unit
     }
-    val playlists by collections.playlists.collectAsStateWithLifecycle()
-    val albums by collections.albums.collectAsStateWithLifecycle()
-    val artists by collections.artists.collectAsStateWithLifecycle()
-    val folders by collections.folders.collectAsStateWithLifecycle()
-    return when (section) {
-        Section.SONGS -> sorted?.songs?.let { list ->
-            val count = pluralStringResource(R.plurals.song_count, list.size, list.size)
-            if (list.isEmpty()) count else count + " · " + durationText(list.sumOf { it.durationMs })
-        }
-        Section.PLAYLISTS -> playlists?.let { stringResource(R.string.count_playlists, it.size) }
-        Section.ALBUMS -> albums?.let { stringResource(R.string.count_albums, it.size) }
-        Section.ARTISTS -> artists?.let { stringResource(R.string.count_artists, it.size) }
-        Section.FOLDERS -> folders?.let { stringResource(R.string.count_folders, it.size) }
-    }.orEmpty()
+    val list = sorted?.songs?.takeIf { section == Section.SONGS && it.isNotEmpty() } ?: return ""
+    return pluralStringResource(R.plurals.song_count, list.size, list.size) + " · " + durationText(list.sumOf { it.durationMs })
 }
 
+/** Biri seçilince ötekiler çekilir, başına kaldırma düğmesi gelir. */
 @Composable
-private fun SectionChips(selected: Section, onSelect: (Section) -> Unit) {
+private fun SectionChips(selected: Section?, onSelect: (Section?) -> Unit) {
     val colors = MaterialTheme.colorScheme
-    val state = rememberLazyListState()
-    // Seçilen bölüm yarım görünüyorsa tam görünür olsun.
-    LaunchedEffect(selected) { state.animateScrollToItem((selected.ordinal - 1).coerceAtLeast(0)) }
-    LazyRow(state = state, contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        items(Section.entries) { section ->
-            val isSelected = section == selected
-            val background by animateColorAsState(
-                if (isSelected) colors.onBackground else colors.onBackground.copy(alpha = 0.1f), Motion.defaultEffects(), label = "zemin",
-            )
-            val content by animateColorAsState(if (isSelected) colors.background else colors.onBackground, Motion.defaultEffects(), label = "yazı")
+    LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (selected != null) {
+            item("clear") {
+                IconAction(
+                    R.drawable.ic_close, stringResource(R.string.library_clear), { onSelect(null) },
+                    Modifier.animateItem().background(colors.onBackground.copy(alpha = 0.1f), CircleShape), size = 36.dp, iconSize = 18.dp,
+                )
+            }
+        }
+        items(Section.entries.filter { selected == null || it == selected }, key = { it.name }) { section ->
+            val isOn = section == selected
+            val background by animateColorAsState(if (isOn) colors.onBackground else colors.onBackground.copy(alpha = 0.1f), Motion.defaultEffects(), label = "zemin")
+            val content by animateColorAsState(if (isOn) colors.background else colors.onBackground, Motion.defaultEffects(), label = "yazı")
             Box(
-                Modifier.heightIn(min = 48.dp).selectable(isSelected, null, null, role = Role.Tab) { onSelect(section) },
+                Modifier.animateItem().heightIn(min = 48.dp).selectable(isOn, null, null, role = Role.Tab) { onSelect(if (isOn) null else section) },
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    stringResource(section.label),
-                    Modifier.background(background, CircleShape).padding(horizontal = 16.dp, vertical = 8.dp),
-                    color = content,
-                    style = MaterialTheme.typography.labelLarge,
+                    stringResource(section.label), Modifier.background(background, CircleShape).padding(horizontal = 16.dp, vertical = 8.dp),
+                    color = content, style = MaterialTheme.typography.labelLarge,
                 )
             }
         }

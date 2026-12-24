@@ -57,7 +57,7 @@ class CoverMix {
         // Resim gelmeden başlarsa geçişin yarısı boş kapakla geçer.
         withTimeoutOrNull(READY_MS) { snapshotFlow { ready }.first { it } }
         val start = amount
-        val length = lerp(780f, 260f, start)
+        val length = lerp(1_250f, 420f, start)
         var passed = 0f
         var last = withFrameMillis { it }
         while (passed < length) withFrameMillis { now ->

@@ -46,6 +46,7 @@ data class SongListItem(
     @ColumnInfo(name = "play_count") val playCount: Int,
     /** Telefonda yok, YouTube'dan çalınır. */
     val online: Boolean = false,
+    val liked: Boolean = false,
 )
 
 /** Çalmak ve oynatıcıda göstermek için gereken her şey. */
@@ -82,6 +83,18 @@ data class TagTarget(
     val album: String?,
     @ColumnInfo(name = "duration_ms") val durationMs: Long,
     @ColumnInfo(name = "has_cover") val hasCover: Boolean,
+)
+
+/** Kapağı yenilenebilecek şarkı. */
+data class CoverCandidate(
+    val id: Long,
+    val title: String,
+    @ColumnInfo(name = "title_raw") val titleRaw: String,
+    val artist: String?,
+    @ColumnInfo(name = "duration_ms") val durationMs: Long,
+    @ColumnInfo(name = "cover_key") val coverKey: String?,
+    /** YouTube'dan indirildi; kapağı video resmidir. */
+    @ColumnInfo(name = "from_video") val fromVideo: Boolean,
 )
 
 data class SongRef(val id: Long, val mediaUri: String)

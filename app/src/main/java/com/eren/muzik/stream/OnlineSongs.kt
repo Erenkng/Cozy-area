@@ -1,5 +1,6 @@
 package com.eren.muzik.stream
 
+import com.eren.muzik.data.PlayableSong
 import com.eren.muzik.catalog.DeezerCatalog
 import com.eren.muzik.core.Clock
 import com.eren.muzik.core.TitleRules
@@ -24,6 +25,8 @@ class OnlineSongs(
     private val http: Http,
     private val deezer: DeezerCatalog,
     private val clock: Clock,
+    /** YouTube şarkısının albüm kapağı katalogda; kesin eşleşme yoksa null. Video resminde kapak çoğu zaman çerçeve içinde küçüktür. */
+    private val findCover: suspend (PlayableSong) -> String?,
 ) {
     private val upgraded = HashSet<Long>()
     private val coverUrls = HashMap<String, String?>()
@@ -52,9 +55,10 @@ class OnlineSongs(
 
     /** Çalmaya başlayan şarkının büyük kapağı. Değiştiyse true. */
     suspend fun largeCover(songId: Long): Boolean {
-        val key = library.song(songId).first()?.let { OnlineUri.key(it.mediaUri) } ?: return false
+        val song = library.song(songId).first() ?: return false
+        val key = OnlineUri.key(song.mediaUri) ?: return false
         if (songId in upgraded) return false
-        for (url in largeUrls(key)) {
+        for (url in largeUrls(key, song)) {
             val answer = try {
                 http.get(url, limit = 3_000_000)
             } catch (_: IOException) {
@@ -68,8 +72,14 @@ class OnlineSongs(
         return false
     }
 
-    private suspend fun largeUrls(key: String): List<String> = when {
-        !OnlineUri.isCatalog(key) -> listOf("maxresdefault", "hq720", "mqdefault").map { "https://i.ytimg.com/vi/$key/$it.jpg" }
+    private suspend fun largeUrls(key: String, song: PlayableSong): List<String> = when {
+        !OnlineUri.isCatalog(key) -> listOfNotNull(
+            try {
+                findCover(song)
+            } catch (_: IOException) {
+                null
+            },
+        ) + listOf("maxresdefault", "hq720", "mqdefault").map { "https://i.ytimg.com/vi/$key/$it.jpg" }
         key.startsWith("deezer/") -> try {
             listOfNotNull(deezer.coverOf(key.substringAfter('/')))
         } catch (_: IOException) {

@@ -91,7 +91,7 @@
     <string name="rename">Adını değiştir</string>
     <string name="delete_playlist">Listeyi sil</string>
     <string name="delete_playlist_title">“%1$s” silinsin mi?</string>
-    <string name="delete_playlist_explain">Yalnız liste silinir. Şarkılar telefonda ve kütüphanede kalır.</string>
+    <string name="delete_playlist_explain">Yalnız liste silinir. Şarkılar telefonda ve kitaplıkta kalır.</string>
     <string name="delete">Sil</string>
     <string name="done">Bitti</string>
     <string name="save">Kaydet</string>
@@ -105,10 +105,6 @@
     <string name="section_albums">Albümler</string>
     <string name="section_artists">Sanatçılar</string>
     <string name="section_folders">Klasörler</string>
-    <string name="count_playlists">%1$d liste</string>
-    <string name="count_albums">%1$d albüm</string>
-    <string name="count_artists">%1$d sanatçı</string>
-    <string name="count_folders">%1$d klasör</string>
     <string name="root_folder">Ana klasör</string>
     <string name="library_empty">Telefonda müzik bulunamadı. Şarkı attıktan sonra sağ üstteki düğmeyle yeniden tara.</string>
     <string name="sort_title">Ada göre</string>
@@ -118,7 +114,7 @@
     <!-- Sanatçı sayfası -->
     <string name="artist_most_played">En çok dinlediklerin</string>
     <string name="artist_about">Hakkında</string>
-    <string name="artist_albums">Kütüphanendeki albümler</string>
+    <string name="artist_albums">Kitaplığındaki albümler</string>
     <string name="artist_discography">Diskografi</string>
     <string name="group">Grup</string>
     <string name="founded">Kuruluş %1$d</string>
@@ -127,8 +123,8 @@
     <string name="read_less">Kısalt</string>
     <string name="wikipedia">Vikipedi’de aç</string>
     <string name="show_all">Tümünü göster (%1$d)</string>
-    <string name="in_library">Kütüphanende var</string>
-    <string name="artist_source">Bilgiler MusicBrainz ve Vikipedi’den (CC BY-SA), %1$s tarihinde alındı. Bunun için internete yalnız sanatçının adı gönderilir.</string>
+    <string name="in_library">Kitaplığında var</string>
+    <string name="artist_source">Bilgiler MusicBrainz, Vikipedi (CC BY-SA) ve Deezer’dan, %1$s tarihinde alındı. Bunun için internete yalnız sanatçının adı gönderilir.</string>
     <string name="artist_loading">Sanatçı bilgisi getiriliyor</string>
     <string name="artist_offline">İnternete bağlanınca sanatçının fotoğrafı ve bilgileri burada görünecek; sonra çevrimdışı da açılır.</string>
     <string name="artist_failed">Sanatçı bilgisi alınamadı; MusicBrainz ya da Vikipedi’ye ulaşılamadı.</string>
@@ -173,6 +169,47 @@
     <string name="key_testing">Deneniyor…</string>
     <string name="skip">Atla</string>
     <string name="key_privacy">Anahtar şifrelenip yalnız bu telefonda saklanır; Google’a yalnız YouTube’da ararken gider. Google hesabın uygulamaya girilmez.</string>
+
+    <!-- Görünüm ve kapaklar -->
+    <string name="settings_look">Görünüm</string>
+    <string name="nav_labels">Alt çubuktaki yazılar</string>
+    <string name="nav_always">Hep görünsün</string>
+    <string name="nav_always_detail">Her simgenin altında adı yazar.</string>
+    <string name="nav_selected">Yalnız seçili</string>
+    <string name="nav_selected_detail">Bulunduğun sekmenin adı yazar.</string>
+    <string name="nav_never">Gizle</string>
+    <string name="nav_never_detail">Yalnız simgeler; çubuk biraz alçalır.</string>
+    <string name="covers_refresh">Kapakları güncelle</string>
+    <string name="covers_running">Kapaklar güncelleniyor…</string>
+    <string name="covers_note">Eksik, küçük ya da kare olmayan kapakları Deezer’daki büyük halleriyle değiştirir. Müzik dosyaların değişmez.</string>
+    <string name="covers_looked">%1$d şarkıya bakıldı</string>
+    <string name="covers_changed">%1$d kapak yenilendi</string>
+    <string name="show_controls">Denetimleri göster</string>
+
+    <string name="languages_all">Bütün dilleri indir</string>
+    <string name="languages_all_running">Diller iniyor, durdurmak için dokun</string>
+    <string name="languages_all_progress">%1$d / %2$d dil indi</string>
+    <string name="languages_all_note">%1$d dil, yaklaşık %2$s GB. Sonra hiçbir şarkıda sormaz.</string>
+    <string name="languages_all_text">%1$d dil daha inecek; telefonda yaklaşık %2$s GB yer kaplar. Wi-Fi’dayken indirmen iyi olur. Uygulama kapanırsa durur, yeniden basınca kaldığı yerden sürer.</string>
+    <string name="languages_all_failed">Yarıda kaldı. İnenler duruyor, devam etmek için dokun.</string>
+    <string name="languages_all_space">Yer yetmiyor: yaklaşık %1$s GB gerekiyor.</string>
+
+    <!-- Kitaplık -->
+    <string name="library_all">Bütün şarkılar</string>
+    <string name="library_clear">Süzgeci kaldır</string>
+    <string name="library_recent">Son dinlenen</string>
+    <string name="library_grid">Izgara görünümü</string>
+    <string name="library_list">Liste görünümü</string>
+    <string name="kind_playlist">Liste</string>
+    <string name="kind_album">Albüm</string>
+    <string name="kind_artist">Sanatçı</string>
+    <string name="kind_pinned">Sabit</string>
+    <string name="updated_today">Bugün güncellendi</string>
+    <plurals name="updated_days">
+        <item quantity="one">%d gün önce güncellendi</item>
+        <item quantity="other">%d gün önce güncellendi</item>
+    </plurals>
+    <string name="queue_all">Hepsini sıraya ekle</string>
 
     <!-- Büyüyen kartlar -->
     <string name="output_phone">Bu telefon</string>
@@ -305,7 +342,7 @@
     <string name="source_deezer">Deezer</string>
     <string name="chart_download">Tümünü indir</string>
     <string name="chart_missing">Bu liste henüz alınamadı. İnternete bağlanınca açılır, sonra çevrimdışı da görünür.</string>
-    <string name="search_local">Telefonda</string>
+    <string name="search_local">Kitaplığında</string>
     <string name="load_more">Daha fazla</string>
     <string name="retry">Yeniden dene</string>
     <string name="yt_no_key">Önce kendi YouTube anahtarını ekle.</string>
@@ -322,7 +359,7 @@
     <string name="video_unavailable">Kullanılamıyor</string>
     <string name="video_unavailable_long">Bu video gizli, silinmiş ya da canlı yayın; indirilemez.</string>
     <string name="download_video">%1$s: indirme sırasına ekle</string>
-    <string name="already_queued">%1$s: zaten sırada ya da kütüphanende</string>
+    <string name="already_queued">%1$s: zaten sırada ya da kitaplığında</string>
     <string name="video_more">%1$s: diğer seçenekler</string>
     <string name="listen">Dinle</string>
     <string name="listen_online">Listeyi çevrimiçi dinle</string>
@@ -337,13 +374,13 @@
     <string name="queued_count">%1$d video sıraya eklendi</string>
     <string name="added_to_downloads">İndirme sırasına eklendi</string>
     <string name="already_in_queue">Bu video zaten sırada</string>
-    <string name="already_owned">Bu şarkı zaten kütüphanende</string>
+    <string name="already_owned">Bu şarkı zaten kitaplığında</string>
     <string name="not_youtube_link">Paylaşılan metinde YouTube bağlantısı bulunamadı</string>
     <string name="step_resolving">Hazırlanıyor</string>
     <string name="step_slow">Biraz uzun sürüyor, yedek yol da denenebilir</string>
     <string name="step_downloading">İndiriliyor</string>
     <string name="step_processing">Etiket ve kapak ekleniyor</string>
-    <string name="step_importing">Kütüphaneye ekleniyor</string>
+    <string name="step_importing">Kitaplığa ekleniyor</string>
     <string name="step_percent">%1$s · %%%2$d</string>
     <string name="downloads_queue">Sırada</string>
     <string name="downloads_failed">İnemeyenler</string>
@@ -351,7 +388,7 @@
     <string name="downloads_pause">Duraklat</string>
     <string name="downloads_resume">Sürdür</string>
     <string name="downloads_paused">Duraklatıldı; inen kısımlar duruyor</string>
-    <string name="downloads_offline">İnternet yok, bağlanınca sürecek. Kütüphanen çalışmaya devam ediyor.</string>
+    <string name="downloads_offline">İnternet yok, bağlanınca sürecek. Kitaplığın çalışmaya devam ediyor.</string>
     <string name="downloads_rest">YouTube kısa süre beklememizi istiyor. %1$s’da kendiliğinden sürecek.</string>
     <string name="downloads_clear">Listeyi temizle</string>
     <string name="cancel_download">%1$s: indirmeyi iptal et</string>
@@ -372,7 +409,7 @@
     <!-- Gezinme ve ekranlar -->
     <string name="tab_home">Ana</string>
     <string name="tab_search">Ara</string>
-    <string name="tab_library">Kütüphane</string>
+    <string name="tab_library">Kitaplık</string>
     <string name="tab_downloads">İndirilenler</string>
     <string name="continue_listening">Devam et</string>
     <string name="now_playing">Şimdi çalıyor</string>
@@ -380,7 +417,7 @@
     <string name="good_day">İyi günler</string>
     <string name="good_evening">İyi akşamlar</string>
     <string name="good_night">İyi geceler</string>
-    <string name="home_empty">Henüz şarkı yok. Kütüphane sekmesine geç.</string>
+    <string name="home_empty">Henüz şarkı yok. Kitaplık sekmesine geç.</string>
     <string name="downloads_empty">Henüz bir şey yok. Ara sekmesinden ya da YouTube’un paylaş menüsünden ekleyebilirsin.</string>
 
     <!-- Kütüphane (Aşama 1, geçici ekran) -->
