@@ -830,7 +830,7 @@
     <string name="mix_hours">Bu saatlerin müziği</string>
     <string name="mix_hours_about">Günün bu vaktinde en çok çaldıkların</string>
     <string name="mix_unheard">Hiç çalmadıkların</string>
-    <string name="mix_unheard_about">Telefonunda duruyor, sırasını bekliyor</string>
+    <string name="mix_unheard_about">Kitaplığında duruyor, sırasını bekliyor</string>
     <string name="mix_artist">%1$s karışımı</string>
     <string name="mix_artist_about">Onu dinlediğin günlerde yanında çalanlarla</string>
     <string name="mix_repeat">Dilinden düşmeyenler</string>

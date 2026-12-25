@@ -10,6 +10,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -210,13 +211,20 @@ fun ColumnsPage() {
         }
         Pane(Modifier.weight(1f), at.column == 2) {
             val title = albums.find { it.id == album }?.title ?: first?.title.orEmpty()
-            Row(Modifier.fillMaxWidth().padding(20.dp, 10.dp, 12.dp, 8.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+            BoxWithConstraints {
+              val roomy = maxWidth > 620.dp
+              Column {
+                Row(Modifier.fillMaxWidth().padding(20.dp, 10.dp, 12.dp, 8.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(title, style = MaterialTheme.typography.headlineSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(listOfNotNull(pluralStringResource(R.plurals.song_count, songs.size, songs.size), songs.sumOf { it.durationMs }.takeIf { it > 0 }?.let(::length)).joinToString(" · "), color = Quiet, style = MaterialTheme.typography.bodySmall)
                 }
-                Field(at.filter, { at.filter = it }, stringResource(R.string.pc_filter), Modifier.width(190.dp))
-                ColumnTools(first, album, songs, sort, from)
+                    if (roomy) Field(at.filter, { at.filter = it }, stringResource(R.string.pc_filter), Modifier.width(190.dp))
+                    ColumnTools(first, album, songs, sort, from)
+                }
+                // Dar sütunda arama ikinci satıra iner; ad okunur kalır.
+                if (!roomy) Field(at.filter, { at.filter = it }, stringResource(R.string.pc_filter), Modifier.fillMaxWidth().padding(16.dp, 0.dp, 16.dp, 8.dp))
+              }
             }
             if (songs.isEmpty() && first?.type == null && at.filter.isEmpty()) Blank(stringResource(R.string.pc_empty_title), stringResource(R.string.pc_empty_text)) { ChooseFolder() }
             LazyColumn(Modifier.fillMaxSize(), at.lists[2], PaddingValues(bottom = 10.dp)) {

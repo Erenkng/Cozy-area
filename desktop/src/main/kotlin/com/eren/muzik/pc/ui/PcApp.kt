@@ -45,6 +45,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Rect
@@ -129,7 +130,8 @@ private fun Large(song: PlayableSong?, clock: State<Float>, beat: BeatFlow, word
     Box(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxSize().coverGlow(glow, MaterialTheme.colorScheme.background)) {
             Rail()
-            Box(Modifier.weight(1f).fillMaxHeight()) {
+            // Kapaklar canlanınca büyür; raya taşmasın.
+            Box(Modifier.weight(1f).fillMaxHeight().clipToBounds()) {
                 Crossfade(shell.place, animationSpec = Motion.fade(), label = "sayfa") { place ->
                     Box(Modifier.fillMaxSize()) {
                         when (place) {

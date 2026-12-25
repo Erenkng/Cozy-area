@@ -88,14 +88,33 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.test)
 }
 
+/** Telefonla aynı numara; ikisi birlikte yayınlanır. */
+val appVersion = Regex("""versionName = "([\d.]+)"""").find(file("../app/build.gradle.kts").readText())!!.groupValues[1]
+
 compose.desktop {
     application {
         mainClass = "com.eren.muzik.pc.MainKt"
+        jvmArgs("-Dmuzik.version=$appVersion", "-Xmx768m", "--enable-native-access=ALL-UNNAMED")
         nativeDistributions {
-            targetFormats(TargetFormat.Msi, TargetFormat.Exe)
+            targetFormats(TargetFormat.Msi)
             packageName = "Muzik"
-            packageVersion = "1.0.0"
+            packageVersion = appVersion
+            vendor = "Muzik"
+            // jdk.localedata: Türkçe tarih ve sıralama. jdk.crypto.ec: https.
+            modules("java.instrument", "java.management", "java.naming", "java.net.http", "java.sql", "jdk.crypto.ec", "jdk.localedata", "jdk.unsupported", "jdk.zipfs")
+            // ffmpeg, python, yt-dlp ve qjs; .github/workflows/pc.yml koyar, git'e girmez.
+            appResourcesRootDir.set(layout.projectDirectory.dir("araclar"))
+            windows {
+                iconFile.set(layout.projectDirectory.file("muzik.ico"))
+                menu = true
+                shortcut = true
+                perUserInstall = true
+                dirChooser = true
+                // Yeni sürüm eskisinin üstüne kurulur; değişmez.
+                upgradeUuid = "6f0a7b7e-5f0c-4c43-9d0e-5e1c9b7a2f31"
+            }
         }
+        buildTypes.release.proguard.isEnabled.set(false)
     }
 }
 

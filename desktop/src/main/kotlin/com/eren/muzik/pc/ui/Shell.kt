@@ -65,7 +65,7 @@ class Shell(val app: PcContainer) {
     val columns = ColumnsState()
 
     /** Kapak akışında karşıda duran albümün yeri. */
-    var flowAt = 0
+    var flowAt = -1
 
     /** Her yerin üstünde açılan arama kutusu. */
     var finding by mutableStateOf(false)

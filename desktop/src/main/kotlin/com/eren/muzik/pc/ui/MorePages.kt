@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
@@ -226,7 +227,7 @@ fun PhonePage() {
 }
 
 @Composable
-private fun Group(title: String, content: @Composable ColumnScope.() -> Unit) = Column(Modifier.widthIn(max = 760.dp).padding(28.dp, 10.dp), Arrangement.spacedBy(10.dp)) {
+private fun Group(title: String, content: @Composable ColumnScope.() -> Unit) = Column(Modifier.widthIn(max = 760.dp).padding(vertical = 10.dp), Arrangement.spacedBy(10.dp)) {
     Text(title, style = MaterialTheme.typography.titleMedium)
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Color.White.copy(alpha = 0.06f)).padding(20.dp, 14.dp), Arrangement.spacedBy(16.dp), content = content)
 }
@@ -248,65 +249,116 @@ private fun <T> Pills(title: String, options: List<T>, chosen: T, name: @Composa
 
 @Composable
 fun SettingsPage() {
+    BoxWithConstraints {
+        val wide = maxWidth > 1080.dp
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 14.dp, bottom = Bottom)) {
+            PageTitle(stringResource(R.string.settings))
+            if (wide) Row(Modifier.padding(horizontal = 28.dp), Arrangement.spacedBy(24.dp)) {
+                Column(Modifier.weight(1f)) { Folders(); Sound(); WindowGroup() }
+                Column(Modifier.weight(1f)) { DjGroup(); Online(); LyricsGroup() }
+            } else Column(Modifier.padding(horizontal = 28.dp)) { Folders(); Sound(); DjGroup(); Online(); LyricsGroup(); WindowGroup() }
+            Text(stringResource(R.string.pc_about, VERSION), Modifier.padding(28.dp, 14.dp), Quiet, style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
+
+@Composable
+private fun saver(): (suspend () -> Unit) -> Unit {
+    val scope = LocalShell.current.app.scope
+    return { action -> scope.launch { action() } }
+}
+
+@Composable
+private fun Folders() {
     val shell = LocalShell.current
     val app = shell.app
+    val save = saver()
+    Group(stringResource(R.string.pc_folders)) {
+        val folders by app.pc.folders.collectAsState(emptyList())
+        Text(stringResource(R.string.pc_folders_note), color = Quiet, style = MaterialTheme.typography.bodySmall)
+        folders.forEach { folder ->
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+                Icon(painterResource(R.drawable.ic_folder), null, Modifier.size(20.dp))
+                Text(folder.path, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (folders.size > 1) IconAction(R.drawable.ic_close, stringResource(R.string.remove), { save { app.pc.setFolders(folders - folder); app.rescan() } }, size = 34.dp, iconSize = 16.dp)
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            val title = stringResource(R.string.pc_add_folder)
+            SideButton(title, R.drawable.ic_add) { pickFolder(title)?.let(shell::addFolder) }
+            SideButton(stringResource(R.string.rescan), R.drawable.ic_refresh) { app.rescan() }
+        }
+    }
+}
+
+@Composable
+private fun Sound() {
+    val app = LocalShell.current.app
     val settings = app.settings
-    fun save(action: suspend () -> Unit) { app.scope.launch { action() } }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 14.dp, bottom = Bottom)) {
-        PageTitle(stringResource(R.string.settings))
-        Group(stringResource(R.string.pc_folders)) {
-            val folders by app.pc.folders.collectAsState(emptyList())
-            Text(stringResource(R.string.pc_folders_note), color = Quiet, style = MaterialTheme.typography.bodySmall)
-            folders.forEach { folder ->
-                Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-                    Icon(painterResource(R.drawable.ic_folder), null, Modifier.size(20.dp))
-                    Text(folder.path, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    if (folders.size > 1) IconAction(R.drawable.ic_close, stringResource(R.string.remove), { save { app.pc.setFolders(folders - folder); app.rescan() } }, size = 34.dp, iconSize = 16.dp)
-                }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                val title = stringResource(R.string.pc_add_folder)
-                SideButton(title, R.drawable.ic_add) { pickFolder(title)?.let(shell::addFolder) }
-                SideButton(stringResource(R.string.rescan), R.drawable.ic_refresh) { app.rescan() }
-            }
-        }
-        Group(stringResource(R.string.pc_sound)) {
-            val mix by settings.mixMode.collectAsState(MixMode.ALWAYS)
-            Pills(stringResource(R.string.mix_title), MixMode.entries, mix, { stringResource(when (it) { MixMode.OFF -> R.string.level_off; MixMode.DJ -> R.string.mix_dj; MixMode.ALWAYS -> R.string.mix_always }) }) { save { settings.setMixMode(it) } }
-            val level by settings.levelTarget.collectAsState(LevelTarget.NORMAL)
-            Pills(stringResource(R.string.level_title), LevelTarget.entries, level, { stringResource(when (it) { LevelTarget.OFF -> R.string.level_off; LevelTarget.QUIET -> R.string.level_quiet; LevelTarget.NORMAL -> R.string.level_normal; LevelTarget.LOUD -> R.string.level_loud }) }) { save { settings.setLevelTarget(it) } }
-            val tuning by settings.sound.collectAsState(SoundTuning())
-            Bands(tuning) { save { settings.setSound(it) } }
-        }
-        Group(stringResource(R.string.dj)) {
-            val taste by settings.djTaste.collectAsState(DjTaste.BALANCED)
-            Pills(stringResource(R.string.dj_taste), DjTaste.entries, taste, { stringResource(when (it) { DjTaste.FAMILIAR -> R.string.dj_taste_familiar; DjTaste.BALANCED -> R.string.dj_taste_balanced; DjTaste.NEW -> R.string.dj_taste_new }) }) { save { settings.setDjTaste(it) } }
-            val voice by settings.djVoice.collectAsState(true)
-            Toggle(stringResource(R.string.dj_voice), stringResource(R.string.pc_dj_voice_note), voice) { save { settings.setDjVoice(it) } }
-            val ready by produceState(true) { value = app.speaker.ready() }
-            if (voice && !ready) Text(stringResource(R.string.pc_dj_voice_missing), color = Quiet, style = MaterialTheme.typography.bodySmall)
-        }
-        Group(stringResource(R.string.part_online_title)) {
-            val quality by settings.wifiQuality.collectAsState(OnlineQuality.HIGH)
-            Pills(stringResource(R.string.settings_quality), OnlineQuality.entries, quality, { stringResource(when (it) { OnlineQuality.HIGH -> R.string.quality_high; OnlineQuality.NORMAL -> R.string.quality_normal; OnlineQuality.LOW -> R.string.quality_low }) }) { save { settings.setWifiQuality(it) } }
-            val download by settings.downloadQuality.collectAsState(DownloadQuality.COMPATIBLE)
-            Pills(stringResource(R.string.download_quality), DownloadQuality.entries, download, { stringResource(when (it) { DownloadQuality.COMPATIBLE -> R.string.download_compatible; DownloadQuality.HIGH -> R.string.download_high; DownloadQuality.LOSSLESS -> R.string.download_lossless }) }) { save { settings.setDownloadQuality(it) } }
-            Text(stringResource(R.string.pc_download_place), color = Quiet, style = MaterialTheme.typography.bodySmall)
-        }
-        Group(stringResource(R.string.settings_lyrics)) {
-            val find by settings.findLyrics.collectAsState(true)
-            Toggle(stringResource(R.string.find_lyrics), stringResource(R.string.pc_find_lyrics_note), find) { save { settings.setFindLyrics(it) } }
-            DeepLKey()
-        }
-        Group(stringResource(R.string.pc_window)) {
-            val tray by app.pc.closeToTray.collectAsState(false)
-            Toggle(stringResource(R.string.pc_tray), stringResource(R.string.pc_tray_note), tray) { save { app.pc.setCloseToTray(it) } }
-            val living by settings.livingCover.collectAsState(true)
-            Toggle(stringResource(R.string.living_cover), null, living) { save { settings.setLivingCover(it) } }
-            Text(stringResource(R.string.pc_keys), style = MaterialTheme.typography.bodyLarge)
-            Text(stringResource(R.string.pc_keys_text), color = Quiet, style = MaterialTheme.typography.bodyMedium)
-        }
-        Text(stringResource(R.string.pc_about, VERSION), Modifier.padding(28.dp, 14.dp), Quiet, style = MaterialTheme.typography.bodySmall)
+    val save = saver()
+    Group(stringResource(R.string.pc_sound)) {
+        val mix by settings.mixMode.collectAsState(MixMode.ALWAYS)
+        Pills(stringResource(R.string.mix_title), MixMode.entries, mix, { stringResource(when (it) { MixMode.OFF -> R.string.level_off; MixMode.DJ -> R.string.mix_dj; MixMode.ALWAYS -> R.string.mix_always }) }) { save { settings.setMixMode(it) } }
+        val level by settings.levelTarget.collectAsState(LevelTarget.NORMAL)
+        Pills(stringResource(R.string.level_title), LevelTarget.entries, level, { stringResource(when (it) { LevelTarget.OFF -> R.string.level_off; LevelTarget.QUIET -> R.string.level_quiet; LevelTarget.NORMAL -> R.string.level_normal; LevelTarget.LOUD -> R.string.level_loud }) }) { save { settings.setLevelTarget(it) } }
+        val tuning by settings.sound.collectAsState(SoundTuning())
+        Bands(tuning) { save { settings.setSound(it) } }
+    }
+}
+
+@Composable
+private fun DjGroup() {
+    val app = LocalShell.current.app
+    val settings = app.settings
+    val save = saver()
+    Group(stringResource(R.string.dj)) {
+        val taste by settings.djTaste.collectAsState(DjTaste.BALANCED)
+        Pills(stringResource(R.string.dj_taste), DjTaste.entries, taste, { stringResource(when (it) { DjTaste.FAMILIAR -> R.string.dj_taste_familiar; DjTaste.BALANCED -> R.string.dj_taste_balanced; DjTaste.NEW -> R.string.dj_taste_new }) }) { save { settings.setDjTaste(it) } }
+        val voice by settings.djVoice.collectAsState(true)
+        Toggle(stringResource(R.string.dj_voice), stringResource(R.string.pc_dj_voice_note), voice) { save { settings.setDjVoice(it) } }
+        val ready by produceState(true) { value = app.speaker.ready() }
+        if (voice && !ready) Text(stringResource(R.string.pc_dj_voice_missing), color = Quiet, style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+@Composable
+private fun Online() {
+    val app = LocalShell.current.app
+    val settings = app.settings
+    val save = saver()
+    Group(stringResource(R.string.part_online_title)) {
+        val quality by settings.wifiQuality.collectAsState(OnlineQuality.HIGH)
+        Pills(stringResource(R.string.settings_quality), OnlineQuality.entries, quality, { stringResource(when (it) { OnlineQuality.HIGH -> R.string.quality_high; OnlineQuality.NORMAL -> R.string.quality_normal; OnlineQuality.LOW -> R.string.quality_low }) }) { save { settings.setWifiQuality(it) } }
+        val download by settings.downloadQuality.collectAsState(DownloadQuality.COMPATIBLE)
+        Pills(stringResource(R.string.download_quality), DownloadQuality.entries, download, { stringResource(when (it) { DownloadQuality.COMPATIBLE -> R.string.download_compatible; DownloadQuality.HIGH -> R.string.download_high; DownloadQuality.LOSSLESS -> R.string.download_lossless }) }) { save { settings.setDownloadQuality(it) } }
+        Text(stringResource(R.string.pc_download_place), color = Quiet, style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+@Composable
+private fun LyricsGroup() {
+    val app = LocalShell.current.app
+    val settings = app.settings
+    val save = saver()
+    Group(stringResource(R.string.settings_lyrics)) {
+        val find by settings.findLyrics.collectAsState(true)
+        Toggle(stringResource(R.string.find_lyrics), stringResource(R.string.pc_find_lyrics_note), find) { save { settings.setFindLyrics(it) } }
+        DeepLKey()
+    }
+}
+
+@Composable
+private fun WindowGroup() {
+    val app = LocalShell.current.app
+    val settings = app.settings
+    val save = saver()
+    Group(stringResource(R.string.pc_window)) {
+        val tray by app.pc.closeToTray.collectAsState(false)
+        Toggle(stringResource(R.string.pc_tray), stringResource(R.string.pc_tray_note), tray) { save { app.pc.setCloseToTray(it) } }
+        val living by settings.livingCover.collectAsState(true)
+        Toggle(stringResource(R.string.living_cover), null, living) { save { settings.setLivingCover(it) } }
+        Text(stringResource(R.string.pc_keys), style = MaterialTheme.typography.bodyLarge)
+        Text(stringResource(R.string.pc_keys_text), color = Quiet, style = MaterialTheme.typography.bodyMedium)
     }
 }
 

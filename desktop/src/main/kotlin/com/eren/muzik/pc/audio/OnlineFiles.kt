@@ -54,7 +54,8 @@ class OnlineFiles(
 
     /** Sıradaki şarkıyı baştan sona indirir. */
     suspend fun fetch(mediaUri: String) {
-        if (saved(mediaUri) != null) return
+        // Dosyası bilgisayarda olanın indirilecek bir şeyi yok.
+        if (OnlineUri.key(mediaUri) == null || saved(mediaUri) != null) return
         withContext(Dispatchers.IO) {
             try {
                 load(mediaUri)

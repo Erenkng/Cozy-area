@@ -36,14 +36,13 @@ fun rememberCoverShade(coverKey: String?, coverColor: Int?): List<State<Color>> 
 @Composable
 fun Modifier.coverGlow(colors: List<State<Color>>, ground: Color, top: () -> Float? = { 0f }): Modifier {
     val shader = remember { RuntimeShader(GLOW) }
-    val brush = remember(shader) { ShaderBrush(shader) }
     return drawBehind {
         val start = top() ?: return@drawBehind
         val height = 540.dp.toPx()
         shader.setFloatUniform("size", size.width, height)
         colors.take(3).forEachIndexed { i, color -> shader.setColorUniform("c$i", color.value.toArgb()) }
         shader.setColorUniform("ground", ground.toArgb())
-        translate(0f, start) { drawRect(brush, Offset.Zero, Size(size.width, height)) }
+        translate(0f, start) { drawRect(ShaderBrush(shader), Offset.Zero, Size(size.width, height)) }
     }
 }
 
@@ -51,12 +50,11 @@ fun Modifier.coverGlow(colors: List<State<Color>>, ground: Color, top: () -> Flo
 @Composable
 fun Modifier.cardShade(colors: ListColors): Modifier {
     val shader = remember { RuntimeShader(CARD) }
-    val brush = remember(shader) { ShaderBrush(shader) }
     return drawBehind {
         shader.setFloatUniform("size", size.width, size.height)
         colors.mesh.take(3).forEachIndexed { i, color -> shader.setColorUniform("c$i", ReadableColor.vivid(color.toArgb())) }
         shader.setColorUniform("ground", colors.ground.toArgb())
-        drawRect(brush)
+        drawRect(ShaderBrush(shader))
     }
 }
 

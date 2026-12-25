@@ -152,7 +152,7 @@ fun ToggleIcon(icon: Int, description: String, on: Boolean, color: Color, onClic
 
 /** Çalan satırın kapağında oynayan üç çubuk; duraklatınca yarı boyda durur. */
 @Composable
-fun PlayingBars(isPlaying: Boolean, color: Color, modifier: Modifier = Modifier) {
+fun PlayingBars(isPlaying: Boolean, color: Color, modifier: Modifier = Modifier, /** Kapağın üstünde karartır; düz satırda saydam. */ ground: Color = Color.Black.copy(alpha = 0.5f)) {
     var time by remember { mutableFloatStateOf(0f) }
     val height by animateFloatAsState(if (isPlaying) 1f else 0f, Motion.wave(), label = "çubuk")
     LaunchedEffect(isPlaying) {
@@ -160,7 +160,7 @@ fun PlayingBars(isPlaying: Boolean, color: Color, modifier: Modifier = Modifier)
         val start = withFrameMillis { it } - (time * 1000).toLong()
         while (true) withFrameMillis { time = (it - start) / 1000f }
     }
-    Box(modifier.background(Color.Black.copy(alpha = 0.5f)), contentAlignment = Alignment.Center) {
+    Box(modifier.background(ground), contentAlignment = Alignment.Center) {
         Canvas(Modifier.size(20.dp)) {
             val width = size.width / 5
             repeat(3) { i ->

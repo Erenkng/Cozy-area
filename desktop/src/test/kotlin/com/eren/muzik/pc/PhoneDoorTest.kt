@@ -127,7 +127,7 @@ class PhoneDoorTest {
         app.phone.forget()
         until { pc.value == null && secret.value.value == null && !link.view.value.connected }
         keeper.cancel()
-        assertNull(app.phone.port)
+        until { app.phone.port == null }
     }
 
     @Test fun `yanlis kod reddedilir ve bes denemede kod degisir`() = runBlocking {

@@ -67,6 +67,7 @@ import com.eren.muzik.ui.components.rememberListColors
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.math.sign
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 
@@ -78,7 +79,14 @@ fun FlowPage() {
     val app = shell.app
     val albums by app.collections.albums.collectAsState(emptyList())
     if (albums.isEmpty()) return Blank(stringResource(R.string.pc_empty_title), stringResource(R.string.pc_empty_text)) { ChooseFolder() }
-    val place = remember { Animatable(shell.flowAt.coerceIn(0, albums.lastIndex).toFloat()) }
+    val fresh = remember { shell.flowAt < 0 }
+    val place = remember { Animatable((if (fresh) albums.size / 2 else shell.flowAt).coerceIn(0, albums.lastIndex).toFloat()) }
+    // İlk açılışta çalan albüm öne gelir.
+    LaunchedEffect(Unit) {
+        val now = app.player.state.value.current?.takeIf { fresh } ?: return@LaunchedEffect
+        val at = app.library.song(now.songId).first()?.albumId?.toString().let { id -> albums.indexOfFirst { it.id == id } }
+        if (at >= 0) place.snapTo(at.toFloat())
+    }
     val scope = rememberCoroutineScope()
     val center by remember(albums) { derivedStateOf { place.value.roundToInt().coerceIn(0, albums.lastIndex) } }
     val album = albums[center]

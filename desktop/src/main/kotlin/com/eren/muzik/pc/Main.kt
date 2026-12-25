@@ -9,7 +9,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.input.key.Key
@@ -31,6 +31,8 @@ import com.eren.muzik.R
 import com.eren.muzik.pc.audio.Tools
 import com.eren.muzik.pc.ui.PcApp
 import com.eren.muzik.pc.ui.Shell
+import com.eren.muzik.ui.components.drawRecord
+import com.eren.muzik.ui.theme.BrandInk
 import java.awt.Dimension
 import java.io.File
 import java.io.RandomAccessFile
@@ -49,7 +51,8 @@ fun dataDir(): File = System.getProperty("muzik.data")?.let(::File) ?: (if (Tool
 private fun toolsDir(): File? = System.getProperty("compose.application.resources.dir")?.let(::File)?.takeIf { it.isDirectory }
 
 @OptIn(FlowPreview::class)
-fun main() {
+fun main(args: Array<String>) {
+    if (args.firstOrNull() == "--kontrol") return SelfCheck.run(File(args[1]), toolsDir())
     val dir = dataDir()
     // İki kez açılırsa aynı veritabanını iki uygulama yazmasın.
     val lock = RandomAccessFile(File(dir, "acik.kilit").apply { parentFile.mkdirs() }, "rw").channel.tryLock() ?: return
@@ -133,15 +136,12 @@ private fun plain(shell: Shell, event: KeyEvent): Boolean {
     return true
 }
 
-/** Logo: gece zeminde krem yarım plak (docs/tasarim.md). */
-private object Record : Painter() {
+/** Logo: gece zeminde krem plak; telefondaki simgeyle aynı çizim. */
+object Record : Painter() {
     override val intrinsicSize = Size(256f, 256f)
     override fun DrawScope.onDraw() {
         val side = size.minDimension
-        drawRoundRect(Color(0xFF1D1D1F), size = Size(side, side), cornerRadius = androidx.compose.ui.geometry.CornerRadius(side * 0.22f))
-        val center = Offset(side / 2, side / 2)
-        drawCircle(Color(0xFFF6F1E7), side * 0.34f, center)
-        for (i in 1..3) drawArc(Color(0xFF1D1D1F), -78f, 156f, false, center - Offset(side * (0.13f + i * 0.045f), side * (0.13f + i * 0.045f)), Size(side * (0.26f + i * 0.09f), side * (0.26f + i * 0.09f)), style = androidx.compose.ui.graphics.drawscope.Stroke(side * 0.014f))
-        drawCircle(Color(0xFF1D1D1F), side * 0.05f, center)
+        drawRoundRect(BrandInk, size = Size(side, side), cornerRadius = CornerRadius(side * 0.24f))
+        drawRecord(Offset(side / 2, side / 2), side * 0.35f, BrandInk)
     }
 }

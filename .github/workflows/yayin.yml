@@ -17,6 +17,9 @@ jobs:
   yayin:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    outputs:
+      surum: ${{ steps.surum.outputs.surum }}
+      gerek: ${{ steps.surum.outputs.gerek }}
     env:
       GH_TOKEN: ${{ github.token }}
       # İmzanın parmak izi; gizli değildir. Başka anahtarla imzalanan APK telefondakinin üstüne kurulmaz.
@@ -77,3 +80,11 @@ jobs:
           else
             gh release create "v$SURUM" "muzik-$SURUM.apk" --target "$GITHUB_SHA" --title "Müzik $SURUM" --notes-file docs/surum-notlari.md
           fi
+
+  # Telefon sürümü yayınlandıktan sonra Windows kurulum dosyası da aynı sürüme eklenir.
+  pc:
+    needs: yayin
+    if: needs.yayin.outputs.gerek
+    uses: ./.github/workflows/pc.yml
+    with:
+      surum: ${{ needs.yayin.outputs.surum }}

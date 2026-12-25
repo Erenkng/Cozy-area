@@ -175,7 +175,7 @@ private fun Line(
     ) {
         if (number != null) Box(Modifier.width(26.dp), Alignment.Center) {
             when {
-                current && !hovered -> PlayingBars(playing, MaterialTheme.colorScheme.primary, Modifier.size(18.dp))
+                current && !hovered -> PlayingBars(playing, MaterialTheme.colorScheme.primary, Modifier.size(18.dp), Color.Transparent)
                 hovered -> Icon(painterResource(R.drawable.ic_play), null, Modifier.size(17.dp))
                 else -> Text("$number", color = Quiet, style = MaterialTheme.typography.labelMedium)
             }
@@ -299,7 +299,7 @@ fun Blank(title: String, text: String? = null, action: (@Composable () -> Unit)?
 /** Birkaç kapaktan tek resim. */
 @Composable
 fun Collage(covers: List<Pair<String, Int?>>, modifier: Modifier = Modifier) {
-    if (covers.size < 4) return covers.firstOrNull().let { Cover(it?.first, it?.second, modifier) }
+    if (covers.size < 4) return covers.firstOrNull().let { Cover(it?.first, it?.second, modifier, large = true, shape = RoundedCornerShape(18.dp), crop = true) }
     Column(modifier.clip(RoundedCornerShape(18.dp))) {
         covers.take(4).chunked(2).forEach { pair -> Row(Modifier.weight(1f)) { pair.forEach { Cover(it.first, it.second, Modifier.weight(1f).fillMaxSize(), shape = androidx.compose.ui.graphics.RectangleShape) } } }
     }

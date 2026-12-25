@@ -132,7 +132,8 @@ fun FindBox() {
                 head = null
             }
             head = R.string.pc_find_local
-            val songs = local.filter { !it.missing }
+            // Adı yazılanla başlayan önce; albümü ya da sanatçısı tutanlar arkada.
+            val songs = local.filter { !it.missing }.sortedBy { song -> TextKey.norm(song.title).let { if (it.startsWith(key)) 0 else if (" $key" in it) 1 else 2 } }
             songs.take(6).forEach { song ->
                 add(head to Found("s${song.id}", song.title, song.artist.orEmpty(), { Cover(song.coverKey, song.coverColor, it) }) { shell.play(songs, song, PlayContext("search")) })
                 head = null

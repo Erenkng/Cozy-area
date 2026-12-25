@@ -106,7 +106,7 @@ private fun QueueLine(item: QueueItem, song: PlayableSong?, current: Boolean, pa
             Text(song?.title.orEmpty(), color = if (current) MaterialTheme.colorScheme.primary else Color.White, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(song?.artist.orEmpty(), color = Quiet, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        if (current) PlayingBars(LocalPlaying.current.on, MaterialTheme.colorScheme.primary, Modifier.padding(end = 12.dp).size(16.dp))
+        if (current) PlayingBars(LocalPlaying.current.on, MaterialTheme.colorScheme.primary, Modifier.padding(end = 12.dp).size(16.dp), androidx.compose.ui.graphics.Color.Transparent)
         else if (hovered) {
             IconAction(R.drawable.ic_close, stringResource(R.string.remove_from_queue, song?.title.orEmpty()), { shell.app.player.removeFromQueue(item.id) }, size = 32.dp, iconSize = 15.dp)
         }

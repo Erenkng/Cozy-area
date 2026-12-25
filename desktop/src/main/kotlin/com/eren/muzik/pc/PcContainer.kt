@@ -1,5 +1,8 @@
 package com.eren.muzik.pc
 
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.Job
+import java.util.concurrent.atomic.AtomicInteger
 import android.content.res.Resources
 import android.util.Log
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
@@ -246,16 +249,22 @@ class PcContainer(val dir: File, val tools: Tools, ui: kotlinx.coroutines.Corout
     val scan: StateFlow<ScanProgress?> = _scan
     private val scanning = Mutex()
 
-    /** Klasörleri yeniden tarar; zaten taranıyorsa bir şey yapmaz. */
-    fun rescan() = scope.launch {
-        if (!scanning.tryLock()) return@launch
-        try {
-            scanner.scan().collect { _scan.value = it }
-        } catch (_: IOException) {
-            Log.w("Kitaplık", "Taranamadı")
-        } finally {
-            _scan.value = null
-            scanning.unlock()
+    private val asked = AtomicInteger()
+
+    /** Klasörleri yeniden tarar. Taranırken istenirse bittikten sonra bir kez daha: araya eklenen klasör kaçmaz. */
+    fun rescan(): Job {
+        val turn = asked.incrementAndGet()
+        return scope.launch {
+            scanning.withLock {
+                if (turn != asked.get()) return@launch
+                try {
+                    scanner.scan().collect { _scan.value = it }
+                } catch (_: IOException) {
+                    Log.w("Kitaplık", "Taranamadı")
+                } finally {
+                    _scan.value = null
+                }
+            }
         }
     }
 

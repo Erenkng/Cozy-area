@@ -137,10 +137,10 @@ fun MapPage() {
         val top = spots.minOfOrNull { it.y } ?: 0f
         val bottom = (spots.maxOfOrNull { it.y } ?: 0f) + 1
         val margin = 120f
-        val fit = minOf((width - margin * 2) / (right - left), (height - margin * 2 - 60) / (bottom - top)).coerceIn(4f, 220f)
+        val fit = minOf((width - margin * 2) / (right - left), (height - margin * 2 - 90) / (bottom - top)).coerceIn(4f, 220f)
         // Bir karenin boyu ve haritanın kayması.
         var cell by remember(spots.isEmpty()) { mutableFloatStateOf(fit) }
-        var pan by remember(spots.isEmpty()) { mutableStateOf(Offset((width - (right + left) * fit) / 2, (height - 60 - (bottom + top) * fit) / 2)) }
+        var pan by remember(spots.isEmpty()) { mutableStateOf(Offset((width - (right + left) * fit) / 2, (height - 90 - (bottom + top) * fit) / 2)) }
         val latest by rememberUpdatedState(spots)
         val appear = remember(spots.isEmpty()) { Animatable(0f) }
         androidx.compose.runtime.LaunchedEffect(spots.isEmpty()) { if (spots.isNotEmpty()) appear.animateTo(1f, tween(900)) }
@@ -213,7 +213,7 @@ fun MapPage() {
                 if (left2) SideButton(stringResource(if (measuring) R.string.level_stop else R.string.pc_map_measure)) { app.soundScan.toggle() }
                 IconAction(R.drawable.ic_remove, stringResource(R.string.pc_zoom_out), { zoom(Offset(width / 2, height / 2), 0.75f) }, size = 34.dp, iconSize = 17.dp)
                 IconAction(R.drawable.ic_add, stringResource(R.string.pc_zoom_in), { zoom(Offset(width / 2, height / 2), 1.33f) }, size = 34.dp, iconSize = 17.dp)
-                IconAction(R.drawable.ic_grid, stringResource(R.string.pc_map_reset), { scope.launch { cell = fit; pan = Offset((width - (right + left) * fit) / 2, (height - 60 - (bottom + top) * fit) / 2) } }, size = 34.dp, iconSize = 17.dp)
+                IconAction(R.drawable.ic_grid, stringResource(R.string.pc_map_reset), { scope.launch { cell = fit; pan = Offset((width - (right + left) * fit) / 2, (height - 90 - (bottom + top) * fit) / 2) } }, size = 34.dp, iconSize = 17.dp)
             }
         }
     }
