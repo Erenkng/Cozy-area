@@ -1,5 +1,9 @@
 package com.eren.muzik.ui.settings
 
+import androidx.compose.ui.platform.LocalContext
+import android.provider.Settings
+import android.net.Uri
+import android.content.Intent
 import com.eren.muzik.ui.care.BackupSection
 import com.eren.muzik.ui.care.CareViewModel
 import com.eren.muzik.ui.update.UpdateSection
@@ -269,7 +273,10 @@ fun SettingsPartScreen(
         SettingsPart.OTHER -> {
             val hasKey by youTube.hasKey.collectAsStateWithLifecycle()
             val benchmark by library.benchmark.collectAsStateWithLifecycle()
+            var car by remember { mutableStateOf(false) }
+            if (car) CarDialog { car = false }
             Section(null) {
+                Item(stringResource(R.string.car_title), stringResource(R.string.car_note)) { car = true }
                 val result = benchmark.result
                 Item(
                     stringResource(if (benchmark.running) R.string.benchmark_running else R.string.benchmark_run),
@@ -488,4 +495,22 @@ internal fun Item(title: String, detail: String?, onClick: () -> Unit) = Row(
         if (detail != null) Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
     Icon(painterResource(R.drawable.ic_forward), null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+/** Android Auto, mağazadan gelmeyen uygulamayı ancak kendi gizli ayarı açılınca gösterir; adımları burada. */
+@Composable
+private fun CarDialog(onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.car_title)) },
+        text = { Text(stringResource(R.string.car_steps), Modifier.verticalScroll(rememberScrollState())) },
+        confirmButton = {
+            TextButton({
+                onDismiss()
+                context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", "com.google.android.projection.gearhead", null)))
+            }) { Text(stringResource(R.string.car_open)) }
+        },
+        dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.dismiss)) } },
+    )
 }

@@ -55,6 +55,11 @@
         android:supportsRtl="false"
         android:theme="@style/Theme.Muzik">
 
+        <!-- Android Auto'da müzik uygulaması olarak görünür. -->
+        <meta-data
+            android:name="com.google.android.gms.car.application"
+            android:resource="@xml/automotive_app_desc" />
+
         <activity
             android:name=".MainActivity"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|touchscreen|colorMode|keyboard|keyboardHidden|navigation"
@@ -71,6 +76,11 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="text/plain" />
             </intent-filter>
+            <!-- Sesli yardımcı: "Müzik'te … çal". -->
+            <intent-filter>
+                <action android:name="android.media.action.MEDIA_PLAY_FROM_SEARCH" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
         </activity>
 
         <!-- Dışa açık olmalı: bildirim, kilit ekranı, kulaklık ve saat buradan bağlanır. Dışarıdan
@@ -83,6 +93,8 @@
             <intent-filter>
                 <action android:name="androidx.media3.session.MediaLibraryService" />
                 <action android:name="androidx.media3.session.MediaSessionService" />
+                <!-- Android Auto kitaplığı buradan açar; kimin okuyabildiği PlaybackService.reads'te. -->
+                <action android:name="android.media.browse.MediaBrowserService" />
             </intent-filter>
         </service>
 

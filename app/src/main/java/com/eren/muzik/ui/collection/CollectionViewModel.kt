@@ -1,7 +1,5 @@
 package com.eren.muzik.ui.collection
 
-import com.eren.muzik.data.SmartList
-import com.eren.muzik.R
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.Dispatchers
@@ -28,15 +26,6 @@ data class CollectionRef(val type: CollectionType, val id: String = "") {
         fun restore(text: String) = CollectionRef(checkNotNull(CollectionType.of(text.substringBefore('|'))), text.substringAfter('|'))
     }
 }
-
-val SmartList.title: Int
-    get() = when (this) {
-        SmartList.TOP -> R.string.smart_top
-        SmartList.MONTH -> R.string.smart_month
-        SmartList.UNHEARD -> R.string.smart_unheard
-        SmartList.FORGOTTEN -> R.string.smart_forgotten
-        SmartList.LOSSLESS -> R.string.smart_lossless
-    }
 
 class CollectionViewModel(app: Application) : AndroidViewModel(app) {
     private val repo = (app as MuzikApp).container.collectionRepo

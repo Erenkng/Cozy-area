@@ -1,5 +1,6 @@
 package com.eren.muzik.player
 
+import androidx.media3.common.MediaItem
 import android.content.ComponentName
 import android.content.Context
 import androidx.core.content.ContextCompat
@@ -113,6 +114,13 @@ class PlayerConnection(
 
     fun play(songs: List<Long>, tapped: Long, from: PlayContext) =
         start(songs, tapped, from, shuffle = queue.state.value.shuffle)
+
+    /** Sesle istenen: ne olduğunu servis bulur (car/CarLibrary); araçta söylenenle aynı yol. */
+    fun ask(words: String) = command { player ->
+        player.setMediaItem(MediaItem.Builder().setRequestMetadata(MediaItem.RequestMetadata.Builder().setSearchQuery(words).build()).build())
+        player.prepare()
+        player.play()
+    }
 
     /** Listenin başındaki "Çal": karıştırma açık kalmış olsa da baştan, sırayla. */
     fun playInOrder(songs: List<Long>, from: PlayContext) {
@@ -255,18 +263,34 @@ class PlayerConnection(
 
     /** Sırayı baştan yükler. Önce çalacak şarkı verilir ki ses bin şarkılık listeyi beklemesin. */
     private fun load(player: MediaController, state: QueueState, positionMs: Long, songs: List<PlayableSong>) {
-        val byId = songs.associateBy { it.id }
-        // Sıradaki yer ile oynatıcıdaki yer aynı kalsın diye silinmiş şarkılar baştan atılır.
-        val kept = state.items.filter { it.songId in byId }
-        val current = state.current?.takeIf { it in kept } ?: kept.firstOrNull() ?: return
-        val index = kept.indexOf(current)
-        queue.update(state.copy(items = kept, currentIndex = index), positionMs)
-        val all = kept.map { mediaItems.of(it, byId.getValue(it.songId)) }
+        val (all, index) = settle(state, positionMs, songs) ?: return
         player.setMediaItem(all[index], positionMs)
         player.repeatMode = state.repeat.toPlayer()
         player.prepare()
         player.addMediaItems(all.drop(index + 1))
         player.addMediaItems(0, all.take(index))
+    }
+
+    /** Sırayı kaydeder; oynatıcıya verilecek öğeler ve çalacak olanın yeri. Çalınacak bir şey yoksa null. */
+    private fun settle(state: QueueState, positionMs: Long, songs: List<PlayableSong>): Pair<List<MediaItem>, Int>? {
+        val byId = songs.associateBy { it.id }
+        // Sıradaki yer ile oynatıcıdaki yer aynı kalsın diye silinmiş şarkılar baştan atılır.
+        val kept = state.items.filter { it.songId in byId }
+        val current = state.current?.takeIf { it in kept } ?: kept.firstOrNull() ?: return null
+        val index = kept.indexOf(current)
+        queue.update(state.copy(items = kept, currentIndex = index), positionMs)
+        return kept.map { mediaItems.of(it, byId.getValue(it.songId)) } to index
+    }
+
+    /**
+     * Araç ekranı: listeyi oynatıcıya servisin kendisi yükler, burada yalnız sıra kurulur. [tapped] null ise karışık
+     * çalar. Çalınacak bir şey yoksa null.
+     */
+    suspend fun arrange(songs: List<Long>, tapped: Long?, from: PlayContext, shuffle: Boolean): Pair<List<MediaItem>, Int>? = lock.withLock {
+        val playable = library.playable(songs)
+        val before = queue.state.value
+        val state = engine.playList(before, playable.map { it.toQueueSong(clock.wallMs()) }, tapped, from, shuffle, shuffleMode())
+        if (state === before) null else settle(state, 0, playable)
     }
 
     /** Çalan şarkıyı kesmeden çevresini değiştirir. */

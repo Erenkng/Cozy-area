@@ -1,5 +1,8 @@
 package com.eren.muzik.ui.home
 
+import com.eren.muzik.data.title
+import com.eren.muzik.data.about
+import androidx.compose.ui.platform.LocalResources
 import com.eren.muzik.ui.theme.BrandInk
 import com.eren.muzik.data.StatsRange
 import androidx.compose.runtime.setValue
@@ -11,7 +14,6 @@ import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.layout.heightIn
 import com.eren.muzik.ui.components.cardShade
 import androidx.compose.runtime.produceState
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -88,43 +90,10 @@ import java.util.Locale
 private val TURKISH = Locale.forLanguageTag("tr")
 
 @Composable
-fun Mix.title(): String = when (kind) {
-    MixKind.DAILY -> stringResource(R.string.mix_daily)
-    MixKind.HOURS -> stringResource(R.string.mix_hours)
-    MixKind.UNHEARD -> stringResource(R.string.mix_unheard)
-    MixKind.ARTIST -> stringResource(R.string.mix_artist, name.orEmpty())
-    MixKind.REPEAT -> stringResource(R.string.mix_repeat)
-    MixKind.LIKED -> stringResource(R.string.mix_liked)
-    MixKind.CAPSULE -> stringResource(R.string.mix_capsule)
-    MixKind.ADDED -> stringResource(R.string.mix_added)
-    MixKind.DECADE -> decadeName(name.orEmpty())
-    MixKind.SHORT -> stringResource(R.string.mix_short)
-    MixKind.LONG -> stringResource(R.string.mix_long)
-}
-
-/** "90'lar", "2010'lar": ek okunuşa göre değişir. */
-@Composable
-private fun decadeName(from: String): String {
-    val short = if (from.startsWith("19")) from.drop(2) else from
-    return stringResource(if (from.endsWith("00") || from.takeLast(2) in setOf("10", "30", "40", "60", "90")) R.string.mix_decade_a else R.string.mix_decade_e, short)
-}
+fun Mix.title(): String = title(LocalResources.current)
 
 @Composable
-private fun Mix.about(): String = stringResource(
-    when (kind) {
-        MixKind.DAILY -> R.string.mix_daily_about
-        MixKind.HOURS -> R.string.mix_hours_about
-        MixKind.UNHEARD -> R.string.mix_unheard_about
-        MixKind.ARTIST -> R.string.mix_artist_about
-        MixKind.REPEAT -> R.string.mix_repeat_about
-        MixKind.LIKED -> R.string.mix_liked_about
-        MixKind.CAPSULE -> R.string.mix_capsule_about
-        MixKind.ADDED -> R.string.mix_added_about
-        MixKind.DECADE -> R.string.mix_decade_about
-        MixKind.SHORT -> R.string.mix_short_about
-        MixKind.LONG -> R.string.mix_long_about
-    },
-)
+private fun Mix.about(): String = about(LocalResources.current)
 
 /** Sana özel karışımlar: her biri kendi kapaklarının renklerinde büyük kart. Köşe 28, boşluk 14, kapakların köşesi 14. */
 @Composable

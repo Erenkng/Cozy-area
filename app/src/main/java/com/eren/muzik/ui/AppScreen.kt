@@ -783,7 +783,7 @@ fun AppScreen(
     // Bitince son hali solarak kaybolur.
     var lastMeeting by remember { mutableStateOf(meeting) }
     LaunchedEffect(meeting) { if (meeting != null) lastMeeting = meeting }
-    AnimatedVisibility(meeting != null, enter = fadeIn(tween(0)), exit = fadeOut(Motion.colorFlow())) { (meeting ?: lastMeeting)?.let { MeetingScreen(it, now.song, share) } }
+    AnimatedVisibility(meeting != null, enter = fadeIn(tween(0)), exit = if (Motion.enabled) fadeOut(tween(300, delayMillis = 1_500)) else fadeOut(tween(120))) { (meeting ?: lastMeeting)?.let { MeetingScreen(it, leaving = meeting == null, now.song, share) } }
     CompositionLocalProvider(LocalSongColor provides now.song?.coverColor, LocalFold provides fold, LocalDepth provides depth) {
         addingToPlaylist?.let { ids ->
             val playlists by collections.playlists.collectAsStateWithLifecycle()

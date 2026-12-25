@@ -1,7 +1,7 @@
 package com.eren.muzik.ui.library
 
 import com.eren.muzik.ui.components.EmptyState
-import com.eren.muzik.ui.collection.title
+import com.eren.muzik.data.title
 import com.eren.muzik.data.SmartList
 import androidx.compose.material3.TextButton
 import com.eren.muzik.ui.theme.Brand
