@@ -15,7 +15,6 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.eren.muzik.MuzikApp
 import com.eren.muzik.data.DownloadQuality
-import com.eren.muzik.data.NavLabels
 import com.eren.muzik.data.OnlineQuality
 import com.eren.muzik.data.SongListItem
 import com.eren.muzik.data.SongSort
@@ -109,7 +108,6 @@ class LibraryViewModel(private val app: Application) : AndroidViewModel(app) {
         }
     }
 
-    val navLabels: StateFlow<NavLabels> = container.settings.navLabels.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), NavLabels.ALWAYS)
     val grid: StateFlow<Boolean> = container.settings.libraryGrid.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
     val byName: StateFlow<Boolean> = container.settings.libraryByName.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
@@ -152,10 +150,6 @@ class LibraryViewModel(private val app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { container.libraryRepo.toggleNeverPlay(songId) }
     }
 
-    fun setNavLabels(value: NavLabels) {
-        viewModelScope.launch { container.settings.setNavLabels(value) }
-    }
-
     fun setGrid(value: Boolean) {
         viewModelScope.launch { container.settings.setLibraryGrid(value) }
     }
@@ -185,12 +179,6 @@ class LibraryViewModel(private val app: Application) : AndroidViewModel(app) {
 
     fun setLivingCover(value: Boolean) {
         viewModelScope.launch { container.settings.setLivingCover(value) }
-    }
-
-    val floatingBar: StateFlow<Boolean> = container.settings.floatingBar.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
-
-    fun setFloatingBar(value: Boolean) {
-        viewModelScope.launch { container.settings.setFloatingBar(value) }
     }
 
     val lyricLine: StateFlow<Boolean> = container.settings.lyricLine.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)

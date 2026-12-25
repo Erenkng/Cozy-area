@@ -130,7 +130,7 @@ private fun lit(color: Int?): Color {
 internal fun MixingLine(look: MixingLook, size: TextUnit, modifier: Modifier = Modifier, detail: Boolean = true) {
     val word = stringResource(R.string.mixing)
     val said = if (look.next.isEmpty()) word else stringResource(R.string.mixing_said, look.next)
-    val shown = animateFloatAsState(if (look.on) 1f else 0f, tween(if (!Motion.enabled) 120 else if (look.on) 900 else 520, easing = LinearEasing), label = "karışım yazısı")
+    val shown = animateFloatAsState(if (look.on) 1f else 0f, tween(if (!Motion.enabled) 120 else if (look.on) 1_300 else 700, easing = LinearEasing), label = "karışım yazısı")
     if (!look.on && shown.value <= 0f) return
     var time by remember { mutableLongStateOf(0L) }
     LaunchedEffect(Unit) {
@@ -169,9 +169,9 @@ private fun letters(whole: TextLayoutResult, word: String, style: TextStyle, mea
 private fun DrawScope.drawLetters(letters: List<Letter>, look: MixingLook, shown: State<Float>, time: Float) {
     val last = letters.lastIndex.coerceAtLeast(1)
     val leaving = !look.on
-    // Renk sınırı karışımla ilerler; ışık iki saniyede bir geçer.
+    // Renk sınırı karışımla ilerler; ışık ağır ağır geçer.
     val front = -0.2f + 1.4f * look.part
-    val sweep = (time / 2.1f % 1f) * 1.8f - 0.4f
+    val sweep = (time / 3.6f % 1f) * 1.8f - 0.4f
     letters.forEachIndexed { i, letter ->
         val at = i.toFloat() / last
         val come = if (leaving) shown.value else segment(shown.value, 0.55f * at, 0.55f * at + 0.45f).let { 1 - (1 - it) * (1 - it) * (1 - it) }
@@ -202,7 +202,7 @@ internal fun MixingShort(look: MixingLook, style: TextStyle, modifier: Modifier 
         modifier.drawWithContent {
             val text = layout ?: return@drawWithContent
             val wide = text.size.width.toFloat()
-            val sweep = ((time % 1_900) / 1_900f * 1.8f - 0.4f) * wide
+            val sweep = ((time % 3_200) / 3_200f * 1.8f - 0.4f) * wide
             // Zemin zaten şarkının renginde; yazı beyaza yakın durur, renk ışıltısından gelir.
             val tint = lerp(look.from, look.to, look.part)
             drawText(text, lerp(tint, Color.White, 0.62f), shadow = Shadow(tint.copy(alpha = 0.8f), blurRadius = 8.dp.toPx()))

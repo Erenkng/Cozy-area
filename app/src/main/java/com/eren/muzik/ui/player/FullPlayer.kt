@@ -241,7 +241,6 @@ fun FullPlayer(
     // İzin verilince çıkış yeniden okunur.
     var permissionTurn by remember { mutableIntStateOf(0) }
     val output = rememberOutput(permissionTurn)
-    LaunchedEffect(sheet) { snapshotFlow { sheet.progress >= 1f }.collect { if (it) sheet.arrived() } }
     LaunchedEffect(growing) { snapshotFlow { sheet.progress < 0.98f }.collect { if (it) growing.close() } }
     val context = LocalContext.current
     val clock = rememberCoverClock(living && playing && settled)
@@ -463,11 +462,11 @@ private fun CoverArea(
                 scaleY = scale
                 // Önce ortaya gelir, sonra ortada büyür.
                 val centered = (width - side * scale).toPx() / 2
-                translationX = lerp(MiniCoverLeft.toPx() + sheet.coverShift.x, centered, segment(p, 0f, 0.55f)) - scale * left
+                translationX = lerp(MiniCoverLeft.toPx(), centered, segment(p, 0f, 0.55f)) - scale * left
                 // Şeridin içinde kapak bulanık payın altından başlar; ölçeklenince o pay da küçülür.
                 val top = MeltTop.toPx()
                 val miniTop = sheet.miniTopPx.floatValue + (sheet.miniHeightPx.floatValue - MiniCoverSize.toPx()) / 2
-                translationY = lerp(miniTop + sheet.coverShift.y, top, p) - scale * top
+                translationY = lerp(miniTop, top, p) - scale * top
                 shape = CoverWindow(
                     inset = lerp(left, 0f, p),
                     top = lerp(top, 0f, melt()),

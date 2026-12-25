@@ -1,8 +1,6 @@
 package com.eren.muzik.ui.player
 
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
@@ -33,20 +31,6 @@ class PlayerSheetState(private val scope: CoroutineScope, private val flingPx: F
     val miniTopPx = mutableFloatStateOf(1f)
     val miniHeightPx = mutableFloatStateOf(0f)
 
-    /** Çubuk küçülmüşken sağdaki düğmenin kapağı nerede? */
-    var smallCover = Offset.Zero
-
-    /** Oynatıcı o düğmeden açılıyorsa kapağın mini oynatıcıdaki yerine göre kayması; açılınca sıfırlanır. */
-    var coverShift by mutableStateOf(Offset.Zero)
-        private set
-
-    fun leaveFromSmall(miniLeftPx: Float) {
-        coverShift = smallCover - Offset(miniLeftPx, miniTopPx.floatValue + 8f)
-    }
-
-    internal fun arrived() {
-        coverShift = Offset.Zero
-    }
     private var dragStart = 0f
 
     val progress: Float get() = value.value.coerceIn(0f, 1f)

@@ -17,7 +17,6 @@ import com.eren.muzik.ui.components.PercentSlider
 import com.eren.muzik.ui.components.SongSheet
 import androidx.compose.ui.platform.LocalLocale
 import com.eren.muzik.ui.library.LANGUAGE_MEGABYTES
-import com.eren.muzik.data.NavLabels
 import com.eren.muzik.ui.components.LocalBottomSpace
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -135,10 +134,6 @@ fun SettingsPartScreen(
     when (part) {
         SettingsPart.LOOK -> {
             Section(null) {
-                val navLabels by library.navLabels.collectAsStateWithLifecycle()
-                ChoiceItem(stringResource(R.string.nav_labels), NavLabels.entries, navLabels, { it.label }, { it.detail }, library::setNavLabels)
-                val floatingBar by library.floatingBar.collectAsStateWithLifecycle()
-                SwitchItem(stringResource(R.string.floating_bar), stringResource(R.string.floating_bar_note), floatingBar, library::setFloatingBar)
                 val swipe by library.swipeRows.collectAsStateWithLifecycle()
                 SwitchItem(stringResource(R.string.swipe_rows), stringResource(R.string.swipe_rows_note), swipe, library::setSwipeRows)
                 val swipeMini by library.swipeMini.collectAsStateWithLifecycle()
@@ -287,20 +282,6 @@ fun SettingsPartScreen(
         }
     }
 }
-
-private val NavLabels.label
-    get() = when (this) {
-        NavLabels.ALWAYS -> R.string.nav_always
-        NavLabels.SELECTED -> R.string.nav_selected
-        NavLabels.NEVER -> R.string.nav_never
-    }
-
-private val NavLabels.detail
-    get() = when (this) {
-        NavLabels.ALWAYS -> R.string.nav_always_detail
-        NavLabels.SELECTED -> R.string.nav_selected_detail
-        NavLabels.NEVER -> R.string.nav_never_detail
-    }
 
 private val DownloadQuality.label
     get() = when (this) {

@@ -171,7 +171,7 @@
     <string name="news_new">Yeni, %1$d / %2$d</string>
     <string name="news_skip">Geç</string>
     <string name="news_glass">Her şey camdan.</string>
-    <string name="news_glass_text">Altından geçen kapaklar süzülür. Aşağı kaydır, çubuk küçülsün. Şarkıya basılı tut, gerisi bulanıklaşsın.</string>
+    <string name="news_glass_text">Altından geçen kapaklar süzülür. Şarkıya basılı tut, gerisi bulanıklaşsın.</string>
     <string name="news_dj">DJ’in yeni hali.</string>
     <string name="news_dj_text">Neyi ne zaman dinlediğine bakıp çalar, arada iki laf eder. Ana ekrandaki kartından başlat.</string>
     <string name="news_radio">Tek dokunuşla bitmeyen mix.</string>
@@ -219,13 +219,6 @@
 
     <!-- Görünüm ve kapaklar -->
     <string name="settings_look">Görünüm</string>
-    <string name="nav_labels">Alt çubuktaki yazılar</string>
-    <string name="nav_always">Hep görünsün</string>
-    <string name="nav_always_detail">Her simgenin altında adı yazar.</string>
-    <string name="nav_selected">Yalnız seçili</string>
-    <string name="nav_selected_detail">Bulunduğun sekmenin adı yazar.</string>
-    <string name="nav_never">Gizle</string>
-    <string name="nav_never_detail">Yalnız simgeler; çubuk biraz alçalır.</string>
     <string name="covers_refresh">Kapakları güncelle</string>
     <string name="covers_running">Kapaklar güncelleniyor…</string>
     <string name="covers_note">Eksik, küçük ya da kare olmayan kapakları Deezer’daki büyük halleriyle değiştirir. Müzik dosyaların değişmez.</string>
@@ -980,8 +973,6 @@
     <string name="main_translator">Ana çeviri motoru</string>
     <string name="lyrics_files">Sözleri müzik klasörüne kaydet</string>
     <string name="lyrics_files_note">Telefondaki şarkının sözü, şarkının yanına aynı adla .lrc dosyası olarak yazılır. Başka müzik uygulamaları da okur.</string>
-    <string name="floating_bar">Kaydırınca çubuk küçülsün</string>
-    <string name="floating_bar_note">Aşağı kaydırınca gezinme küçük bir hapa, mini oynatıcı kapağına iner. Yukarı kaydırınca geri gelir.</string>
     <string name="quick_actions">Hızlı seçenekler</string>
     <string name="shuffle_everything">Hepsini karıştır</string>
     <string name="all_options">Bütün seçenekler</string>

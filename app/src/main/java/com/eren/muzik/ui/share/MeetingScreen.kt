@@ -99,15 +99,18 @@ fun MeetingScreen(meeting: Meeting, playing: PlayableSong?, viewModel: ShareView
     }
     LaunchedEffect(meeting.invite) {
         haptics.click()
+        // İzin varsa bağlantı animasyonu beklemeden kurulur.
+        val allowed = WifiDirectLink.PERMISSIONS.all { context.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
+        if (allowed) connect()
         // Ekran çekilip bırakılır, dalga inmeye başlar; zemin onun ardından açılır. İzin sorusu animasyonu kesmesin.
         if (Motion.enabled) {
             delay(RELEASE_MS)
             haptics.confirm()
-            delay(120)
+            delay(420)
         }
         shown = true
-        delay(if (Motion.enabled) 1_500 else 0)
-        connect()
+        delay(if (Motion.enabled) 2_600 else 0)
+        if (!allowed) connect()
     }
     LaunchedEffect(meeting.linked) { if (meeting.linked) haptics.confirm() }
     LaunchedEffect(step is ShareStep.Finished) { if (step is ShareStep.Finished) haptics.confirm() }
@@ -118,10 +121,10 @@ fun MeetingScreen(meeting: Meeting, playing: PlayableSong?, viewModel: ShareView
     BackHandler { if (step is ShareStep.Picking) share.back() else if (step !is ShareStep.Moving) share.end() }
     val cover = remember(meeting.invite) { Animatable(0f) }
     val open = remember(meeting.invite) { Animatable(if (Motion.enabled) 0f else 1f) }
-    LaunchedEffect(shown) { if (shown) open.animateTo(1f, tween(1_150, easing = LinearOutSlowInEasing)) }
+    LaunchedEffect(shown) { if (shown) open.animateTo(1f, tween(2_400, easing = LinearOutSlowInEasing)) }
     LaunchedEffect(shown) {
         if (!shown) return@LaunchedEffect
-        if (Motion.enabled) delay(520)
+        if (Motion.enabled) delay(1_150)
         cover.animateTo(1f, Motion.colorFlow())
     }
     if (!shown) return
