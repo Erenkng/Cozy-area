@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.sound
 
+import com.eren.muzik.mix.MixMode
 import androidx.compose.material3.TextButton
 import com.eren.muzik.data.db.MeasuredCount
 import com.eren.muzik.player.LevelTarget
@@ -95,6 +96,11 @@ class SoundViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    val mix: StateFlow<MixMode> = container.settings.mixMode.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MixMode.DJ)
+    fun setMix(mode: MixMode) {
+        viewModelScope.launch { container.settings.setMixMode(mode) }
+    }
+
     val level: StateFlow<LevelTarget> = container.settings.levelTarget.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LevelTarget.NORMAL)
     val measured: StateFlow<MeasuredCount> = container.soundScan.counts.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MeasuredCount(0, 0))
     val measuring: StateFlow<Boolean> = container.soundScan.running
@@ -122,6 +128,7 @@ fun SoundScreen(onBack: () -> Unit, viewModel: SoundViewModel = viewModel()) = P
     val haptics = rememberHaptics()
     Column(Modifier.padding(horizontal = 16.dp), Arrangement.spacedBy(18.dp)) {
         LevelPart(viewModel)
+        MixPart(viewModel)
         val treble by viewModel.treble.collectAsStateWithLifecycle()
         val from by viewModel.trebleFrom.collectAsStateWithLifecycle()
         Column(Modifier.clip(RoundedCornerShape(24.dp))) {
@@ -169,11 +176,31 @@ private fun LevelPart(viewModel: SoundViewModel) = Column(verticalArrangement = 
         LevelTarget.entries.forEach { target -> Choice(stringResource(target.label), target == level, Modifier.weight(1f)) { haptics.click(); viewModel.setLevel(target) } }
     }
     Text(stringResource(R.string.level_note), style = MaterialTheme.typography.bodySmall, color = quiet)
-    if (level != LevelTarget.OFF && measured.done < measured.total) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    val mix by viewModel.mix.collectAsStateWithLifecycle()
+    if ((level != LevelTarget.OFF || mix != MixMode.OFF) && measured.done < measured.total) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(stringResource(R.string.level_progress, measured.done, measured.total), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = quiet)
         TextButton({ haptics.click(); viewModel.toggleMeasuring() }) { Text(stringResource(if (measuring) R.string.level_stop else R.string.level_now)) }
     }
 }
+
+/** Şarkılar birbirine karışsın mı? */
+@Composable
+private fun MixPart(viewModel: SoundViewModel) = Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    val mix by viewModel.mix.collectAsStateWithLifecycle()
+    val haptics = rememberHaptics()
+    Text(stringResource(R.string.mix_title), style = MaterialTheme.typography.titleMedium)
+    Row(Modifier.fillMaxWidth().selectableGroup(), Arrangement.spacedBy(6.dp)) {
+        MixMode.entries.forEach { mode -> Choice(stringResource(mode.label), mode == mix, Modifier.weight(1f)) { haptics.click(); viewModel.setMix(mode) } }
+    }
+    Text(stringResource(R.string.mix_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+private val MixMode.label: Int
+    get() = when (this) {
+        MixMode.OFF -> R.string.level_off
+        MixMode.DJ -> R.string.mix_dj
+        MixMode.ALWAYS -> R.string.mix_always
+    }
 
 private val LevelTarget.label: Int
     get() = when (this) {

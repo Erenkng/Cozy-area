@@ -115,7 +115,11 @@ import com.eren.muzik.player.BeatMeter
 
 /** Büyük ekran düzeni; telefonda ve kapalı katlanabilirde null. */
 internal enum class TabletShape {
-    LANDSCAPE, PORTRAIT,
+    /** Tablet: yanda sekmeler, sonra katlanabilirdeki gibi yan yana iki eşit sayfa. */
+    WIDE,
+
+    /** Dar ve dik tablet: iki sayfa sığmaz, oynatıcı altta bant. */
+    PORTRAIT,
 
     /** Açık katlanabilir: kıvrımın iki yanında telefon genişliğinde iki sayfa. */
     BOOK,
@@ -130,7 +134,8 @@ internal enum class TabletShape {
             tabletop -> TABLETOP
             // Kareye yakın geniş ekran yalnız katlanabilirlerde vardır; ikiye bölününce iki yan da telefon eninde kalır.
             book || width >= 660 && width / height in 0.76f..1.22f -> BOOK
-            width >= height * 1.15f -> LANDSCAPE
+            // Sekmelerden kalan yer ikiye bölününce iki yan da telefon eninde kalmalı.
+            width >= 780 -> WIDE
             else -> PORTRAIT
         }
     }
@@ -155,21 +160,19 @@ private fun rememberBook(): Boolean = mediaQuery { windowPosture.folds.any { it.
 
 /**
  * Tableti iki elle, alt köşelerinden tutarken dokunulan her şey başparmakların altında: bir köşede sekmeler ve geri,
- * ötekinde kadran. Yukarısı yalnız bakılacak şeyler içindir. Yatayda oynatıcı yanda baştan aşağı, dikte altta bant.
+ * ötekinde kadran. Yukarısı yalnız bakılacak şeyler içindir. Tablette ve açık katlanabilirde yan yana iki eşit sayfa
+ * (sekmeler tablette yanda, katlanabilirde altta), dar tablette oynatıcı altta bant.
  * Katlanabilirde hiçbir düğme kıvrımın üstüne gelmez. [left] solak: iki köşe yer değiştirir. [touched] dokunulan yan.
  */
 @Composable
 internal fun TabletFrame(shape: TabletShape, left: Boolean, touched: (Fold.Side) -> Unit, tabs: @Composable (wide: Boolean) -> Unit, player: @Composable (Modifier) -> Unit, content: @Composable () -> Unit) {
     when (shape) {
-        TabletShape.LANDSCAPE -> BoxWithConstraints {
-            val pane = (maxWidth * 0.31f).coerceIn(316.dp, 420.dp)
-            Row(Modifier.fillMaxSize()) {
-                val side = @Composable { Box(Modifier.width(TabsWidth).fillMaxHeight(), Alignment.BottomCenter) { tabs(false) } }
-                val now = @Composable { player(Modifier.padding(Gap).width(pane).fillMaxHeight()) }
-                if (left) now() else side()
-                Box(Modifier.weight(1f).fillMaxHeight()) { content() }
-                if (left) side() else now()
-            }
+        TabletShape.WIDE -> Row(Modifier.fillMaxSize()) {
+            val side = @Composable { Box(Modifier.width(TabsWidth).fillMaxHeight(), Alignment.BottomCenter) { tabs(false) } }
+            val now = @Composable { player(Modifier.weight(1f).padding(Gap).fillMaxHeight()) }
+            if (left) now() else side()
+            Box(Modifier.weight(1f).fillMaxHeight().clipToBounds()) { content() }
+            if (left) side() else now()
         }
         TabletShape.BOOK -> Row(
             Modifier.fillMaxSize().pointerInput(Unit) {

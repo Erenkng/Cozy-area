@@ -16,8 +16,10 @@ class TabletShapeTest {
         for ((width, height) in listOf(750 to 832, 832 to 750, 690 to 829, 851 to 882)) assertEquals("$width x $height", TabletShape.BOOK, of(width, height))
         assertEquals("yarı açık, dikey kıvrım", TabletShape.BOOK, of(750, 832, book = true))
         assertEquals("masada", TabletShape.TABLETOP, of(832, 750, tabletop = true))
-        assertEquals("yatay tablet", TabletShape.LANDSCAPE, of(1280, 800))
-        assertEquals("dik tablet", TabletShape.PORTRAIT, of(800, 1280))
-        assertEquals("üçe katlanan", TabletShape.LANDSCAPE, of(1100, 800))
+        assertEquals("yatay tablet", TabletShape.WIDE, of(1280, 800))
+        assertEquals("dik tablet", TabletShape.WIDE, of(800, 1280))
+        assertEquals("dar tablet dik", TabletShape.PORTRAIT, of(600, 960))
+        assertEquals("dar tablet yatay", TabletShape.WIDE, of(960, 600))
+        assertEquals("üçe katlanan", TabletShape.WIDE, of(1100, 800))
     }
 }

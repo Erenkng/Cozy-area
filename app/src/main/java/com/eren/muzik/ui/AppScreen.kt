@@ -630,7 +630,7 @@ fun AppScreen(
                             translationY = sheet.progress * size.height
                             alpha = 1f - segment(sheet.progress, 0f, 0.4f)
                         }, ::select)
-                    } else if (tablet == TabletShape.LANDSCAPE) {
+                    } else if (tablet == TabletShape.WIDE) {
                         Spacer(Modifier.navigationBarsPadding())
                     } else if (tablet == TabletShape.BOOK) {
                         Spacer(Modifier.height(wideTabsHeight()))

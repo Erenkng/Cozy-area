@@ -59,6 +59,8 @@ Neyi ne zaman dinlediğine ve neyi atladığına bakar, dörder şarkılık böl
 - "90'lar", "beğendiklerim" ya da bir sanatçı adı yazıp istekte bulunabilirsin.
 - Dinlediğin şarkının kaç gün sonra yeniden gelebileceğini sen seçersin.
 
+Şarkılar birbirine vuruşu vuruşuna karışarak geçer; tempoları uzaksa yumuşakça. İstersen bunu her listede açabilir ya da kapatabilirsin.
+
 Söylediklerinde yapay zekâ yok: yalnız dinleme geçmişindeki gerçekleri söyler. O geçmiş telefondan çıkmaz.
 
 ### Sözler nereden geliyor?
