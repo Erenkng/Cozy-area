@@ -1,5 +1,8 @@
 package com.eren.muzik.ui.components
 
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -89,6 +92,38 @@ class Snow internal constructor() {
     /** Yükselen kenarın üstünde kalan, henüz savrulmamış taneler. */
     private var load = 0f
     private var from = Rect.Zero
+
+    /** Sayfaların bugüne dek kaydığı toplam yol; süsler bunun değişmesinden savrulur. */
+    internal var rolled = Offset.Zero
+        private set
+
+    /** Parmağın yeri ve hızı (saniyede piksel), [fingerAt] son görüldüğü an. */
+    internal var finger = Offset.Zero
+        private set
+    internal var fingerSpeed = Offset.Zero
+        private set
+    internal var fingerAt = -9f
+        private set
+
+    /** Süslerin en son kıpırdatıldığı an. */
+    internal var stirred by mutableFloatStateOf(-9f)
+        private set
+
+    internal val rolls = object : NestedScrollConnection {
+        override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+            if (on && consumed != Offset.Zero) { rolled += consumed; if (time - stirred > 0.2f) stirred = time }
+            return Offset.Zero
+        }
+    }
+
+    internal fun touch(at: Offset, speed: Offset) {
+        if (!on) return
+        finger = at; fingerSpeed = speed; fingerAt = time
+        if (time - stirred > 0.2f) stirred = time
+    }
+
+    /** Sarsılan süsten kar dökülür. */
+    internal fun shed(at: Rect, many: Int) = repeat(many) { throwOne(at, at.top + at.height * Random.nextFloat(), 40 * dp) }
 
     internal fun ledge(seed: Int, at: Rect) {
         val own = ledges.getOrPut(seed) { Ledge() }
@@ -334,6 +369,17 @@ fun rememberSnow(falls: Boolean): Snow {
 /** Yağan taneler ve savrulanlar; dokunuşu almaz. [alpha] yalnız yağanlara. */
 @Composable
 fun Snowfall(snow: Snow, modifier: Modifier, alpha: () -> Float = { 1f }) = Spacer(modifier.graphicsLayer().drawBehind { if (snow.time >= 0f) with(snow) { fall(alpha()); loose() } })
+
+/** Parmağı ve kaymayı izler, hiçbirini almaz; süsler bunlarla savrulur. Bütün sayfaları saran öğeye konur. */
+fun Modifier.stirs(snow: Snow): Modifier = nestedScroll(snow.rolls).pointerInput(snow) {
+    awaitPointerEventScope {
+        while (true) {
+            val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.pressed } ?: continue
+            val passed = (change.uptimeMillis - change.previousUptimeMillis).coerceAtLeast(1) / 1_000f
+            snow.touch(change.position, if (change.previousPressed) (change.position - change.previousPosition) / passed else Offset.Zero)
+        }
+    }
+}
 
 /** Öğenin üst kenarında kar birikir. [seed] öğeye özgüdür: biçimi ondan çıkar. [aside] öğenin kendi iç kenar boşluğu. */
 fun Modifier.snowy(seed: Int, corner: Dp, most: Dp = 10.dp, aside: Dp = 0.dp): Modifier = composed {

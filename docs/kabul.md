@@ -277,6 +277,7 @@ Ekran görüntüsüyle: iki satırlık ad, açık ve masada katlanabilirde şark
 | Ayarlarda arama Türkçe harf ayırmaz, adında geçeni öne alır | Geçti (birim test) |
 | Kar "Hiç" iken ağaç ve ışıklar da yok; ağaç 7 ocaktan sonra gider | Geçti (birim test) |
 | Kar ayarlarda, kitaplıkta, aramada ve ana sayfadaki kartlarda birikir | Geçti (ekran görüntüsü) |
+| Süsler kaydırınca ve dokununca savrulur, sonra durur; ip uzamaz, sert sarsıntıda dağılmaz | Geçti (birim test ve gerçek çizimle, bilgisayarda) |
 | Kar, ağaç, savrulan kar, söz zemininde renk geçişi, mini oynatıcının yarısı cam | Geçti (gerçek çizimle, bilgisayarda video) |
 
 - Denenmedi: Jessica'nın telefonda indirilmesi, üretim hızı ve sesi; karın ve söz geçişinin telefondaki akıcılığı; gerçek kitaplıkla tür sırası.

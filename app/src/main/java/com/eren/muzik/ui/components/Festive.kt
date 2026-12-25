@@ -1,5 +1,12 @@
 package com.eren.muzik.ui.components
 
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
@@ -35,19 +42,26 @@ private val LAMPS = listOf(Color(0xFFFFC65C), Color(0xFFFF5B5B), Color(0xFF6FD6F
 /**
  * Az çokgenli yılbaşı ağacı: beş kat dal, uçları karlı, üstünde yıldız; kendi ekseninde ağır ağır döner. Bütün yüzler
  * tek çağrıda çizilir, karede yaklaşık üç yüz üçgen eder. Saati kardan alır: kar kapalıysa ağaç da yoktur.
+ * Sayfa kayınca ya da dokununca ağaç esner, topları sarkaç gibi savrulur, sert savrulursa üstünden kar dökülür.
  */
 @Composable
 fun ChristmasTree(snow: Snow, modifier: Modifier, shift: () -> Float = { 0f }) {
     val mesh = remember { TreeMesh() }
     val tick by rememberTick(snow)
-    Spacer(modifier.graphicsLayer { translationY = shift() }.drawBehind { if (snow.on) with(mesh) { draw(tick / RATE) } })
+    var place by remember { mutableStateOf(Offset.Zero) }
+    Spacer(modifier.onGloballyPositioned { place = it.positionInRoot() }.graphicsLayer { translationY = shift() }.drawBehind {
+        if (!snow.on) return@drawBehind
+        val now = tick / RATE
+        mesh.move(snow, now, place + Offset(0f, shift()), size, 1.dp.toPx())
+        with(mesh) { draw(now) }
+    })
 }
 
-/** Ağır dönen ağaçla sönüp yanan ışıklara saniyede yirmi kare yeter; arada çizilmezler. */
-private const val RATE = 20f
+/** Ağır dönen ağaçla sönüp yanan ışıklara saniyede yirmi kare yeter; yalnız savrulurken her karede çizilirler. */
+private const val RATE = 60f
 
 @Composable
-private fun rememberTick(snow: Snow): State<Int> = remember(snow) { derivedStateOf { (snow.time * RATE).toInt() } }
+private fun rememberTick(snow: Snow): State<Int> = remember(snow) { derivedStateOf { (snow.time * RATE).toInt().let { if (snow.time - snow.stirred < 6f) it else it / 3 * 3 } } }
 
 private class TreeMesh {
     private class Point(val x: Float, val y: Float, val z: Float)
@@ -55,6 +69,35 @@ private class TreeMesh {
     private val spots = ArrayList<Offset>(1_200)
     private val inks = ArrayList<Color>(1_200)
     private val paint = Paint()
+
+    /** Beşi bir katta, yirmi beş top; altıncı sıradaki tek sarkaç ağacın kendisi. */
+    private val balls = Swings(TIERS * 5, { 46f + 26f * hash(it + 70) }, 0.85f)
+    private val trunk = Swings(1, { 62f }, 1.9f)
+    private val pace = Pace()
+    private val jolt = Jolt()
+    private var shedAt = -9f
+
+    fun move(snow: Snow, now: Float, place: Offset, size: Size, dp: Float) {
+        val push = jolt.read(snow, now) / dp
+        val hard = push.getDistance()
+        if (hard > 8f) {
+            trunk.push(0, (push.x * 0.0011f + push.y * 0.0007f).coerceIn(-0.9f, 0.9f))
+            // Dikey sarsıntı her topu kendi yanına atar.
+            for (i in 0 until balls.count) balls.push(i, (-push.x * 0.0048f + push.y * 0.0042f * (hash(i * 3 + 1) * 2 - 1)).coerceIn(-5f, 5f))
+        }
+        if (snow.time - snow.fingerAt < 0.05f) {
+            val at = snow.finger - place
+            if (at.x > 0 && at.x < size.width && at.y > 0 && at.y < size.height) {
+                val side = if (at.x < size.width / 2) 1f else -1f
+                val by = (snow.fingerSpeed.x / dp * 0.0012f).coerceIn(-1.2f, 1.2f)
+                trunk.push(0, 0.10f * side + by * 0.16f)
+                for (i in 0 until balls.count) balls.push(i, 0.7f * (hash(i * 5 + 2) * 2 - 1) + by)
+                if (now - shedAt > 1.2f) { shedAt = now; snow.shed(Rect(place + Offset(size.width * 0.28f, size.height * 0.25f), Size(size.width * 0.44f, size.height * 0.55f)), 16) }
+            }
+        }
+        if (hard > 900f && now - shedAt > 2f && place.y > -size.height * 0.5f) { shedAt = now; snow.shed(Rect(place + Offset(size.width * 0.28f, size.height * 0.25f), Size(size.width * 0.44f, size.height * 0.55f)), 12) }
+        pace.run(now) { trunk.step(it); balls.step(it) }
+    }
 
     private fun hash(i: Int) = sin(i * 91.7f + 4.3f).let { (it * 43758.547f).let { v -> v - floor(v) } }
 
@@ -65,7 +108,9 @@ private class TreeMesh {
         val turn = time * 0.22f
         // Hafifçe yukarıdan bakış.
         val lean = 0.20f
-        fun put(p: Point) = Offset(cx + (p.x * cos(turn) + p.z * sin(turn)) * tall, top + (p.y + (-p.x * sin(turn) + p.z * cos(turn)) * lean) * tall)
+        // Gövde kökünden esner: tepe en çok gider.
+        val bend = trunk.angle[0].coerceIn(-0.30f, 0.30f)
+        fun put(p: Point) = Offset(cx + (p.x * cos(turn) + p.z * sin(turn) + bend * (1 - p.y).coerceAtLeast(0f).pow(1.7f)) * tall, top + (p.y + (-p.x * sin(turn) + p.z * cos(turn)) * lean) * tall)
         fun depth(p: Point) = -p.x * sin(turn) + p.z * cos(turn)
         spots.clear(); inks.clear()
         fun face(a: Point, b: Point, c: Point, ink: Color, shine: Float = 0.62f, twoSided: Boolean = false) {
@@ -133,7 +178,14 @@ private class TreeMesh {
                 val tip = rim(i + tier % 2 * 2)
                 if (depth(tip) < 0.01f) continue
                 val r = 0.019f + 0.008f * k
-                val c = Point(tip.x, tip.y + r * 1.5f, tip.z)
+                val swing = balls.angle[tier * 5 + i / 4]
+                // Ekrana göre yana savrulur, dönen ağacın ölçüsüne çevrilir.
+                val aside = sin(swing) * r * 2.1f
+                val c = Point(tip.x + aside * cos(turn), tip.y + cos(swing) * r * 2.1f, tip.z + aside * sin(turn))
+                val hook = put(tip)
+                val knot = put(Point(c.x, c.y - r, c.z))
+                flush()
+                drawLine(Color(0xFFE9D9A6).copy(alpha = 0.7f), hook, knot, tall * 0.0028f)
                 val ink = LAMPS[(i / 4 + tier) % LAMPS.size]
                 val ring = List(6) { j -> val g = j * PI.toFloat() / 3 + time * 0.3f; Point(c.x + sin(g) * r, c.y, c.z + cos(g) * r) }
                 for (j in 0 until 6) {
@@ -179,30 +231,104 @@ private class TreeMesh {
     }
 }
 
-/** Sayfanın üstünde boydan boya sarkan ışık dizisi. Dokunuşu almaz. */
+/** Kaymanın hızındaki değişim: savuran odur, sabit hızla kayan sayfada süsler durulur. */
+private class Jolt {
+    private var way = Offset.Unspecified
+    private var speed = Offset.Zero
+    private var at = 0f
+
+    /** Saniyede piksel. */
+    fun read(snow: Snow, now: Float): Offset {
+        val passed = now - at
+        if (way == Offset.Unspecified) { way = snow.rolled; at = now; return Offset.Zero }
+        if (passed < 0.005f) return Offset.Zero
+        val fresh = if (passed > 0.3f) Offset.Zero else (snow.rolled - way) / passed
+        val change = fresh - speed
+        way = snow.rolled; speed = fresh; at = now
+        return change
+    }
+}
+
+/** Sayfanın üstünde boydan boya sarkan ışık dizisi: ip gerçekten sarkar, sayfa kayınca ya da parmak değince savrulur. Dokunuşu almaz. */
 @Composable
 fun FairyLights(snow: Snow, modifier: Modifier) {
     val tick by rememberTick(snow)
-    Spacer(modifier.graphicsLayer().drawBehind {
+    val string = remember { LightString() }
+    var place by remember { mutableStateOf(Offset.Zero) }
+    Spacer(modifier.onGloballyPositioned { place = it.positionInRoot() }.graphicsLayer().drawBehind {
         if (!snow.on) return@drawBehind
-        val time = tick / RATE
+        val now = tick / RATE
+        string.move(snow, now, place, size, 1.dp.toPx())
+        with(string) { draw(now) }
+    })
+}
+
+private class LightString {
+    private var ropes = emptyList<Rope>()
+    private var bulbs = Swings(0, { 0f }, 0f)
+    private var size = Size.Zero
+    private val pace = Pace()
+    private val jolt = Jolt()
+
+    fun move(snow: Snow, now: Float, place: Offset, size: Size, dp: Float) {
+        if (size != this.size) {
+            this.size = size
+            val spans = (size.width / (150 * dp)).toInt().coerceAtLeast(2)
+            val step = size.width / spans
+            ropes = List(spans) { Rope(it * step, (it + 1) * step, size.height * 0.12f, size.height * 0.46f, PARTS, 1_500 * dp) }
+            bulbs = Swings(spans * PER, { 95f + 30f * sin(it * 2.3f) }, 1.5f)
+        }
+        val push = jolt.read(snow, now)
+        val thrown = Offset((push.x * 0.16f).coerceIn(-260 * dp, 260 * dp), (push.y * 0.16f).coerceIn(-260 * dp, 260 * dp))
+        if (thrown.getDistance() > 3 * dp) ropes.forEachIndexed { r, rope -> for (i in 1 until PARTS) { val own = 0.7f + 0.3f * sin(i * 1.3f + r * 2f); rope.push(i, thrown.x * own + thrown.y * 0.25f * sin(i * 0.9f + r), thrown.y * own) } }
+        if (snow.time - snow.fingerAt < 0.05f) {
+            val at = snow.finger - place
+            val reach = 42 * dp
+            for (rope in ropes) for (i in 1 until PARTS) {
+                val away = Offset(rope.x[i], rope.y[i]) - at
+                val far = away.getDistance()
+                if (far >= reach) continue
+                val near = 1 - far / reach
+                val out = away / far.coerceAtLeast(1f) * (150 * dp * near)
+                rope.push(i, (out.x + snow.fingerSpeed.x * 0.22f * near).coerceIn(-380 * dp, 380 * dp), (out.y + snow.fingerSpeed.y * 0.22f * near).coerceIn(-380 * dp, 380 * dp))
+            }
+        }
+        pace.run(now) { dt ->
+            ropes.forEachIndexed { r, rope ->
+                val before = FloatArray(PER) { rope.speed(2 * it + 1) }
+                // Hafif bir esinti hiç durmaz.
+                for (i in 1 until PARTS) rope.push(i, 5 * dp * dt * sin(now * 0.8f + i * 0.5f + r * 1.9f), 0f)
+                rope.step(dt)
+                for (b in 0 until PER) bulbs.push(r * PER + b, -(rope.speed(2 * b + 1) - before[b]) / (9 * dp))
+            }
+            bulbs.step(dt)
+        }
+    }
+
+    fun DrawScope.draw(time: Float) {
         val dp = 1.dp.toPx()
-        val spans = (size.width / (150 * dp)).toInt().coerceAtLeast(2)
-        val step = size.width / spans
-        fun hang(x: Float): Float { val k = (x / step).let { it - floor(it) }; return size.height * 0.12f + 4 * k * (1 - k) * (size.height * 0.46f + 1.5f * dp * sin(time * 0.7f + floor(x / step) * 1.9f)) }
         val cord = Path()
-        for (i in 0..spans * 14) { val x = size.width * i / (spans * 14); if (i == 0) cord.moveTo(x, hang(x)) else cord.lineTo(x, hang(x)) }
+        for (rope in ropes) for (i in 0..PARTS) if (i == 0) cord.moveTo(rope.x[0], rope.y[0]) else cord.lineTo(rope.x[i], rope.y[i])
         drawPath(cord, Color(0xFF0B0B0E).copy(alpha = 0.85f), style = Stroke(1.3f * dp))
         drawPath(cord, Color.White.copy(alpha = 0.10f), style = Stroke(0.5f * dp))
-        val many = spans * 5
-        for (i in 0 until many) {
-            val x = size.width * (i + 0.5f) / many
-            val at = Offset(x + 0.8f * dp * sin(time * 0.9f + i), hang(x) + 5 * dp)
-            val ink = LAMPS[i % LAMPS.size]
-            val lit = 0.30f + 0.70f * (0.5f + 0.5f * sin(time * 1.5f + i * 2.1f)).pow(2)
-            drawLine(Color(0xFF17171B), Offset(x, hang(x)), Offset(at.x, at.y - 1.5f * dp), 2.2f * dp)
-            drawCircle(Brush.radialGradient(0f to ink.copy(alpha = 0.42f * lit), 1f to Color.Transparent, center = at, radius = 17 * dp), 17 * dp, at)
-            drawOval(lerp(ink, Color.White, 0.45f * lit), Offset(at.x - 2.2f * dp, at.y - 2.6f * dp), androidx.compose.ui.geometry.Size(4.4f * dp, 6.2f * dp))
+        ropes.forEachIndexed { r, rope ->
+            for (b in 0 until PER) {
+                val i = r * PER + b
+                val hook = Offset(rope.x[2 * b + 1], rope.y[2 * b + 1])
+                val swing = bulbs.angle[i]
+                val down = Offset(sin(swing), cos(swing))
+                val at = hook + down * (5 * dp)
+                val ink = LAMPS[i % LAMPS.size]
+                val lit = 0.30f + 0.70f * (0.5f + 0.5f * sin(time * 1.5f + i * 2.1f)).pow(2)
+                drawLine(Color(0xFF17171B), hook, hook + down * (3.5f * dp), 2.2f * dp)
+                drawCircle(Brush.radialGradient(0f to ink.copy(alpha = 0.42f * lit), 1f to Color.Transparent, center = at, radius = 17 * dp), 17 * dp, at)
+                rotate(-swing * 180f / PI.toFloat(), at) { drawOval(lerp(ink, Color.White, 0.45f * lit), Offset(at.x - 2.2f * dp, at.y - 2.6f * dp), Size(4.4f * dp, 6.2f * dp)) }
+            }
         }
-    })
+    }
+
+    private companion object {
+        const val PER = 5
+        const val PARTS = 10
+    }
 }

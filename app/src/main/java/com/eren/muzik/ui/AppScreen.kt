@@ -1,5 +1,6 @@
 package com.eren.muzik.ui
 
+import com.eren.muzik.ui.components.stirs
 import androidx.compose.foundation.layout.offset
 import androidx.compose.runtime.snapshotFlow
 import com.eren.muzik.ui.components.FairyLights
@@ -556,7 +557,7 @@ fun AppScreen(
             sleepOpen = false
             queueOpen = false
         }
-        Surface(Modifier.fillMaxSize().sinks(depth).meetingWave(meeting?.invite, discColors(now.song?.coverColor, Brand)[0], discColors(meeting?.peer?.color, Brand)[0]).djTurn(djState.working, djTalks, shown = sheet.expanded || stacks[tab].lastOrNull() == Page.Dj.save(), discColors(now.song?.coverColor, Brand)[0]) { if (it) haptics.confirm() else haptics.click() }) {
+        Surface(Modifier.fillMaxSize().stirs(snow).sinks(depth).meetingWave(meeting?.invite, discColors(now.song?.coverColor, Brand)[0], discColors(meeting?.peer?.color, Brand)[0]).djTurn(djState.working, djTalks, shown = sheet.expanded || stacks[tab].lastOrNull() == Page.Dj.save(), discColors(now.song?.coverColor, Brand)[0]) { if (it) haptics.confirm() else haptics.click() }) {
             val mesh = rememberMeshColors(now.song?.coverKey, now.song?.coverColor)
             val glow = rememberCoverShade(now.song?.coverKey, now.song?.coverColor)
             val idle = MaterialTheme.colorScheme.surfaceContainerHighest

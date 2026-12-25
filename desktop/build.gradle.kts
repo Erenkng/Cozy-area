@@ -27,7 +27,7 @@ val sharedFiles = listOf(
     "library/TrackNaming.kt", "library/SongSound.kt", "library/SoundScan.kt", "library/LibraryScanner.kt", "library/CoverFrame.kt", "library/AudioFile.kt", "library/DominantColor.kt",
     // Ekran parçaları: gölgelendiriciler, akan sözler, hareketler.
     "ui/motion/Motion.kt", "ui/theme/Theme.kt", "ui/theme/Harmony.kt", "ui/theme/ReadableColor.kt",
-    "ui/components/Shade.kt", "ui/components/Depth.kt", "ui/components/EdgeHaze.kt", "ui/components/MeshColors.kt", "ui/components/CoverPalette.kt", "ui/components/Waiting.kt", "ui/components/MixArt.kt", "ui/components/LiveCover.kt", "ui/components/Snow.kt", "ui/components/Festive.kt", "ui/components/LogoMark.kt", "ui/components/ListHero.kt", "ui/components/CoverShade.kt", "ui/components/DownloadLook.kt", "ui/components/Animated.kt",
+    "ui/components/Shade.kt", "ui/components/Depth.kt", "ui/components/EdgeHaze.kt", "ui/components/MeshColors.kt", "ui/components/CoverPalette.kt", "ui/components/Waiting.kt", "ui/components/MixArt.kt", "ui/components/LiveCover.kt", "ui/components/Snow.kt", "ui/components/Festive.kt", "ui/components/Hanging.kt", "ui/components/LogoMark.kt", "ui/components/ListHero.kt", "ui/components/CoverShade.kt", "ui/components/DownloadLook.kt", "ui/components/Animated.kt",
     "ui/player/LiquidGround.kt", "ui/player/LivingCover.kt", "ui/player/MiniMesh.kt", "ui/player/LyricsFlow.kt", "ui/player/LyricSprings.kt", "ui/player/Glide.kt", "ui/player/MixingLine.kt", "ui/player/TranslationNames.kt",
     "ui/dj/DjHorizon.kt", "ui/dj/DjTurn.kt",
     "translate/Translator.kt", "translate/DeepL.kt", "translate/LyricsTranslation.kt", "translate/LineLanguages.kt",
