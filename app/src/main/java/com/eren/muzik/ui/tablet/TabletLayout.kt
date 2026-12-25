@@ -334,7 +334,7 @@ internal fun TabletPlayer(
                     }
                 }
                 (saying ?: last)?.takeIf { speaking.value > 0f }?.let {
-                    DjStage(it, saying != null, side * 0.62f, speaking, Modifier.fillMaxWidth().height(MeltTop + side + MeltHeight - above))
+                    DjStage(it, saying != null, song.coverColor, side * 0.62f, speaking, Modifier.fillMaxWidth().height(MeltTop + side + MeltHeight - above))
                 }
                 if (lyricLine != null && !lyricsOpen && saying == null) LiveLyric(
                     lyricLine.first, lyricLine.second, liveMs, now.isPlaying, actions.toggleLyrics,

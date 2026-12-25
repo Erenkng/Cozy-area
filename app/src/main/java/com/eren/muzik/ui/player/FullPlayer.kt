@@ -1,6 +1,5 @@
 package com.eren.muzik.ui.player
 
-import com.eren.muzik.ui.dj.DjLook
 import kotlin.math.roundToInt
 import androidx.compose.ui.layout.layout
 import com.eren.muzik.ui.tablet.rememberTabletop
@@ -22,7 +21,6 @@ import kotlinx.coroutines.delay
 import com.eren.muzik.ui.components.lightBlur
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.Crossfade
 import androidx.compose.animation.VectorConverter
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
@@ -273,7 +271,7 @@ fun FullPlayer(
                     }.drawBehind { drawRect(background.value) },
                 ) {
                     Ambient(cover, { page -> items.getOrNull(page)?.let { pageCovers[it.id] } }, song.coverKey, Modifier.driftingAmbient(clock, ambientLife))
-                    if (lyricsOpen || reading > 0f || stage) LiquidGround(if (stage && !lyricsOpen) DjLook.liquid else rememberMeshColors(song.coverKey, song.coverColor, exact = true), clock, rememberBeatFlow(beat, beatPercent, lyricsOpen && now.isPlaying)) { maxOf(reading, speaking.value) }
+                    if (lyricsOpen || reading > 0f || stage) LiquidGround(rememberMeshColors(song.coverKey, song.coverColor, exact = true), clock, rememberBeatFlow(beat, beatPercent, lyricsOpen && now.isPlaying)) { maxOf(reading, speaking.value) }
                 }
                 Box(Modifier.graphicsLayer { alpha = 1f - maxOf(reading, speaking.value) }) {
                     CoverArea(song, queue, songOf, side, width, sheet, cover, Modifier.livingCover(clock, coverLife), positionMs, haptics, actions) { itemId, shown ->
@@ -283,7 +281,7 @@ fun FullPlayer(
                 }
                 (saying ?: lastSaying)?.takeIf { stage }?.let {
                     DjStage(
-                        it, saying != null, (side * 0.78f).coerceAtMost(320.dp), speaking,
+                        it, saying != null, song.coverColor, (side * 0.78f).coerceAtMost(320.dp), speaking,
                         Modifier.fillMaxWidth().padding(top = 60.dp).height(MeltTop + side + MeltHeight - 60.dp).graphicsLayer { alpha = segment(sheet.progress, 0.6f, 1f) },
                     )
                 }
@@ -686,11 +684,11 @@ private fun Pill(@DrawableRes icon: Int, text: String, growing: GrowState) {
 private fun DjPill(onClick: () -> Unit) {
     val label = stringResource(R.string.dj_change)
     Row(
-        Modifier.minimumInteractiveComponentSize().clip(CircleShape).background(DjLook.sweep).clickable(onClickLabel = label, role = Role.Button, onClick = onClick).padding(horizontal = 12.dp, vertical = 5.dp),
+        Modifier.minimumInteractiveComponentSize().clip(CircleShape).background(Color.White).clickable(onClickLabel = label, role = Role.Button, onClick = onClick).padding(horizontal = 12.dp, vertical = 5.dp),
         Arrangement.spacedBy(6.dp), Alignment.CenterVertically,
     ) {
-        Icon(painterResource(R.drawable.ic_refresh), label, Modifier.size(16.dp), tint = Color.White)
-        Text(stringResource(R.string.dj), style = MaterialTheme.typography.labelMedium, color = Color.White)
+        Icon(painterResource(R.drawable.ic_refresh), label, Modifier.size(16.dp), tint = Color.Black)
+        Text(stringResource(R.string.dj), style = MaterialTheme.typography.labelMedium, color = Color.Black)
     }
 }
 

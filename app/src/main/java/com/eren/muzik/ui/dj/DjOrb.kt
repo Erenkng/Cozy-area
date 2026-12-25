@@ -1,14 +1,17 @@
 package com.eren.muzik.ui.dj
 
+import kotlinx.coroutines.launch
+import com.eren.muzik.ui.theme.ReadableColor
+import androidx.compose.ui.graphics.ShaderBrush
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.animation.animateColorAsState
+import android.graphics.RuntimeShader
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
@@ -25,16 +28,7 @@ import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
@@ -45,55 +39,39 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.eren.muzik.ui.motion.Motion
 import com.eren.muzik.ui.player.BeatFlow
-import com.eren.muzik.ui.player.LiquidGround
-import com.eren.muzik.ui.player.rememberCoverClock
-import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.sin
 
-/** DJ'in kendi renkleri; kapağa göre değişmez ki nerede görülse tanınsın. */
-internal object DjLook {
-    val Mint = Color(0xFF6BF5C8)
-    val Teal = Color(0xFF17C3B2)
-    val Blue = Color(0xFF1F6BFF)
-    val Violet = Color(0xFF5A2BE0)
-    val Night = Color(0xFF070B1C)
-
-    /** Akan sıvının dört rengi. */
-    val liquid: List<State<Color>> = listOf(Teal, Blue, Violet, Mint).map { mutableStateOf(it) }
-
-    /** Kart ve düğme zemini. */
-    val sweep = Brush.linearGradient(listOf(Color(0xFF0F8F86), Color(0xFF1B55D9), Color(0xFF4A22BE)))
-}
-
 /**
- * DJ'in yüzü: nane yeşilinden mora akan bir küre, ortasında ağzı olan ışıklı çizgi, çevresinde halkalar. Susarken çizgi
- * hafif bir gülümsemedir; konuşurken her sözcükle ses dalgası gibi titrer, itki halkalara sırayla geçer. Müzik çalarken
- * vuruşla kabarır. [mood] değişince küre büzülüp dışarı bir dalga salar. [word] söylenen sözcük sayısı.
+ * DJ'in kendisi: koyu camdan bir misket. İçinde kapağın renginde mermer damarları ağır ağır döner, ışığı gerçek cam gibi
+ * kırar. Konuşurken içinden her sözcükle kabaran renkli bir ses dalgası geçer; müzik çalarken vuruşla hafifçe büyür.
+ * [mood] değişince hızla döner, damarları başka bir düzene girer. [word] söylenen sözcük sayısı.
  */
 @Composable
-internal fun DjOrb(playing: Boolean, talking: Boolean, working: Boolean, word: Int, mood: String?, beat: BeatFlow, side: Dp) {
+internal fun DjOrb(coverColor: Int?, playing: Boolean, talking: Boolean, working: Boolean, word: Int, mood: String?, beat: BeatFlow, side: Dp) {
     val running = playing || talking || working
-    var time by remember { mutableFloatStateOf(0f) }
+    var time by remember { mutableFloatStateOf(3f) }
     val said = remember { FloatArray(WORDS) { -10f } }
     val voice by animateFloatAsState(if (talking) 1f else 0f, tween(if (talking) 260 else 800), label = "ses")
     val alive by animateFloatAsState(if (running) 1f else 0f, tween(800), label = "canlı")
-    val busy by animateFloatAsState(if (working) 1f else 0f, tween(400), label = "hazırlanıyor")
-    val burst = remember { Animatable(1f) }
+    val busy by animateFloatAsState(if (working) 1f else 0f, tween(500), label = "hazırlanıyor")
+    val tint by animateColorAsState(Color(ReadableColor.vivid(coverColor ?: IDLE)), Motion.colorFlow(), label = "damar")
+    val spin = remember { Animatable(0f) }
     val squeeze = remember { Animatable(1f) }
     LaunchedEffect(running) {
         if (!Motion.enabled) return@LaunchedEffect
         var last = withFrameMillis { it }
         while (running || alive > 0.01f || voice > 0.01f) withFrameMillis { at ->
-            time += (at - last).coerceIn(0, 50) / 1000f * (0.25f + 0.75f * alive)
+            // Hazırlanırken hızlı döner: beklendiği anlaşılır.
+            time += (at - last).coerceIn(0, 50) / 1000f * (0.3f + 0.7f * alive + 3.5f * busy)
             last = at
         }
     }
     LaunchedEffect(word, talking) {
         while (talking && Motion.enabled) {
             said[said.indices.minBy { said[it] }] = time
-            // Ses motoru sözcükleri bildirmiyorsa ağzı yine de oynasın.
+            // Ses motoru sözcükleri bildirmiyorsa dalga yine de oynasın.
             kotlinx.coroutines.delay(430)
         }
     }
@@ -101,81 +79,33 @@ internal fun DjOrb(playing: Boolean, talking: Boolean, working: Boolean, word: I
     LaunchedEffect(mood) {
         if (mood == null || mood == known || !Motion.enabled) return@LaunchedEffect
         known = mood
-        squeeze.animateTo(0.82f, tween(200, easing = FastOutSlowInEasing))
-        burst.snapTo(0f)
+        launch { spin.animateTo(spin.value + 9f, tween(1_300, easing = FastOutSlowInEasing)) }
+        squeeze.animateTo(0.88f, tween(220, easing = FastOutSlowInEasing))
         squeeze.animateTo(1f, Motion.defaultSpatial())
     }
-    LaunchedEffect(burst.value == 0f) { if (burst.value == 0f) burst.animateTo(1f, tween(1_100, easing = LinearOutSlowInEasing)) }
-    val path = remember { Path() }
-    val mouth = remember { Path() }
 
-    /** Sözcüklerin itkisi, [late] saniye gecikmeli: hızla yükselir, yavaş iner. */
-    fun push(late: Float): Float {
+    /** Sözcüklerin itkisi: hızla yükselir, yavaş iner. */
+    fun push(): Float {
         var sum = 0f
         for (at in said) {
-            val age = time - at - late
+            val age = time - at
             if (age in 0f..1.2f) sum += (age / 0.06f).coerceAtMost(1f) * exp(-age / 0.26f)
         }
-        return (0.18f + sum.coerceAtMost(1.15f)) * voice
+        return (0.25f + 0.75f * sum.coerceAtMost(1f)) * voice
     }
-    Box(
-        Modifier.size(side).drawBehind {
-            val half = size.minDimension / 2
-            val breath = 0.5f + 0.5f * sin(time * 1.5f)
-            val thump = beat.pulse.floatValue
-            val glow = 0.42f + 0.22f * push(0.05f) + 0.16f * thump
-            drawCircle(Brush.radialGradient(0.30f to DjLook.Blue.copy(alpha = glow.coerceAtMost(0.8f)), 0.68f to DjLook.Violet.copy(alpha = 0.16f), 1f to Color.Transparent, center = center, radius = half), half)
-            // Halkalar gerçek daire: dıştaki en soluk, itki içten dışa yürür.
-            for (i in RINGS downTo 1) {
-                val swell = push(0.075f * i)
-                val radius = (half * squeeze.value * (CORE + i * (0.072f + 0.010f * breath * alive + 0.018f * thump + 0.050f * swell))).coerceAtMost(half * 0.985f)
-                val color = androidx.compose.ui.graphics.lerp(DjLook.Mint, DjLook.Blue, i / (RINGS + 0.5f))
-                drawCircle(color.copy(alpha = (0.26f + 0.14f * swell) / i), radius)
-                drawCircle(Color.White.copy(alpha = (0.20f + 0.25f * swell) / i), radius, style = Stroke(half * 0.006f))
-            }
-            val out = burst.value
-            if (out < 1f) drawCircle(DjLook.Mint.copy(alpha = 0.7f * (1 - out)), half * (CORE + (0.98f - CORE) * out), style = Stroke(half * 0.05f * (1 - out)))
-        }.drawWithContent {
-            val half = size.minDimension / 2
-            val swell = push(0f)
-            val radius = half * squeeze.value * (CORE + 0.022f * beat.pulse.floatValue + 0.045f * swell)
-            blob(path, center, radius, 0.005f * alive + 0.016f * swell, time, 0f)
-            clipPath(path) {
-                this@drawWithContent.drawContent()
-                sphere(center, radius, time)
-            }
-            mouth(mouth, center, radius, swell, beat.pulse.floatValue * alive, busy, time)
+    val shader = remember { RuntimeShader(MARBLE) }
+    val brush = remember(shader) { ShaderBrush(shader) }
+    Spacer(
+        Modifier.size(side).graphicsLayer { squeeze.value.let { scaleX = it; scaleY = it } }.drawBehind {
+            shader.setFloatUniform("size", size.width, size.height)
+            shader.setFloatUniform("time", time + spin.value)
+            shader.setFloatUniform("talk", push())
+            shader.setFloatUniform("beat", beat.pulse.floatValue)
+            shader.setFloatUniform("life", alive)
+            shader.setFloatUniform("tint", tint.red, tint.green, tint.blue)
+            drawRect(brush)
         },
-    ) { LiquidGround(DjLook.liquid, rememberCoverClock(running), beat) { 0.55f } }
-}
-
-/** Küre: ağır ağır dönen renkler, sol üstten vuran ışık, sağ altta mor kenar. */
-private fun DrawScope.sphere(center: Offset, radius: Float, time: Float) {
-    val turn = time * 0.45f
-    fun at(angle: Float, far: Float) = center + Offset(cos(angle) * radius * far, sin(angle) * radius * far)
-    drawCircle(Brush.linearGradient(listOf(DjLook.Teal, DjLook.Blue, DjLook.Violet), at(turn - 2.3f, 1f), at(turn + 0.84f, 1f)), radius * 1.1f, center, alpha = 0.78f)
-    drawCircle(Brush.radialGradient(listOf(DjLook.Mint, Color.Transparent), at(turn * 1.3f - 2.0f, 0.55f), radius * 0.95f), radius * 1.1f, center)
-    drawCircle(Brush.radialGradient(listOf(DjLook.Violet.copy(alpha = 0.85f), Color.Transparent), at(turn * 0.8f + 0.9f, 0.75f), radius * 0.85f), radius * 1.1f, center)
-    drawCircle(Brush.radialGradient(0f to Color.White.copy(alpha = 0.55f), 1f to Color.Transparent, center = center + Offset(-radius * 0.36f, -radius * 0.50f), radius = radius * 0.72f), radius * 1.1f, center)
-    drawCircle(Brush.radialGradient(0.80f to Color.Transparent, 1f to Color.White.copy(alpha = 0.30f), center = center, radius = radius), radius, center)
-}
-
-/** Ağız: susunca gülümser, konuşunca ses dalgası olur, hazırlanırken içinden bir tepe geçer. */
-private fun DrawScope.mouth(path: Path, center: Offset, radius: Float, talk: Float, beat: Float, busy: Float, time: Float) {
-    path.rewind()
-    val wide = radius * 0.50f
-    for (i in 0..MOUTH) {
-        val x = i / MOUTH.toFloat() * 2 - 1
-        // Uçlar yerinde kalır, ortası oynar.
-        val window = cos(x * PI.toFloat() / 2).let { it * it }
-        val smile = 0.15f * (1 - x * x) * (1 - 0.7f * talk.coerceAtMost(1f)) - 0.05f
-        val wave = 0.34f * talk * (0.60f * sin(x * 8.5f + time * 15f) + 0.40f * sin(x * 14f - time * 21f)) + 0.10f * beat * sin(x * 7f + time * 9f)
-        val passing = 0.30f * busy * exp(-((x - (time * 1.6f % 2.8f - 1.4f)) / 0.22f).let { it * it })
-        val y = radius * (smile + (wave - passing) * window)
-        if (i == 0) path.moveTo(center.x + x * wide, center.y + y) else path.lineTo(center.x + x * wide, center.y + y)
-    }
-    drawPath(path, Color.White.copy(alpha = 0.22f), style = Stroke(radius * 0.21f, cap = StrokeCap.Round, join = StrokeJoin.Round))
-    drawPath(path, Color.White, style = Stroke(radius * 0.085f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+    )
 }
 
 /** Oynatıcıda DJ'in söylediği. */
@@ -198,32 +128,111 @@ internal fun SpokenLine(line: String, word: Int, talking: Boolean, style: TextSt
 
 /** Tam ekran oynatıcıda, konuşma sürerken kapağın yerinde: küre ve altında söz. [shown] 0-1. */
 @Composable
-internal fun DjStage(saying: DjSaying, talking: Boolean, side: Dp, shown: State<Float>, modifier: Modifier) = Column(
+internal fun DjStage(saying: DjSaying, talking: Boolean, coverColor: Int?, side: Dp, shown: State<Float>, modifier: Modifier) = Column(
     modifier.graphicsLayer {
         alpha = shown.value
         (0.9f + 0.1f * shown.value).let { scaleX = it; scaleY = it }
     }.padding(horizontal = 24.dp),
     Arrangement.spacedBy(8.dp, Alignment.CenterVertically), Alignment.CenterHorizontally,
 ) {
-    DjOrb(playing = true, talking, working = false, saying.word, saying.line, remember { BeatFlow() }, side)
+    DjOrb(coverColor, playing = true, talking, working = false, saying.word, saying.line, remember { BeatFlow() }, side)
     SpokenLine(saying.line, saying.word, talking, MaterialTheme.typography.titleLarge)
 }
 
-/** Kenarı [wobble] oranında kıpırdayan yuvarlak. */
-private fun blob(path: Path, center: Offset, radius: Float, wobble: Float, time: Float, seed: Float) {
-    path.rewind()
-    for (i in 0 until POINTS) {
-        val angle = (2 * PI * i / POINTS).toFloat()
-        val r = radius * (1 + wobble * (0.55f * sin(3 * angle + time * 2.1f + seed) + 0.45f * sin(2 * angle - time * 1.6f + seed * 2) + 0.30f * sin(5 * angle + time * 3.3f - seed)))
-        val x = center.x + r * cos(angle)
-        val y = center.y + r * sin(angle)
-        if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
-    }
-    path.close()
+private const val WORDS = 6
+
+/** Hiç şarkı yokken: sıcak kehribar. */
+private val IDLE = 0xFFFF9E33.toInt()
+
+private const val MARBLE = """
+uniform float2 size;
+uniform float time;
+uniform float talk;
+uniform float beat;
+uniform float life;
+uniform float3 tint;
+
+// Üç boyutta kıvrılan ince tabakalar: misketin içindeki damarlar.
+float3 bend(float3 p) {
+    p += 0.55 * sin(p.yzx * 1.7 + float3(0.0, 1.3, 2.1) + time * 0.21);
+    p += 0.20 * sin(p.zxy * 3.4 + float3(2.4, 0.4, 1.1) - time * 0.17);
+    return p;
 }
 
-private const val CORE = 0.62f
-private const val RINGS = 3
-private const val WORDS = 6
-private const val POINTS = 120
-private const val MOUTH = 48
+half4 main(float2 at) {
+    float half1 = min(size.x, size.y) * 0.5;
+    float2 uv = (at - size * 0.5) / (half1 * 0.80);
+    // Konuşurken kenar sıvı gibi hafifçe dalgalanır.
+    float ang = atan(uv.y, uv.x);
+    float edge = 1.0 + 0.020 * beat + talk * (0.007 * sin(ang * 3.0 + time * 5.0) + 0.005 * sin(ang * 5.0 - time * 7.0));
+    float r = length(uv) / edge;
+    float px = 1.5 / (half1 * 0.80);
+    // Altına düşen gölge ve camdan geçen renkli ışık.
+    float2 below = uv - float2(0.0, 0.10);
+    float fall = smoothstep(1.24, 0.80, length(below));
+    float3 caustic = mix(tint, float3(1.0, 0.72, 0.42), 0.4);
+    float spill = smoothstep(1.24, 0.95, length(uv - float2(0.0, 0.05))) * smoothstep(-0.1, 1.0, uv.y);
+    float4 outside = float4(caustic * spill * (0.12 + 0.12 * talk), fall * 0.46);
+    if (r > 1.0 + px) return half4(outside);
+
+    float2 n2 = uv / edge;
+    float z = sqrt(max(0.0, 1.0 - min(r, 1.0) * min(r, 1.0)));
+    float3 n = float3(n2, z);
+    float3 ray = refract(float3(0.0, 0.0, -1.0), n, 0.70);
+    float turn = time * 0.16;
+    float c = cos(turn);
+    float s = sin(turn);
+    float3 sum = float3(0.0);
+    float clear = 1.0;
+    // Kırılan ışın içeride on iki adım ilerler; öndeki tabaka arkadakini örter.
+    float far = -2.0 * dot(ray, n);
+    // Adımlar her noktada biraz kaydırılır; basamak izi yerine ipeksi geçiş kalır.
+    float grain = fract(52.9829 * fract(dot(at, float2(0.06711, 0.00584))));
+    for (int i = 0; i < 12; i++) {
+        float k = (float(i) + 0.25 + 0.5 * grain) / 12.0;
+        float3 p = n + ray * far * k;
+        p = float3(c * p.x + s * p.z, p.y, c * p.z - s * p.x);
+        float3 q = bend(p * 1.15);
+        float sheet = sin(q.x * 3.1 + q.y * 2.3 + q.z * 1.2);
+        float vein = smoothstep(0.56, 0.0, abs(sheet));
+        float milk = smoothstep(0.24, 0.0, abs(sin(q.y * 1.9 - q.z * 1.5 + 1.0)));
+        float hue = 0.5 + 0.5 * sin(q.z * 1.7 + q.x * 1.1 + 0.6);
+        float3 ink = mix(float3(0.96, 0.90, 0.80), tint, smoothstep(0.35, 0.75, hue));
+        ink = mix(ink, float3(0.98, 0.42, 0.26), smoothstep(0.70, 1.0, 0.5 + 0.5 * sin(q.y * 2.1 - 1.2)));
+        ink = mix(ink, float3(0.04, 0.50, 0.50), smoothstep(0.72, 1.0, 0.5 + 0.5 * sin(q.x * 1.9 + 2.6)));
+        // İçerideki ışık yukarıdan gelir.
+        float lit = 0.62 + 0.75 * smoothstep(0.9, -0.9, p.y) + 0.35 * talk + 0.10 * life;
+        ink = mix(ink, float3(0.99, 0.95, 0.88), milk * (1.0 - vein) );
+        float body = vein * vein * 0.40 + milk * milk * 0.16;
+        sum += clear * body * ink * lit;
+        clear *= 1.0 - body * 0.85;
+    }
+    float3 color = sum + clear * float3(0.022, 0.020, 0.026);
+    // Kenara doğru cam koyulaşır, en kenarda ışığı yakalar.
+    color *= mix(0.30, 1.0, smoothstep(0.0, 0.62, z));
+    float rim = pow(1.0 - z, 4.0);
+    color += rim * mix(float3(0.55, 0.60, 0.66), tint, 0.35) * (0.25 + 0.55 * smoothstep(0.2, -0.9, n2.y) + 0.45 * smoothstep(0.3, 1.0, n2.y));
+
+    // Konuşunca içinden renkli ses dalgası geçer.
+    if (talk > 0.01) {
+        float window = smoothstep(0.92, 0.10, abs(n2.x));
+        float3 wave = float3(0.0);
+        for (int i = 0; i < 3; i++) {
+            float o = float(i);
+            float y = talk * window * (0.26 * sin(n2.x * (5.2 + o * 1.3) + time * (7.0 + o * 1.7) + o * 2.1) + 0.12 * sin(n2.x * 11.0 - time * 9.0 + o));
+            float3 light = i == 0 ? float3(1.0, 0.45, 0.25) : (i == 1 ? float3(1.0, 0.82, 0.45) : float3(0.25, 0.85, 0.78));
+            wave += light * (0.020 / (abs(n2.y - y) + 0.014)) * window;
+        }
+        color = color * (1.0 - 0.45 * talk * window) + wave * min(talk * 1.4, 1.0) * 0.62;
+    }
+    // Yansıyan pencere, küçük parıltı ve altta toplanan ışık.
+    float2 w = (n2 - float2(-0.34, -0.56)) * float2(1.0, 1.9);
+    float2 wr = float2(0.86 * w.x + 0.50 * w.y, -0.50 * w.x + 0.86 * w.y);
+    color += 0.62 * smoothstep(0.36, 0.06, length(wr)) * float3(1.0, 0.98, 0.95);
+    color += 0.95 * smoothstep(0.055, 0.02, length(n2 - float2(0.42, -0.60)));
+    color += 0.30 * smoothstep(0.42, 0.0, length((n2 - float2(0.16, 0.74)) * float2(0.8, 2.2))) * mix(caustic, float3(1.0), 0.3);
+    color = color / (1.0 + 0.28 * color);
+    float cover = 1.0 - smoothstep(1.0 - px, 1.0 + px, r);
+    return half4(half3(mix(outside.rgb, color, cover)), mix(outside.a, 1.0, cover));
+}
+"""

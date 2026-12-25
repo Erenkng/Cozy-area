@@ -1,5 +1,7 @@
 package com.eren.muzik.ui.dj
 
+import com.eren.muzik.ui.theme.ReadableColor
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.requiredSize
 import kotlinx.coroutines.flow.mapLatest
@@ -16,7 +18,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.material3.Icon
 import androidx.compose.foundation.verticalScroll
@@ -166,13 +167,11 @@ fun DjScreen(onBack: () -> Unit, viewModel: DjViewModel = viewModel()) {
     var asking by rememberSaveable { mutableStateOf(false) }
     var settings by rememberSaveable { mutableStateOf(false) }
     val beat = rememberBeatFlow(viewModel.beat, BEAT, now.isPlaying && active)
+    val night = MaterialTheme.colorScheme.background
+    val ground by animateColorAsState(now.song?.coverColor?.let { Color(ReadableColor.ambient(it)) } ?: MaterialTheme.colorScheme.surfaceContainerHigh, Motion.colorFlow(), label = "zemin")
     BoxWithConstraints(
-        Modifier.fillMaxSize().drawBehind {
-            drawRect(Brush.verticalGradient(0f to Color(0xFF0B2A4A), 0.5f to DjLook.Night, 1f to DjLook.Night))
-            val reach = size.width * (0.95f + 0.06f * beat.pulse.floatValue)
-            val middle = Offset(size.width / 2, size.height * 0.30f)
-            drawCircle(Brush.radialGradient(listOf(DjLook.Blue.copy(alpha = 0.50f), DjLook.Violet.copy(alpha = 0.22f), Color.Transparent), middle, reach), reach, middle)
-        }.statusBarsPadding().padding(bottom = LocalBottomSpace.current),
+        // Misketin koyu camı belli olsun diye zemin kapağın renginde ama sakin.
+        Modifier.fillMaxSize().drawBehind { drawRect(Brush.verticalGradient(0f to ground, 0.62f to night, 1f to night)) }.statusBarsPadding().padding(bottom = LocalBottomSpace.current),
     ) {
         // Kısa ekranda küre küçülür, yine sığmazsa sayfa kayar.
         val orb = ((maxHeight - (if (active) 468.dp else 388.dp)) / HALO).coerceIn(170.dp, minOf(maxWidth * 0.94f, 430.dp))
@@ -183,7 +182,7 @@ fun DjScreen(onBack: () -> Unit, viewModel: DjViewModel = viewModel()) {
                 IconAction(R.drawable.ic_settings, stringResource(R.string.dj_settings), { settings = true })
             }
             // Dıştaki soluk ışık, başlığın ve adın arkasına taşar.
-            Box(Modifier.fillMaxWidth().height(orb * HALO), Alignment.Center) { Box(Modifier.requiredSize(orb)) { DjOrb(active && now.isPlaying, talking, state.working, word, state.line, beat, orb) } }
+            Box(Modifier.fillMaxWidth().height(orb * HALO), Alignment.Center) { Box(Modifier.requiredSize(orb)) { DjOrb(now.song?.coverColor, active && now.isPlaying, talking, state.working, word, state.line, beat, orb) } }
             AnimatedContent(
                 Triple(active, state.title, state.line), transitionSpec = { (fadeIn(Motion.colorFlow()) + slideInVertically(Motion.slowSpatial()) { it / 3 }) togetherWith fadeOut(Motion.fade()) }, label = "söz",
                 // Konuşma sesle duyuluyorsa ekran okuyucu üstüne konuşmasın; sessizken okusun.
@@ -290,7 +289,7 @@ private fun DjSettings(viewModel: DjViewModel) = Column(Modifier.navigationBarsP
 private const val BEAT = 60
 
 /** Kürenin yerleşimde kapladığı pay. */
-private const val HALO = 0.8f
+private const val HALO = 0.86f
 private val RESTS = listOf(1, 3, 7, 14)
 
 private val DjTaste.label: Int
@@ -339,7 +338,7 @@ private fun <T> Choices(title: String, options: List<T>, chosen: T, name: @Compo
     }
 }
 
-/** Ana ekrandaki kart, DJ'in kendi renginde: dokununca sahnesi açılır, düğmesi hemen çaldırır. */
+/** Ana ekrandaki kart: dokununca sahnesi açılır, düğmesi hemen çaldırır. */
 @Composable
 fun DjCard(onOpen: () -> Unit, viewModel: DjViewModel = viewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -349,11 +348,11 @@ fun DjCard(onOpen: () -> Unit, viewModel: DjViewModel = viewModel()) {
     val word by viewModel.word.collectAsStateWithLifecycle()
     val source = remember { MutableInteractionSource() }
     Row(
-        Modifier.padding(16.dp, 12.dp, 16.dp, 0.dp).fillMaxWidth().pressScale(source, 0.98f).clip(RoundedCornerShape(32.dp)).background(DjLook.sweep)
+        Modifier.padding(16.dp, 12.dp, 16.dp, 0.dp).fillMaxWidth().pressScale(source, 0.98f).clip(RoundedCornerShape(32.dp)).background(Color.White.copy(alpha = 0.08f))
             .clickable(source, null, role = Role.Button, onClick = onOpen).padding(4.dp, 4.dp, 14.dp, 4.dp),
         Arrangement.spacedBy(6.dp), Alignment.CenterVertically,
     ) {
-        DjOrb(active && now.isPlaying, talking, state.working, word, state.line, remember { BeatFlow() }, 104.dp)
+        DjOrb(now.song?.coverColor, active && now.isPlaying, talking, state.working, word, state.line, remember { BeatFlow() }, 104.dp)
         Column(Modifier.weight(1f)) {
             Text(state.title.takeIf { active } ?: stringResource(R.string.dj), style = MaterialTheme.typography.titleLarge, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
