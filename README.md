@@ -100,6 +100,16 @@ Evet. Ses, açık kaynaklı [yt-dlp](https://github.com/yt-dlp/yt-dlp) ile telef
 
 İki telefonda da uygulamayı açıp telefonların arkalarını birbirine değdir. NFC ile tanışırlar; olmuyorsa biri kod gösterir, öteki yazar. Dosyalar ikisinin kendi arasında kurduğu Wi-Fi ağından gider; modem ve internet kullanılmaz. Karşı taraf onaylamadan hiçbir şey kaydedilmez.
 
+### Bilgisayarda da var mı?
+
+<div align="center">
+<img src="docs/readme/pc-ana.webp" width="49%" alt="Windows uygulaması: ana sayfa"> <img src="docs/readme/pc-masa.webp" width="49%" alt="Windows uygulaması: DJ masası">
+</div>
+
+Var, Windows 10 ve 11 için ayrı bir uygulama; tarayıcı değil. Kurulum dosyası (`.msi`) sürümler sayfasında. Müzik klasörünü gösterirsin, şarkıların sütunlarda dizilir. DJ, mix, sözler, YouTube ve indirme orada da çalışır.
+
+Telefonda Ayarlar, Bilgisayar'dan eşleşince beğenilerin ve listelerin bilgisayara geçer, telefonun da kumanda olur. İkisi ev ağında şifreli konuşur, internete çıkmaz. Müzik dosyaları geçmez; bilgisayarda olmayan şarkı internetten çalar.
+
 ### Dosyalarımı siler mi?
 
 Kendiliğinden asla. Silmeyi sen istersen Android'in kendi onay penceresi açılır. Düzelttiğin adlar ve kapaklar da dosyaya yazılmaz, uygulamada tutulur.

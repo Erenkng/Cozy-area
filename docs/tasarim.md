@@ -99,3 +99,10 @@ Telefonlar değince ekranın tam ortasında bembeyaz bir ışık açılır, ekra
 ## DJ küresi
 
 DJ'in yüzü kapağın renkleriyle dolu, akan bir küre ve üç yumuşak halkadır (`DjOrb`). Dururken nefes alır, vuruşta kabarır. Konuşurken her sözcük küreyi iter, itki halkalara sırayla geçer. Hava değişince küre büzülüp dışarı bir dalga salar. Tam ekran oynatıcıda DJ konuştuğu sürece kapağın yerini küre ve söylediği söz alır, susunca kapak döner. Ana ekrandaki kartta küçüğü durur. Oynatıcıda beyaz DJ hapı havayı değiştirir. Animasyonlar kapalıysa küre durgundur.
+
+## Bilgisayar
+
+Renk kuralı telefonla aynı: zemin kapaktan gelir, düğmeler beyaz hap. Eren'in seçtiği yerleşim: 5 Sütunlar (açılış) + 2 İnce ray + 10 Sinema + 7 Kapak akışı + 11 Söz duvarı + 17 Karıştırma masası + 18 Arama merkezli + 20 Harita + 21 Yan pencere.
+
+- Fare üstüne gelince görünen her düğmenin sağ tık menüsünde de karşılığı vardır; her sayfa klavyeyle gezilir.
+- Alttaki oynatıcı bütün genişlikte yüzer, kapağın renkleri içinde akar. Pencere 560 dp'den daralınca yan pencere görünümüne geçer.

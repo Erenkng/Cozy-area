@@ -69,7 +69,7 @@ class PcYtDlp(private val tools: Tools, private val dir: File, private val http:
     }
 
     override suspend fun run(args: List<String>, id: String, onLine: (String) -> Unit): RunResult = runInterruptible(Dispatchers.IO) {
-        val saved = File.createTempFile("is", ".json", dir)
+        val saved = File.createTempFile("istek", ".json", dir)
         try {
             saved.writeText((engineArgs + args).joinToString(",", "[", "]") { Json.quote(it) })
             host.run(listOf(tools.python, "-X", "utf8", runner.path, program.path, saved.path), emptyMap(), id, onLine)

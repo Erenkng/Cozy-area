@@ -44,8 +44,8 @@ import kotlinx.coroutines.runBlocking
 private val LARGE = DpSize(1320.dp, 840.dp)
 private val MINI = DpSize(372.dp, 760.dp)
 
-/** Ayarların ve kitaplığın durduğu klasör. */
-fun dataDir(): File = System.getProperty("muzik.data")?.let(::File) ?: (if (Tools.WINDOWS) File(System.getenv("LOCALAPPDATA") ?: System.getProperty("user.home"), "Muzik") else File(System.getProperty("user.home"), ".local/share/muzik")).apply { mkdirs() }
+/** Ayarların ve kitaplığın durduğu klasör. Kurulum `Muzik` klasöründedir ve güncellenirken silinir; veri orada durmaz. */
+fun dataDir(): File = System.getProperty("muzik.data")?.let(::File) ?: (if (Tools.WINDOWS) File(System.getenv("LOCALAPPDATA") ?: System.getProperty("user.home"), "MuzikVeri") else File(System.getProperty("user.home"), ".local/share/muzik")).apply { mkdirs() }
 
 /** Kurulumla gelen araçların klasörü. */
 private fun toolsDir(): File? = System.getProperty("compose.application.resources.dir")?.let(::File)?.takeIf { it.isDirectory }

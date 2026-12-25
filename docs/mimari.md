@@ -605,7 +605,7 @@ Eren yirmi seçenekten on ikisini seçti (1, 2, 3, 4, 5, 7, 12, 13, 15, 16, 17, 
 - **Sayfalar sekme başına tutulur** (`PageStacks`); aynı sekmeye yeniden basmak yığını boşaltır.
 - **Sayfa geçişi:** yeni sayfa kurulduktan iki kare sonra kayar; kayan sayfa `CompositingStrategy.Offscreen` ile tek resimdir, alttaki sayfanın bulanıklığı bir kez alınan küçük resimdir. Sayfa renkleri (`rememberListColors`) saklanır ve ilk gelişte akmadan yerine oturur. `rememberCoverShade` ve gezinmenin rengi çizerken okunur; şarkı değişince ekran yeniden kurulmaz.
 
-## Bilgisayar uygulaması (yapım aşamasında, 25.12.2026)
+## Bilgisayar uygulaması (25.12.2026)
 
 Eren'in kararı: Windows için yerel uygulama, Electron değil. **Compose Desktop**; sesi çözmek için **ffmpeg**, Windows'un kilidi ve medya tuşları için **JNA** (onaylandı). Bölüm 2'deki "tek Gradle modülü" kuralından sapma: ikinci modül `:desktop`.
 
@@ -616,3 +616,9 @@ Eren'in kararı: Windows için yerel uygulama, Electron değil. **Compose Deskto
 - **Çevrimiçi ses** çalarken diske iner (`OnlineFiles`, en çok 2 GB), bitince her yerine sarılır ve internetsiz çalar.
 - **yt-dlp** telefondaki gibi python ile çalışan tek dosyadır, açık motor (`HotEngine`) ortaktır. Güncellemesi yt-dlp'nin kendi sayfasından, parmak izi denetlenerek iner.
 - **Gizli anahtarlar** Windows'ta DPAPI ile şifrelenir; başka sistemde diske yazılmaz.
+- **Yerleşim** (Eren'in seçimi): solda simge rayı; kitaplık üç sütun (`ColumnsPage`, uygulama burada açılır), ana sayfa sinema (`HomePage`), albümler kapak akışı (`FlowPage`), şarkı ekranı söz duvarı (`Stage`), DJ masası (`DeskPage`, kol `Engine.slide` ile gerçek karışımı yürütür), arama kutusu (`FindBox`, komut da anlar), harita (`MapPage`: sakin solda, hareketli sağda; çok dinlenen yukarıda), telefon boyunda yan pencere (`Mini`).
+- **Gölgelendirici fırçası** her çizimde yeniden kurulur (`drawRect(ShaderBrush(shader))`). Compose fırçanın ilk gölgelendiricisini saklar; Android'de aynı nesnenin değerleri değiştiği için sorun yoktur, bilgisayarda zemin ilk karede donar.
+- **Telefonla bağ** (`link` paketi, iki uygulamada ortak): bilgisayar 47831 numaralı UDP kapısında yalnız adını ve TCP kapısını söyler. Hat, iki tarafın da bildiği sırla kurulur; sır gönderilmez (HMAC ile kanıtlanır), her yönün AES-GCM anahtarı bağlantı başına yenidir. İlk sır ekrandaki 8 haneli kodtan türetilir (10 dakika, beş yanlışta değişir), sonra bilgisayarın ürettiği kalıcı sır geçer; telefonda Keystore'da, bilgisayarda DPAPI ile saklanır. Yerel ağ dışından gelen bağlantı kapatılır.
+- **Eşitleme tek yönlüdür**, telefondan bilgisayara, yedek biçimiyle (`BackupRepo`). Üstüne ekler, hiçbir şeyi silmez; ayarlar geçmez. Bağlanınca ve en çok on dakikada bir yapılır. Telefon yalnız uygulama ekrandayken bağlanır; çalma ve kitaplık bu bağa bağlı değildir.
+- **Dosyalar:** ayarlar, veritabanı ve kapaklar `%LOCALAPPDATA%\MuzikVeri` içinde. Kurulum `Muzik` klasöründedir ve güncellenirken silinir; ikisi bir araya konmaz. Uygulama aynı anda bir kez açılır (`acik.kilit`).
+- **Kurulum dosyası** `.github/workflows/pc.yml` ile GitHub'ın Windows makinesinde derlenir. ffmpeg (LGPL), gömülü Python, yt-dlp ve quickjs-ng orada indirilir, parmak izi ya da imzası denetlenir. Kurulan uygulama `--kontrol` ile kendini dener (`SelfCheck`); geçmezse yayınlanmaz. Dosya kod imzalı değildir, Windows ilk açılışta uyarır.

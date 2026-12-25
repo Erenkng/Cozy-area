@@ -234,3 +234,16 @@ Ekran görüntüsüyle: iki satırlık ad, açık ve masada katlanabilirde şark
 | Söz ve çeviri ayarları açıkken takılma yok | Arkadaki çizim durduruldu; akıcılık telefonda görülecek |
 | Sekmeye dönünce açık sayfa yerinde; aynı sekmeye yeniden basınca başa döner | Test ve ekran görüntüsüyle |
 | Sayfa geçişi takılmaz | Kayarken yeniden çizim kaldırıldı; akıcılık telefonda görülecek |
+
+## 0.31.0: bilgisayar uygulaması (25.12.2026)
+
+| Ölçüt | Durum |
+|---|---|
+| Seçilen yerleşimin on parçası da var ve çiziliyor | Geçti (paketlenmiş uygulama, 29 şarkılık örnek kitaplıkla) |
+| Kitaplık tarama, kapak, çalma, sıra, kaldığı yerden sürme | Geçti (birim test ve gerçek pencere) |
+| Karışım kare kare oturur, kol elle itilince iki şarkı duyulur | Geçti (birim test, üretilmiş ses) |
+| Kodla eşleşme, yanlış kod, kopunca kendiliğinden bağlanma, eşleşmeyi kaldırma, eşitleme, kumanda | Geçti (iki tarafın gerçek kodu, aynı makinede gerçek ağ üstünden) |
+| Kurulum dosyası Windows'ta kurulur, araçları ve kasası çalışır | WINDOWS_SONUC |
+| Telefonda "Bilgisayar" sayfası | Geçti (ekran görüntüsü) |
+
+- Denenmedi: gerçek telefon ile gerçek bilgisayar aynı modemde; Windows'ta sesin kulağa gelişi, medya tuşları, saat yanı simgesi; YouTube'dan çalma ve indirme (bu makinelerden YouTube'a ulaşılamıyor); ekran kartıyla akıcılık.

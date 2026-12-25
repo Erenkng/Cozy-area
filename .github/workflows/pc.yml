@@ -59,9 +59,10 @@ jobs:
           }
           Get-Asset 'yt-dlp/yt-dlp' 'yt-dlp' "$to/yt-dlp"
           Get-Asset 'quickjs-ng/quickjs' 'qjs-windows-x86_64.exe' "$to/qjs.exe"
-          Get-Asset 'BtbN/FFmpeg-Builds' 'ffmpeg-n*-win64-lgpl-*.zip' "$tmp/ffmpeg.zip"
+          # Paylaşımlı derleme: iki program aynı kitaplıkları kullanır, kurulum yarıya iner.
+          Get-Asset 'BtbN/FFmpeg-Builds' 'ffmpeg-n*-win64-lgpl-shared-*.zip' "$tmp/ffmpeg.zip"
           Expand-Archive "$tmp/ffmpeg.zip" "$tmp/ffmpeg"
-          Get-ChildItem "$tmp/ffmpeg" -Recurse -Include ffmpeg.exe, ffprobe.exe | Copy-Item -Destination $to
+          Get-ChildItem "$tmp/ffmpeg" -Recurse -Include ffmpeg.exe, ffprobe.exe, *.dll | Copy-Item -Destination $to
           Get-ChildItem "$tmp/ffmpeg" -Recurse -Include LICENSE.txt | Copy-Item -Destination "$to/ffmpeg-lisans.txt"
           # Python'ın gömülü hali; python.org'dan, imzası denetlenerek.
           $v = '${{ steps.python.outputs.python-version }}'
@@ -93,6 +94,22 @@ jobs:
           if (-not $run.WaitForExit(180000)) { $run.Kill(); Get-Content deneme/sonuc.txt -ErrorAction SilentlyContinue; throw 'Deneme bitmedi' }
           Get-Content deneme/sonuc.txt -Encoding utf8
           if ($run.ExitCode) { throw 'Kurulu uygulama denemeyi geçemedi' }
+          # Olağan açılış: pencere gelir, kapatınca kendiliğinden biter. Kaldırınca kullanıcının verisi durur.
+          $data = "$env:LOCALAPPDATA\MuzikVeri"
+          $app = Start-Process $exe.FullName -PassThru
+          $null = $app.Handle
+          for ($i = 0; $i -lt 40; $i++) { Start-Sleep 1; $window = Get-Process Muzik -ErrorAction SilentlyContinue | Where-Object MainWindowTitle; if ($window -or $app.HasExited) { break } }
+          if (-not $window) { throw 'Pencere açılmadı' }
+          Start-Sleep 5
+          if ($app.HasExited) { throw "Kendiliğinden kapandı: $($app.ExitCode)" }
+          "Pencere $i saniyede geldi: $($window.MainWindowTitle), bellek {0:N0} MB" -f ($window.WorkingSet64 / 1MB)
+          $null = $window.CloseMainWindow()
+          if (-not $app.WaitForExit(15000)) { throw 'Pencere kapanınca uygulama bitmedi' }
+          if (-not (Get-ChildItem $data -Recurse -Filter *.db)) { throw 'Kitaplık yazılmadı' }
+          Start-Process msiexec -ArgumentList '/x', "`"$($msi.FullName)`"", '/qn' -Wait
+          if (Test-Path $exe.FullName) { throw 'Kaldırılmadı' }
+          if (-not (Get-ChildItem $data -Recurse -Filter *.db)) { throw 'Kaldırınca kitaplık da silindi' }
+          "Kaldırıldı, veri duruyor."
           Copy-Item $msi.FullName muzik-pc.msi
 
       - uses: actions/upload-artifact@v4
