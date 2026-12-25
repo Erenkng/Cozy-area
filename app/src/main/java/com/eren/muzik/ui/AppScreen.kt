@@ -1,5 +1,6 @@
 package com.eren.muzik.ui
 
+import com.eren.muzik.ui.components.LocalMaking
 import com.eren.muzik.ui.pc.PcScreen
 import com.eren.muzik.ui.settings.SettingsPart
 import com.eren.muzik.ui.radio.RadioScreen
@@ -530,7 +531,8 @@ fun AppScreen(
 
     val mixing by player.mixing.collectAsStateWithLifecycle()
     val mixingLook = rememberMixingLook(mixing, queueState.current?.id, now.isPlaying, { id -> queueState.items.find { it.id == id }?.let { player.song(it.songId) } }) { connection.positionMs }
-    CompositionLocalProvider(LocalSongColor provides now.song?.coverColor, LocalFold provides fold, LocalDepth provides depth, LocalMixing provides mixingLook) { SongAccent(now.song?.coverColor) {
+    val making by player.making.collectAsStateWithLifecycle()
+    CompositionLocalProvider(LocalMaking provides making, LocalSongColor provides now.song?.coverColor, LocalFold provides fold, LocalDepth provides depth, LocalMixing provides mixingLook) { SongAccent(now.song?.coverColor) {
         // Telefonlar değince açık paneller kapanır; dalga onların altında kalmasın.
         LaunchedEffect(meeting?.invite) {
             if (meeting == null) return@LaunchedEffect

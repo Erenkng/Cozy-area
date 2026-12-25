@@ -1,5 +1,7 @@
 package com.eren.muzik.ui.search
 
+import com.eren.muzik.ui.radio.PastMixes
+import com.eren.muzik.ui.radio.GenreMixes
 import com.eren.muzik.ui.components.MeshColors
 import com.eren.muzik.ui.theme.Harmony
 import com.eren.muzik.ui.theme.ReadableColor
@@ -93,6 +95,11 @@ internal fun LazyListScope.discoverPage(
                 }
             }
         }
+    }
+    item("mixes") {
+        PastMixes({ SearchHeading(it) })
+        SearchHeading(R.string.mix_shelf)
+        GenreMixes()
     }
     if (discover.genres.isNotEmpty()) {
         item("genres") { SearchHeading(R.string.browse) }

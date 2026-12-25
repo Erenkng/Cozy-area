@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.home
 
+import com.eren.muzik.ui.radio.PastMixes
 import androidx.compose.runtime.State
 import com.eren.muzik.ui.radio.RadioShelf
 import com.eren.muzik.ui.components.rememberBackdrop
@@ -120,6 +121,7 @@ fun HomeScreen(
         item("radio") {
             ShelfTitle(R.string.radio_title)
             RadioShelf(onRadio)
+            PastMixes({ ShelfTitle(it) })
         }
         val (library, yours) = mixes.partition { it.kind.fromLibrary }
         if (yours.isNotEmpty()) {

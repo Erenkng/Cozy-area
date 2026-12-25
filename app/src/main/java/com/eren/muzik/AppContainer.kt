@@ -325,6 +325,7 @@ class AppContainer(private val context: Context) {
             },
             appScope,
             settled = { if (!screenOpen) playerConnection.release() },
+            made = settings::addPastMix,
         )
     }
 

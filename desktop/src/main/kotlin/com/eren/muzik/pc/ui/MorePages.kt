@@ -1,5 +1,7 @@
 package com.eren.muzik.pc.ui
 
+import com.eren.muzik.ui.components.mixIndex
+import com.eren.muzik.ui.components.MixCard
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -65,7 +67,6 @@ import com.eren.muzik.player.LevelTarget
 import com.eren.muzik.player.PlayContext
 import com.eren.muzik.player.SoundPreset
 import com.eren.muzik.player.SoundTuning
-import com.eren.muzik.radio.GenreColors
 import com.eren.muzik.radio.RadioProblem
 import com.eren.muzik.radio.RadioSeed
 import com.eren.muzik.ui.components.Cover
@@ -91,6 +92,8 @@ fun RadioPage() {
     val state by app.radio.state.collectAsState()
     var text by remember { mutableStateOf("") }
     val genres = remember { app.resources.getStringArray(R.array.radio_genres) }
+    val searches = remember { app.resources.getStringArray(R.array.radio_genre_searches) }
+    val past by app.settings.pastMixes.collectAsState(emptyList())
     val songs by remember(text) { app.library.songs(text) }.collectAsState(emptyList())
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 14.dp, bottom = Bottom)) {
         item("title") { PageTitle(stringResource(R.string.radio_title)) { Field(text, { text = it }, stringResource(R.string.radio_hint), Modifier.width(340.dp)) { if (text.isNotBlank()) app.radio.start(RadioSeed.Text(text.trim())) } } }
@@ -98,18 +101,17 @@ fun RadioPage() {
         if (state.working != null) item("working") { Row(Modifier.padding(28.dp, 18.dp, 28.dp, 0.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { WaitingRing(Modifier.size(22.dp), Color.White, 2.5.dp); Text(stringResource(R.string.radio_working, state.working!!)) } }
         state.problem?.let { item("problem") { Text(stringResource(if (it == RadioProblem.OFFLINE) R.string.radio_offline else R.string.radio_not_found), Modifier.padding(28.dp, 18.dp, 28.dp, 0.dp), MaterialTheme.colorScheme.error) } }
         if (text.isNotBlank()) item("text") { Box(Modifier.padding(28.dp, 18.dp, 28.dp, 0.dp)) { MainButton(stringResource(R.string.radio_of, text.trim()), R.drawable.ic_smart) { app.radio.start(RadioSeed.Text(text.trim())) } } }
+        item("past") {
+            Shelf(stringResource(R.string.mix_past), past, { "${it.songId}${it.name}" }) { mix ->
+                val song by remember(mix.songId) { mix.songId?.let(app.library::song) ?: kotlinx.coroutines.flow.flowOf(null) }.collectAsState(null)
+                MixCard(mix.name, song?.artist, mixIndex(mix.name), Modifier.size(186.dp, 200.dp), state.working == mix.name, song?.let { found -> { place -> Cover(found.coverKey, found.coverColor, place, shape = CircleShape, crop = true) } }) { app.radio.start(mix.seed) }
+            }
+        }
         item("genres") {
             Heading(stringResource(R.string.radio_genres_title))
             FlowRow(Modifier.padding(horizontal = 28.dp), Arrangement.spacedBy(14.dp), Arrangement.spacedBy(14.dp)) {
                 genres.forEachIndexed { i, name ->
-                    val (ground, one, two) = GenreColors.of(i)
-                    Box(
-                        Modifier.size(196.dp, 104.dp).clip(RoundedCornerShape(24.dp)).drawBehind {
-                            drawRect(Color(ground))
-                            drawCircle(Color(one), size.height * 0.5f, Offset(size.width * 0.74f, size.height * 0.95f), alpha = 0.9f)
-                            drawCircle(Color(two), size.height * 0.5f, Offset(size.width * 0.96f, size.height * 0.82f), alpha = 0.75f)
-                        }.clickable(role = Role.Button) { app.radio.start(RadioSeed.Text(name)) }.padding(18.dp),
-                    ) { Text(name, style = MaterialTheme.typography.titleMedium) }
+                    MixCard(name, null, i, Modifier.size(186.dp, 200.dp), state.working == name) { app.radio.start(RadioSeed.Text(name, searches[i])) }
                 }
             }
         }

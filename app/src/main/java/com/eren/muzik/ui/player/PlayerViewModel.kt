@@ -86,6 +86,9 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
 
     val sleepTimer = container.sleepTimer
 
+    /** Hazırlanmakta olan mix'in adı. */
+    val making: StateFlow<String?> = container.radio.state.map { it.working }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
     val playContext: StateFlow<PlayContext?> = connection.queueState.map { it.context }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 

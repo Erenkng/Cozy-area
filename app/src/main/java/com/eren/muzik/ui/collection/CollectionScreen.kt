@@ -1,5 +1,8 @@
 package com.eren.muzik.ui.collection
 
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.eren.muzik.ui.radio.RadioViewModel
+import com.eren.muzik.radio.RadioSeed
 import com.eren.muzik.data.title
 import com.eren.muzik.ui.components.EmptyState
 import com.eren.muzik.data.SmartList
@@ -79,6 +82,7 @@ fun CollectionScreen(
     /** Çalma listesinin kapağını tasarlama. */
     onDesign: () -> Unit,
 ) {
+    val radio: RadioViewModel = viewModel()
     val list by remember(ref) { viewModel.songs(ref) }.collectAsStateWithLifecycle(null)
     val name by remember(ref) { viewModel.name(ref) }.collectAsStateWithLifecycle(null)
     val all = list.orEmpty()
@@ -108,7 +112,7 @@ fun CollectionScreen(
                     DownloadRound(look, stringResource(if (look.done) R.string.list_downloaded else R.string.chart_download), colors.ground) { songs.download(online) }
                 }
                 val menu = @Composable {
-                    PlaylistMenu(ref.id.toLongOrNull().takeIf { isPlaylist }, title, editing, { editing = !editing }, { songs.queueAll(all) }, viewModel, onBack, onDesign)
+                    PlaylistMenu(ref.id.toLongOrNull().takeIf { isPlaylist }, title, editing, { editing = !editing }, { songs.queueAll(all) }, { all.randomOrNull()?.let { radio.start(RadioSeed.Song(it.id, title)) } }, viewModel, onBack, onDesign)
                 }
                 val picture = if (ref.type == CollectionType.ALBUM) all.firstNotNullOfOrNull { it.coverKey } else ownCover
                 if (picture != null) {
@@ -211,6 +215,7 @@ private fun PlaylistMenu(
     editing: Boolean,
     onEdit: () -> Unit,
     onQueue: () -> Unit,
+    onMix: () -> Unit,
     viewModel: CollectionViewModel,
     onDeleted: () -> Unit,
     onDesign: () -> Unit,
@@ -226,7 +231,7 @@ private fun PlaylistMenu(
             if (open) {
                 MenuSheet(
                     name,
-                    listOf(SheetLine(R.drawable.ic_queue_add, stringResource(R.string.queue_all), onClick = onQueue)) + if (id == null) emptyList() else listOf(
+                    listOf(SheetLine(R.drawable.ic_queue_add, stringResource(R.string.queue_all), onClick = onQueue), SheetLine(R.drawable.ic_smart, stringResource(R.string.mix_from_list), onClick = onMix)) + if (id == null) emptyList() else listOf(
                         SheetLine(R.drawable.ic_drag, stringResource(R.string.edit_playlist)) { if (!editing) onEdit() },
                         SheetLine(R.drawable.ic_palette, stringResource(R.string.design_cover), onClick = onDesign),
                         SheetLine(R.drawable.ic_playlist_add, stringResource(R.string.rename)) { naming = true },

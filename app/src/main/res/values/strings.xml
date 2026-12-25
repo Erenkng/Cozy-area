@@ -339,6 +339,13 @@
     <string name="radio_working">%1$s mix’i hazırlanıyor</string>
     <string name="radio_offline">Mix için internet gerekiyor.</string>
     <string name="radio_not_found">YouTube’da buna uygun bir mix bulunamadı. Başka bir şarkı ya da tür dene.</string>
+    <string name="mix_making">Mixin hazırlanıyor</string>
+    <string name="mix_past">Son mixlerin</string>
+    <string name="mix_shelf">Mixler</string>
+    <string name="mix_for">%1$s mix’i</string>
+    <string name="mix_like">Buna benzeyenler</string>
+    <string name="mix_endless">Bitmeyen mix</string>
+    <string name="mix_from_list">Bu listeden mix yap</string>
     <string name="youtube_lists">YouTube listeleri</string>
     <string name="play_all">Çal</string>
     <string name="play_shuffled">Karıştır</string>

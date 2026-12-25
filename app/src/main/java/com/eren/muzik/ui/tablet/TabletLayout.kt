@@ -1,5 +1,8 @@
 package com.eren.muzik.ui.tablet
 
+import com.eren.muzik.ui.components.mixIndex
+import com.eren.muzik.ui.components.GlowPill
+import com.eren.muzik.ui.components.LocalMaking
 import androidx.compose.ui.unit.sp
 import com.eren.muzik.ui.player.LocalMixing
 import com.eren.muzik.ui.player.MixingLine
@@ -372,6 +375,10 @@ internal fun TabletPlayer(
                     IconAction(R.drawable.ic_more, stringResource(R.string.more), { menu = true }, size = 56.dp)
                 }
             } else if (tall) Clock(positionMs, song.durationMs, Modifier.align(if (left) Alignment.BottomEnd else Alignment.BottomStart).padding(20.dp))
+            val making = LocalMaking.current
+            AnimatedVisibility(making != null, Modifier.align(if (left) Alignment.TopStart else Alignment.TopEnd).padding(22.dp), enter = fadeIn(Motion.defaultEffects()), exit = fadeOut(Motion.fade())) {
+                GlowPill(stringResource(R.string.mix_making), mixIndex(remember { making.orEmpty() }))
+            }
             val click = { action: () -> Unit -> { haptics.click(); action() } }
             Box(Modifier.align(if (left) Alignment.BottomStart else Alignment.BottomEnd)) {
                 ThumbDial(

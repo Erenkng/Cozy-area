@@ -87,6 +87,8 @@ class Radio(
     private val scope: CoroutineScope,
     /** Sıra değişti ve oturdu; uygulama kapalıyken açılan bağlantı bırakılabilir. */
     private val settled: () -> Unit = {},
+    /** Mix hazırlandı; "Son mixlerin" bundan dolar. */
+    private val made: suspend (PastMix) -> Unit = {},
 ) {
     private val _state = MutableStateFlow(RadioState())
     val state: StateFlow<RadioState> = _state
@@ -104,7 +106,7 @@ class Radio(
                 if (!source.online()) RadioProblem.OFFLINE
                 else try {
                     heard.clear()
-                    if (begin(seed, PlayContext(TYPE, seed.name))) null else RadioProblem.NOT_FOUND
+                    if (begin(seed, PlayContext(TYPE, seed.name))) null.also { made(past(seed)) } else RadioProblem.NOT_FOUND
                 } catch (_: SearchException) {
                     RadioProblem.NOT_FOUND
                 } catch (_: IOException) {
@@ -118,6 +120,12 @@ class Radio(
 
     fun forgetProblem() {
         if (_state.value.working == null) _state.value = RadioState()
+    }
+
+    private suspend fun past(seed: RadioSeed): PastMix = when (seed) {
+        is RadioSeed.Text -> PastMix(seed.name, null, seed.search)
+        is RadioSeed.Video -> PastMix(seed.name, source.save(listOf(seed.video)).single())
+        is RadioSeed.Song -> PastMix(seed.name, seed.id)
     }
 
     private suspend fun begin(seed: RadioSeed, from: PlayContext): Boolean = when (seed) {

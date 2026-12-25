@@ -213,6 +213,7 @@ class PcContainer(val dir: File, val tools: Tools, ui: kotlinx.coroutines.Corout
             override fun extend(songs: List<Long>, from: PlayContext) = player.extendDj(songs, now = false, from)
         },
         scope,
+        made = settings::addPastMix,
     )
 
     val fresh = FreshFinder(library, { queueRepo.plays().first() }, catalog, follows, clock)

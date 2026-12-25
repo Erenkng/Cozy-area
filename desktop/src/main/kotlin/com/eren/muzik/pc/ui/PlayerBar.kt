@@ -1,5 +1,7 @@
 package com.eren.muzik.pc.ui
 
+import com.eren.muzik.ui.components.mixIndex
+import com.eren.muzik.ui.components.GlowPill
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -112,6 +114,8 @@ internal fun PlayerBar(song: PlayableSong?, clock: State<Float>, beat: BeatFlow,
             SeekLine(song)
         }
         Row(Modifier.weight(1f), Arrangement.End, Alignment.CenterVertically) {
+            val radio by shell.app.radio.state.collectAsState()
+            radio.working?.let { GlowPill(stringResource(R.string.mix_making), mixIndex(it), Modifier.padding(end = 14.dp)) }
             SleepButton()
             IconAction(R.drawable.ic_lyrics, stringResource(R.string.lyrics_open), { shell.stage = !shell.stage })
             IconAction(R.drawable.ic_queue, stringResource(R.string.queue), { shell.queueOpen = !shell.queueOpen }, Modifier.clip(CircleShape).background(Color.White.copy(alpha = if (shell.queueOpen) 0.2f else 0f)))

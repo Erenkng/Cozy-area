@@ -1,5 +1,7 @@
 package com.eren.muzik.settings
 
+import com.eren.muzik.radio.PastMixes
+import com.eren.muzik.radio.PastMix
 import com.eren.muzik.link.PairedPc
 import com.eren.muzik.mix.MixMode
 import com.eren.muzik.player.LevelTarget
@@ -272,6 +274,12 @@ class SettingsStore(private val store: DataStore<Preferences>) : DjPrefs {
         store.edit { it[DJ_MEMORY] = memory.save() }
     }
 
+    /** Yapılmış son mixler, yenisi başta. */
+    val pastMixes: Flow<List<PastMix>> = read(PAST_MIXES) { PastMixes.parse(it.orEmpty()) }
+    suspend fun addPastMix(mix: PastMix) {
+        store.edit { it[PAST_MIXES] = PastMixes.add(it[PAST_MIXES].orEmpty(), mix) }
+    }
+
     /** Yeni sürümü kendisi bulup indirir. */
     val autoUpdate: Flow<Boolean> = read(AUTO_UPDATE) { it != false }
     suspend fun setAutoUpdate(value: Boolean) {
@@ -386,6 +394,7 @@ class SettingsStore(private val store: DataStore<Preferences>) : DjPrefs {
         val DJ_VOICE = booleanPreferencesKey("dj_voice")
         val DJ_TASTE = stringPreferencesKey("dj_taste")
         val DJ_REST = intPreferencesKey("dj_rest")
+        val PAST_MIXES = stringPreferencesKey("past_mixes")
         val DJ_MEMORY = stringPreferencesKey("dj_memory")
         val AUTO_UPDATE = booleanPreferencesKey("auto_update")
         val UPDATE_CHECKED = longPreferencesKey("update_checked_at")

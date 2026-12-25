@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.search
 
+import com.eren.muzik.ui.radio.FoundMixes
 import com.eren.muzik.stream.OnlineResults
 import com.eren.muzik.ui.radio.ListRow
 import com.eren.muzik.ui.components.Cover
@@ -166,6 +167,10 @@ fun SearchScreen(
             }
             if (found.artists.isNotEmpty()) {
                 item("artists") { Artists(found.artists, youTube::thumbnail, openList) }
+            }
+            if (best != null || found.artists.isNotEmpty()) item("mixes") {
+                SearchHeading(R.string.mix_shelf)
+                FoundMixes(query.trim(), best, found.artists, { discoverModel.remember(query); focus.clearFocus() })
             }
             val onPhone = results.orEmpty()
             if (onPhone.isNotEmpty()) {

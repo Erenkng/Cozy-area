@@ -1,5 +1,10 @@
 package com.eren.muzik.ui.player
 
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.SizeTransform
+import com.eren.muzik.ui.components.mixIndex
+import com.eren.muzik.ui.components.GlowPill
+import com.eren.muzik.ui.components.LocalMaking
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.draw.drawWithContent
@@ -379,9 +384,13 @@ fun FullPlayer(
                         ) {
                             Spacer(Modifier)
                             ProgressLine(positionMs, song.durationMs, Color.White, actions.seek) {
-                                if (actions.dj == null) QualityChip(song, now.quality, growing) else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    DjPill(song, clock, actions.dj)
-                                    QualityChip(song, now.quality, growing)
+                                // Mix hazırlanırken şarkının biçimi yerine o yazar; ikisi yan yana sığmaz.
+                                AnimatedContent(LocalMaking.current, contentAlignment = Alignment.Center, transitionSpec = { (fadeIn(Motion.defaultEffects()) + scaleIn(Motion.defaultSpatial(), 0.85f)) togetherWith fadeOut(Motion.fade()) using SizeTransform(clip = false) }, label = "hap") { making ->
+                                    if (making != null) GlowPill(stringResource(R.string.mix_making), mixIndex(making), Modifier.minimumInteractiveComponentSize())
+                                    else if (actions.dj == null) QualityChip(song, now.quality, growing) else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        DjPill(song, clock, actions.dj)
+                                        QualityChip(song, now.quality, growing)
+                                    }
                                 }
                             }
                             MainControls(now, background, haptics, actions)

@@ -1,5 +1,8 @@
 package com.eren.muzik.ui.collection
 
+import androidx.compose.foundation.shape.CircleShape
+import com.eren.muzik.ui.components.Cover
+import com.eren.muzik.ui.radio.ArtistMix
 import com.eren.muzik.ui.components.rememberBackdrop
 import com.eren.muzik.ui.components.feeds
 import com.eren.muzik.ui.components.hazeBar
@@ -142,6 +145,7 @@ fun ArtistScreen(
                         LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(3.dp))
                     }
                 }
+                name?.let { artist -> item("mix") { ArtistMix(artist, (info?.imageKey ?: all.firstOrNull()?.coverKey)?.let { key -> { place -> Cover(key, null, place, shape = CircleShape, crop = true) } }) } }
                 latestRelease(shelf, youTube::thumbnail, onCatalog)
                 if (top.size >= 3) {
                     item("top") { ShelfHeading(R.string.artist_most_played) }

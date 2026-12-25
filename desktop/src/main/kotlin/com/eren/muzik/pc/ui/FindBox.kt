@@ -1,5 +1,7 @@
 package com.eren.muzik.pc.ui
 
+import com.eren.muzik.ui.components.mixIndex
+import com.eren.muzik.ui.components.MixCard
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.hoverable
@@ -240,6 +242,17 @@ fun SearchPage() {
         item("title") { PageTitle(online.query, Modifier.padding(top = 14.dp)) { SideButton(stringResource(R.string.pc_search), R.drawable.ic_search) { shell.query = online.query; shell.find() } } }
         if (online.offline) item("offline") { Text(stringResource(R.string.pc_offline), Modifier.padding(horizontal = 28.dp), Quiet) }
         item("artists") { Shelf(stringResource(R.string.pc_artists), online.artists, { it.id }) { row -> Card(row.title, null, 130.dp, round = true, onOpen = { shell.open(Place.Chart(row.id)) }) { Remote(row.coverUrl, it) } } }
+        item("mixes") {
+            val radio by shell.app.radio.state.collectAsState()
+            val best = online.shown.firstOrNull()
+            Shelf(stringResource(R.string.mix_shelf), (listOfNotNull(best?.title) + online.artists.take(4).map { it.title } + online.query).filter { it.isNotBlank() }.distinct(), { it }) { name ->
+                val artist = online.artists.find { it.title == name }
+                val url = if (name == best?.title) best.thumbnail else artist?.coverUrl
+                MixCard(if (artist != null) stringResource(R.string.mix_for, name) else name, stringResource(if (name == best?.title) R.string.mix_like else R.string.mix_endless), mixIndex(name), Modifier.size(186.dp, 200.dp), radio.working == name, url?.let { { place -> Remote(it, place) } }) {
+                    shell.app.radio.start(if (name == best?.title) RadioSeed.Video(best) else RadioSeed.Text(name))
+                }
+            }
+        }
         item("songs") { if (online.shown.isNotEmpty()) Heading(stringResource(R.string.pc_songs)) }
         itemsIndexed(online.shown, key = { _, video -> video.id }) { i, video -> VideoLine(video, i + 1) { shell.playOnline(online.shown, video, online.query) } }
         item("albums") { Shelf(stringResource(R.string.pc_albums), online.albums, { it.id }) { row -> Card(row.title, row.subtitle, onOpen = { shell.open(Place.Chart(row.id)) }) { Remote(row.coverUrl, it) } } }
