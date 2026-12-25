@@ -1,6 +1,7 @@
 package com.eren.muzik.ui.player
 
 import kotlinx.coroutines.flow.Flow
+import com.eren.muzik.ui.components.WaitingRing
 import com.eren.muzik.ui.gesture.Haptics
 import com.eren.muzik.player.QueueItem
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -34,7 +35,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -158,7 +158,7 @@ fun MiniPlayer(
                     contentAlignment = Alignment.Center,
                 ) {
                     PlayPauseIcon(now.isPlaying || now.connecting, Color.White, 18.dp)
-                    if (now.connecting) CircularProgressIndicator(Modifier.size(36.dp), Color.White, 2.5.dp)
+                    if (now.connecting) WaitingRing(Modifier.size(36.dp), Color.White, 2.5.dp)
                 }
             }
             IconAction(R.drawable.ic_next, stringResource(R.string.next), onNext)

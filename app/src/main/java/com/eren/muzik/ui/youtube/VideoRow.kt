@@ -1,9 +1,9 @@
 package com.eren.muzik.ui.youtube
 
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import com.eren.muzik.ui.components.WaitingRing
 import com.eren.muzik.ui.components.SwipeRow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -102,7 +102,7 @@ fun DownloadButton(video: YouTubeVideo, isKnown: Boolean, isPending: Boolean = f
     if (isPending) {
         val label = stringResource(R.string.song_downloading)
         return Box(Modifier.size(44.dp).semantics { contentDescription = label }, Alignment.Center) {
-            CircularProgressIndicator(Modifier.size(22.dp), MaterialTheme.colorScheme.primary, 2.5.dp)
+            WaitingRing(Modifier.size(22.dp), MaterialTheme.colorScheme.primary, 2.5.dp)
         }
     }
     IconAction(

@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
@@ -113,7 +112,7 @@ fun PlayButton(
         Box(contentAlignment = Alignment.Center) { 
             // Beklerken duraklat görünür: dokununca vazgeçilir.
             PlayPauseIcon(isPlaying || connecting, content, size * 0.45f)
-            if (connecting) CircularProgressIndicator(Modifier.size(size * 0.86f), content, 3.dp)
+            if (connecting) WaitingRing(Modifier.size(size * 0.86f), content, 3.dp)
         }
     }
 }
