@@ -1,5 +1,6 @@
 package com.eren.muzik.player
 
+import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.audio.DefaultAudioSink.AudioTrackBufferSizeProvider
 import androidx.media3.exoplayer.audio.DefaultAudioTrackBufferSizeProvider
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -105,7 +106,10 @@ class PlaybackService : MediaLibraryService() {
                 out += SongRenderer(context, codecAdapterFactory, mediaCodecSelector, enableDecoderFallback, eventHandler, eventListener, audioSink, bounds)
             }
         }
+        // Ses küçüktür: yarım saniyelik parça gelince başlar, takılırsa biraz daha biriktirir.
+        val loads = DefaultLoadControl.Builder().setBufferDurationsMs(DefaultLoadControl.DEFAULT_MIN_BUFFER_MS, DefaultLoadControl.DEFAULT_MAX_BUFFER_MS, 500, 1_500).build()
         player = ExoPlayer.Builder(this, renderers, sources)
+            .setLoadControl(loads)
             .setAudioAttributes(music, /* handleAudioFocus= */ true)
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_LOCAL)
@@ -128,6 +132,7 @@ class PlaybackService : MediaLibraryService() {
         scope.launch { container.settings.treble.collect { treble.enabled = it } }
         watchLoudness()
         watchMix()
+        findAhead()
         watchLiked()
         watchSleepTimer()
         watchDj()
@@ -283,6 +288,15 @@ class PlaybackService : MediaLibraryService() {
     }
 
     private val levelGains = MutableStateFlow(emptyMap<String, Double>())
+
+    /** Sıradaki iki çevrimiçi şarkının adresi önden bulunur: atlayınca beklenmez. */
+    private fun findAhead() = scope.launch {
+        queue.state.map { state -> state.items.drop(state.currentIndex + 1).take(2).map { it.songId } }.distinctUntilChanged().collectLatest { next ->
+            // Önce çalan şarkı açılsın; art arda atlanırken de yer kaplamasın.
+            delay(1_200)
+            container.songDao.files(next).sortedBy { next.indexOf(it.id) }.forEach { container.playbackSources.ahead(it.mediaUri) }
+        }
+    }
 
     /** Sıradaki geçişi hazırlar. Çalan, sıradaki, ayar ya da kazançları değişince baştan; hazır değilken şarkılar art arda çalar. */
     private fun watchMix() {

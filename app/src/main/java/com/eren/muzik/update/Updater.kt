@@ -33,6 +33,8 @@ sealed interface UpdateState {
     data object Unknown : UpdateState
     data object Checking : UpdateState
     data object Latest : UpdateState
+    /** Yeni sürüm var; mobil veride kendiliğinden inmez, kullanıcı ister. */
+    data class Found(val release: Release) : UpdateState
     data class Loading(val version: String, val progress: Float) : UpdateState
 
     /** İndi, doğrulandı; kurulmayı bekliyor. */
@@ -61,7 +63,7 @@ class Updater(
     private val dir = File(context.filesDir, "guncelleme")
     val installed: String = packages.getPackageInfo(context.packageName, 0).versionName.orEmpty()
 
-    /** Uygulama açılınca: 12 saatte bir bakar. Mobil veride ([metered]) yalnız bakar, indirmez. */
+    /** Uygulama açılınca: üç saatte bir bakar. Mobil veride ([metered]) yalnız bakar, indirmez. */
     suspend fun checkQuietly(metered: Boolean) {
         if (!automatic() || _state.value is UpdateState.Ready || now() - lastCheck() in 0 until PAUSE_MS) return
         check(download = !metered, quiet = true)
@@ -80,7 +82,7 @@ class Updater(
             val release = if (answer.code == 200) Release.parse(answer.text, REPOSITORY)?.takeIf { it.isNewerThan(installed) } else null
             when {
                 release == null -> UpdateState.Latest.also { withContext(Dispatchers.IO) { dir.deleteRecursively() } }
-                !download && !file(release).exists() -> before
+                !download && !file(release).exists() -> UpdateState.Found(release)
                 else -> {
                     fetch(release)
                     UpdateState.Ready(release)
@@ -176,7 +178,7 @@ class Updater(
 
     companion object {
         private const val REPOSITORY = "erenkng/cozy-area"
-        private const val PAUSE_MS = 12 * 60 * 60 * 1000L
+        private const val PAUSE_MS = 3 * 60 * 60 * 1000L
         private const val MOST_BYTES = 400_000_000L
     }
 }

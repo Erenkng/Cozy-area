@@ -155,6 +155,11 @@ class AppContainer(private val context: Context) {
             lyricsRepo.fill(if (isMetered()) 5 else 40)
         }
 
+    /** Kitaplıkta çevrimiçi şarkı varsa motor uygulama açılınca hazırlanır; ilk dokunuş beklemez. */
+    suspend fun keepEngineWarm() = combine(online, libraryRepo.songs("").map { songs -> songs.any { it.online } }) { on, any -> on && any }
+        .distinctUntilChanged()
+        .collectLatest { if (it) audioResolver.warmUp() }
+
     private val lyricsFolder by lazy { LyricsFolder(context, database.careDao()) { settings.lyricsFiles.first() } }
 
     /** Uygulama açıkken; art arda bulunan sözler tek seferde yazılsın diye biraz bekler. */
@@ -242,7 +247,7 @@ class AppContainer(private val context: Context) {
     val playlistReader by lazy { PlaylistReader(http, deezer) }
     val onlineSongs by lazy { OnlineSongs(libraryRepo, coverStore, thumbnails, http, deezer, clock) { songTagger.coverUrl(it) } }
 
-    val ytDlpRunner: YtDlpRunner by lazy { AndroidYtDlpRunner(context) }
+    val ytDlpRunner: YtDlpRunner by lazy { AndroidYtDlpRunner(context, appScope) }
     val motor by lazy { Motor(ytDlpRunner, clock, { settings.motorUpdatedAt.first() }, settings::setMotorUpdatedAt) }
     /** Kaynağın parolası, API anahtarları gibi şifreli. */
     fun sourcePassword(id: String): ApiKeyStore = KeystoreApiKeyStore(context, "kaynak-$id")

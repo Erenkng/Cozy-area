@@ -69,6 +69,9 @@ class MainActivity : ComponentActivity() {
             repeatOnLifecycle(Lifecycle.State.STARTED) { container.findUpdate() }
         }
         lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) { container.keepEngineWarm() }
+        }
+        lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) { container.keepLyricsFiles() }
         }
         // Yanına gelen telefonu yalnız ekrandayken dinler.

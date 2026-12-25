@@ -1,5 +1,7 @@
 package com.eren.muzik.ui
 
+import com.eren.muzik.ui.player.rememberBeatFlow
+import com.eren.muzik.ui.player.rememberCoverClock
 import com.eren.muzik.ui.components.rememberBackdrop
 import com.eren.muzik.ui.components.feeds
 import com.eren.muzik.ui.components.Backdrop
@@ -654,9 +656,14 @@ fun AppScreen(
                     if (tablet == null) {
                         // Sayfa değişince, şarkı seçilirken ve oynatıcı açılınca çubuk tam boydadır.
                         val whole = selection.active || sheet.visible || !floatingBar
+                        // Mini oynatıcıda sözlerin zemini akar; büyük oynatıcı açıkken durur.
+                        val flows = livingCover && now.isPlaying && !sheet.expanded
+                        val liquid = rememberMeshColors(now.song?.coverKey, now.song?.coverColor, exact = true)
+                        val liquidClock = rememberCoverClock(flows)
+                        val liquidBeat = rememberBeatFlow(player.beatMeter, beatPercent, flows)
                         LaunchedEffect(tab, pages, whole, now.song == null) { barScroll.compact = false }
                         FloatingBars(
-                            barScroll.compact && !whole, now.song, tab, accent, mesh.map { it.value }, sheet, backdrop, ::select, sheet::expand,
+                            barScroll.compact && !whole, now.song, tab, accent, liquid, liquidClock, liquidBeat, sheet, backdrop, ::select, sheet::expand,
                             mini = { place ->
                                 AnimatedVisibility(now.song != null, enter = expandVertically(Motion.defaultSpatial()) + fadeIn(Motion.fade())) {
                                     val song = now.song ?: return@AnimatedVisibility

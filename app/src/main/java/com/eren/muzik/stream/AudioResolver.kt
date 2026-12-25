@@ -1,5 +1,7 @@
 package com.eren.muzik.stream
 
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.ConcurrentHashMap
 import com.eren.muzik.core.Clock
 import com.eren.muzik.data.OnlineQuality
 import com.eren.muzik.download.DownloadError
@@ -23,27 +25,28 @@ class AudioAddress(val url: String, val userAgent: String?, val format: String, 
 
 /**
  * Videonun ses adresini yt-dlp ile bulur. Önce Hızlı, olmazsa Uyumlu mod; ikisi de olmazsa motoru bir kez
- * güncelleyip yeniden dener. Aynı anda tek iş çalışır.
+ * güncelleyip yeniden dener. Aynı video için tek iş çalışır; başka videolar birbirini beklemez.
  */
 class AudioResolver(private val motor: Motor, private val clock: Clock, private val cacheDir: File) {
-    private val turn = Mutex()
-    private val found = HashMap<String, AudioAddress>()
-    private var count = 0
+    private val turns = ConcurrentHashMap<String, Mutex>()
+    private val found = ConcurrentHashMap<String, AudioAddress>()
+    private val count = AtomicInteger()
 
     /** YouTube "yavaşla" dediyse bu ana dek yeni istek yok. */
-    private var restUntil = Long.MIN_VALUE
+    @Volatile private var restUntil = Long.MIN_VALUE
 
     /** Motoru önceden açar ki ilk şarkı beklemesin. Olmazsa ses çıkarmaz; çalarken yeniden denenir. */
     suspend fun warmUp() {
         try {
-            turn.withLock { prepare() }
+            prepare()
+            motor.use { it.warm(listOf(YtDlpCommand.address(ResolveMode.FAST, cacheDir, OnlineQuality.HIGH.formats()), YtDlpCommand.search(cacheDir))) }
         } catch (_: OnlineAudioException) {
             // Çalarken söylenir.
         }
     }
 
     /** [rejected]: bu adres çalışmadı, yenisini bul; dosyanın ortasında değişmesin diye aynı biçimde. */
-    suspend fun resolve(videoId: String, quality: OnlineQuality, rejected: AudioAddress? = null): AudioAddress = turn.withLock {
+    suspend fun resolve(videoId: String, quality: OnlineQuality, rejected: AudioAddress? = null): AudioAddress = turns.computeIfAbsent(videoId) { Mutex() }.withLock {
         val key = "$videoId|$quality"
         val formats = rejected?.format ?: quality.formats()
         found[key]?.takeIf { it !== rejected && it.validUntil > clock.wallMs() }?.let { return@withLock it }
@@ -69,14 +72,14 @@ class AudioResolver(private val motor: Motor, private val clock: Clock, private 
     private class Result(val address: AudioAddress?, val error: DownloadError)
 
     private suspend fun run(videoId: String, mode: ResolveMode, formats: String): Result {
-        val id = "dinle-${count++}"
+        val id = "dinle-${count.incrementAndGet()}"
         val lines = mutableListOf<String>()
         try {
             withTimeout(if (mode == ResolveMode.FAST) 45_000 else 90_000) {
                 motor.use { runner ->
-                    runner.run(YtDlpCommand.address(mode, cacheDir, formats) + "https://www.youtube.com/watch?v=$videoId", id) {
-                        synchronized(lines) { lines += it }
-                    }
+                    val command = YtDlpCommand.address(mode, cacheDir, formats) + "https://www.youtube.com/watch?v=$videoId"
+                    if (mode == ResolveMode.FAST) runner.quick(command, id) { synchronized(lines) { lines += it } }
+                    else runner.run(command, id) { synchronized(lines) { lines += it } }
                 }
             }
         } catch (_: TimeoutCancellationException) {

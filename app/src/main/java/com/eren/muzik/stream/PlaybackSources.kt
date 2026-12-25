@@ -79,6 +79,16 @@ class PlaybackSources(
 
     private suspend fun saved(mediaUri: String): String? = OnlineUri.key(mediaUri)?.let { known(it) }?.let { complete(OnlineUri.of(it)) }
 
+    /** Sırası yaklaşan şarkının videosunu ve ses adresini önden bulur; sesi indirmez. Olmazsa susar, çalarken yeniden denenir. */
+    suspend fun ahead(mediaUri: String) {
+        val key = OnlineUri.key(mediaUri) ?: return
+        try {
+            if (withContext(Dispatchers.IO) { saved(mediaUri) } == null) resolver.resolve(locate(key), quality())
+        } catch (_: OnlineAudioException) {
+        } catch (_: SearchException) {
+        }
+    }
+
     override suspend fun ready(mediaUri: String): Boolean = withContext(Dispatchers.IO) { saved(mediaUri) != null }
 
     override suspend fun open(mediaUri: String): MediaDataSource? = withContext(Dispatchers.IO) { saved(mediaUri)?.let(::CachedAudio) }

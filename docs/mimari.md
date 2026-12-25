@@ -560,3 +560,10 @@ Eren yirmi seçenekten on ikisini seçti (1, 2, 3, 4, 5, 7, 12, 13, 15, 16, 17, 
 - **`HeldSong`:** şarkı satırına basılı tutunca satır net kalır, sık kullanılanlar altında açılır; "Bütün seçenekler" eski paneli açar. Aynı menüye üç noktadan da ulaşılır.
 - **`QuickActions`:** ana ekranda hepsini karıştır, DJ ve paylaş.
 - **Yenilikler (`News`, `NewsScreen`):** her yeniliğin geldiği sürüm kodu vardır; `news_seen` ayarından yenileri açılışta bir kez gösterilir. İlk kurulumda karşılamanın arkasından hepsi gelir. Yeni özellikte `News`'a bir satır ve canlı örneği eklenir. Ayarlar, Görünüm'den yeniden açılır.
+
+## 0.28.1 (25.12.2026)
+
+- **Açık motor (`HotEngine`):** yt-dlp her çağrıda baştan başlatılmaz. Tek python süreci açık kalır; arama ve Hızlı moddaki ses adresi ona satır satır (JSON) sorulur, işler kendi ipliğinde yan yana çalışır, kurulu `YoutubeDL` nesnesi sonraki işe kalır. Her işten önce bellekteki çerezler silinir. On dakika iş gelmezse kapanır. Açılamazsa ya da ölürse iş eski yolla, ayrı süreçte yapılır. İndirme, Uyumlu mod ve ölçüm hep ayrı süreçtedir, çünkü iptal edilince öldürülmeleri gerekir. Bilgisayarda ölçüm: çağrı başına 0,7 saniyeden 0,01 saniyeye.
+- **Bekleme:** adres ve video arama artık yalnız aynı şarkı için sıraya girer. Sıradaki iki çevrimiçi şarkının adresi çalan açıldıktan 1,2 saniye sonra bulunur (`PlaybackSources.ahead`). Kitaplıkta çevrimiçi şarkı varsa motor uygulama açılınca hazırlanır. Oynatıcı yarım saniyelik ses gelince başlar.
+- **Otomatik güncelleme:** GitHub dosya adresini hesabın yazıldığı gibi (`Erenkng/Cozy-area`) verir; karşılaştırma artık büyük küçük harf ayırmaz. 0.28.0 ve öncesi yeni sürümü hiç tanımaz. Bakma aralığı üç saat. Mobil veride bulunan sürüm ana ekranda "İndir" ile gösterilir (`UpdateState.Found`).
+- **Mini oynatıcı:** zemini sözlerin sıvısıdır (`Liquid`).

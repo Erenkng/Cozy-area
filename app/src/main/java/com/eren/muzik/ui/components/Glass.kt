@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.components
 
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.platform.LocalDensity
@@ -55,16 +56,16 @@ import kotlin.math.roundToInt
  * cam o katmanın bulanık kopyasını çizer.
  */
 @Stable
-class Backdrop(internal val layer: GraphicsLayer) {
+class Backdrop(internal val layer: GraphicsLayer, internal val ground: Color) {
     internal var origin = Offset.Zero
 }
 
-/** Sistemin arka plan etkisi varsa null: kopyaya gerek yok. */
+/** Sistemin arka plan etkisi varsa null: kopyaya gerek yok. [ground] içeriğin arkasındaki renk. */
 @Composable
-fun rememberBackdrop(): Backdrop? {
+fun rememberBackdrop(ground: Color = MaterialTheme.colorScheme.background): Backdrop? {
     if (Glass.native) return null
     val layer = rememberGraphicsLayer()
-    return remember(layer) { Backdrop(layer) }
+    return remember(layer, ground) { Backdrop(layer, ground) }
 }
 
 /** Bu öğenin çizdikleri [backdrop] üstündeki camlardan görünür. */
@@ -97,6 +98,8 @@ private class Under(private val copy: GraphicsLayer?) {
         }
         if (backdrop == null || copy == null) return@with false
         copy.record(IntSize(width, height)) {
+            // İçeriğin boş yerleri saydamdır; doldurulmazsa alttaki yazı bulanık kopyanın arasından net sızar.
+            drawRect(backdrop.ground)
             translate(backdrop.origin.x - root.x - left, backdrop.origin.y - root.y - top) { drawLayer(backdrop.layer) }
         }
         copy.topLeft = IntOffset(left, top)
@@ -252,8 +255,8 @@ half4 main(float2 at) {
     if (r < 0.5) return under.eval(at);
     half4 sum = half4(0.0);
     float weight = 0.0;
-    for (int i = -9; i <= 9; i++) {
-        float x = float(i) / 9.0;
+    for (int i = -14; i <= 14; i++) {
+        float x = float(i) / 14.0;
         float w = exp(-3.2 * x * x);
         sum += under.eval(at + way * (x * r * 1.7)) * half(w);
         weight += w;

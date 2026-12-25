@@ -9,7 +9,7 @@ import kotlinx.coroutines.sync.withLock
 
 /** Katalog şarkısının YouTube videosunu bulur ve şarkının satırına yazar; ikinci kez aranmaz. */
 class VideoLocator(private val library: LibraryRepo, private val search: YouTubeSearch) {
-    private val turn = Mutex()
+    private val turns = ConcurrentHashMap<String, Mutex>()
 
     /** Aynı video başka satırda kayıtlıysa buraya yazılamaz; bellekte durur. */
     private val found = ConcurrentHashMap<String, String>()
@@ -20,7 +20,7 @@ class VideoLocator(private val library: LibraryRepo, private val search: YouTube
     /** [key] zaten video kimliğiyse kendisi. Bulunamazsa [SearchException]. */
     suspend fun videoId(key: String): String {
         if (!OnlineUri.isCatalog(key)) return key
-        return turn.withLock {
+        return turns.computeIfAbsent(key) { Mutex() }.withLock {
             found[key]?.let { return@withLock it }
             val song = library.onlineRow(OnlineUri.of(key)) ?: throw SearchException(DownloadError.ESLESMEDI)
             song.videoId?.let { return@withLock it }

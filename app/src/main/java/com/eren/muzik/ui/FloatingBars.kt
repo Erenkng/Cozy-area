@@ -1,5 +1,8 @@
 package com.eren.muzik.ui
 
+import com.eren.muzik.ui.player.BeatFlow
+import com.eren.muzik.ui.player.Liquid
+import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableFloatStateOf
 import com.eren.muzik.ui.components.rememberHaze
 import com.eren.muzik.ui.components.Backdrop
@@ -32,7 +35,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -87,8 +89,10 @@ internal fun FloatingBars(
     song: PlayableSong?,
     tab: Tab,
     accent: Color,
-    /** Camın içine süzülen kapak renkleri. */
-    tint: List<Color>,
+    /** Mini oynatıcının içinde akan, sözlerin zeminindeki sıvı: kapağın renkleri, saati ve vuruşu. */
+    colors: List<State<Color>>,
+    clock: State<Float>,
+    beat: BeatFlow,
     sheet: PlayerSheetState,
     /** Çubukların altından geçen sayfa. */
     backdrop: Backdrop?,
@@ -105,6 +109,7 @@ internal fun FloatingBars(
     val density = LocalDensity.current
     val miniGlass = rememberGlass(backdrop = backdrop)
     val navGlass = rememberGlass(backdrop = backdrop)
+    val liquid = remember { Liquid() }
     val haze = rememberHaze(20.dp, toBottom = true, backdrop)
     val night = MaterialTheme.colorScheme.background
     val inset = WindowInsets.navigationBars
@@ -131,7 +136,8 @@ internal fun FloatingBars(
                 val at = Rect(mix(from.left, to.left), mix(from.top, to.top), mix(from.right, to.right), mix(from.bottom, to.bottom))
                 val corner = mix(from.height / 2, 22.dp.toPx())
                 miniGlass.draw(this, at, corner, GlassInk.copy(alpha = 0.34f))
-                drawRoundRect(Brush.horizontalGradient(tint.take(2).map { it.copy(alpha = 0.42f) }, at.left, at.right), at.topLeft, at.size, CornerRadius(corner))
+                // Sıvı camın içindedir: altından geçen kapaklar hafifçe sezilir.
+                liquid.draw(this, at, corner, colors, clock.value, beat, alpha = 0.86f)
             }
             val wide = side * Tab.shown.size + 8.dp.toPx()
             // Hap sol alttan, gezinmenin yerinden açılır.

@@ -26,6 +26,11 @@ class ReleaseTest {
     }
 
     @Test
+    fun `github adresi buyuk harfle verince de taninir`() {
+        assertEquals("0.21.0", Release.parse(json(url = "https://github.com/Kim/Depo/releases/download/v0.21.0/muzik.apk"), "kim/depo")?.version)
+    }
+
+    @Test
     fun `surumler sayi olarak karsilastirilir`() {
         val release = Release.parse(json(), "kim/depo")!!
         assertTrue(release.isNewerThan("0.9.9"))
