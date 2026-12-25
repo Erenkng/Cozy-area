@@ -127,6 +127,7 @@ fun SettingsPartScreen(
     onShare: () -> Unit,
     onSound: () -> Unit,
     onTwins: () -> Unit,
+    onSources: () -> Unit,
     care: CareViewModel,
     onBack: () -> Unit,
 ) = PageColumn(stringResource(part.title), onBack) {
@@ -229,6 +230,7 @@ fun SettingsPartScreen(
                 )
                 val wifiOnly by library.downloadWifiOnly.collectAsStateWithLifecycle()
                 SwitchItem(stringResource(R.string.download_wifi), stringResource(R.string.download_wifi_detail), wifiOnly, library::setDownloadWifiOnly)
+                Item(stringResource(R.string.sources_title), stringResource(R.string.sources_note), onSources)
             }
         }
         SettingsPart.LIBRARY -> {

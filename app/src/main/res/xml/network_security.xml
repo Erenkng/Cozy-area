@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Evdeki müzik sunucularının çoğu şifresizdir ve Android burada adres aralığı yazmaya izin vermez. Şifresiz bağlantı
+     yalnız ev ağına yapılır; bunu Http.isHome denetler, internetteki her adres https olmak zorundadır. -->
+<network-security-config xmlns:tools="http://schemas.android.com/tools">
+    <base-config
+        cleartextTrafficPermitted="true"
+        tools:ignore="InsecureBaseConfiguration" />
+</network-security-config>

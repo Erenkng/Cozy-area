@@ -1,5 +1,6 @@
 package com.eren.muzik.ui
 
+import com.eren.muzik.ui.sources.SourcesScreen
 import com.eren.muzik.ui.settings.SettingsPartScreen
 import com.eren.muzik.ui.sound.SoundScreen
 import com.eren.muzik.ui.care.TwinsScreen
@@ -509,6 +510,7 @@ fun AppScreen(
                                         onDownload = { download(it); goBack() },
                                     )
                                     is Page.CoverDesign -> CoverDesignScreen(page.playlistId, collections, ::goBack)
+                                    Page.Sources -> SourcesScreen(::goBack)
                                     Page.Sound -> SoundScreen(::goBack)
                                     Page.Twins -> TwinsScreen(care, ::goBack)
                                     Page.Share -> ShareScreen(share, ::goBack)
@@ -541,6 +543,7 @@ fun AppScreen(
                                         onShare = { open(Page.Share) },
                                         onSound = { open(Page.Sound) },
                                         onTwins = { open(Page.Twins) },
+                                        onSources = { open(Page.Sources) },
                                         care = care,
                                         onBack = ::goBack,
                                     )

@@ -451,3 +451,11 @@ Mini oynatıcıdan tam ekrana geçiş parmağı izler, yarıda bırakılabilir v
   - Ad ve sanatçı aynı, süre 2,5 saniye yakın olmalı; remix, canlı ve parantezli başka sürümler alınmaz. SHA-1 tutmazsa dosya kullanılmaz.
   - Dışarı giden: şarkı, sanatçı ve albüm adı.
 - **Söz dosyaları** (`LyricsFolder`): bulunan söz şarkının klasörüne aynı adla `.lrc` olarak yazılır (indirilenlerde `Music/Muzik`). Android o klasöre koydurmazsa `Documents/Muzik`. Yalnız kendi yazdığı dosya güncellenir, hiçbir dosya silinmez. Ayarlardan kapanır.
+
+## Kendi indirme kaynakların (0.22.0, 25.12.2026)
+
+- `OwnSources`: Subsonic uyumlu müzik sunucusu ya da dosyalarını listeleyen web klasörü. Her indirmede sıra: kendi kaynakları, sonra (Kayıpsız seçiliyse) Internet Archive, sonra YouTube.
+- Belirli hizmetlere özel ekleme yoktur; şifreli yayın çözen kaynak eklenmez.
+- Kaynak çalıştığı görülmeden kaydedilmez. Parola Android Keystore ile şifreli durur, yedeğe girmez. Subsonic'te parola yerine tuzlu özeti gider (protokol gereği adreste); web klasöründe `Authorization` başlığı, yönlendirme izlenmez.
+- Şifresiz `http` yalnız ev ağı ve özel ağ adreslerine (`Http.isHome`). Bunun için `network_security.xml` açık bırakıldı, denetim kodda.
+- Ulaşılamayan kaynağa 5 dakika bakılmaz.

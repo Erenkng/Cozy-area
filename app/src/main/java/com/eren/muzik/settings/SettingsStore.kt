@@ -1,5 +1,6 @@
 package com.eren.muzik.settings
 
+import com.eren.muzik.download.OwnSource
 import com.eren.muzik.player.SoundTuning
 import com.eren.muzik.translate.TranslationModel
 import android.content.Context
@@ -210,6 +211,12 @@ class SettingsStore(private val context: Context) {
         context.settings.edit { it[LYRICS_FILES] = value }
     }
 
+    /** Kullanıcının indirme kaynakları; parolaları burada değil, şifreli depodadır. */
+    val ownSources: Flow<List<OwnSource>> = read(OWN_SOURCES, OwnSource::restore)
+    suspend fun setOwnSources(sources: List<OwnSource>) {
+        context.settings.edit { it[OWN_SOURCES] = OwnSource.save(sources) }
+    }
+
     /** Yeni sürümü kendisi bulup indirir. */
     val autoUpdate: Flow<Boolean> = read(AUTO_UPDATE) { it != false }
     suspend fun setAutoUpdate(value: Boolean) {
@@ -299,6 +306,7 @@ class SettingsStore(private val context: Context) {
             "swipe_mini" to Boolean::class, "lyrics_files" to Boolean::class, "sound" to String::class,
         )
         val LYRICS_FILES = booleanPreferencesKey("lyrics_files")
+        val OWN_SOURCES = stringPreferencesKey("own_sources")
         val AUTO_UPDATE = booleanPreferencesKey("auto_update")
         val UPDATE_CHECKED = longPreferencesKey("update_checked_at")
         val SWIPE_MINI = booleanPreferencesKey("swipe_mini")

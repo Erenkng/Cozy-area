@@ -1,5 +1,6 @@
 package com.eren.muzik
 
+import com.eren.muzik.download.OwnSources
 import kotlinx.coroutines.delay
 import com.eren.muzik.lyrics.LyricsFolder
 import com.eren.muzik.data.OnlineUri
@@ -228,6 +229,9 @@ class AppContainer(private val context: Context) {
 
     val ytDlpRunner: YtDlpRunner by lazy { AndroidYtDlpRunner(context) }
     val motor by lazy { Motor(ytDlpRunner, clock, { settings.motorUpdatedAt.first() }, settings::setMotorUpdatedAt) }
+    /** Kaynağın parolası, API anahtarları gibi şifreli. */
+    fun sourcePassword(id: String): ApiKeyStore = KeystoreApiKeyStore(context, "kaynak-$id")
+    val ownSources by lazy { OwnSources(http, { settings.ownSources.first() }) { sourcePassword(it).get() } }
     val downloadEngine by lazy {
         DownloadEngine(
             downloadRepo, motor, MediaStoreImporter(context, libraryRepo, coverStore),
@@ -247,6 +251,7 @@ class AppContainer(private val context: Context) {
                 override suspend fun slowDown() = settings.setSlowUntil(clock.wallMs() + 24L * 60 * 60 * 1000)
             },
             lossless = ArchiveLossless(http),
+            own = ownSources::find,
             wanted = { key -> libraryRepo.onlineRow(OnlineUri.of(key))?.let { row -> row.artist?.let { LosslessWanted(row.title, it, row.album, row.durationMs) } } },
         )
     }

@@ -113,6 +113,7 @@ class DownloadEngineTest {
         var quality = DownloadQuality.COMPATIBLE
         var archive: LosslessFile? = null
         var archiveBroken = false
+        var own: SourceSong? = null
         val files = mutableListOf<String>()
         val located = mutableMapOf<String, String>()
         var fast = 0 to null as String?
@@ -140,6 +141,7 @@ class DownloadEngineTest {
                     to.writeBytes(ByteArray(file.size.toInt()))
                 }
             },
+            { own },
             { LosslessWanted("Şarkı", "Sanatçı", null, 200_000) },
             lanes, { 5_000 },
         )
@@ -175,6 +177,16 @@ class DownloadEngineTest {
         assertEquals(1, plain.second)
         assertEquals(plain, files(DownloadQuality.LOSSLESS, flac, broken = true))
         assertEquals("ayar kapalıyken arşive bakılmaz", 1, files(DownloadQuality.HIGH, flac).second)
+    }
+
+    @Test
+    fun `kendi kaynaginda varsa her kalitede once oradan iner`() = runTest {
+        val s = Setup(this, "d-a", "d-b")
+        s.archive = LosslessFile("https://x/a.flac", 10, "")
+        s.own = SourceSong("mp3", 3) { to, _ -> to.writeBytes(ByteArray(3)) }
+        s.engine.drain()
+        assertEquals(listOf("kaynak.mp3", "kaynak.mp3"), s.files)
+        assertTrue(s.runner.modes.isEmpty())
     }
 
     @Test

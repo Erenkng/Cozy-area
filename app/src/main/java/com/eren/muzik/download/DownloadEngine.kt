@@ -72,6 +72,8 @@ class DownloadEngine(
     private val locate: suspend (key: String) -> String,
     private val pace: PaceMemory,
     private val lossless: LosslessSource,
+    /** Kullanıcının kendi eklediği kaynaklar. */
+    private val own: suspend (LosslessWanted) -> SourceSong?,
     /** Kayıpsızı aranacak ad ve süre; bilinmiyorsa null. */
     private val wanted: suspend (key: String) -> LosslessWanted?,
     private val lanes: Int = 3,
@@ -159,7 +161,8 @@ class DownloadEngine(
         var mode = memory.startMode()
         var updated = false
         try {
-            if (quality() == DownloadQuality.LOSSLESS && takeLossless(job)) return null
+            if (takeOther(job, own)) return null
+            if (quality() == DownloadQuality.LOSSLESS && takeOther(job, ::archived)) return null
             while (true) {
                 show(job.id) { ActiveDownload(job.id, job.title, DownloadStep.RESOLVING, mode = mode) }
                 store.started(job.id, mode.csvName)
@@ -206,17 +209,18 @@ class DownloadEngine(
     }
 
     /** İndi ya da iptal edildiyse true. Yoksa veya bir şey ters giderse YouTube yolu sürer. */
-    private suspend fun takeLossless(job: DownloadJob): Boolean {
-        val audio = File(workDir(job.id), "kayipsiz.flac")
+    private suspend fun takeOther(job: DownloadJob, find: suspend (LosslessWanted) -> SourceSong?): Boolean {
+        var audio: File? = null
         try {
-            val file = wanted(job.videoId)?.let { lossless.find(it) } ?: return false
+            val song = wanted(job.videoId)?.let { find(it) } ?: return false
+            val file = File(workDir(job.id), "$OTHER.${song.extension}").also { audio = it }
             withContext(Dispatchers.IO) { workDir(job.id).mkdirs() }
-            show(job.id) { it.copy(step = DownloadStep.DOWNLOADING, progress = 0f) }
-            lossless.fetch(file, audio) { share ->
+            show(job.id) { it.copy(step = DownloadStep.DOWNLOADING, progress = if (song.size > 0) 0f else null) }
+            song.fetch(file) { share ->
                 if (job.id in cancelled) throw IOException("İptal edildi")
                 show(job.id) { it.copy(step = DownloadStep.DOWNLOADING, progress = share.coerceIn(0f, 1f)) }
             }
-            if (job.id !in cancelled && import(job, audio) == null) return true
+            if (job.id !in cancelled && import(job, file) == null) return true
         } catch (_: IOException) {
             // Bağlantı gerçekten yoksa sonraki yol da bunu görür ve bekler.
         }
@@ -224,9 +228,11 @@ class DownloadEngine(
             workDir(job.id).deleteAsync()
             return true
         }
-        withContext(Dispatchers.IO) { audio.delete() }
+        withContext(Dispatchers.IO) { audio?.delete() }
         return false
     }
+
+    private suspend fun archived(wanted: LosslessWanted): SourceSong? = lossless.find(wanted)?.let { file -> SourceSong("flac", file.size) { to, onProgress -> lossless.fetch(file, to, onProgress) } }
 
     private suspend fun fail(job: DownloadJob, error: DownloadError, log: List<String>): DrainResult? {
         store.fail(job.id, error.name, log.takeLast(LOG_LINES).joinToString("\n"))
@@ -335,12 +341,14 @@ class DownloadEngine(
         File(cacheDir, "dl").listFiles()?.filter { it.name.startsWith("d-") && it.name !in waiting }?.forEach { it.deleteAsync() }
     }
 
-    private companion object {
-        const val FAST_MS = 25_000L
-        const val COMPAT_MS = 90_000L
-        const val STALL_MS = 120_000L
-        const val LOG_LINES = 60
-        const val IDLE_MS = 1_000L
-        val AUDIO = setOf("m4a", "opus", "webm", "ogg", "mp4", "mp3", "aac")
+    companion object {
+        /** YouTube dışından inen dosyanın geçici adı. */
+        const val OTHER = "kaynak"
+        private const val FAST_MS = 25_000L
+        private const val COMPAT_MS = 90_000L
+        private const val STALL_MS = 120_000L
+        private const val LOG_LINES = 60
+        private const val IDLE_MS = 1_000L
+        private val AUDIO = setOf("m4a", "opus", "webm", "ogg", "mp4", "mp3", "aac")
     }
 }

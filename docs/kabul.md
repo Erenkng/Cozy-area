@@ -146,3 +146,9 @@ Veritabanı: 1-6 arası bütün eski sürümler içinde şarkı, liste, geçmiş
 Birim testler: kayıpsız seçimi (izin, sürüm, süre), motorun FLAC'ten YouTube'a dönmesi, dosya indirme ve parmak izi, söz dosyasının adı ve içeriği. Gerçek arşivle: netlabel şarkıları bulundu; Tarkan ve Daft Punk için beklendiği gibi bir şey bulunmadı.
 
 **Denenmedi:** arşivden gerçek bir FLAC'in baştan sona inmesi (bu ortam dosya sunucularına kapalı), telefonda `.lrc` dosyasının `Music/Muzik` içine yazılması.
+
+## 0.22.0 (25.12.2026)
+
+Birim testler: sunucuda ve klasörde bulma, giriş, yanlış adres ve türler, parolanın açık gönderilmemesi, şifresiz bağlantının yalnız ev ağında olması. Sahte sunucuyla.
+
+**Denenmedi:** gerçek bir Navidrome ya da NAS ile, telefonda yerel ağ izni.

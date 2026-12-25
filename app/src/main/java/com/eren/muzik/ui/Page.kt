@@ -25,6 +25,11 @@ sealed interface Page {
         override fun save() = "m:$id"
     }
 
+    /** Kullanıcının indirme kaynakları. */
+    data object Sources : Page {
+        override fun save() = "sources"
+    }
+
     data object Sound : Page {
         override fun save() = "sound"
     }
@@ -84,6 +89,7 @@ sealed interface Page {
             text == "n:" -> Share
             text.startsWith("s:") -> SettingsPart.entries.find { it.name == text.drop(2) }?.let(::Setting) ?: Settings
             text == "sound" -> Sound
+            text == "sources" -> Sources
             text == "twins" -> Twins
             text == "summary" -> Summary
             text == "key" -> ApiKey

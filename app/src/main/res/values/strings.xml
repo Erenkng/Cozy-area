@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="tr">
     <string name="app_name">Müzik</string>
 
     <!-- Oynatma -->
@@ -745,6 +745,27 @@
     <string name="download_quality">İndirme kalitesi</string>
     <string name="download_compatible">AAC (önerilen)</string>
     <string name="download_compatible_detail">Yaklaşık 128 kbps, her cihazda açılır, kapağı dosyanın içindedir</string>
+    <string name="sources_title">Kendi kaynakların</string>
+    <string name="sources_note">Kendi müzik sunucundan ya da klasöründen indir</string>
+    <string name="sources_intro">Bir şarkıyı indirirken önce burada eklediklerine bakılır. Orada varsa oradan, yoksa her zamanki gibi iner. Yalnız indirme hakkın olan müzikler için kullan.</string>
+    <string name="sources_kind_subsonic">Müzik sunucusu</string>
+    <string name="sources_kind_folder">Web klasörü</string>
+    <string name="sources_about_subsonic">Subsonic uyumlu sunucular: Navidrome, Airsonic, Gonic. Dosyanın aslı iner, FLAC ise FLAC gelir.</string>
+    <string name="sources_about_folder">Dosyalarını listeleyen bir adres. Dosya adları “Sanatçı - Şarkı” ya da sanatçı klasörünün içinde “01 Şarkı” gibi olmalı.</string>
+    <string name="sources_url">Adres</string>
+    <string name="sources_user">Kullanıcı adı</string>
+    <string name="sources_user_optional">Kullanıcı adı (varsa)</string>
+    <string name="sources_password">Parola</string>
+    <string name="sources_add">Dene ve ekle</string>
+    <string name="sources_testing">Deneniyor</string>
+    <string name="sources_added">Kaynak çalışıyor, eklendi.</string>
+    <string name="sources_bad_address">Bu bir adrese benzemiyor. Örnek: muzik.example.com ya da 192.168.1.20:4533</string>
+    <string name="sources_insecure">İnternetteki bir adres https ile başlamalı. Şifresiz bağlantı yalnız ev ağında kullanılır.</string>
+    <string name="sources_offline">Ulaşılamadı. Adresi ve aynı ağda olduğunu kontrol et.</string>
+    <string name="sources_login">Kullanıcı adı ya da parola yanlış.</string>
+    <string name="sources_wrong_kind">Bu adreste seçtiğin türde bir kaynak yok.</string>
+    <string name="sources_empty">Bu klasörde müzik dosyası bulunamadı.</string>
+    <string name="sources_privacy">Parola telefonda şifreli durur, yedeğe girmez. Kaynağa yalnız şarkı ve sanatçı adı gider.</string>
     <string name="download_lossless">Kayıpsız (FLAC), bulunursa</string>
     <string name="download_lossless_detail">Şarkı ve sanatçı adıyla Internet Archive’ın ücretsiz ve izinli kayıtlarında FLAC aranır. Bilinen şarkıların çoğu orada yoktur; bulunamayan Opus olarak iner. Dosyalar 5–10 kat büyüktür.</string>
     <string name="download_high">Yüksek (Opus)</string>
