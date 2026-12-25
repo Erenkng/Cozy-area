@@ -33,6 +33,9 @@ data class ShareOffer(val lists: List<ShareList>, val songs: List<ShareSong>) {
 sealed interface ShareMessage {
     /** "Al" dedi, gönderilmesini bekliyor. */
     data object Want : ShareMessage
+
+    /** Kodla buluşunca telefonlar birbirinin adını bilmez; bağlanınca söyler. */
+    data class Me(val name: String, val color: Int?) : ShareMessage
     data class Offer(val offer: ShareOffer) : ShareMessage
 
     /** Teklif kabul; yalnız bunlar gelsin, ötekiler zaten var. */
@@ -128,6 +131,7 @@ class ShareTalk(input: InputStream, output: OutputStream, private val secret: St
 
         internal fun encode(message: ShareMessage): String = when (message) {
             ShareMessage.Want -> """{"t":"want"}"""
+            is ShareMessage.Me -> """{"t":"me","name":${Json.quote(message.name)},"color":${message.color}}"""
             ShareMessage.Refuse -> """{"t":"refuse"}"""
             ShareMessage.Done -> """{"t":"done"}"""
             is ShareMessage.Need -> """{"t":"need","songs":${message.songs}}"""
@@ -141,6 +145,7 @@ class ShareTalk(input: InputStream, output: OutputStream, private val secret: St
 
         internal fun decode(json: JsonObject): ShareMessage = when (json.text("t")) {
             "want" -> ShareMessage.Want
+            "me" -> ShareMessage.Me(json.text("name")?.clean()?.take(40) ?: bad(), json.int("color"))
             "refuse" -> ShareMessage.Refuse
             "done" -> ShareMessage.Done
             "need" -> ShareMessage.Need(json.numbers("songs"))

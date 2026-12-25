@@ -1,6 +1,26 @@
 package com.eren.muzik.ui.tablet
 
-import androidx.compose.runtime.mutableFloatStateOf
+import kotlinx.coroutines.flow.Flow
+import com.eren.muzik.ui.player.secondLineUp
+import com.eren.muzik.ui.player.rememberFlowingColor
+import com.eren.muzik.ui.player.rememberCoverPagerState
+import com.eren.muzik.ui.player.SongTitle
+import com.eren.muzik.ui.player.MixingCovers
+import com.eren.muzik.ui.player.FollowSongEnd
+import com.eren.muzik.ui.player.Ambient
+import com.eren.muzik.ui.components.MeltTop
+import com.eren.muzik.ui.components.MeltHeight
+import com.eren.muzik.player.QueueState
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.foundation.layout.requiredHeight
+import androidx.compose.foundation.layout.offset
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.runtime.LaunchedEffect
 import com.eren.muzik.ui.dj.DjStage
 import com.eren.muzik.ui.dj.DjSaying
@@ -15,14 +35,12 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.mediaQuery
 import androidx.compose.ui.UiMediaScope
 import androidx.compose.ui.ExperimentalMediaQueryApi
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -33,7 +51,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -41,7 +58,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
@@ -66,17 +82,14 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.material3.LocalContentColor
 import com.eren.muzik.R
 import com.eren.muzik.data.PlayableSong
 import com.eren.muzik.player.NowPlaying
 import com.eren.muzik.player.RepeatMode
 import com.eren.muzik.ui.Tab
-import com.eren.muzik.ui.components.Cover
 import com.eren.muzik.ui.components.IconAction
 import com.eren.muzik.ui.components.LikeButton
 import com.eren.muzik.ui.components.MenuSheet
@@ -230,10 +243,15 @@ internal fun ThumbTabs(selected: Tab, accent: Color, onBack: (() -> Unit)?, wide
 internal fun TabletPlayer(
     song: PlayableSong?,
     now: NowPlaying,
+    queue: QueueState,
+    songOf: (Long) -> Flow<PlayableSong?>,
     positionMs: () -> Long,
+    liveMs: () -> Long,
     left: Boolean,
     lyricsOpen: Boolean,
     sleepOn: Boolean,
+    /** Şarkı bitince duracak. */
+    sleepAtEnd: Boolean,
     haptics: Haptics,
     /** DJ konuşuyorsa söylediği; kapağın yerini alır. */
     saying: DjSaying?,
@@ -242,8 +260,15 @@ internal fun TabletPlayer(
     modifier: Modifier,
 ) {
     val plain = MaterialTheme.colorScheme.surfaceContainerLow
-    val color by animateColorAsState(song?.coverColor?.let { Color(ReadableColor.background(it)) } ?: plain, Motion.colorFlow(), label = "oynatıcı zemini")
-    BoxWithConstraints(modifier.clip(RoundedCornerShape(PanelCorner)).background(color)) {
+    val cover = rememberCoverPagerState(queue, haptics)
+    val colors = remember { mutableStateMapOf<Long, Color>() }
+    val covers = remember { mutableStateMapOf<Long, String>() }
+    val background = rememberFlowingColor(cover, song?.coverColor?.let { Color(ReadableColor.ambient(it)) } ?: plain) { page -> queue.items.getOrNull(page)?.let { colors[it.id] } }
+    FollowSongEnd(
+        cover.mix, (queue.currentIndex + 1).takeIf { it in queue.items.indices } ?: -1, song?.durationMs ?: 0, now.isPlaying,
+        allowed = song != null && now.repeat != RepeatMode.ONE && !sleepAtEnd, liveMs,
+    )
+    BoxWithConstraints(modifier.clip(RoundedCornerShape(PanelCorner)).drawBehind { drawRect(background.value) }) {
         if (song == null || actions == null) {
             Column(Modifier.fillMaxSize().padding(24.dp), Arrangement.spacedBy(20.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
                 Canvas(Modifier.size(140.dp)) { drawRecord(center, size.minDimension / 2, plain) }
@@ -253,39 +278,50 @@ internal fun TabletPlayer(
         }
         var menu by remember { mutableStateOf(false) }
         val tall = maxHeight > maxWidth
+        Ambient(cover, { page -> queue.items.getOrNull(page)?.let { covers[it.id] } }, song.coverKey, Modifier)
         val panel = maxWidth
         val lift = if (tall) bottomInset() else 0.dp
         CompositionLocalProvider(LocalContentColor provides Color.White) {
-            val room = if (tall) maxHeight - DialSize - lift - 118.dp else maxHeight - 96.dp
+            // Kapak panelin tepesine dayanır, altı ada doğru erir. Yanda duruyorsa üstteki erime payı dışarıda kalır.
+            val width = if (tall) panel else panel - DialSize
+            val side = minOf(width, if (tall) maxHeight - DialSize - lift - MeltTop - MeltHeight - 52.dp else maxHeight - MeltHeight - 74.dp).coerceAtLeast(72.dp)
+            val above = if (tall) 0.dp else MeltTop
             val words = @Composable { wide: Modifier ->
                 Row(wide, verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(song.title, style = MaterialTheme.typography.titleMedium.copy(fontSize = 21.sp, lineHeight = 25.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(song.artist.orEmpty(), color = Color.White.copy(alpha = ReadableColor.SECONDARY_ALPHA), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
+                    SongTitle(song, now, queue.currentIndex, actions.openArtist, Modifier.weight(1f).secondLineUp())
                     IconAction(R.drawable.ic_more, stringResource(R.string.more), { menu = true }, size = 56.dp)
                 }
             }
-            if (tall) {
-                Column(Modifier.fillMaxWidth().statusBarsPadding().padding(PanelPad), horizontalAlignment = Alignment.CenterHorizontally) {
-                    TabletCover(song, room.coerceAtMost(panel - PanelPad * 2), saying)
-                    words(Modifier.fillMaxWidth().padding(start = 6.dp, top = 12.dp))
-                }
-                Clock(positionMs, song.durationMs, Modifier.align(if (left) Alignment.BottomEnd else Alignment.BottomStart).padding(20.dp, 0.dp, 20.dp, 20.dp + lift))
-            } else {
-                Column(
-                    Modifier.align(if (left) Alignment.CenterEnd else Alignment.CenterStart).width(panel - DialSize).padding(PanelPad),
-                    Arrangement.spacedBy(10.dp),
+            val speaking = animateFloatAsState(if (saying != null) 1f else 0f, Motion.colorFlow(), label = "dj")
+            var last by remember { mutableStateOf(saying) }
+            LaunchedEffect(saying) { if (saying != null) last = saying }
+            Box(Modifier.align(if (!tall && left) Alignment.TopEnd else Alignment.TopStart).width(width).height(MeltTop + side + MeltHeight + 60.dp - above)) {
+                Box(
+                    Modifier.offset(y = -above).requiredHeight(MeltTop + side + MeltHeight).align(Alignment.TopCenter).graphicsLayer {
+                        alpha = 1f - speaking.value
+                        compositingStrategy = CompositingStrategy.Offscreen
+                    }.drawWithContent {
+                        drawContent()
+                        // Kadranın yanında sert kenar kalmasın.
+                        if (!tall) drawRect(Brush.horizontalGradient(if (left) listOf(Color.Transparent, Color.Black) else listOf(Color.Black, Color.Transparent), startX = if (left) 0f else size.width * 0.62f, endX = if (left) size.width * 0.38f else size.width), blendMode = BlendMode.DstIn)
+                    },
                 ) {
-                    TabletCover(song, room.coerceAtMost(panel - DialSize - PanelPad * 2), saying)
-                    words(Modifier.fillMaxWidth())
+                    MixingCovers(cover, queue, song, songOf, side, narrow = side < width, { 1f }, Modifier) { itemId, shown ->
+                        colors[itemId] = shown.coverColor?.let { Color(ReadableColor.ambient(it)) } ?: plain
+                        covers[itemId] = shown.coverKey.orEmpty()
+                    }
                 }
+                (saying ?: last)?.takeIf { speaking.value > 0f }?.let {
+                    DjStage(it, saying != null, song.coverKey, song.coverColor, side * 0.62f, speaking, Modifier.fillMaxWidth().height(MeltTop + side + MeltHeight - above))
+                }
+                words(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(60.dp).padding(start = 20.dp, end = 8.dp))
             }
+            if (tall) Clock(positionMs, song.durationMs, Modifier.align(if (left) Alignment.BottomEnd else Alignment.BottomStart).padding(20.dp, 0.dp, 20.dp, 20.dp + lift))
             val click = { action: () -> Unit -> { haptics.click(); action() } }
             Box(Modifier.align(if (left) Alignment.BottomStart else Alignment.BottomEnd).padding(bottom = lift)) {
                 ThumbDial(
                     positionMs, song.durationMs, left, actions.seek,
-                    play = { PlayButton(now.isPlaying, Color.White, color, 100.dp, click(actions.toggle), connecting = now.connecting) },
+                    play = { PlayButton(now.isPlaying, Color.White, background.value, 100.dp, click(actions.toggle), connecting = now.connecting) },
                     around = listOf(
                         { IconAction(R.drawable.ic_queue, stringResource(R.string.queue), actions.openQueue, size = DialButton) },
                         { IconAction(R.drawable.ic_previous, stringResource(R.string.previous), click(actions.previous), size = DialButton, iconSize = 36.dp) },
@@ -329,27 +365,6 @@ internal fun TabletPlayer(
             )
         }
     }
-}
-
-@Composable
-private fun TabletCover(song: PlayableSong, side: Dp, saying: DjSaying?) = Box(Modifier.size(side.coerceAtLeast(72.dp)).clip(RoundedCornerShape(PanelCorner - PanelPad))) {
-    TabletCover(song)
-    var last by remember { mutableStateOf(saying) }
-    LaunchedEffect(saying) { if (saying != null) last = saying }
-    AnimatedVisibility(saying != null, enter = fadeIn(Motion.colorFlow()), exit = fadeOut(Motion.colorFlow())) {
-        val full = remember { mutableFloatStateOf(1f) }
-        (saying ?: last)?.let {
-            DjStage(it, saying != null, song.coverKey, song.coverColor, side * 0.62f, full, Modifier.fillMaxSize().background(Color(ReadableColor.ambient(song.coverColor ?: 0xFF4A4946.toInt()))))
-        }
-    }
-}
-
-@Composable
-private fun TabletCover(song: PlayableSong) = AnimatedContent(
-    song, Modifier.fillMaxSize(), transitionSpec = { fadeIn(Motion.colorFlow()) togetherWith fadeOut(Motion.colorFlow()) }, contentKey = { it.id }, label = "kapak",
-) { shown ->
-    // Panelin köşesi 36 - boşluk 14.
-    Cover(shown.coverKey, shown.coverColor, Modifier.fillMaxWidth().aspectRatio(1f), large = true, shape = RoundedCornerShape(PanelCorner - PanelPad))
 }
 
 /** Kadranın boş bıraktığı köşede süre; eş genişlikte rakam. */

@@ -1,5 +1,6 @@
 package com.eren.muzik.ui
 
+import com.eren.muzik.player.SleepPlan
 import androidx.compose.foundation.layout.height
 import com.eren.muzik.ui.tablet.wideTabsHeight
 import com.eren.muzik.ui.components.LocalFold
@@ -660,7 +661,7 @@ fun AppScreen(
                 tabs = { wide -> ThumbTabs(tab, accent, if (lyricsOpen) ({ lyricsOpen = false }) else if (pages.isNotEmpty()) ::goBack else null, wide, ::select) },
                 player = { place ->
                     val song = now.song
-                    TabletPlayer(song, now, { position }, leftHanded, lyricsOpen, sleepPlan != null, haptics, saying, song?.let(::playerActions), place)
+                    TabletPlayer(song, now, queueState, player::song, { position }, { connection.positionMs }, leftHanded, lyricsOpen, sleepPlan != null, sleepPlan == SleepPlan.EndOfSong, haptics, saying, song?.let(::playerActions), place)
                 },
             ) {
                 main()

@@ -304,10 +304,11 @@ class AppContainer(private val context: Context) {
     }
     val shareRadar by lazy {
         coverColor
-        ShareRadar(context, appScope, shareMeeting) {
-            Peer(Settings.Global.getString(context.contentResolver, Settings.Global.DEVICE_NAME)?.ifBlank { null } ?: Build.MODEL, coverColor.value)
-        }
+        ShareRadar(context, appScope, shareMeeting, ::shareMe)
     }
+
+    /** Karşıdaki telefonun göreceği ad ve renk. */
+    fun shareMe() = Peer(Settings.Global.getString(context.contentResolver, Settings.Global.DEVICE_NAME)?.ifBlank { null } ?: Build.MODEL, coverColor.value)
 
     suspend fun wifiOnly(): Boolean = settings.downloadWifiOnly.first()
 

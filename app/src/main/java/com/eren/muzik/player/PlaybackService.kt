@@ -131,8 +131,9 @@ class PlaybackService : MediaLibraryService() {
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo) = session
 
     override fun onTaskRemoved(rootIntent: Intent?) {
+        // Uygulama son kullanılanlardan silindi: ses de kapanır, kaldığı yer durur.
         queue.savePosition(player.currentPosition)
-        super.onTaskRemoved(rootIntent)
+        pauseAllPlayersAndStopSelf()
     }
 
     override fun onDestroy() {

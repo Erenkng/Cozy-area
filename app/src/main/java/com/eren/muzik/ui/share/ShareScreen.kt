@@ -1,5 +1,17 @@
 package com.eren.muzik.ui.share
 
+import com.eren.muzik.share.Invite
+import androidx.compose.ui.unit.sp
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.OutlinedTextField
 import android.content.Intent
 import android.provider.Settings
 import androidx.compose.animation.core.LinearEasing
@@ -48,6 +60,7 @@ fun ShareScreen(viewModel: ShareViewModel, onBack: () -> Unit) = PageColumn(stri
     val context = LocalContext.current
     val open by viewModel.radar.open.collectAsStateWithLifecycle()
     val allowed by viewModel.allowed.collectAsStateWithLifecycle()
+    val silent by viewModel.radar.silent.collectAsStateWithLifecycle()
     DisposableEffect(Unit) {
         viewModel.radar.search(true)
         onDispose { viewModel.radar.search(false) }
@@ -58,12 +71,35 @@ fun ShareScreen(viewModel: ShareViewModel, onBack: () -> Unit) = PageColumn(stri
             !viewModel.radar.supported -> Text(stringResource(R.string.share_no_nfc), style = MaterialTheme.typography.titleMedium)
             !allowed -> Missing(R.string.share_off, R.string.share_turn_on) { viewModel.setAllowed(true) }
             !open -> Missing(R.string.share_nfc_off, R.string.share_nfc_on) { context.startActivity(Intent(Settings.Panel.ACTION_NFC)) }
-            else -> Text(stringResource(R.string.share_looking), style = MaterialTheme.typography.titleMedium)
+            else -> Text(stringResource(if (silent > 0) R.string.share_silent else R.string.share_looking), style = MaterialTheme.typography.titleMedium)
         }
         Text(stringResource(R.string.share_lead), style = MaterialTheme.typography.bodyLarge)
         Text(stringResource(R.string.share_how), color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(stringResource(R.string.share_how_wifi), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        ByCode(viewModel)
+        Text(stringResource(R.string.share_needs), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
+}
+
+/** Yaklaştırma olmuyorsa ya da NFC yoksa: biri kodu gösterir, öteki yazar. */
+@Composable
+private fun ByCode(viewModel: ShareViewModel) = Column(Modifier.padding(top = 10.dp), Arrangement.spacedBy(12.dp)) {
+    val unknown = stringResource(R.string.share_friend)
+    var typed by rememberSaveable { mutableStateOf("") }
+    val ready = typed.length == Invite.CODE_LENGTH
+    fun enter() {
+        if (ready) viewModel.enterCode(typed, unknown)
+    }
+    Text(stringResource(R.string.share_code_title), style = MaterialTheme.typography.titleMedium)
+    Button({ viewModel.showCode(unknown) }, Modifier.fillMaxWidth().heightIn(min = 54.dp), shape = CircleShape, colors = ButtonDefaults.buttonColors(Color.White, BrandInk)) {
+        Text(stringResource(R.string.share_code_show), style = MaterialTheme.typography.titleMedium)
+    }
+    OutlinedTextField(
+        typed, { typed = Invite.cleanCode(it) }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.share_code_type)) }, singleLine = true, shape = RoundedCornerShape(24.dp),
+        textStyle = MaterialTheme.typography.titleLarge.copy(letterSpacing = 4.sp),
+        keyboardOptions = KeyboardOptions(KeyboardCapitalization.Characters, autoCorrectEnabled = false, imeAction = ImeAction.Go), keyboardActions = KeyboardActions { enter() },
+        trailingIcon = if (!ready) null else ({ TextButton(::enter, Modifier.padding(end = 6.dp)) { Text(stringResource(R.string.share_code_go)) } }),
+    )
 }
 
 @Composable

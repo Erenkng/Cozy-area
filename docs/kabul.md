@@ -172,3 +172,9 @@ Düzen seçimi birim testte: Galaxy Z Fold, Pixel Fold ölçüleri, yarı açık
 Birim testler: EBU Tech 3341'in işaretleri üç örnekleme hızında 0,1 içinde; kazanç sınırları, albüm, ortanca, kayma, sarılan şarkının ölçülmemesi. Ölçer dört dosyada `ffmpeg ebur128` ile 0,1 LUFS içinde aynı. Gerçek ExoPlayer ile (bilgisayarda) biri farklı örnekleme hızında üç şarkı boşluksuz çalındı: 294.000 örneğin hepsi doğru kazançla çıktı.
 
 **Denenmedi:** telefonun çözücüsüyle dosya ölçümü ve süresi, şarjdayken arka planda ölçüm, kulakla karşılaştırma.
+
+## 0.25.1 (25.12.2026)
+
+Ekran görüntüsüyle: iki satırlık ad, açık ve masada katlanabilirde şarkı geçişinin ortası, Paylaş sayfası ve kod ekranı. Birim test: kodla buluşma gerçek soketle, aynı kodun iki telefonda aynı anahtarı vermesi.
+
+**Denenmedi:** iki gerçek telefonla NFC ve Wi-Fi Direct (hatalar kod okunarak bulundu), son kullanılanlardan silince sesin kapanması.

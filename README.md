@@ -96,7 +96,7 @@ Evet. Ses, açık kaynaklı [yt-dlp](https://github.com/yt-dlp/yt-dlp) ile telef
 
 ### Yanımdakine nasıl şarkı gönderirim?
 
-İki telefonda da uygulamayı açıp telefonları birbirine değdir. NFC ile tanışırlar, dosyalar ikisinin kendi arasında kurduğu Wi-Fi ağından gider; modem ve internet kullanılmaz. Karşı taraf onaylamadan hiçbir şey kaydedilmez.
+İki telefonda da uygulamayı açıp telefonların arkalarını birbirine değdir. NFC ile tanışırlar; olmuyorsa biri kod gösterir, öteki yazar. Dosyalar ikisinin kendi arasında kurduğu Wi-Fi ağından gider; modem ve internet kullanılmaz. Karşı taraf onaylamadan hiçbir şey kaydedilmez.
 
 ### Dosyalarımı siler mi?
 

@@ -31,4 +31,17 @@ class ShareCardTest {
         assertNull(ShareCard.readInvite(byteArrayOf(0x80.toByte(), 0x10, 0, 0, 50, 1)))
         assertNull(ShareCard.readInvite(ShareCard.invite(Invite("EvAgi", "x".repeat(20), "y".repeat(32)), Peer("a", null))))
     }
+
+    @Test
+    fun `kod iki telefonda ayni anahtari verir`() {
+        val code = Invite.newCode()
+        assertEquals(Invite.CODE_LENGTH, code.length)
+        val invite = Invite.ofCode(code)
+        assertEquals(invite, Invite.ofCode(code))
+        // Aynı biçim NFC'de de kabul edilir: Wi-Fi Direct'in istediği ad ve parola boyu.
+        assertNotNull(ShareCard.readInvite(ShareCard.invite(invite, Peer("a", null))))
+        assertEquals(20, invite.pass.length)
+        assertEquals(32, invite.secret.length)
+        assertEquals("ABCD2345", Invite.cleanCode("ab-cd 0o1il 2345 xyz"))
+    }
 }

@@ -497,3 +497,11 @@ Mini oynatıcıdan tam ekrana geçiş parmağı izler, yarıda bırakılabilir v
 - **Albüm** karıştırmasız çalınıyorsa bütün şarkıları tek kazanç alır.
 - **Tam sınırda:** ses hoparlöre gitmeden yarım saniye önce işlendiği için ekrandaki şarkı değişimi beklenmez. `SongRenderer` akışın hangi şarkıya ait olduğunu, `SongSink` ilk örneğinin geldiğini bildirir. Çalan şarkının kazancı sonradan öğrenilirse saniyede 4 dB ile kayar.
 - Sesli zincir: eşit ses, zenginleştirme, ekolayzır.
+
+## 0.25.1 düzeltmeleri (25.12.2026)
+
+- **Son kullanılanlardan silinince** çalma durur ve servis kapanır (Eren istedi); kaldığı yer kaydedilir.
+- **Oynatıcı düğmeleri** her şarkıda aynı yerdedir: iki satırlık ad aşağı değil yukarı, kapağın eridiği yere taşar (`secondLineUp`).
+- **Büyük ekranın oynatıcı paneli** telefondakiyle aynı kapağı kullanır (`MixingCovers`): kapak panele erir, şarkı değişince biri ötekine karışır.
+- **Yaklaştırıp paylaşma** Eren'in denemesinde çalışmadı. Bulunan hatalar: Paylaş sayfasında okuma modu konuşmanın ortasında kapanabiliyordu; ağı kuran taraf adres gelmeden dinlemeye kalkıp vazgeçiyordu; katılan tarafın ilk başarısız denemesi Android'de iki dakika açık kalıp yenilerini engelliyordu. Karşıdaki telefon cevap vermezse artık sebebi yazılır.
+- **Kodla paylaşma:** NFC'nin düğme karşılığı. Biri 8 harfli kodu gösterir, öteki yazar; ağ adı, parola ve gizli değer koddan yavaş bir hesapla (PBKDF2, 150.000 tur) çıkar, kod gönderilmez. Telefonlar adlarını bağlanınca söyler (`ShareMessage.Me`).

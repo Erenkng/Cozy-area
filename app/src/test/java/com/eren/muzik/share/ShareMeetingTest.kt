@@ -43,7 +43,7 @@ class ShareMeetingTest {
         override fun close() = socket.close()
     }
 
-    private val link = ShareLink { _, host ->
+    private val link = ShareLink { _, host, _ ->
         runInterruptible(Dispatchers.IO) { SocketWire(if (host) server.accept() else Socket(server.inetAddress, server.localPort)) }
     }
 
@@ -103,6 +103,29 @@ class ShareMeetingTest {
         assertTrue(to.state.value!!.linked)
         to.end()
         assertNull(to.state.value)
+    }
+
+    @Test
+    fun `kodla bulusan telefonlar birbirinin adini ogrenir`() = runBlocking {
+        val code = Invite.newCode()
+        val shows = ShareMeeting(scope, link, Library(songs), folder.newFolder())
+        shows.showCode(Peer("Gösteren", 7), "Arkadaşın")
+        val shown = withTimeout(10_000) { shows.state.first { it?.code != null } }!!
+        assertEquals("Arkadaşın", shown.peer.name)
+        assertEquals(Invite.ofCode(shown.code!!), shown.invite)
+        val library = Library(emptyMap())
+        val types = ShareMeeting(scope, link, library, folder.newFolder())
+        types.enterCode(Invite.cleanCode(" ${shown.code!!.lowercase().chunked(4).joinToString("-")} "), Peer("Yazan", null), "Arkadaşın")
+        withTimeout(10_000) { types.state.first { it?.byCode == true } }
+        types.receive()
+        shows.connect()
+        types.connect()
+        assertEquals(Peer("Yazan", null), withTimeout(10_000) { shows.state.first { it?.peer?.name == "Yazan" } }!!.peer)
+        assertEquals(Peer("Gösteren", 7), withTimeout(10_000) { types.state.first { it?.peer?.name == "Gösteren" } }!!.peer)
+        withTimeout(10_000) { shows.state.first { it?.step is ShareStep.Picking } }
+        shows.send(listOf(ShareChoice("Yol", listOf(1))))
+        assertEquals(1, types.reach<ShareStep.Finished>().saved)
+        assertTrue(Invite.ofCode(code) != shown.invite)
     }
 
     @Test
