@@ -15,7 +15,7 @@ Ortak fikir: uygulama şarkıları yalnız sırayla çalmasın, **tanısın**. H
 | 5 | **Karaoke** | Sözler büyür, ses kısılır. İlk sürüm ortadaki sesi azaltır; her şarkıda aynı iyilikte olmaz | Sözler |
 | 6 | **Birlikte dinle** | İki telefon yaklaştırılınca aynı şarkı ikisinde aynı anda çalar | Hazır paylaşma ağı |
 | 7 | **Bilgisayar** | Windows'ta kitaplık, oynatıcı, sözler ve listeler; telefonla ev ağından eşleşme | Yeni kütüphane onayı |
-| 8 | **Araba** | Android Auto'da listeler, DJ ve sıra | Oynatma servisi hazır |
+| 8 | **Araba** | Android Auto'da listeler, DJ ve mix | 0.30.0'da geldi |
 
 ## Sürümler
 

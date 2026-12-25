@@ -1,5 +1,16 @@
 package com.eren.muzik.ui.share
 
+import com.eren.muzik.ui.motion.segment
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.BlurEffect
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.ui.graphics.graphicsLayer
@@ -83,7 +94,7 @@ import kotlinx.coroutines.delay
 
 /** Telefonlar buluşunca her şeyin üstüne gelen ekran: iki plak, altında o anki adım. Düğmeler başparmağın yerinde. */
 @Composable
-fun MeetingScreen(meeting: Meeting, playing: PlayableSong?, viewModel: ShareViewModel) {
+fun MeetingScreen(meeting: Meeting, leaving: Boolean, playing: PlayableSong?, viewModel: ShareViewModel) {
     val share = viewModel.meeting
     val haptics = rememberHaptics()
     val context = LocalContext.current
@@ -118,14 +129,22 @@ fun MeetingScreen(meeting: Meeting, playing: PlayableSong?, viewModel: ShareView
         view.keepScreenOn = true
         onDispose { view.keepScreenOn = false }
     }
-    BackHandler { if (step is ShareStep.Picking) share.back() else if (step !is ShareStep.Moving) share.end() }
+    BackHandler(!leaving) { if (step is ShareStep.Picking) share.back() else if (step !is ShareStep.Moving) share.end() }
     val cover = remember(meeting.invite) { Animatable(0f) }
     val open = remember(meeting.invite) { Animatable(if (Motion.enabled) 0f else 1f) }
-    LaunchedEffect(shown) { if (shown) open.animateTo(1f, tween(2_400, easing = LinearOutSlowInEasing)) }
-    LaunchedEffect(shown) {
+    LaunchedEffect(shown, leaving) {
+        if (!shown || !Motion.enabled) return@LaunchedEffect
+        if (leaving) {
+            // Kapanış açılışın tersidir: yazılar söner, plaklar geldikleri yere döner, zemin yukarı çekilir.
+            delay(260)
+            open.animateTo(0f, tween(LEAVE_MS, easing = FastOutSlowInEasing))
+        } else open.animateTo(1f, tween(2_700, easing = LinearOutSlowInEasing))
+    }
+    LaunchedEffect(shown, leaving) {
         if (!shown) return@LaunchedEffect
-        if (Motion.enabled) delay(1_150)
-        cover.animateTo(1f, Motion.colorFlow())
+        if (leaving) return@LaunchedEffect cover.animateTo(0f, tween(420)).let { }
+        if (Motion.enabled) delay(1_700)
+        cover.animateTo(1f, tween(if (Motion.enabled) 1_700 else 120, easing = LinearEasing))
     }
     if (!shown) return
 
@@ -133,34 +152,42 @@ fun MeetingScreen(meeting: Meeting, playing: PlayableSong?, viewModel: ShareView
     val theirs = discColors(meeting.peer.color, Color(0xFFB9B2A6))
     Box(
         // Arkadaki ekrana dokunulmaz.
-        Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures {} }
+        Modifier.fillMaxSize().then(if (leaving) Modifier else Modifier.pointerInput(Unit) { detectTapGestures {} })
             .meetingAura(mine[0], theirs[0], BrandInk, cheer = if (step is ShareStep.Finished) step else if (meeting.linked) meeting.invite else null) { open.value },
         Alignment.BottomCenter,
     ) {
         Column(Modifier.widthIn(max = 520.dp).fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(bottom = 16.dp)) {
-            val picking = step is ShareStep.Picking
             MeetingDiscs(
                 DiscLook(
-                    mine, theirs, BrandInk, meeting.linked,
+                    mine[0], theirs[0], BrandInk, meeting.linked,
                     flow = if (step is ShareStep.Moving) (if (step.sending) 1 else -1) else 0,
                     progress = if (step is ShareStep.Moving) (step.done.toFloat() / step.total.coerceAtLeast(1)).coerceIn(0f, 1f) else 0f,
+                    cheer = if (step is ShareStep.Finished) step else null, leaving = leaving,
                 ),
-                Modifier.fillMaxWidth().weight(if (picking) 0.32f else 1f),
+                Modifier.fillMaxWidth().weight(1f),
             )
             val code = meeting.code?.takeIf { !meeting.linked && step !is ShareStep.Failed }
-            val words = Modifier.graphicsLayer {
-                alpha = cover.value
-                translationY = (1f - cover.value) * 24.dp.toPx()
+            // Yazılar sırayla, bulanıktan netleşerek yükselir.
+            fun words(turn: Int) = Modifier.graphicsLayer {
+                val come = segment(cover.value, 0.17f * turn, 0.17f * turn + 0.62f).let { it * it * (3 - 2 * it) }
+                alpha = come
+                translationY = (1f - come) * 36.dp.toPx()
+                val blur = (1f - come) * 14.dp.toPx()
+                renderEffect = if (blur > 0.5f && come > 0f) BlurEffect(blur, blur, TileMode.Decal) else null
             }
-            Text(code?.chunked(4)?.joinToString(" ") ?: meeting.peer.name, words.fillMaxWidth().padding(horizontal = 24.dp), textAlign = TextAlign.Center, style = MaterialTheme.typography.headlineLarge.copy(fontSize = 27.sp, lineHeight = 33.sp), color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(code?.chunked(4)?.joinToString(" ") ?: meeting.peer.name, words(0).fillMaxWidth().padding(horizontal = 24.dp), textAlign = TextAlign.Center, style = MaterialTheme.typography.headlineLarge.copy(fontSize = 27.sp, lineHeight = 33.sp), color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
                 stringResource(if (meeting.linked) R.string.share_linked else if (code != null) R.string.share_code_wait else R.string.share_linking).takeIf { step !is ShareStep.Failed && step !is ShareStep.Finished }.orEmpty(),
-                words.fillMaxWidth().padding(top = 2.dp, bottom = 18.dp).semantics { liveRegion = LiveRegionMode.Polite },
+                words(1).fillMaxWidth().padding(top = 2.dp, bottom = 18.dp).semantics { liveRegion = LiveRegionMode.Polite },
                 textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.7f),
             )
             AnimatedContent(
-                step, if (picking) words.weight(0.68f) else words,
-                transitionSpec = { (fadeIn(Motion.colorFlow()) + slideInVertically(Motion.defaultSpatial()) { it / 8 }) togetherWith fadeOut(Motion.fade()) },
+                step, words(2),
+                // Panelin boyu değişirken plaklar da onunla birlikte küçülüp büyür.
+                transitionSpec = {
+                    (fadeIn(tween(700, 220)) + slideInVertically(tween(900, 160, FastOutSlowInEasing)) { it / 6 } + scaleIn(tween(900, 160, FastOutSlowInEasing), 0.94f)) togetherWith
+                        (fadeOut(tween(420)) + scaleOut(tween(520), 0.96f)) using SizeTransform(clip = false) { _, _ -> tween(900, easing = FastOutSlowInEasing) }
+                },
                 contentKey = { it::class }, label = "adım",
             ) { now -> Step(now, meeting, playing, viewModel, ::connect) }
         }
@@ -246,7 +273,8 @@ private fun Picker(step: ShareStep.Picking, meeting: Meeting, playing: PlayableS
     var single by remember { mutableStateOf(false) }
     val list = rows ?: return
     val count = (list.filterIndexed { at, _ -> at in chosen }.flatMap { row -> row.songs.map { it.id } } + listOfNotNull(playing?.id?.takeIf { single })).distinct().size
-    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+    val tall = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
+    Column(Modifier.fillMaxWidth().height(tall * 0.56f).padding(horizontal = 16.dp)) {
         Text(
             if (step.asked) stringResource(R.string.share_asked, meeting.peer.name) else stringResource(R.string.share_pick),
             Modifier.padding(8.dp, 0.dp, 8.dp, 10.dp), style = MaterialTheme.typography.titleMedium.copy(fontSize = 19.sp, lineHeight = 25.sp), color = Color.White,

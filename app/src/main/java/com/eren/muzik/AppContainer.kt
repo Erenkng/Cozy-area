@@ -1,5 +1,8 @@
 package com.eren.muzik
 
+import com.eren.muzik.car.CarSources
+import com.eren.muzik.car.CarLibrary
+import com.eren.muzik.car.CarArt
 import com.eren.muzik.player.PlayContext
 import com.eren.muzik.radio.RadioLibrary
 import com.eren.muzik.radio.RadioDeck
@@ -318,6 +321,19 @@ class AppContainer(private val context: Context) {
                 override fun extend(songs: List<Long>, from: PlayContext) = playerConnection.extendDj(songs, now = false, from)
             },
             appScope,
+            settled = { if (!screenOpen) playerConnection.release() },
+        )
+    }
+
+    /** Android Auto'nun gördüğü kitaplık. */
+    val car by lazy {
+        CarLibrary(
+            context,
+            CarSources(
+                libraryRepo, collectionRepo, { queueRepo.plays().first() }, catalogRepo, onlineSongs, playerConnection, { dj }, { radio }, { online.first() },
+                settled = { if (!screenOpen) playerConnection.release() },
+            ),
+            CarArt(context, coverStore), appScope, clock,
         )
     }
 

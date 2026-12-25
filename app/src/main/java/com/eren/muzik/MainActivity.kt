@@ -1,5 +1,7 @@
 package com.eren.muzik
 
+import android.provider.MediaStore
+import android.app.SearchManager
 import androidx.compose.runtime.remember
 import com.eren.muzik.ui.onboarding.NewsScreen
 import com.eren.muzik.ui.onboarding.News
@@ -176,8 +178,10 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun readShared(intent: Intent) {
-        // Son uygulamalardan dönünce Android eski paylaşımı yeniden verir; o sayılmaz.
-        if (intent.action != Intent.ACTION_SEND || intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+        // Son uygulamalardan dönünce Android eski isteği yeniden verir; o sayılmaz.
+        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+        if (intent.action == MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH) container.playerConnection.ask(intent.getStringExtra(SearchManager.QUERY).orEmpty())
+        if (intent.action != Intent.ACTION_SEND) return
         // Bağlantı birkaç yüz harftir; uzun metin taranmaz.
         sharedText.value = intent.getStringExtra(Intent.EXTRA_TEXT)?.take(2_000)
     }

@@ -1,5 +1,6 @@
 package com.eren.muzik.radio
 
+import kotlinx.coroutines.delay
 import com.eren.muzik.data.CatalogList
 import com.eren.muzik.player.PlayContext
 import com.eren.muzik.player.QueueState
@@ -80,7 +81,13 @@ data class RadioState(val working: String? = null, val problem: RadioProblem? = 
  * da yazılan bir sözden başlayınca adı uyan birkaç YouTube listesi harmanlanır. Sona yaklaşınca son çalanlardan
  * yenileri eklenir; aynı şarkı bir mix'te iki kez gelmez.
  */
-class Radio(private val source: RadioSource, private val deck: RadioDeck, private val scope: CoroutineScope) {
+class Radio(
+    private val source: RadioSource,
+    private val deck: RadioDeck,
+    private val scope: CoroutineScope,
+    /** Sıra değişti ve oturdu; uygulama kapalıyken açılan bağlantı bırakılabilir. */
+    private val settled: () -> Unit = {},
+) {
     private val _state = MutableStateFlow(RadioState())
     val state: StateFlow<RadioState> = _state
     private val turn = Mutex()
@@ -105,6 +112,7 @@ class Radio(private val source: RadioSource, private val deck: RadioDeck, privat
                 }
             }
             _state.value = RadioState(problem = problem)
+            settle()
         }
     }
 
@@ -164,8 +172,15 @@ class Radio(private val source: RadioSource, private val deck: RadioDeck, privat
             state.items.forEach { queued -> source.key(queued.songId)?.let(heard::add) }
             for (seed in state.items.takeLast(SEEDS).reversed().map { it.songId }) {
                 val more = quietly { source.video(seed)?.let { source.around(it) }.orEmpty() }
-                if (add(RadioPick.songs(more, heard).take(FIRST), from)) return@withLock
+                if (add(RadioPick.songs(more, heard).take(FIRST), from)) return@withLock settle()
             }
+        }
+    }
+
+    private fun settle() {
+        scope.launch {
+            delay(SETTLE_MS)
+            settled()
         }
     }
 
@@ -176,5 +191,6 @@ class Radio(private val source: RadioSource, private val deck: RadioDeck, privat
         private const val LEAST = 8
         private const val NEAR_END = 3
         private const val SEEDS = 3
+        private const val SETTLE_MS = 2_500L
     }
 }

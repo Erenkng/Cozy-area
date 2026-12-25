@@ -214,3 +214,10 @@ Ekran görüntüsüyle: iki satırlık ad, açık ve masada katlanabilirde şark
 
 - Geçti (ekran görüntüsü): ana ekran, kaydırılmış hali, arama, kitaplık, artı menüsü, mini oynatıcıdan tam ekrana açılış.
 - Denenmedi: dokundurma ışığının yeni hızı, iki gerçek telefonla.
+
+## 0.30.0: araba ve buluşma (25.12.2026)
+
+- Geçti (bilgisayarda, gerçek Media3 bağlantısıyla): dört sekme ve altları açılıyor, bütün resimler okunuyor; listeden şarkı, karışık çal, karışım; "kum saati çal" sanatçıyı buluyor; arama. Oynatıcıdaki öğe ile sıradaki öğe aynı.
+- Geçti (birim test): araç kimlikleri.
+- Geçti (çizim): buluşmanın bütün akışı kare kare, uygulamadaki gölgelendiricilerle; ekran görüntüsünde yazıların sırayla gelişi ve yenilik sayfaları.
+- Denenmedi: gerçek araba ya da Android Auto uygulaması, araçta DJ ve mix, sesli yardımcı; iki telefonla buluşma, animasyonun telefonda akıcılığı.

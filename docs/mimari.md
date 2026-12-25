@@ -50,6 +50,8 @@ com.eren.muzik
 ├─ translate/  MlKitTranslator, LyricsTranslation (sözün telefonda çevirisi)
 ├─ catalog/    DeezerCatalog, AppleCharts, CatalogRepo (hazır listeler ve arama)
 ├─ stream/     AudioResolver, OnlineDataSource, PlaybackSources, OnlineSongs, VideoLocator, VideoMatcher, YouTubeSearch (çevrimiçi çalma)
+├─ radio/      Radio, RadioPick, RadioLibrary (YouTube ile bitmeyen mix)
+├─ car/        CarLibrary, CarArt, CarId (Android Auto ekranı)
 ├─ net/        Http (yalnız GET, günlüksüz), Json
 ├─ youtube/    ApiKeyStore, YouTubeApi, YouTubeRepo, QuotaTracker, LinkParser
 ├─ download/   YtDlpRunner, DownloadEngine, DownloadWorker, ErrorMap
@@ -72,7 +74,7 @@ Ekran durumu: her ekranda bir `ViewModel`, bir `StateFlow<UiState>`. Oynatıcı 
 
 ## 3. Oynatma
 
-- `PlaybackService : MediaLibraryService`, `foregroundServiceType="mediaPlayback"`. Android Auto şimdi yok ama bu sınıf sonradan ağaç eklemeyi kolaylaştırır.
+- `PlaybackService : MediaLibraryService`, `foregroundServiceType="mediaPlayback"`. Android Auto ağacı `car/` paketinden gelir.
 - Media3 en az 1.11.2. ExoPlayer ayarları:
   - Ses odağı otomatik (`handleAudioFocus = true`), kulaklık çıkınca durakla (`setHandleAudioBecomingNoisy(true)`).
   - `setPreloadConfiguration` ile sıradaki parçayı hazırla; varsayılanı kapalıdır.
@@ -582,3 +584,14 @@ Eren yirmi seçenekten on ikisini seçti (1, 2, 3, 4, 5, 7, 12, 13, 15, 16, 17, 
 
 - **Alt çubuk:** bkz. `FloatingBars`. `nav_labels` ve `floating_bar` ayarları kalktı; eski yedekteki değerleri yok sayılır.
 - **Dokundurma ışığı** iki kat yavaşladı (3,8 saniye). İzin verilmişse bağlantı animasyonu beklemeden kurulur; plaklar yan yana gelmeden kenetlenmez.
+
+## 0.30.0 (25.12.2026)
+
+- **Android Auto (`car/`):** araçta ekranı Android Auto çizer; uygulama ağaç, resim ve düğme verir. Dört sekme: Ana (DJ, hepsini karıştır, çalandan mix, karışımlar, son çalınanlar), Mix (türler), Listeler, Kitaplık. Yeni kütüphane yok, `MediaLibrarySession.Callback` yeter.
+  - **Resimler (`CarArt`):** telefondaki kartların dili, 512 pikselde dosyaya çizilir (`cache/oto`). `FileProvider` ile yalnız araca, tek tek ve okumaya açılır; kapaklar da öyle.
+  - **Çalma:** liste ya da şarkı `onSetMediaItems` içinde `PlayerConnection.arrange` ile kurulur, `onPlaybackResumption` gibi oynatıcıya doğrudan yüklenir. DJ ve mix kendi sırasını kurar, orada bilerek hata döner; Media3 bunu yok sayar.
+  - **Kim okuyabilir:** servis dışa açık olduğu için kitaplığı yalnız Android Auto, araca gömülü medya ekranı, sesli yardımcı ve uygulamanın kendisi okur (`PlaybackService.reads`). Başka uygulama kökü bile alamaz.
+  - **Düğmeler:** araç bağlıyken kalbin yanına mix (DJ'de "havayı değiştir") ve karıştırma gelir; bildirimde de görünür.
+  - **Ses:** "… çal" sırayla kendi listelerinde, sanatçılarda, şarkılarda aranır; telefonda yoksa YouTube'dan mix. Boş söz kitaplığı karıştırır.
+  - **Kısıt:** Android Auto mağazadan gelmeyen uygulamayı gizler; bir kez geliştirici ayarlarından "Bilinmeyen kaynaklar" açılmalı. Adımlar Ayarlar, Diğer'de. Araçta sıra ekranı yok: Media3 bin şarkılık sırayı resimleriyle taşırken ana iş parçacığını bekletiyor.
+- **Buluşma ekranı** baştan: `AURA` iki rengin dönen bulutu (yarım boyda çizilir), `LIQUID_PAIR` yivli renkli plaklar ve onları saran cam sıvı; hepsi tek gölgelendiricide. Karşının plağı üstten damla gibi kopar, bir tur dönüp birleşirler (4,3 sn). Yazılar sırayla netleşir. Kapanış açılışın tersidir.

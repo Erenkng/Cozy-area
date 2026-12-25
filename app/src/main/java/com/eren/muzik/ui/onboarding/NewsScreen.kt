@@ -1,5 +1,15 @@
 package com.eren.muzik.ui.onboarding
 
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.border
+import androidx.compose.runtime.key
+import com.eren.muzik.ui.share.meetingAura
+import com.eren.muzik.ui.share.MeetingDiscs
+import com.eren.muzik.ui.share.DiscLook
+import com.eren.muzik.radio.GenreColors
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.zIndex
 import androidx.compose.runtime.snapshotFlow
@@ -104,6 +114,8 @@ import kotlin.math.sin
 
 /** Güncellemeyle gelen özellik. [since] geldiği sürüm kodu; o sürümden önce son kez bakan görür. */
 enum class News(val since: Int, @param:StringRes val title: Int, @param:StringRes val text: Int) {
+    TOUCH(42, R.string.news_touch, R.string.news_touch_text),
+    CAR(42, R.string.news_car, R.string.news_car_text),
     RADIO(40, R.string.news_radio, R.string.news_radio_text),
     MIXING(40, R.string.news_mixing, R.string.news_mixing_text),
     GLASS(38, R.string.news_glass, R.string.news_glass_text),
@@ -137,6 +149,8 @@ fun NewsScreen(news: List<News>, covers: List<SongListItem>, onDone: () -> Unit)
             Box(Modifier.fillMaxSize()) {
                 Box(Modifier.fillMaxSize().clearAndSetSemantics { }) {
                     when (item) {
+                        News.TOUCH -> TouchShow(covers)
+                        News.CAR -> CarShow(covers)
                         News.RADIO -> RadioShow()
                         News.MIXING -> MixingShow(covers)
                         News.DJ -> DjShow()
@@ -203,6 +217,67 @@ private fun DjShow() {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         SpokenLine(lines[line], word, talking, stageStyle(lines[line]), Modifier.padding(28.dp, maxHeight * 0.15f, 28.dp, 0.dp))
     }
+}
+
+/** Buluşma ekranının kendisi, baştan sona döner. */
+@Composable
+private fun TouchShow(covers: List<SongListItem>) = BoxWithConstraints(Modifier.fillMaxSize()) {
+    var turn by remember { mutableIntStateOf(0) }
+    var linked by remember { mutableStateOf(false) }
+    var leaving by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(4_600)
+            linked = true
+            delay(5_200)
+            leaving = true
+            delay(1_700)
+            linked = false
+            leaving = false
+            turn++
+        }
+    }
+    val mine = Color(covers.getOrNull(0)?.coverColor ?: COLORS[0])
+    val theirs = Color(covers.getOrNull(1)?.coverColor ?: COLORS[3])
+    val ground = MaterialTheme.colorScheme.background
+    Box(Modifier.fillMaxSize().meetingAura(mine, theirs, ground, cheer = turn.takeIf { linked }) { 1f })
+    key(turn) { MeetingDiscs(DiscLook(mine, theirs, ground, linked, flow = 0, progress = 0f, cheer = null, leaving), Modifier.fillMaxWidth().height(maxHeight * 0.58f)) }
+}
+
+/** Araç ekranı: sekmeler ve altında kayan kartlar. */
+@Composable
+private fun CarShow(covers: List<SongListItem>) = BoxWithConstraints(Modifier.fillMaxSize()) {
+    val names = stringArrayResource(R.array.radio_genres)
+    val time = clock(30)
+    val frame = RoundedCornerShape(30.dp)
+    Column(
+        Modifier.padding(20.dp, maxHeight * 0.13f, 20.dp, 0.dp).fillMaxWidth().aspectRatio(1.42f).clip(frame).background(Color.Black).border(6.dp, Color(0xFF2A2A2F), frame).padding(20.dp),
+        Arrangement.spacedBy(14.dp),
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            listOf(R.string.tab_home, R.string.radio_name, R.string.section_playlists, R.string.tab_library).forEachIndexed { i, name ->
+                Text(stringResource(name), color = Color.White.copy(alpha = if (i == 0) 1f else 0.5f), style = MaterialTheme.typography.labelLarge, maxLines = 1)
+            }
+        }
+        listOf(0, 1).forEach { row ->
+            Row(
+                Modifier.wrapContentWidth(Alignment.Start, unbounded = true).graphicsLayer { translationX = -(if (row == 0) time.value / 30f else 1f - time.value / 30f) * 6 * 88.dp.toPx() }, Arrangement.spacedBy(12.dp),
+            ) {
+                // Altı kart bir tur; ikinci altı birincinin aynısıdır.
+                repeat(12) { i -> if (row == 0) Art(covers, i % 6, Modifier.size(76.dp), 18) else CarTile(names[i % 6], i % 6) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CarTile(name: String, index: Int) = Column(Modifier.width(76.dp), Arrangement.spacedBy(5.dp)) {
+    val (ground, one, two) = GenreColors.of(index)
+    Canvas(Modifier.size(56.dp).clip(RoundedCornerShape(14.dp)).background(Color(ground))) {
+        drawCircle(Color(one), size.width * 0.29f, Offset(size.width * 0.38f, size.height * 0.56f), blendMode = BlendMode.Screen)
+        drawCircle(Color(two), size.width * 0.29f, Offset(size.width * 0.64f, size.height * 0.44f), blendMode = BlendMode.Screen)
+    }
+    Text(name, color = Color.White, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
 }
 
 /** Türlerin kartları iki sıra halinde ters yönlere kayar. */

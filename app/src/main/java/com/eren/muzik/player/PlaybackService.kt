@@ -1,5 +1,14 @@
 package com.eren.muzik.player
 
+import com.eren.muzik.radio.RadioSeed
+import com.eren.muzik.car.CarId
+import com.eren.muzik.car.CarArt
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.CancellationException
+import com.google.common.collect.ImmutableList
+import androidx.media3.session.SessionError
+import androidx.media3.session.MediaLibraryService.LibraryParams
+import androidx.media3.session.LibraryResult
 import com.eren.muzik.mix.Mixing
 import android.os.SystemClock
 import androidx.media3.exoplayer.DefaultLoadControl
@@ -258,7 +267,9 @@ class PlaybackService : MediaLibraryService() {
             .flatMapLatest { id -> if (id == null) flowOf(null) else container.libraryRepo.song(id) }
             .map { it?.liked == true }
             .distinctUntilChanged()
-            .collect { liked -> session.setMediaButtonPreferences(listOf(likeButton(liked))) }
+            // Araçta kalbin yanına mix (DJ'de "havayı değiştir") ve karıştırma da gelir.
+            .combine(combine(cars, queue.state.map { it.shuffle to (it.context == DJ) }.distinctUntilChanged(), ::Pair)) { liked, (cars, state) -> buttons(liked, cars.isNotEmpty(), state.first, state.second) }
+            .collect { session.setMediaButtonPreferences(it) }
     }
 
     private val onlineItem get() = player.currentMediaItem?.requestMetadata?.mediaUri?.scheme == OnlineUri.SCHEME
@@ -421,6 +432,19 @@ class PlaybackService : MediaLibraryService() {
         }
     }
 
+    /** Bağlı araç ekranları. */
+    private val cars = MutableStateFlow(emptySet<MediaSession.ControllerInfo>())
+
+    private fun buttons(liked: Boolean, car: Boolean, shuffle: Boolean, dj: Boolean): List<CommandButton> {
+        if (!car) return listOf(likeButton(liked))
+        fun button(icon: Int, name: Int, command: SessionCommand) = CommandButton.Builder(icon).setDisplayName(getString(name)).setSessionCommand(command).build()
+        return listOf(
+            likeButton(liked),
+            if (dj) button(CommandButton.ICON_SYNC, R.string.dj_change, CHANGE) else button(CommandButton.ICON_RADIO, R.string.radio_from_song, MIX),
+            button(if (shuffle) CommandButton.ICON_SHUFFLE_ON else CommandButton.ICON_SHUFFLE_OFF, if (shuffle) R.string.shuffle_on else R.string.shuffle_off, SHUFFLE),
+        )
+    }
+
     private fun likeButton(liked: Boolean) =
         CommandButton.Builder(if (liked) CommandButton.ICON_HEART_FILLED else CommandButton.ICON_HEART_UNFILLED)
             .setDisplayName(getString(if (liked) R.string.unlike else R.string.like))
@@ -434,8 +458,9 @@ class PlaybackService : MediaLibraryService() {
         ): MediaSession.ConnectionResult {
             val result = MediaSession.ConnectionResult.AcceptedResultBuilder(session)
                 .setAvailableSessionCommands(
-                    MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS.buildUpon().add(LIKE).build(),
+                    MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS.buildUpon().add(LIKE).add(MIX).add(CHANGE).add(SHUFFLE).build(),
                 )
+            if (session.isAutoCompanionController(controller) || session.isAutomotiveController(controller)) cars.update { it + controller }
             // Bildirim sırayı göstermez. Kapatılmazsa Media3 her şarkı geçişinde bütün sırayı ana iş parçacığında baştan kurar.
             if (session.isMediaNotificationController(controller)) {
                 result.setAvailablePlayerCommands(
@@ -452,11 +477,80 @@ class PlaybackService : MediaLibraryService() {
             args: Bundle,
         ): ListenableFuture<SessionResult> {
             val songId = queue.state.value.current?.songId
-            if (customCommand.customAction != LIKE.customAction || songId == null) {
-                return super.onCustomCommand(session, controller, customCommand, args)
+            when (customCommand.customAction.takeIf { songId != null }) {
+                LIKE.customAction -> scope.launch { container.libraryRepo.toggleLiked(songId!!) }
+                MIX.customAction -> scope.launch { container.radio.start(RadioSeed.Song(songId!!, container.libraryRepo.song(songId).first()?.title.orEmpty())) }
+                CHANGE.customAction -> scope.launch { container.dj.change(); letGo() }
+                SHUFFLE.customAction -> { container.playerConnection.toggleShuffle(); scope.launch { letGo() } }
+                else -> return super.onCustomCommand(session, controller, customCommand, args)
             }
-            scope.launch { container.libraryRepo.toggleLiked(songId) }
             return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+        }
+
+        override fun onDisconnected(session: MediaSession, controller: MediaSession.ControllerInfo) = cars.update { it - controller }
+
+        /** Uygulama kapalıysa sırayı değiştirmek için açılan bağlantı bırakılır. */
+        private suspend fun letGo() {
+            delay(2_500)
+            if (!container.screenOpen) container.playerConnection.release()
+        }
+
+        /** Kitaplığın adlarını yalnız araç ekranı, sesli yardımcı ve uygulamanın kendisi okuyabilir. */
+        private fun reads(session: MediaSession, controller: MediaSession.ControllerInfo) =
+            session.isAutoCompanionController(controller) || session.isAutomotiveController(controller) || controller.packageName in READERS + packageName
+
+        override fun onGetLibraryRoot(session: MediaLibrarySession, browser: MediaSession.ControllerInfo, params: LibraryParams?): ListenableFuture<LibraryResult<MediaItem>> =
+            Futures.immediateFuture(if (reads(session, browser)) LibraryResult.ofItem(container.car.root(), params) else LibraryResult.ofError(SessionError.ERROR_PERMISSION_DENIED))
+
+        override fun onGetChildren(
+            session: MediaLibrarySession, browser: MediaSession.ControllerInfo, parentId: String, page: Int, pageSize: Int, params: LibraryParams?,
+        ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> = answer(session, browser) { container.car.children(parentId)?.page(page, pageSize) }
+
+        override fun onSearch(session: MediaLibrarySession, browser: MediaSession.ControllerInfo, query: String, params: LibraryParams?): ListenableFuture<LibraryResult<Void>> {
+            if (!reads(session, browser)) return Futures.immediateFuture(LibraryResult.ofError(SessionError.ERROR_PERMISSION_DENIED))
+            scope.launch { session.notifySearchResultChanged(browser, query, container.car.search(query).size, params) }
+            return Futures.immediateFuture(LibraryResult.ofVoid())
+        }
+
+        override fun onGetSearchResult(
+            session: MediaLibrarySession, browser: MediaSession.ControllerInfo, query: String, page: Int, pageSize: Int, params: LibraryParams?,
+        ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> = answer(session, browser) { container.car.search(query).page(page, pageSize) }
+
+        private fun List<MediaItem>.page(page: Int, size: Int): ImmutableList<MediaItem> =
+            ImmutableList.copyOf(drop((page.toLong() * size).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()).take(size))
+
+        private fun answer(session: MediaSession, browser: MediaSession.ControllerInfo, load: suspend () -> ImmutableList<MediaItem>?): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> {
+            if (!reads(session, browser)) return Futures.immediateFuture(LibraryResult.ofError(SessionError.ERROR_PERMISSION_DENIED))
+            val result = SettableFuture.create<LibraryResult<ImmutableList<MediaItem>>>()
+            scope.launch {
+                try {
+                    result.set(load()?.let { LibraryResult.ofItemList(it, null) } ?: LibraryResult.ofError(SessionError.ERROR_BAD_VALUE))
+                } catch (e: Exception) {
+                    result.setException(e)
+                    if (e is CancellationException) throw e
+                }
+            }
+            return result
+        }
+
+        /** Araçta dokunulan kart ya da söylenen söz. Liste baştan kurulur; DJ ve mix kendi sırasını kurduğu için burada bir şey yüklenmez. */
+        override fun onSetMediaItems(
+            mediaSession: MediaSession, controller: MediaSession.ControllerInfo, mediaItems: List<MediaItem>, startIndex: Int, startPositionMs: Long,
+        ): ListenableFuture<MediaItemsWithStartPosition> {
+            val asked = mediaItems.singleOrNull()?.takeIf { it.requestMetadata.mediaUri == null && (CarId.restore(it.mediaId) != null || it.requestMetadata.searchQuery != null) }
+            if (asked == null || !reads(mediaSession, controller)) return super.onSetMediaItems(mediaSession, controller, mediaItems, startIndex, startPositionMs)
+            val result = SettableFuture.create<MediaItemsWithStartPosition>()
+            scope.launch {
+                try {
+                    val (items, index) = container.car.open(asked) ?: throw UnsupportedOperationException("Sırayı DJ ya da mix kurar")
+                    player.repeatMode = queue.state.value.repeat.toPlayer()
+                    result.set(MediaItemsWithStartPosition(items, index, 0))
+                } catch (e: Exception) {
+                    result.setException(e)
+                    if (e is CancellationException) throw e
+                }
+            }
+            return result
         }
 
         /** Başka uygulama yalnız telefondaki müzik dosyalarını verebilir; YouTube şarkısını yalnız Müzik'in kendisi. */
@@ -499,6 +593,14 @@ class PlaybackService : MediaLibraryService() {
 
     private companion object {
         val LIKE = SessionCommand("com.eren.muzik.LIKE", Bundle.EMPTY)
+
+        // Araç ekranının düğmeleri.
+        val MIX = SessionCommand("com.eren.muzik.MIX", Bundle.EMPTY)
+        val CHANGE = SessionCommand("com.eren.muzik.CHANGE", Bundle.EMPTY)
+        val SHUFFLE = SessionCommand("com.eren.muzik.SHUFFLE", Bundle.EMPTY)
+
+        /** Araç ekranına söz ileten yardımcı. */
+        val READERS = CarArt.READERS + "com.google.android.googlequicksearchbox"
         const val SAVE_EVERY_MS = 5_000L
 
         /** Kazancı hazır tutulan öğe sayısı. */

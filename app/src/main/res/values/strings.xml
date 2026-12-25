@@ -174,6 +174,10 @@
     <string name="news_glass_text">Altından geçen kapaklar süzülür. Şarkıya basılı tut, gerisi bulanıklaşsın.</string>
     <string name="news_dj">DJ’in yeni hali.</string>
     <string name="news_dj_text">Neyi ne zaman dinlediğine bakıp çalar, arada iki laf eder. Ana ekrandaki kartından başlat.</string>
+    <string name="news_car">Arabada da Müzik.</string>
+    <string name="news_car_text">Android Auto’da DJ, mix ve listelerin tek dokunuşla başlar, sesinle de çaldırabilirsin. Görünmesi için bir kerelik adımlar Ayarlar, Diğer’de.</string>
+    <string name="news_touch">Dokundur, iki plak birleşsin.</string>
+    <string name="news_touch_text">Karşının plağı üstten damla gibi süzülür, seninkiyle dönüp birleşir. Paylaşmak için iki telefonun arkasını yaklaştırman yeter.</string>
     <string name="news_radio">Tek dokunuşla bitmeyen mix.</string>
     <string name="news_radio_text">Bir şarkıdan, bir türden ya da aklındakinden. YouTube benzerlerini bulur, sona gelince yenilerini ekler. YouTube listeleri de aramada.</string>
     <string name="news_mixing">Geçişi artık görüyorsun.</string>
@@ -313,6 +317,13 @@
     <string name="smart_forgotten">Beğenip unuttukların</string>
     <string name="smart_lossless">Kayıpsız kalitedekiler</string>
     <string name="smart_empty">Şimdilik bu listeye giren şarkı yok.</string>
+    <!-- Araç ekranı -->
+    <string name="car_title">Android Auto</string>
+    <string name="car_note">Arabada görünmesi için bir kez yapılacaklar</string>
+    <string name="car_steps">Android Auto, mağazadan kurulmayan uygulamaları önce gizler. Bir kez şunları yap:\n\n1. Android Auto’nun ayarlarını aç. Telefonun Ayarlar’ında “Android Auto” diye arayabilirsin.\n2. En alttaki “Sürüm”e, geliştirici ayarları açılana kadar art arda dokun.\n3. Sağ üstteki üç noktadan “Geliştirici ayarları”na gir, “Bilinmeyen kaynaklar”ı aç.\n4. “Başlatıcıyı özelleştir”de Müzik’in işaretli olduğuna bak.\n5. Telefonu arabaya yeniden bağla.</string>
+    <string name="car_open">Android Auto’yu aç</string>
+    <string name="car_start">Hemen başlat</string>
+    <string name="play_mixed">Karışık çal</string>
     <string name="radio_title">Mix yap</string>
     <string name="radio_name">Mix</string>
     <string name="radio_about">Bir şarkı ya da tür seç. YouTube benzerlerini bulur, şarkılar birbirine karışarak çalar ve bitmez.</string>

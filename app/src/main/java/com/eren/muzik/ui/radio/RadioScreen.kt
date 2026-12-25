@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.radio
 
+import com.eren.muzik.radio.GenreColors
 import android.app.Application
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
@@ -228,17 +229,11 @@ private fun FromSong(song: PlayableSong, enabled: Boolean, onStart: () -> Unit) 
     }
 }
 
-/** Zemin ve üst üste binen iki plağın renkleri. */
-private val PAIRS = listOf(
-    Triple(0xFF7A1F3D, 0xFFFF4D6D, 0xFFFFB04D), Triple(0xFF1E3A5F, 0xFF3FA7FF, 0xFF7DF0C8), Triple(0xFF5A2A12, 0xFFFF7A2F, 0xFFFFD25E), Triple(0xFF23403A, 0xFF35C29A, 0xFFF2E06B),
-    Triple(0xFF3C2466, 0xFF8E6BFF, 0xFFFF7DC8), Triple(0xFF4A2C0D, 0xFFE0A126, 0xFFFF6A4D), Triple(0xFF123F4A, 0xFF22B8CF, 0xFFB6F05E), Triple(0xFF571A4B, 0xFFE64DC1, 0xFF7AA8FF),
-)
-
 /** Türün düz renkli kartı; köşede iki plak birbirine karışır. */
 @Composable
 internal fun GenreMix(name: String, index: Int, working: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val source = remember { MutableInteractionSource() }
-    val (ground, one, two) = PAIRS[index % PAIRS.size]
+    val (ground, one, two) = GenreColors.of(index)
     Box(
         modifier.height(92.dp).pressScale(source, 0.96f).clip(RoundedCornerShape(26.dp)).drawBehind {
             drawRect(Color(ground))

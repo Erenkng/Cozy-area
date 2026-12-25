@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.collection
 
+import com.eren.muzik.data.title
 import com.eren.muzik.ui.components.EmptyState
 import com.eren.muzik.data.SmartList
 import com.eren.muzik.ui.components.CoverHero
