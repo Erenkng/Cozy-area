@@ -86,7 +86,7 @@ Yaylar ve süreler `ui/motion/Motion.kt` içinde. Sistem animasyonları kapalıy
 
 ## Tablet
 
-İki elle, alt köşelerinden tutarken: bir köşede sekmeler ve geri (76 x 68 dp), ötekinde kadran. Kadranda çal 100 dp, çevresinde sürüklenen ilerleme yayı, dışında sıra, önceki, beğen, sonraki, söz; hepsi köşeden ölçülür. Yukarısı yalnız bakmak içindir. Ekran iki eşit sayfadır: sekmelerin yanında sayfa, öteki yanda oynatıcı; kapak panele erir ve şarkılar arasında karışır. Sözler sayfanın yerinde açılır. Dar tablette oynatıcı altta banttır.
+İki elle, alt köşelerinden tutarken: bir köşede sekmeler, Ayarlar ve geri (76 x 68 dp), ötekinde kadran. Kadranda çal 100 dp, çevresinde sürüklenen ilerleme yayı, dışında sıra, önceki, beğen, sonraki, söz; hepsi köşeden ölçülür. Yukarısı yalnız bakmak içindir. Ekran iki eşit sayfadır: sekmelerin yanında sayfa, öteki yanda oynatıcı; kapak panele erir ve şarkılar arasında karışır. Sözler sayfanın yerinde açılır. Dar tablette oynatıcı altta banttır.
 
 ## Albüm sayfası
 

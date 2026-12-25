@@ -48,6 +48,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.movableContentOf
 import com.eren.muzik.player.SleepPlan
 import androidx.compose.foundation.layout.height
+import com.eren.muzik.ui.tablet.bottomInset
 import com.eren.muzik.ui.tablet.wideTabsHeight
 import com.eren.muzik.ui.components.LocalFold
 import com.eren.muzik.ui.components.Fold
@@ -543,6 +544,12 @@ fun AppScreen(
                 selection.clear()
                 if (tablet != null) lyricsOpen = false
             }
+            fun settings() {
+                selection.clear()
+                // Açıkken yeniden basmak, sekmelerdeki gibi, geri götürür.
+                if (!lyricsOpen && stacks[tab].lastOrNull() == Page.Settings.save()) goBack() else open(Page.Settings)
+                lyricsOpen = false
+            }
             val main = @Composable { Box(Modifier.fillMaxSize()) {
                 // Mini oynatıcı ve gezinme içeriğin üstünde yüzer; listeler sonlarında bu kadar boşluk bırakır.
                 val bottomSpace = with(LocalDensity.current) { barHeight.toDp() }
@@ -748,7 +755,7 @@ fun AppScreen(
             val page = remember { movableContentOf { mainNow() } }
             if (tablet == null) Box(Modifier.fillMaxSize().closing(unfold, leftHanded)) { page() } else TabletFrame(
                 tablet, leftHanded, unfold, { fold.side = it },
-                tabs = { wide -> ThumbTabs(tab, accent(), if (lyricsOpen) ({ lyricsOpen = false }) else if (pages.isNotEmpty()) ::goBack else null, wide, ::select) },
+                tabs = { wide -> ThumbTabs(tab, accent(), if (lyricsOpen) ({ lyricsOpen = false }) else if (pages.isNotEmpty()) ::goBack else null, wide, Page.Settings.save() in stacks[tab], ::settings, ::select) },
                 player = { place ->
                     val song = now.song
                     TabletPlayer(song, now, queueState, player::song, { position }, { connection.positionMs }, leftHanded, lyricsOpen, sleepPlan != null, sleepPlan == SleepPlan.EndOfSong, haptics, saying, song?.let(::playerActions), (lyrics to translation).takeIf { showLyricLine }, unfold, place)
@@ -757,7 +764,7 @@ fun AppScreen(
                 page()
                 AnimatedVisibility(lyricsOpen && now.song != null, enter = fadeIn(Motion.colorFlow()), exit = fadeOut(Motion.colorFlow())) {
                     now.song?.let { song ->
-                        LyricsStage(song, now.isPlaying, livingCover, lyrics, translation, { connection.positionMs }, player.beatMeter, beatPercent, leftHanded, playerActions(song), if (tablet == TabletShape.BOOK) wideTabsHeight() else 0.dp)
+                        LyricsStage(song, now.isPlaying, livingCover, lyrics, translation, { connection.positionMs }, player.beatMeter, beatPercent, leftHanded, playerActions(song), when (tablet) { TabletShape.BOOK -> wideTabsHeight(); TabletShape.WIDE -> bottomInset(); else -> 0.dp })
                     }
                 }
             }

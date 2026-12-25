@@ -207,8 +207,10 @@ private fun PcShow(covers: List<SongListItem>) {
         }
     }
     val ground = Color(0xFF1C1C20)
-    Box(Modifier.fillMaxWidth().fillMaxHeight(0.52f).statusBarsPadding().padding(horizontal = 24.dp), Alignment.Center) {
-        Row(Modifier.fillMaxWidth().aspectRatio(1.5f).clip(RoundedCornerShape(22.dp)).background(ground).border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(22.dp)).padding(12.dp), Arrangement.spacedBy(10.dp)) {
+    BoxWithConstraints(Modifier.fillMaxWidth().fillMaxHeight(0.52f).statusBarsPadding().padding(24.dp, 12.dp), Alignment.Center) {
+        // Tablette de telefondaki boyunda: enine yayılırsa yazının üstüne iner.
+        Box(Modifier.width(minOf(maxWidth, maxHeight * 1.2f, 460.dp)), Alignment.Center) {
+        Row(Modifier.padding(bottom = 44.dp).fillMaxWidth().aspectRatio(1.5f).clip(RoundedCornerShape(22.dp)).background(ground).border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(22.dp)).padding(12.dp), Arrangement.spacedBy(10.dp)) {
             Column(Modifier.width(26.dp).fillMaxHeight(), Arrangement.spacedBy(9.dp), Alignment.CenterHorizontally) { repeat(5) { Box(Modifier.size(if (it == 1) 24.dp else 14.dp).background(Color.White.copy(alpha = if (it == 1) 1f else 0.28f), RoundedCornerShape(7.dp))) } }
             Column(Modifier.weight(1f).fillMaxHeight(), Arrangement.spacedBy(9.dp)) {
                 repeat(4) { i ->
@@ -235,6 +237,7 @@ private fun PcShow(covers: List<SongListItem>) {
                 Box(Modifier.size(30.dp).background(Color.White, CircleShape), Alignment.Center) { Icon(painterResource(R.drawable.ic_pause), null, Modifier.size(16.dp), BrandInk) }
                 Icon(painterResource(R.drawable.ic_next), null, Modifier.size(20.dp), Color.White)
             }
+        }
         }
     }
 }
