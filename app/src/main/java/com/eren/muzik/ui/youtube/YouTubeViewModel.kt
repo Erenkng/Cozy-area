@@ -1,5 +1,7 @@
 package com.eren.muzik.ui.youtube
 
+import com.eren.muzik.radio.RadioState
+import com.eren.muzik.radio.RadioSeed
 import com.eren.muzik.data.db.FollowedArtistEntity
 import com.eren.muzik.data.ArtistShelf
 import com.eren.muzik.data.DownloadState
@@ -50,6 +52,8 @@ data class OnlineResults(
     val videos: List<YouTubeVideo> = emptyList(),
     val artists: List<CatalogList> = emptyList(),
     val albums: List<CatalogList> = emptyList(),
+    /** YouTube'daki herkese açık listeler. */
+    val lists: List<CatalogList> = emptyList(),
     val next: Int? = null,
     val searching: Boolean = false,
     val searchingVideos: Boolean = false,
@@ -119,7 +123,7 @@ class YouTubeViewModel(app: Application) : AndroidViewModel(app) {
             } catch (_: IOException) {
                 null
             }
-            _results.update { it.copy(tracks = page?.tracks.orEmpty(), videos = emptyList(), next = page?.next, searching = false, searchingVideos = true, offline = page == null) }
+            _results.update { it.copy(tracks = page?.tracks.orEmpty(), videos = emptyList(), lists = emptyList(), next = page?.next, searching = false, searchingVideos = true, offline = page == null) }
             // Şarkılar önce; sanatçı ve albümler arkalarından gelir.
             launch {
                 val artists = orEmpty { container.catalogRepo.artists(text) }
@@ -127,6 +131,14 @@ class YouTubeViewModel(app: Application) : AndroidViewModel(app) {
                 _results.update { it.copy(artists = artists, albums = albums.filter { album -> SearchBlend.matches(text, album.title, album.subtitle) }) }
             }
             if (!now) delay(900)
+            launch {
+                val lists = try {
+                    container.youTubeSearch.lists(text)
+                } catch (_: SearchException) {
+                    emptyList()
+                }
+                _results.update { it.copy(lists = lists) }
+            }
             val videos = findVideos(text)
             _results.update { it.copy(videos = videos.orEmpty(), searchingVideos = false, offline = it.offline && videos == null) }
         }
@@ -215,6 +227,12 @@ class YouTubeViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     suspend fun video(id: String): YouTubeVideo = repo.video(id)
+
+    fun mix(video: YouTubeVideo) = container.radio.start(RadioSeed.Video(video))
+
+    fun mix(songId: Long, title: String) = container.radio.start(RadioSeed.Song(songId, title))
+
+    val mixState: StateFlow<RadioState> = container.radio.state
 
     suspend fun thumbnail(url: String): File? = container.thumbnails.file(url)
 

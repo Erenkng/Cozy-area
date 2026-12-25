@@ -1,5 +1,8 @@
 package com.eren.muzik.ui.tablet
 
+import androidx.compose.ui.unit.sp
+import com.eren.muzik.ui.player.LocalMixing
+import com.eren.muzik.ui.player.MixingLine
 import com.eren.muzik.ui.player.BeatFlow
 import com.eren.muzik.ui.dj.DjHorizon
 import com.eren.muzik.ui.player.LyricBleed
@@ -274,6 +277,8 @@ internal fun TabletPlayer(
     unfold: Unfold,
     modifier: Modifier,
 ) {
+    val mixing = LocalMixing.current
+    val mixed = animateFloatAsState(if (mixing.on) 1f else 0f, Motion.colorFlow(), label = "karışım")
     val plain = MaterialTheme.colorScheme.surfaceContainerLow
     val cover = rememberCoverPagerState(queue, haptics)
     val colors = remember { mutableStateMapOf<Long, Color>() }
@@ -342,9 +347,11 @@ internal fun TabletPlayer(
                 (saying ?: last)?.takeIf { speaking.value > 0f }?.let {
                     DjStage(it, saying != null, speaking, Modifier.fillMaxWidth().height(MeltTop + side + MeltHeight - above))
                 }
+                val lineSlot = Modifier.align(Alignment.BottomStart).padding(bottom = 72.dp - LyricBleed).height(66.dp + LyricBleed * 2)
+                if (saying == null) Box(lineSlot.fillMaxWidth().padding(horizontal = 20.dp, vertical = LyricBleed).graphicsLayer { alpha = 1f - speaking.value }, Alignment.BottomStart) { MixingLine(mixing, 28.sp) }
                 if (lyricLine != null && !lyricsOpen && saying == null) LiveLyric(
                     lyricLine.first, lyricLine.second, liveMs, now.isPlaying, actions.toggleLyrics,
-                    Modifier.align(Alignment.BottomStart).padding(bottom = 72.dp - LyricBleed).height(66.dp + LyricBleed * 2).graphicsLayer { alpha = 1f - speaking.value },
+                    lineSlot.graphicsLayer { alpha = 1f - maxOf(speaking.value, mixed.value) },
                 )
                 words(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(60.dp).padding(start = 20.dp, end = 8.dp))
             }
@@ -388,6 +395,7 @@ internal fun TabletPlayer(
                         actions.repeat,
                     ),
                     line(if (sleepOn) R.drawable.ic_moon_filled else R.drawable.ic_moon, stringResource(R.string.sleep_timer), actions.openSleep),
+                    line(R.drawable.ic_smart, stringResource(R.string.radio_from_song), actions.mix),
                     line(R.drawable.ic_playlist_add, stringResource(R.string.add_to_playlist), actions.addToPlaylist),
                     line(R.drawable.ic_note, stringResource(R.string.open_artist), actions.openArtist),
                     line(R.drawable.ic_download, stringResource(R.string.download), actions.download).takeIf { song.online },
@@ -423,12 +431,15 @@ internal fun LyricsStage(
     /** Altta sekmelere bırakılan yer. */
     bottom: Dp = 0.dp,
 ) = BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(top = Gap, bottom = Gap + bottom).clip(RoundedCornerShape(PanelCorner)).background(Color(ReadableColor.ambient(song.coverColor ?: MaterialTheme.colorScheme.surfaceVariant.toArgb())))) {
+    val mixing = LocalMixing.current
+    val mixed = animateFloatAsState(if (mixing.on) 1f else 0f, Motion.colorFlow(), label = "karışım")
     CompositionLocalProvider(LocalContentColor provides Color.White) {
         LiquidGround(rememberMeshColors(song.coverKey, song.coverColor, exact = true), rememberCoverClock(living && isPlaying), rememberBeatFlow(beat, beatPercent, isPlaying)) { 1f }
         LyricsPanel(
             lyrics, translation, liveMs, isPlaying, actions.seek, actions.lyrics, above = maxHeight * 0.3f, bottomPx = { constraints.maxHeight.toFloat() },
-            Modifier.fillMaxSize().padding(horizontal = ((maxWidth - 720.dp) / 2).coerceAtLeast(12.dp)),
+            Modifier.fillMaxSize().padding(horizontal = ((maxWidth - 720.dp) / 2).coerceAtLeast(12.dp)).graphicsLayer { alpha = 1f - mixed.value },
         )
+        MixingLine(mixing, 46.sp, Modifier.padding(start = ((maxWidth - 720.dp) / 2).coerceAtLeast(12.dp) + 24.dp, top = maxHeight * 0.3f))
         val saved = lyrics.saved
         if (saved?.lyrics != null) {
             Row(

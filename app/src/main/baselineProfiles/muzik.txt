@@ -1,0 +1,4 @@
+# Telefon bu kodu ilk çalıştırmadan önce derlesin. Kütüphanelerin kendi profilleri var; bizimki olmadan ekranlar
+# ilk açılışlarında yorumlanarak çalışır ve takılır.
+Lcom/eren/muzik/**;
+HSPLcom/eren/muzik/**->**(**)**

@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.player
 
+import kotlinx.coroutines.delay
 import android.graphics.RenderEffect
 import android.graphics.RuntimeShader
 import androidx.compose.animation.core.animateFloatAsState
@@ -18,16 +19,22 @@ import com.eren.muzik.ui.motion.Motion
 import kotlin.math.cos
 import kotlin.math.sin
 
-/** Çalarken işleyen saat, saniye. Durunca donar, yeniden çalınca kaldığı yerden sürer ki kapak sıçramasın. */
+/**
+ * Çalarken işleyen saat, saniye. Durunca donar, yeniden çalınca kaldığı yerden sürer ki kapak sıçramasın. [restMs] iki
+ * adım arasındaki bekleme: ağır akan küçük yüzey ekranın her karesinde yeniden çizilmesin.
+ */
 @Composable
-internal fun rememberCoverClock(running: Boolean): State<Float> {
+internal fun rememberCoverClock(running: Boolean, restMs: Long = 0): State<Float> {
     val seconds = remember { mutableFloatStateOf(0f) }
     LaunchedEffect(running) {
         if (!running || !Motion.enabled) return@LaunchedEffect
         var last = withFrameMillis { it }
-        while (true) withFrameMillis { now ->
-            seconds.floatValue += (now - last) / 1000f
-            last = now
+        while (true) {
+            withFrameMillis { now ->
+                seconds.floatValue += (now - last) / 1000f
+                last = now
+            }
+            if (restMs > 0) delay(restMs)
         }
     }
     return seconds

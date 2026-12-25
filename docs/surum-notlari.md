@@ -1,5 +1,9 @@
-**Android 17** ve 64 bit ARM telefon ister.
+**Android 16** ya da yenisi ve 64 bit ARM telefon ister.
 
+- **Mix yap:** bir şarkıdan, bir türden ya da yazdığın herhangi bir şeyden YouTube ile bitmeyen mix. Çalan şarkı kesilmez, sona gelince yenileri eklenir. YouTube’daki hazır listeler de aramada.
+- **Şarkı geçişinden sonra ses artık duraklamaz.** Karışırken “Karıştırılıyor” yazısı bir şarkının renginden ötekine akar, kapak da onunla değişir.
+- **Daha akıcı:** oynatıcı önden hazırlanır, paneller açılırken arkadaki bulanıklık çok daha hafif çizilir.
+- **Telefonları dokundurma** animasyonu baştan yapıldı.
 - **DJ baştan çizildi:** ekranın üstü kapağın renkleriyle aydınlanır, DJ’in sözü büyük yazıyla üstünde akar, konuştukça ışık alçalıp yükselir. 160 söz bilir, aynısını hemen tekrar etmez.
 - **Çevrimiçi şarkılar çok daha hızlı başlar:** motor açık kalır, sıradaki şarkıların adresi önden bulunur.
 - **Otomatik güncelleme düzeldi.** Önceki sürümler yeniyi tanımıyordu; bu sürümü bir kez elle kurman gerekir, sonrakiler kendiliğinden gelir.

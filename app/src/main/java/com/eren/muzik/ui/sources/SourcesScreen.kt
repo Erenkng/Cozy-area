@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.sources
 
+import android.os.Build
 import android.Manifest
 import android.app.Application
 import android.content.pm.PackageManager
@@ -134,8 +135,8 @@ fun SourcesScreen(onBack: () -> Unit, viewModel: SourcesViewModel = viewModel())
     val ask = rememberLauncherForActivityResult(RequestPermission()) { add() }
     fun tryAdd() {
         val home = OwnSource.address(url)?.let { Http.isHome(URI(it).host) } == true
-        // Android 17 ev ağındaki cihazlara bağlanmayı izne bağlar.
-        if (home && context.checkSelfPermission(Manifest.permission.ACCESS_LOCAL_NETWORK) != PackageManager.PERMISSION_GRANTED) ask.launch(Manifest.permission.ACCESS_LOCAL_NETWORK) else add()
+        // Android 17 ev ağındaki cihazlara bağlanmayı izne bağlar; 16'da böyle bir izin yok.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN && home && context.checkSelfPermission(Manifest.permission.ACCESS_LOCAL_NETWORK) != PackageManager.PERMISSION_GRANTED) ask.launch(Manifest.permission.ACCESS_LOCAL_NETWORK) else add()
     }
     Column(Modifier.padding(horizontal = 16.dp), Arrangement.spacedBy(16.dp)) {
         Text(stringResource(R.string.sources_intro), style = MaterialTheme.typography.bodyLarge)

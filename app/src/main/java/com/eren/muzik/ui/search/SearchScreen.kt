@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.search
 
+import com.eren.muzik.ui.radio.ListRow
 import com.eren.muzik.ui.components.Cover
 import com.eren.muzik.data.SongListItem
 import com.eren.muzik.ui.chart.RemoteImage
@@ -104,6 +105,7 @@ fun SearchScreen(
     onMore: (YouTubeVideo) -> Unit,
     onDownload: (YouTubeVideo) -> Unit,
     onList: (String) -> Unit,
+    onYouTubeList: (String) -> Unit,
     swipe: VideoSwipe,
     discoverModel: DiscoverViewModel = viewModel(),
 ) {
@@ -195,6 +197,10 @@ fun SearchScreen(
             onlineSongs(found, have, pending, swipe, youTube, play, onMore, onDownload)
             if (found.albums.isNotEmpty()) {
                 item("albums") { Albums(found.albums, youTube::thumbnail, openList) }
+            }
+            if (found.lists.isNotEmpty()) {
+                item("youtube lists") { SearchHeading(R.string.youtube_lists) }
+                items(found.lists.take(8), key = { "l${it.id}" }) { list -> ListRow(list, youTube::thumbnail) { discoverModel.remember(query); focus.clearFocus(); onYouTubeList(list.id) } }
             }
         }
     }

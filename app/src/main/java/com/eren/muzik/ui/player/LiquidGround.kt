@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.player
 
+import kotlinx.coroutines.delay
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.geometry.CornerRadius
@@ -65,7 +66,7 @@ internal class BeatFlow {
 
 /** [percent] hassasiyet. Yalnız [running] iken ses ölçülür. */
 @Composable
-internal fun rememberBeatFlow(meter: BeatMeter, percent: Int, running: Boolean): BeatFlow {
+internal fun rememberBeatFlow(meter: BeatMeter, percent: Int, running: Boolean, restMs: Long = 0): BeatFlow {
     val flow = remember { BeatFlow() }
     val on = running && percent > 0 && Motion.enabled
     DisposableEffect(on) {
@@ -77,13 +78,14 @@ internal fun rememberBeatFlow(meter: BeatMeter, percent: Int, running: Boolean):
         val strength = (percent / 100f).pow(0.6f)
         var last = withFrameMillis { it }
         while (on || flow.pulse.floatValue > 0.002f) withFrameMillis { now ->
+            val steps = if (restMs > 0) 2 else 1
             val dt = (now - last).coerceAtMost(50) / 1000f
             last = now
             val target = if (on) meter.pulse(SystemClock.elapsedRealtime()) * strength else 0f
             val ease = if (target > flow.pulse.floatValue) 0.55f else 0.16f
-            flow.pulse.floatValue += (target - flow.pulse.floatValue) * ease
+            repeat(steps) { flow.pulse.floatValue += (target - flow.pulse.floatValue) * ease }
             flow.push.floatValue += flow.pulse.floatValue * dt * 7f
-        }
+        }.also { if (restMs > 0) delay(restMs) }
     }
     return flow
 }

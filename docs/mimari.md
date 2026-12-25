@@ -10,7 +10,7 @@ Tarih: 24 Aralık 2026. "Denendi" yazan parçalar bu doküman hazırlanırken ç
 |---|---|---|
 | Hedef cihaz | Yalnız Galaxy A55 5G | Tek telefon |
 | İşlemci | Yalnız `arm64-v8a` | APK küçülür; emülatör gerekirse debug'a `x86_64` ekle |
-| Android sürümü | `minSdk 37`, `targetSdk 37` (Android 17) | Eren'in kararı, 24.12.2026. Telefon Android 17'ye geçmeden uygulama kurulmaz; eski sürüm için kod yazılmaz |
+| Android sürümü | `minSdk 36`, `targetSdk 37` (Android 16 ve üstü) | Eren'in kararı, 25.12.2026; önce yalnız Android 17'ydi. 17'ye özel yerler sürüme bakar: yerel ağ izni, 17.2'nin arka plan bulanıklığı. Daha eski sürüm için kod yazılmaz |
 | Kurulum | `adb install -r` | Geliştirici doğrulamasından muaf |
 | Dağıtım | Yok | youtubedl-android GPL-3.0. Uygulamayı kimseye vermediğin sürece kaynak kodunu paylaşman gerekmez |
 | Dil | Yalnız Türkçe | Tek kullanıcı |
@@ -79,7 +79,7 @@ Ekran durumu: her ekranda bir `ViewModel`, bir `StateFlow<UiState>`. Oynatıcı 
   - İlerleme çubuğu sürüklenirken yalnız gösterge oynar, sarma parmak kalkınca bir kez yapılır. Bu yüzden `setScrubbingModeEnabled` gerekmez.
 - Media3 duraklatmadan sonra servisi 10 dakika tutar, sonra bırakır. Bu yüzden `onPlaybackResumption` ve `MediaButtonReceiver` şart: 15 dakika sonra kulaklık düğmesine basınca kaldığı yerden sürmeli.
 - Konumu kaydet: çalarken 5 saniyede bir, ayrıca duraklatma, şarkı değişimi ve `onTaskRemoved` anında.
-- Android 17 kuralları (`minSdk 37` olduğu için baştan geçerli): çalmayı kullanıcı dokunuşu başlatır, telefon açılışında çalma yok, uyku zamanlayıcı sistem sesini değil `player.volume` değerini kısar. Ses odağı reddedilirse "Çalmak için dokun" göster.
+- Android 17 kuralları (`targetSdk 37` olduğu için baştan geçerli): çalmayı kullanıcı dokunuşu başlatır, telefon açılışında çalma yok, uyku zamanlayıcı sistem sesini değil `player.volume` değerini kısar. Ses odağı reddedilirse "Çalmak için dokun" göster.
 
 ### Ses biçimleri
 
@@ -330,7 +330,7 @@ Metinler yt-dlp 2026.12.12 kaynağından alındı; işaretli olanlar tahmin, ilk
 
 Alt gezinme: **Ana**, **Ara**, **Kütüphane**, **İndirilenler**. Üstünde mini oynatıcı.
 
-- **Ana:** Devam et, Sana özel (karışımlar), Son döndürdüklerin, Sanatçılarından yeni, haftanın özeti, Hazır listeler, Bunları da sevebilirsin, Bir süredir çalmadın, Son eklenenler. Karışımlar ve özet telefondaki dinleme geçmişinden hesaplanır (`data/Listening.kt`), dışarı bir şey gitmez; aynı gün aynı kalır, ertesi gün değişir. Yeniler ve benzer sanatçılar Deezer'dan, yalnız sanatçı adıyla.
+- **Ana:** DJ, Mix yap, Sana özel (karışımlar), Son döndürdüklerin, Sanatçılarından yeni, haftanın özeti, Hazır listeler, Bunları da sevebilirsin, Bir süredir çalmadın, Son eklenenler. Karışımlar ve özet telefondaki dinleme geçmişinden hesaplanır (`data/Listening.kt`), dışarı bir şey gitmez; aynı gün aynı kalır, ertesi gün değişir. Yeniler ve benzer sanatçılar Deezer'dan, yalnız sanatçı adıyla.
 - **Kütüphane:** Şarkılar, Albümler, Sanatçılar, Listeler, Klasörler. En çok iki düzey derinlik. Her listenin başında adıyla yazan "Karışık çal".
 - **Tam oynatıcı:** kare kapak (kırpılmaz), ad, ilerleme, önceki / çal / sonraki, altında en çok 4 ikincil eylem. Beğen ve listeye ekle kaydırmadan görünür.
 - **Sıra:** Şimdi, Sıraya eklediklerin, {liste adı} listesinden.
@@ -417,7 +417,7 @@ Mini oynatıcıdan tam ekrana geçiş parmağı izler, yarıda bırakılabilir v
 - **Takip** (`followed_artists`): telefonda durur, bir yere gönderilmez; yeni yayınları Ana ekranda önde.
 - **Liste aktarma** (`transfer/`): Deezer açık servisten; Spotify (gömülü oynatıcı sayfası, en çok 100 şarkı) ve Apple Music (liste sayfası) herkese açık sayfanın içindeki veriden. Resmî bir uç değildir, biçimi değişirse "metin ya da CSV" yolu kalır. Hesap, giriş ve çerez yok. Şarkılar önce telefonda, sonra Deezer'da aranır; emin olunmayan "bulunamadı" görünür.
 - **Tasarlanan liste kapağı** (`ui/cover`): `playlists.cover_*`; çizim önizlemeyle aynı koddan 1080 piksel kaydedilir.
-- **Tablet** (`ui/tablet`): kısa kenarı 600 dp ve üstü. Alt köşelerin birinde `ThumbTabs`, ötekinde `ThumbDial`; "Kadran solda" ayarı yer değiştirir. Uygulama yine Android 17 ister.
+- **Tablet** (`ui/tablet`): kısa kenarı 600 dp ve üstü. Alt köşelerin birinde `ThumbTabs`, ötekinde `ThumbDial`; "Kadran solda" ayarı yer değiştirir. 
 - **Widget'lar** (`widget/`): "Şimdi çalan" (dört biçim) ve "Hızlı çal". `RemoteViews` ile, yeni kütüphane yok. Çizimi `PlaybackService` tetikler; düğmeler `WidgetButtons`'a gelir.
 - **Renk geçişleri** (`SHADE`): karışım algısal uzayda, bir tonun altında gürültüyle. Söz zemini ekranın kendi çözünürlüğünde çizilir; küçük çizilip büyütülünce kareler görünüyordu.
 - **Şarkı geçişi** (`CoverMix`): iki kapak aynı sınırla ve toplanarak çizilir, 1,75 saniye. Bulanık zemin aynı değerden okur.
@@ -567,3 +567,13 @@ Eren yirmi seçenekten on ikisini seçti (1, 2, 3, 4, 5, 7, 12, 13, 15, 16, 17, 
 - **Bekleme:** adres ve video arama artık yalnız aynı şarkı için sıraya girer. Sıradaki iki çevrimiçi şarkının adresi çalan açıldıktan 1,2 saniye sonra bulunur (`PlaybackSources.ahead`). Kitaplıkta çevrimiçi şarkı varsa motor uygulama açılınca hazırlanır. Oynatıcı yarım saniyelik ses gelince başlar.
 - **Otomatik güncelleme:** GitHub dosya adresini hesabın yazıldığı gibi (`Erenkng/Cozy-area`) verir; karşılaştırma artık büyük küçük harf ayırmaz. 0.28.0 ve öncesi yeni sürümü hiç tanımaz. Bakma aralığı üç saat. Mobil veride bulunan sürüm ana ekranda "İndir" ile gösterilir (`UpdateState.Found`).
 - **Mini oynatıcı:** zemini sözlerin sıvısıdır (`Liquid`).
+
+## 0.29.0 (25.12.2026)
+
+- **Karışımdan sonraki sessizlik:** karışım bitince gidenin kalanı ve gelenin çalınmış başı (yarım dakikaya varır) bir çırpıda atılıyordu; Media3 çıkış doluyken yarım saniyeyi aşan aralarla uyandığı için çözücü yetişemiyor, ses boşalıyordu. Artık atma karışımın ikinci yarısında, ses sürerken yapılır: `MixProcessor` çıkışa yalnız duyulan kadar kare verir, girişi çözücünün hızında tüketir; `SongRenderer` o sırada 10 ms'de bir uyanır. Çalan şarkı da karışımın ortasında gelene döner. Bilgisayarda altı kat hızlı çözücüyle ölçüm: 2,8 saniyelik boşluktan 0'a.
+- **"Karıştırılıyor"** (`Mixing`, `MixingLine`): işlemci karışımın başladığını bildirir, ne kadarının geçtiği duyulan konumdan hesaplanır, çünkü ses çıkışta bir saniyeyi aşkın bekler. Oynatıcı, sözler, mini oynatıcı, DJ ve tablet aynı `LocalMixing`'i okur. DJ karışım bitmeden konuşmaz.
+- **Mix** (`radio/`): `Radio` oturumu yürütür (dj gibi, Android'i bilmez), `RadioPick` şarkıları seçer, `RadioLibrary` YouTube'a bağlar. Şarkıdan mix YouTube'un kendi mix'idir (`list=RD<video>`), türden mix adı uyan dört listenin harmanıdır; ikisi de motorla, girişsiz okunur. Sıranın bağlamı `radio`; sonda üç şarkı kalınca uzar. Bu, `dj` gibi, oynatma servisinden ağa çıkan bir istisnadır ve yalnız bu bağlamda çalışır. İnternet yoksa mix uzamaz, eldekiler çalar.
+- **YouTube listeleri** aramada ve Mix sayfasında; `results?...&sp=` listeler süzgeciyle, anahtarsız.
+- **Akıcılık:** `FullPlayer` şarkı varsa uygulama açıldıktan 1,2 saniye sonra kurulur ama yerleştirilmez; kapalıyken saatleri durur. Panel açılınca arkası altıda bir boyda, sabit yarıçapla bulanıklaşır ve aslı çizilmez. Cam kopyaları dörtte bir boydadır. Mini oynatıcının sıvısı saniyede yaklaşık 30 kez çizilir. `src/main/baselineProfiles`: telefon uygulamanın kodunu önden derler (kurulumdan sonra, telefon boştayken).
+- **Ana ekrandan "Devam et / Şimdi çalıyor" kartı kaldırıldı** (Eren istedi): mini oynatıcı aynı şeyi gösteriyor.
+- **Dokundurma:** ışık üst kenarda birikir, ekran oraya çekilip bırakılınca dalga iner, zemin onun ardından açılır. Plaklar birbirinin çevresinde dönerek gelir, sıvıları birleşir.

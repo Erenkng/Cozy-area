@@ -174,6 +174,10 @@
     <string name="news_glass_text">Altından geçen kapaklar süzülür. Aşağı kaydır, çubuk küçülsün. Şarkıya basılı tut, gerisi bulanıklaşsın.</string>
     <string name="news_dj">DJ’in yeni hali.</string>
     <string name="news_dj_text">Neyi ne zaman dinlediğine bakıp çalar, arada iki laf eder. Ana ekrandaki kartından başlat.</string>
+    <string name="news_radio">Tek dokunuşla bitmeyen mix.</string>
+    <string name="news_radio_text">Bir şarkıdan, bir türden ya da aklındakinden. YouTube benzerlerini bulur, sona gelince yenilerini ekler. YouTube listeleri de aramada.</string>
+    <string name="news_mixing">Geçişi artık görüyorsun.</string>
+    <string name="news_mixing_text">Şarkılar karışırken yazı birinin renginden ötekine akar, kapak da onunla değişir. Geçişten sonra ses artık duraklamaz.</string>
     <string name="news_mix">Şarkılar birbirine karışır.</string>
     <string name="news_mix_text">Biten şarkı sıradakine vuruşu vuruşuna geçer, çevrimiçi olanlar da. Ses ayarlarından kapatabilirsin.</string>
     <string name="news_lyric">Söz, kapağın altında.</string>
@@ -316,7 +320,67 @@
     <string name="smart_forgotten">Beğenip unuttukların</string>
     <string name="smart_lossless">Kayıpsız kalitedekiler</string>
     <string name="smart_empty">Şimdilik bu listeye giren şarkı yok.</string>
+    <string name="radio_title">Mix yap</string>
+    <string name="radio_name">Mix</string>
+    <string name="radio_about">Bir şarkı ya da tür seç. YouTube benzerlerini bulur, şarkılar birbirine karışarak çalar ve bitmez.</string>
+    <string name="radio_hint">Şarkı, sanatçı ya da tür</string>
+    <string name="radio_any">Şarkı seç</string>
+    <string name="radio_from_playing">Çalan şarkıdan</string>
+    <string name="radio_from_song">Bu şarkıdan mix yap</string>
+    <string name="radio_genres_title">Türler</string>
+    <string name="radio_songs">Bu şarkılardan mix yap</string>
+    <string name="radio_of">“%1$s” mix’ini başlat</string>
+    <string name="radio_working">%1$s mix’i hazırlanıyor</string>
+    <string name="radio_offline">Mix için internet gerekiyor.</string>
+    <string name="radio_not_found">YouTube’da buna uygun bir mix bulunamadı. Başka bir şarkı ya da tür dene.</string>
+    <string name="youtube_lists">YouTube listeleri</string>
+    <string name="play_all">Çal</string>
+    <string name="play_shuffled">Karıştır</string>
+    <string-array name="radio_genres">
+        <item>Türkçe pop</item>
+        <item>Türkçe rap</item>
+        <item>Türkçe rock</item>
+        <item>Arabesk</item>
+        <item>90’lar Türkçe</item>
+        <item>Türkü</item>
+        <item>Pop</item>
+        <item>Hip hop</item>
+        <item>Rock</item>
+        <item>Elektronik</item>
+        <item>House</item>
+        <item>R&amp;B</item>
+        <item>Lo-fi</item>
+        <item>Latin</item>
+        <item>Metal</item>
+        <item>Caz</item>
+        <item>K-pop</item>
+        <item>Akustik</item>
+    </string-array>
+    <!-- Aynı sırayla, YouTube'da aranacak söz -->
+    <string-array name="radio_genre_searches">
+        <item>türkçe pop hareketli</item>
+        <item>türkçe rap</item>
+        <item>türkçe rock</item>
+        <item>arabesk şarkılar</item>
+        <item>90lar türkçe pop</item>
+        <item>türküler</item>
+        <item>pop hits</item>
+        <item>hip hop hits</item>
+        <item>rock classics</item>
+        <item>electronic music</item>
+        <item>deep house</item>
+        <item>r&amp;b soul hits</item>
+        <item>lofi beats songs</item>
+        <item>reggaeton latin hits</item>
+        <item>metal songs</item>
+        <item>jazz classics</item>
+        <item>kpop hits</item>
+        <item>akustik şarkılar</item>
+    </string-array>
     <string name="dj">DJ</string>
+    <string name="mixing">Karıştırılıyor</string>
+    <!-- %1$s gelen şarkı -->
+    <string name="mixing_said">Karıştırılıyor, sırada %1$s</string>
     <string name="dj_card">Sana göre çalar, arada iki laf eder</string>
     <string name="dj_intro">Neyi ne zaman dinlediğine, neyi atladığına bakar; dörder şarkılık bölümler hazırlar. Sen durdurana kadar sürer.</string>
     <string name="dj_hello">Bırak ben çalayım</string>
@@ -634,7 +698,7 @@
     <string name="share_how_wifi">Şarkılar iki telefonun kendi arasında kurduğu ağdan gider. İnternet harcanmaz.</string>
     <string name="share_looking">Telefon aranıyor</string>
     <string name="share_silent">Bir telefona değdi ama Müzik cevap vermedi. Onda da Müzik açık ve ekranı açık olsun.</string>
-    <string name="share_needs">İki telefonda da bu uygulama kurulu olmalı. Android 17 ister; iPhone’da çalışmaz.</string>
+    <string name="share_needs">İki telefonda da bu uygulama kurulu olmalı. Android 16 ister; iPhone’da çalışmaz.</string>
     <string name="share_friend">Arkadaşın</string>
     <string name="share_code_title">Değdirmek olmuyorsa kodla</string>
     <string name="share_code_show">Kod göster</string>
@@ -1005,7 +1069,6 @@
     <string name="already_queued">%1$s: zaten sırada ya da kitaplığında</string>
     <string name="video_more">%1$s: diğer seçenekler</string>
     <string name="listen">Dinle</string>
-    <string name="listen_online">Listeyi çevrimiçi dinle</string>
     <string name="queue_video">Sıraya ekle</string>
     <string name="open_youtube">YouTube’da aç</string>
     <string name="open_whole_list">Listenin tamamı</string>
@@ -1080,7 +1143,6 @@
     <string name="tab_search">Ara</string>
     <string name="tab_library">Kitaplık</string>
     <string name="tab_downloads">İndirilenler</string>
-    <string name="continue_listening">Devam et</string>
     <string name="now_playing">Şimdi çalıyor</string>
     <string name="good_morning">Günaydın</string>
     <string name="good_day">İyi günler</string>

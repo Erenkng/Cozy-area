@@ -1,5 +1,10 @@
 package com.eren.muzik.ui
 
+import com.eren.muzik.ui.radio.RadioScreen
+import com.eren.muzik.radio.RadioProblem
+import com.eren.muzik.radio.Radio
+import com.eren.muzik.ui.player.LocalMixing
+import com.eren.muzik.ui.player.rememberMixingLook
 import com.eren.muzik.ui.player.rememberBeatFlow
 import com.eren.muzik.ui.player.rememberCoverClock
 import com.eren.muzik.ui.components.rememberBackdrop
@@ -296,10 +301,6 @@ fun AppScreen(
         if (tablet == TabletShape.TABLETOP && now.isPlaying && lyrics.saved?.lyrics != null) lyricsOpen = true
         wasTablet = tablet != null
     }
-    // Tablette oynatıcı hep açıktır; kapak yerine sözler açılır.
-    fun openPlayer() {
-        if (tablet == null) sheet.expand() else lyricsOpen = true
-    }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val haptics = rememberHaptics()
@@ -320,8 +321,22 @@ fun AppScreen(
     }
     LaunchedEffect(Unit) { lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { player.prepareLyrics() } }
     LaunchedEffect(Unit) { lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { player.keepTranslated() } }
+    val resources = LocalResources.current
     UndoMessage(player, snackbar)
     ProblemMessage(player, snackbar)
+    // Menüden başlayan mix hazırlanırken ve olmayınca söylenir; kendi sayfasında zaten görünür.
+    val mixState by youTube.mixState.collectAsStateWithLifecycle()
+    LaunchedEffect(mixState) {
+        if (pages.lastOrNull() == Page.Radio.save() || tab == Tab.HOME && pages.isEmpty() && !sheet.expanded) return@LaunchedEffect
+        val text = when {
+            mixState.working != null -> resources.getString(R.string.radio_working, mixState.working)
+            mixState.problem == RadioProblem.OFFLINE -> resources.getString(R.string.radio_offline)
+            mixState.problem != null -> resources.getString(R.string.radio_not_found)
+            else -> return@LaunchedEffect snackbar.currentSnackbarData?.dismiss() ?: Unit
+        }
+        snackbar.currentSnackbarData?.dismiss()
+        snackbar.showSnackbar(text, duration = if (mixState.working != null) SnackbarDuration.Indefinite else SnackbarDuration.Short)
+    }
     BackHandler(selection.active && !sheet.expanded) { selection.clear() }
     BackHandler(tablet != null && lyricsOpen) { lyricsOpen = false }
     PredictiveBackHandler(sheet.expanded) { events ->
@@ -335,7 +350,6 @@ fun AppScreen(
     }
 
     val added = stringResource(R.string.added_to_queue)
-    val resources = LocalResources.current
     fun tell(text: String, label: Int = R.string.undo, action: (() -> Unit)? = null) {
         scope.launch {
             snackbar.currentSnackbarData?.dismiss()
@@ -428,6 +442,8 @@ fun AppScreen(
         openLink(sharedText)
         onSharedTextRead()
     }
+    // Oynatıcı açıkken sıra hazır tutulur; düğmesine basınca liste sonradan dolmaz.
+    LaunchedEffect(sheet.expanded || tablet != null) { if (sheet.expanded || tablet != null) player.queue.collect {} }
     val saying by player.djSaying.collectAsStateWithLifecycle()
     val listName = contextTitle ?: stringResource(contextName(playContext?.type))
 
@@ -458,6 +474,7 @@ fun AppScreen(
         dj = if (playContext == DJ) player::changeDj else null,
         openSound = { open(Page.Sound); sheet.collapse() },
         addToPlaylist = { addingToPlaylist = listOf(song.id) },
+        mix = { haptics.click(); youTube.mix(song.id, song.title) },
         openArtist = {
             song.artistId?.let { open(Page.Collection(CollectionRef(CollectionType.ARTIST, it.toString()))); sheet.collapse() }
         },
@@ -502,7 +519,9 @@ fun AppScreen(
         ),
     )
 
-    CompositionLocalProvider(LocalSongColor provides now.song?.coverColor, LocalFold provides fold, LocalDepth provides depth) { SongAccent(now.song?.coverColor) {
+    val mixing by player.mixing.collectAsStateWithLifecycle()
+    val mixingLook = rememberMixingLook(mixing, queueState.current?.id, now.isPlaying, { id -> queueState.items.find { it.id == id }?.let { player.song(it.songId) } }) { connection.positionMs }
+    CompositionLocalProvider(LocalSongColor provides now.song?.coverColor, LocalFold provides fold, LocalDepth provides depth, LocalMixing provides mixingLook) { SongAccent(now.song?.coverColor) {
         // Telefonlar değince açık paneller kapanır; dalga onların altında kalmasın.
         LaunchedEffect(meeting?.invite) {
             if (meeting == null) return@LaunchedEffect
@@ -539,7 +558,7 @@ fun AppScreen(
                                     tabs.SaveableStateProvider(shown) {
                                         Box(if (shown == Tab.HOME || shown == Tab.LIBRARY) Modifier.fillMaxSize() else Modifier.fillMaxSize().statusBarsPadding()) {
                                             when (shown) {
-                                                Tab.HOME -> HomeScreen(now, glow, { position }, songs, onOpen = ::openPlayer, onToggle = connection::togglePlay, onSettings = { open(Page.Settings) }, onChart = { open(Page.Chart(it)) }, onMix = { open(Page.Mix(it)) }, onSummary = { open(Page.Summary) }, onDj = { open(Page.Dj) }, onAlbum = { open(Page.Collection(CollectionRef(CollectionType.ALBUM, it.toString()))) }, home)
+                                                Tab.HOME -> HomeScreen(glow, songs, onSettings = { open(Page.Settings) }, onChart = { open(Page.Chart(it)) }, onMix = { open(Page.Mix(it)) }, onSummary = { open(Page.Summary) }, onDj = { open(Page.Dj) }, onRadio = { open(Page.Radio) }, onAlbum = { open(Page.Collection(CollectionRef(CollectionType.ALBUM, it.toString()))) }, home)
                                                 Tab.SEARCH -> SearchScreen(
                                                     library, youTube, songs,
                                                     onLink = ::openLink,
@@ -547,6 +566,7 @@ fun AppScreen(
                                                     onMore = { openVideo = OpenVideo(it.id, it, null) },
                                                     onDownload = { download(listOf(it)) },
                                                     onList = { open(Page.Chart(it)) },
+                                                    onYouTubeList = { open(Page.YouTubeList(it)) },
                                                     swipe = videoSwipe,
                                                 )
                                                 Tab.LIBRARY -> LibraryScreen(
@@ -584,11 +604,13 @@ fun AppScreen(
                                     is Page.YouTubeList -> PlaylistImportScreen(
                                         page.id, youTube, ::goBack,
                                         onPlay = { list -> list.firstOrNull { it.available }?.let { youTube.play(list, it, page.id) } },
+                                        onShuffle = { youTube.shuffle(it, page.id) },
                                         onDownload = { download(it); goBack() },
                                     )
                                     is Page.CoverDesign -> CoverDesignScreen(page.playlistId, collections, ::goBack)
                                     Page.Sources -> SourcesScreen(::goBack)
                                     Page.Sound -> SoundScreen(::goBack)
+                                    Page.Radio -> RadioScreen(now.song, ::goBack, onList = { open(Page.YouTubeList(it)) })
                                     Page.Dj -> DjScreen(::goBack)
                                     Page.Twins -> TwinsScreen(care, ::goBack)
                                     Page.Share -> ShareScreen(share, ::goBack)
@@ -659,8 +681,8 @@ fun AppScreen(
                         // Mini oynatıcıda sözlerin zemini akar; büyük oynatıcı açıkken durur.
                         val flows = livingCover && now.isPlaying && !sheet.expanded
                         val liquid = rememberMeshColors(now.song?.coverKey, now.song?.coverColor, exact = true)
-                        val liquidClock = rememberCoverClock(flows)
-                        val liquidBeat = rememberBeatFlow(player.beatMeter, beatPercent, flows)
+                        val liquidClock = rememberCoverClock(flows, restMs = 24)
+                        val liquidBeat = rememberBeatFlow(player.beatMeter, beatPercent, flows, restMs = 24)
                         LaunchedEffect(tab, pages, whole, now.song == null) { barScroll.compact = false }
                         FloatingBars(
                             barScroll.compact && !whole, now.song, tab, accent, liquid, liquidClock, liquidBeat, sheet, backdrop, ::select, sheet::expand,
@@ -701,8 +723,15 @@ fun AppScreen(
                     }
                 }
                 val song = now.song
-                // Kapalıyken çizilmez; parmak kaldırmaya başlayınca mini oynatıcıdan büyür.
-                if (song != null && sheet.visible && tablet == null) {
+                // Kapalıyken çizilmez; parmak kaldırmaya başlayınca mini oynatıcıdan büyür. Uygulama açılıp durulunca önden
+                // kurulur, yoksa ilk açılışın ilk karesi bütün oynatıcıyı kurmayı bekler.
+                var built by remember { mutableStateOf(false) }
+                LaunchedEffect(song != null) {
+                    if (song == null) return@LaunchedEffect
+                    delay(1_200)
+                    built = true
+                }
+                if (song != null && (sheet.visible || built) && tablet == null) {
                     FullPlayer(
                         song, now, queueState, player::song, listName, { position }, sheet, haptics,
                         rememberSleepMinutes(player.sleepTimer, sleepPlan), sleepPlan != null,
@@ -746,6 +775,7 @@ fun AppScreen(
             listOf(
                 SheetLine(R.drawable.ic_shuffle, stringResource(R.string.shuffle_everything), onClick = home::shuffleAll),
                 SheetLine(R.drawable.ic_headphones, stringResource(R.string.dj_start)) { home.startDj(); open(Page.Dj) },
+                SheetLine(R.drawable.ic_smart, stringResource(R.string.radio_title)) { open(Page.Radio) },
                 SheetLine(R.drawable.ic_share_near, shareText) { open(Page.Share) },
             ),
         )
@@ -757,6 +787,7 @@ fun AppScreen(
                 shown,
                 listOfNotNull(
                     SheetLine(R.drawable.ic_queue_add, stringResource(R.string.swipe_queue)) { songs.addToQueue(song, null) },
+                    SheetLine(R.drawable.ic_smart, stringResource(R.string.radio_from_song)) { youTube.mix(song.id, song.title) },
                     SheetLine(if (liked) R.drawable.ic_heart_filled else R.drawable.ic_heart, stringResource(if (liked) R.string.unlike else R.string.like)) { haptics.confirm(); library.toggleLiked(song.id) },
                     SheetLine(R.drawable.ic_playlist_add, stringResource(R.string.add_to_playlist)) { addingToPlaylist = listOf(song.id) },
                     SheetLine(R.drawable.ic_download, stringResource(R.string.download), song.onlineKey !in pending) { songs.download(listOf(song)) }.takeIf { song.online },
@@ -811,6 +842,7 @@ fun AppScreen(
                 shown.id, shown.video, shown.playlistId, youTube,
                 onPlay = { youTube.play(listOf(it), it, null); openVideo = null },
                 onQueue = { youTube.addToQueue(it); tell(added); openVideo = null },
+                onMix = { youTube.mix(it); openVideo = null },
                 onDownload = { download(listOf(it)); openVideo = null },
                 onLike = { youTube.like(it); tell(resources.getString(R.string.liked_done)); openVideo = null },
                 onPlaylist = { open(Page.YouTubeList(it)); openVideo = null },
@@ -824,6 +856,7 @@ fun AppScreen(
                 target, details, song.onlineKey in pending,
                 SongMenuActions(
                     queue = { songs.addToQueue(song, null) },
+                    mix = { youTube.mix(song.id, song.title) },
                     like = { haptics.confirm(); library.toggleLiked(song.id) },
                     addToPlaylist = { addingToPlaylist = listOf(song.id) },
                     remove = {
@@ -914,6 +947,7 @@ private fun contextName(type: String?): Int = when (type) {
     "downloads" -> R.string.context_downloads
     "smart" -> R.string.kind_smart
     "dj" -> R.string.dj
+    Radio.TYPE -> R.string.radio_name
     else -> R.string.context_all
 }
 

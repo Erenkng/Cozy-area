@@ -47,8 +47,8 @@ class MixProcessorTest {
         val out = ArrayList<Short>()
 
         /** Şarkının [from]-[to] kareleri, oynatıcının verdiği gibi parça parça; dosya [late] kare geç başlıyor olabilir. */
-        fun play(id: String, song: Pcm, from: Int = 0, to: Int = song.frames, late: Int = 0) {
-            processor.begin(id)
+        fun play(id: String, song: Pcm, from: Int = 0, to: Int = song.frames, late: Int = 0, again: Boolean = true) {
+            if (again) processor.begin(id)
             var at = from
             while (at < to) {
                 val frames = minOf(1_152, to - at)
@@ -84,14 +84,48 @@ class MixProcessorTest {
     fun `karisim tam yerine oturur, atilanlar sayilir`() {
         val deck = deck(MixProcessor.Ready("a", "b", mix))
         deck.play("a", a)
-        val tail = a.frames - mix.from - mix.length
-        assertEquals(tail, deck.processor.dropped)
+        assertEquals("gidende duyulan yer kaymaz", 0L, deck.processor.dropped)
         deck.processor.flush(AudioProcessor.StreamMetadata.DEFAULT)
         deck.processor.flush(AudioProcessor.StreamMetadata.DEFAULT)
-        assertEquals("yeni akışta sayaç baştan, eskisi saklı", 0L to tail, deck.processor.dropped to deck.processor.droppedBefore)
+        assertEquals(0L to 0L, deck.processor.dropped to deck.processor.droppedBefore)
+        val before = deck.out.size / 2
         deck.play("b", b)
-        assertEquals(mix.join, deck.processor.dropped)
+        // Konum = verilen kare + atlanan: gelenin sonunda tam şarkının sonu.
+        assertEquals(b.frames.toLong(), deck.out.size / 2 - before + deck.processor.dropped)
         check(deck.out, 0, 0)
+        deck.processor.flush(AudioProcessor.StreamMetadata.DEFAULT)
+        assertEquals("yeni akışta sayaç baştan, eskisi saklı", 0L, deck.processor.dropped)
+        assertTrue(deck.processor.droppedBefore > 0)
+    }
+
+    @Test
+    fun `atarken duyulan kadar ses verilir`() {
+        var at = 0L
+        val told = ArrayList<String?>()
+        val processor = MixProcessor({ at }) { told += it?.to }.apply {
+            configure(AudioProcessor.AudioFormat(48_000, 2, C.ENCODING_PCM_16BIT))
+            flush(AudioProcessor.StreamMetadata.DEFAULT)
+            ready = MixProcessor.Ready("a", "b", mix)
+        }
+        val deck = Deck(processor)
+        val half = mix.from.toInt() + mix.length / 2
+        deck.play("a", a, to = half)
+        val before = deck.out.size / 2
+        // Çözücü dört kat hızlı: 20 milisaniyede 80 milisaniyelik ses gelir, 20 milisaniyelik çıkmalı.
+        var n = half
+        var steps = 0
+        while (n + 3_840 < a.frames && steps < 40) {
+            at += 20
+            deck.play("a", a, from = n, to = n + 3_840, again = false)
+            n += 3_840
+            steps++
+        }
+        val given = deck.out.size / 2 - before
+        // Başta 150 milisaniyelik yer açılır.
+        assertTrue("verilen $given, duyulan ${steps * 960}", given in steps * 960 - 8_640..steps * 960)
+        assertEquals(listOf<String?>("b"), told)
+        deck.processor.seek()
+        assertEquals("sarınca kesilir", listOf("b", null), told)
     }
 
     @Test

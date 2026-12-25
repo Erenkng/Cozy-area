@@ -1,5 +1,10 @@
 package com.eren.muzik
 
+import com.eren.muzik.player.PlayContext
+import com.eren.muzik.radio.RadioLibrary
+import com.eren.muzik.radio.RadioDeck
+import com.eren.muzik.radio.Radio
+import com.eren.muzik.mix.Mixing
 import com.eren.muzik.mix.MixDirector
 import com.eren.muzik.library.SongDecoder
 import com.eren.muzik.library.SongSound
@@ -199,6 +204,9 @@ class AppContainer(private val context: Context) {
     /** Tizleri şu an kaç hertzden sonra tamamlanıyor? Gerek yoksa null. */
     val trebleFrom = MutableStateFlow<Int?>(null)
 
+    /** Süren ya da az önce biten şarkı karışımı; oynatma servisi yazar. */
+    val mixing = MutableStateFlow<Mixing?>(null)
+
     /** Player paketi widget'ı tanımaz; çizimi buradan geçer. */
     suspend fun showWidget(song: PlayableSong?, playing: Boolean) = PlayerWidget.show(context, song, playing)
 
@@ -293,8 +301,23 @@ class AppContainer(private val context: Context) {
                 override fun extend(songs: List<Long>, now: Boolean) = playerConnection.extendDj(songs, now)
             },
             djVoice, { block, hour, apology, from -> djLines.of(block, hour, apology, from) to djLines.title(block) }, playing, clock,
+            mixed = { mixing.first { it == null } },
             // Uygulama kapalıyken açılan bağlantı işi bitince bırakılır.
             settled = { if (!screenOpen) playerConnection.release() },
+        )
+    }
+
+    /** Şarkıdan, türden ya da yazılandan bitmeyen YouTube mix'i. */
+    val radio by lazy {
+        Radio(
+            RadioLibrary(libraryRepo, { youTubeSearch }, { videoLocator }, onlineSongs, { online.first() }, appScope),
+            object : RadioDeck {
+                override val queue = playbackQueue.state
+                override fun start(songs: List<Long>, from: PlayContext) = playerConnection.startDj(songs, from)
+                override fun steer(from: PlayContext) = playerConnection.steer(from)
+                override fun extend(songs: List<Long>, from: PlayContext) = playerConnection.extendDj(songs, now = false, from)
+            },
+            appScope,
         )
     }
 

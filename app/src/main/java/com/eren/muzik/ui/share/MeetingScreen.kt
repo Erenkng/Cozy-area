@@ -1,5 +1,7 @@
 package com.eren.muzik.ui.share
 
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.core.Animatable
 import android.content.Intent
@@ -96,11 +98,15 @@ fun MeetingScreen(meeting: Meeting, playing: PlayableSong?, viewModel: ShareView
         if (missing.isEmpty()) share.connect() else ask.launch(missing.toTypedArray())
     }
     LaunchedEffect(meeting.invite) {
-        haptics.confirm()
-        // Önce dalga ekranı geçsin; izin sorusu da animasyonu kesmesin.
-        delay(if (Motion.enabled) 800 else 0)
+        haptics.click()
+        // Ekran çekilip bırakılır, dalga inmeye başlar; zemin onun ardından açılır. İzin sorusu animasyonu kesmesin.
+        if (Motion.enabled) {
+            delay(RELEASE_MS)
+            haptics.confirm()
+            delay(120)
+        }
         shown = true
-        delay(if (Motion.enabled) 900 else 0)
+        delay(if (Motion.enabled) 1_500 else 0)
         connect()
     }
     LaunchedEffect(meeting.linked) { if (meeting.linked) haptics.confirm() }
@@ -111,15 +117,21 @@ fun MeetingScreen(meeting: Meeting, playing: PlayableSong?, viewModel: ShareView
     }
     BackHandler { if (step is ShareStep.Picking) share.back() else if (step !is ShareStep.Moving) share.end() }
     val cover = remember(meeting.invite) { Animatable(0f) }
-    LaunchedEffect(shown) { if (shown) cover.animateTo(1f, Motion.colorFlow()) }
+    val open = remember(meeting.invite) { Animatable(if (Motion.enabled) 0f else 1f) }
+    LaunchedEffect(shown) { if (shown) open.animateTo(1f, tween(1_150, easing = LinearOutSlowInEasing)) }
+    LaunchedEffect(shown) {
+        if (!shown) return@LaunchedEffect
+        if (Motion.enabled) delay(520)
+        cover.animateTo(1f, Motion.colorFlow())
+    }
     if (!shown) return
 
     val mine = discColors(playing?.coverColor, Brand)
     val theirs = discColors(meeting.peer.color, Color(0xFFB9B2A6))
     Box(
         // Arkadaki ekrana dokunulmaz.
-        Modifier.fillMaxSize().graphicsLayer { alpha = cover.value }.pointerInput(Unit) { detectTapGestures {} }
-            .meetingAura(mine[0], theirs[0], BrandInk, cheer = if (step is ShareStep.Finished) step else if (meeting.linked) meeting.invite else null),
+        Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures {} }
+            .meetingAura(mine[0], theirs[0], BrandInk, cheer = if (step is ShareStep.Finished) step else if (meeting.linked) meeting.invite else null) { open.value },
         Alignment.BottomCenter,
     ) {
         Column(Modifier.widthIn(max = 520.dp).fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(bottom = 16.dp)) {
@@ -133,14 +145,18 @@ fun MeetingScreen(meeting: Meeting, playing: PlayableSong?, viewModel: ShareView
                 Modifier.fillMaxWidth().weight(if (picking) 0.32f else 1f),
             )
             val code = meeting.code?.takeIf { !meeting.linked && step !is ShareStep.Failed }
-            Text(code?.chunked(4)?.joinToString(" ") ?: meeting.peer.name, Modifier.fillMaxWidth().padding(horizontal = 24.dp), textAlign = TextAlign.Center, style = MaterialTheme.typography.headlineLarge.copy(fontSize = 27.sp, lineHeight = 33.sp), color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            val words = Modifier.graphicsLayer {
+                alpha = cover.value
+                translationY = (1f - cover.value) * 24.dp.toPx()
+            }
+            Text(code?.chunked(4)?.joinToString(" ") ?: meeting.peer.name, words.fillMaxWidth().padding(horizontal = 24.dp), textAlign = TextAlign.Center, style = MaterialTheme.typography.headlineLarge.copy(fontSize = 27.sp, lineHeight = 33.sp), color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
                 stringResource(if (meeting.linked) R.string.share_linked else if (code != null) R.string.share_code_wait else R.string.share_linking).takeIf { step !is ShareStep.Failed && step !is ShareStep.Finished }.orEmpty(),
-                Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 18.dp).semantics { liveRegion = LiveRegionMode.Polite },
+                words.fillMaxWidth().padding(top = 2.dp, bottom = 18.dp).semantics { liveRegion = LiveRegionMode.Polite },
                 textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.7f),
             )
             AnimatedContent(
-                step, if (picking) Modifier.weight(0.68f) else Modifier,
+                step, if (picking) words.weight(0.68f) else words,
                 transitionSpec = { (fadeIn(Motion.colorFlow()) + slideInVertically(Motion.defaultSpatial()) { it / 8 }) togetherWith fadeOut(Motion.fade()) },
                 contentKey = { it::class }, label = "adım",
             ) { now -> Step(now, meeting, playing, viewModel, ::connect) }

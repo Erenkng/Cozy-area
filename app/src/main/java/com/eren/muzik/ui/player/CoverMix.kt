@@ -105,6 +105,8 @@ class CoverMix {
 @Composable
 internal fun FollowSongEnd(mix: CoverMix, next: Int, durationMs: Long, isPlaying: Boolean, allowed: Boolean, liveMs: () -> Long) {
     val live by rememberUpdatedState(liveMs)
+    // Sesler karışıyorsa kapak da onlarla birlikte, şarkı değişene dek karışır.
+    val mixing = LocalMixing.current
     LaunchedEffect(next, durationMs, isPlaying, allowed) {
         if (!allowed || next < 0 || durationMs < MIX_MS * 4 || !Motion.enabled) {
             if (mix.page == next) mix.clear()
@@ -112,7 +114,9 @@ internal fun FollowSongEnd(mix: CoverMix, next: Int, durationMs: Long, isPlaying
         }
         while (true) {
             val left = durationMs - live()
-            if (left < MIX_MS) {
+            if (mixing.cover in 0f..1f) {
+                withFrameMillis { mixing.cover.coerceIn(0f, 1f).let { t -> mix.follow(next, t * t * (3 - 2 * t)) } }
+            } else if (left < MIX_MS) {
                 withFrameMillis {
                     val t = 1f - ((durationMs - live()).toFloat() / MIX_MS).coerceIn(0f, 1f)
                     if (t > 0f) mix.follow(next, t * t * (3 - 2 * t))

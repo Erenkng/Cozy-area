@@ -6,7 +6,7 @@ Eren'in seçimi, 24.12.2026 (25 seçenekli sayfadan, 2 numara). `ui/theme` ve bi
 |---|---|
 | Tema | Koyu. Zemin `#121214`, yüzey `#222226`, yazı `#F5F5F7`, vurgu çalan kapağın rengi (`SongAccent`), çalan yokken beyaz |
 | Yazı | Outfit (400, 600, 700), SIL Open Font License 1.1, `res/font` |
-| Köşe | 14 dp; kapak 10 dp; "Devam et" kartı 20 dp |
+| Köşe | 14 dp; kapak 10 dp |
 | Oynatıcı | Eren'in 24.12.2026'da gönderdiği örneğe göre: kapak kenardan kenara; zemin kapağın çok koyu rengi, üstünde kapağın bulanık hali (`ReadableColor.ambient`, yazı her kapakta okunur). Üstte "Şimdi çalıyor" ve liste adı, solda küçült, sağda üç nokta. Ad ve sanatçı solda, kalp sağda |
 | Kapak ile zemin arası | Çizgi yok. Kapak ekranın 64 dp altından başlar; üst ve alt kenarına doğru saydamlaşır. Arkasında bulanık kopyası, onun da üstünde ve altında ayna görüntüsü var: üstte ekranın tepesine kadar uzanır, altta zemine karışır (`MeltingCover`) |
 | Çal düğmesi | Yuvarlak, beyaz, 76 dp. Aynı sırada karıştır, önceki, sonraki (çift ok), tekrar |
@@ -15,7 +15,7 @@ Eren'in seçimi, 24.12.2026 (25 seçenekli sayfadan, 2 numara). `ui/theme` ve bi
 | Alt haplar | Ses çıkışı (Android'in kendi penceresini açar); uyku zamanlayıcı ve sıra. Örnekteki söz ve mikrofon düğmeleri özellikleri gelince eklenecek; iş yapmayan düğme konmaz |
 | Liste | Kapaklı satır, 64 dp; çalan şarkı vurgu renginde |
 | Mini oynatıcı | Gezinmenin üstünde yüzen hap (aşağıda) |
-| Ana | Saate göre selam; zeminde çalan şarkının renginde ışık; kapağın bulanık haliyle büyük "Devam et" kartı; son döndürdüklerin iki sütun renkli kısa yol; ötekiler büyük kapak rafı. Hiç geçmiş yokken son eklenenler iki sütun büyük kapak |
+| Ana | Saate göre selam; zeminde çalan şarkının renginde ışık; son döndürdüklerin iki sütun renkli kısa yol; ötekiler büyük kapak rafı. Hiç geçmiş yokken son eklenenler iki sütun büyük kapak |
 | Kütüphane | Tepede çalan kapağın renginde ışık. Başlık, altında sayı ve süre, sağda yeniden tara; aşağı kaydırınca başlık kapanır, bölümler kalır. Şarkılar: tek satırda sıralama, karıştır, çal; 40 şarkıdan sonra sağda Türkçe harf çubuğu. Listeler: "Beğendiklerim" bandı ve iki sütun kapak. Albümler iki sütun, sanatçılar üç sütun yuvarlak, klasörler satır |
 | Küme sayfası | Liste, albüm, sanatçı, klasör: ortada kapak (dört farklı kapak varsa ikişerli), ad, şarkı sayısı ve süre, Çal ve Karışık çal. Çalma listesinde Düzenle: sürükle ya da çıkar |
 | Ana ekran karışımları | Kapakların renginde 212 x 236 kart, üst üste üç kapak; köşe 28, kapak 14, boşluk 14 |

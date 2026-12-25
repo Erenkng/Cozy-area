@@ -1,0 +1,17 @@
+package com.eren.muzik.mix
+
+/**
+ * Şu an süren karışım. Ses çıkışta birikip geç duyulduğu için ne kadarının geçtiği işlemciye değil, duyulan konuma
+ * bakılarak bulunur. [from] ve [to] sıra öğeleri; [fromMs] gidende başladığı, [joinMs] gelende bittiği yer.
+ */
+data class Mixing(val from: Long, val to: Long, val fromMs: Long, val lengthMs: Long, val joinMs: Long) {
+    /** Karışımın neresindeyiz, 0-1. Dışındaysak ya da başka şarkı çalıyorsa null. */
+    fun progress(itemId: Long?, positionMs: Long): Float? {
+        val passed = when (itemId) {
+            from -> positionMs - fromMs
+            to -> lengthMs - (joinMs - positionMs)
+            else -> return null
+        }
+        return if (passed in 0 until lengthMs) passed.toFloat() / lengthMs else null
+    }
+}

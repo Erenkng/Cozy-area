@@ -1,5 +1,10 @@
 package com.eren.muzik.ui.dj
 
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.ui.unit.sp
+import com.eren.muzik.ui.player.LocalMixing
+import com.eren.muzik.ui.player.MixingLine
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -157,6 +162,8 @@ fun DjScreen(onBack: () -> Unit, viewModel: DjViewModel = viewModel()) {
     val word by viewModel.word.collectAsStateWithLifecycle()
     val songs by viewModel.songs.collectAsStateWithLifecycle()
     val haptics = rememberHaptics()
+    val mixing = LocalMixing.current
+    val mixed = animateFloatAsState(if (mixing.on && active) 1f else 0f, Motion.colorFlow(), label = "karışım")
     var asking by rememberSaveable { mutableStateOf(false) }
     var settings by rememberSaveable { mutableStateOf(false) }
     val beat = rememberBeatFlow(viewModel.beat, BEAT, now.isPlaying && active)
@@ -169,10 +176,11 @@ fun DjScreen(onBack: () -> Unit, viewModel: DjViewModel = viewModel()) {
                 Text(stringResource(R.string.dj), Modifier.weight(1f), Color.White, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
                 IconAction(R.drawable.ic_settings, stringResource(R.string.dj_settings), { settings = true }, tint = Color.White)
             }
+            Box {
             AnimatedContent(
                 Triple(active, state.title, state.line), transitionSpec = { (fadeIn(Motion.colorFlow()) + slideInVertically(Motion.slowSpatial()) { it / 4 }) togetherWith fadeOut(Motion.fade()) }, label = "söz",
                 // Konuşma sesle duyuluyorsa ekran okuyucu üstüne konuşmasın; sessizken okusun.
-                modifier = Modifier.padding(24.dp, 20.dp).semantics { if (!talking) liveRegion = LiveRegionMode.Polite },
+                modifier = Modifier.padding(24.dp, 20.dp).graphicsLayer { alpha = 1f - mixed.value }.semantics { if (!talking) liveRegion = LiveRegionMode.Polite },
             ) { (playing, title, line) ->
                 Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
                     if (playing && title != null) Text(title, color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.titleMedium)
@@ -180,6 +188,8 @@ fun DjScreen(onBack: () -> Unit, viewModel: DjViewModel = viewModel()) {
                     SpokenLine(big, word, playing && talking, stageStyle(big))
                     if (!playing) Text(stringResource(R.string.dj_intro), color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.bodyLarge)
                 }
+            }
+            if (active) MixingLine(mixing, 40.sp, Modifier.padding(24.dp, 20.dp))
             }
             state.problem?.let { problem ->
                 Text(
