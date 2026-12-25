@@ -527,3 +527,43 @@ Eren'in isteği: katlanabilirdeki gibi yan yana iki eşit sayfa, ama sekmeler ya
 ## Yayın (25.12.2026)
 
 `.github/workflows/yayin.yml`: `main`e giren sürüm numarasının GitHub'da APK'sı yoksa testleri çalıştırır, derler, imzalar ve yayınlar. İmza anahtarı deponun `MUZIK_ANAHTAR` gizli değerindedir, git'e girmez. Anahtar yoksa ya da imza telefondakiyle aynı değilse yayın durur. Yeni sürümde `versionCode`, `versionName` ve `docs/surum-notlari.md` değişir.
+
+## Katlanabilir geçişi (0.27.0, 25.12.2026)
+
+Eren beş seçenekten "Plak"ı seçti. `ui/tablet/Unfold.kt`: düzen değişince (`TabletShape`) çalan kapak eski yerinden yenisine iki tam tur dönerek uçar, 1 saniye.
+
+- Yerler `CoverSpot` olarak dp tutulur, çünkü iki ekranın yoğunluğu farklı olabilir. Telefonda mini oynatıcının ya da tam ekranın kapağı, büyük ekranda paneldeki kapak.
+- Açılınca panel kapağın çevresinden daire olarak açılır, kapanınca kapak mini oynatıcıya iner; oradaki kapak o ana kadar gizlidir.
+- Sayfa `movableContentOf` ile taşınır: kaydırma yeri korunur.
+- Sözler açıkken kapanırsa ya da şarkı yoksa kapak uçmaz. Sistem animasyonları kapalıysa geçiş yoktur.
+- `configChanges` içine `density`, `touchscreen` ve `colorMode` eklendi; iki ekran arasında etkinlik yeniden kurulmaz.
+
+## 0.27.0'da değişenler (25.12.2026)
+
+- **DJ geçişi varsayılan olarak her listede açık** (`MixMode.ALWAYS`); sırayla çalan albüm hariç. Uygun tonda 32, değilse 16 vuruş (en çok 17 saniye). Giden ikinci yarıda incelir, gelen başta boğuk açılır.
+- **Yankılı kesim** (`MixPlan.echo`): tempolar uymuyor ama gidenin ölçüleri belliyse giden ölçü başında yarım vuruşluk yankıyla susar, gelen dolu bölümünün ölçü başından tam sesle girer. İkisi de olmuyorsa 8 saniyelik sade geçiş.
+- **Çevrimiçi şarkı da ölçülür ve karışır**, ancak tamamı dinlenirken önbelleğe indiyse (`SavedAudio`, `PlaybackSources`). Çözücü ağa çıkmaz. Çalan şarkıda 12 saniye kalınınca sıradaki baştan sona önden iner; bu, zaten çalacak şarkının verisidir, atlanırsa boşa gitmiş olur. Çalan şarkı ileri sarıldıysa önbelleği delik kalır ve o geçiş yapılmaz.
+- **Çeviri yalnız istenen şarkıda** (`TranslationTurn`). Ayar yalnız eski çevirilerin görünmesini belirler; telefonun yaptığı çeviri de kendiliğinden DeepL ile yenilenmez.
+- **Liste taşıma:** Spotify'ın herkese açık liste sayfası en çok 100 şarkı verir. Sayfanın içindeki geçici erişim anahtarıyla kalanını istemek bilerek yapılmadı. Bunun yerine masaüstü uygulamasından kopyalanan şarkı bağlantıları okunur: her biri için herkese açık 4 KB'lık gömme sayfası, dörder dörder; en çok 3000. Birden çok liste bağlantısı tek listede toplanır.
+- **DJ'in görünümü** (Eren altı seçenekten "Renk ufku"nu seçti): `DjHorizon`, nesnesiz ışık. Kapağın renkleri üstten geceye karışır; her sözcük ufku dalgalandırır. Ana ekrandaki kartta aynı gölgelendirici bütün alanı kaplar (`edge = 2`). Ayarlar ve istek kendi panelinde.
+- **DJ'in sözleri** `dj_*` dizilerinde, 21 grupta 160 söz. Yalnız bilinen gerçek söylenir. `DjLines` onları karılmış deste gibi çeker: hepsi söylenmeden hiçbiri yinelenmez.
+- **Canlı söz satırı** (`LiveLyric`, ayar `lyric_line`): kapağın zemine eridiği yerde durur, düzeni itmez.
+
+## Bulanık cam (0.28.0, 25.12.2026)
+
+Eren yirmi seçenekten on ikisini seçti (1, 2, 3, 4, 5, 7, 12, 13, 15, 16, 17, 18). Kütüphane yok; `ui/components/Glass.kt`.
+
+- **`Glass`:** altında çizilmiş olanı bulanıklaştırır. `RenderNode.setBackdropRenderEffect` yalnız **Android 17.2**'de var (`SDK_INT_FULL`); lint yakaladı. İlk Android 17'de sayfanın içeriği bir katmana da kaydedilir (`Backdrop`, `feeds`), cam o katmanın bulanık kopyasını çizer. `backdrop` verilmeyen cam ilk Android 17'de yalnız yarı saydamdır.
+- **`Haze`:** bir kenara doğru artan bulanıklık, iki geçişli AGSL. Alt gezinme, ana ekran başlığı ve sanatçı üst çubuğu. Sözlerin iki kenarı aynı gölgelendiriciyi içerik etkisi olarak kullanır (`edgeHaze`).
+- **`Depth` / `sinks`:** paneller ayrı penceredir ve arkadaki pencereyi okuyamaz; pencereler arası blur da her telefonda açık değildir. Bu yüzden panel açıkken uygulamanın kendi ekranı bulanıklaştırılır, panel yarı saydamdır.
+- **`FloatingBars`:** aşağı kaydırınca gezinme cam hapa, mini oynatıcı kapak düğmesine iner. Kapladığı yer değişmez. Oynatıcı bu düğmeden açılırsa kapak oradan kalkar (`coverShift`). Ayar: `floating_bar`. Yalnız telefonda.
+- **`HeldSong`:** şarkı satırına basılı tutunca satır net kalır, sık kullanılanlar altında açılır; "Bütün seçenekler" eski paneli açar. Aynı menüye üç noktadan da ulaşılır.
+- **`QuickActions`:** ana ekranda hepsini karıştır, DJ ve paylaş.
+- **Yenilikler (`News`, `NewsScreen`):** her yeniliğin geldiği sürüm kodu vardır; `news_seen` ayarından yenileri açılışta bir kez gösterilir. İlk kurulumda karşılamanın arkasından hepsi gelir. Yeni özellikte `News`'a bir satır ve canlı örneği eklenir. Ayarlar, Görünüm'den yeniden açılır.
+
+## 0.28.1 (25.12.2026)
+
+- **Açık motor (`HotEngine`):** yt-dlp her çağrıda baştan başlatılmaz. Tek python süreci açık kalır; arama ve Hızlı moddaki ses adresi ona satır satır (JSON) sorulur, işler kendi ipliğinde yan yana çalışır, kurulu `YoutubeDL` nesnesi sonraki işe kalır. Her işten önce bellekteki çerezler silinir. On dakika iş gelmezse kapanır. Açılamazsa ya da ölürse iş eski yolla, ayrı süreçte yapılır. İndirme, Uyumlu mod ve ölçüm hep ayrı süreçtedir, çünkü iptal edilince öldürülmeleri gerekir. Bilgisayarda ölçüm: çağrı başına 0,7 saniyeden 0,01 saniyeye.
+- **Bekleme:** adres ve video arama artık yalnız aynı şarkı için sıraya girer. Sıradaki iki çevrimiçi şarkının adresi çalan açıldıktan 1,2 saniye sonra bulunur (`PlaybackSources.ahead`). Kitaplıkta çevrimiçi şarkı varsa motor uygulama açılınca hazırlanır. Oynatıcı yarım saniyelik ses gelince başlar.
+- **Otomatik güncelleme:** GitHub dosya adresini hesabın yazıldığı gibi (`Erenkng/Cozy-area`) verir; karşılaştırma artık büyük küçük harf ayırmaz. 0.28.0 ve öncesi yeni sürümü hiç tanımaz. Bakma aralığı üç saat. Mobil veride bulunan sürüm ana ekranda "İndir" ile gösterilir (`UpdateState.Found`).
+- **Mini oynatıcı:** zemini sözlerin sıvısıdır (`Liquid`).

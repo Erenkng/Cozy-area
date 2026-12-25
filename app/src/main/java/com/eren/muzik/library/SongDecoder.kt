@@ -1,5 +1,7 @@
 package com.eren.muzik.library
 
+import com.eren.muzik.data.OnlineUri
+import android.media.MediaDataSource
 import android.content.Context
 import android.media.AudioFormat
 import android.media.MediaCodec
@@ -27,14 +29,19 @@ data class SongMeasure(val loudness: Loudness, val shape: SongShape?)
 
 /** Dosyanın sesi. Dosya bozuksa null, şimdi ulaşılamıyorsa [FileNotFoundException]. Testte sahtesi kullanılır. */
 interface SongSound {
+    /** Şimdi okunabilir mi? Telefondaki dosya hep okunur, çevrimiçi şarkı inince. */
+    suspend fun ready(mediaUri: String): Boolean = true
+
     suspend fun measure(mediaUri: String): SongMeasure?
 
     /** [from]-[to] saniyeleri, 48 kHz iki kanal. Yüksek çözünürlüklü dosyada null: karıştırmak için düşürülmez. */
     suspend fun read(mediaUri: String, from: Double, to: Double): Pcm?
 }
 
-/** Dosyayı telefonun kendi çözücüsüyle çözer. Dosyaya yazmaz, internete çıkmaz. */
-class SongDecoder(private val context: Context) : SongSound {
+/** Dosyayı telefonun kendi çözücüsüyle çözer. Dosyaya yazmaz, internete çıkmaz: çevrimiçi şarkıyı ancak dinlerken indiyse okur. */
+class SongDecoder(private val context: Context, private val saved: () -> SavedAudio) : SongSound {
+    override suspend fun ready(mediaUri: String): Boolean = OnlineUri.key(mediaUri) == null || saved().ready(mediaUri)
+
     override suspend fun measure(mediaUri: String): SongMeasure? {
         var loudness: LoudnessMeter? = null
         var rhythm: RhythmMeter? = null
@@ -97,8 +104,13 @@ class SongDecoder(private val context: Context) : SongSound {
     private suspend fun decode(mediaUri: String, fromUs: Long, format: (rate: Int, channels: Int) -> Unit, take: (atUs: Long, frames: Int, sample: (Int) -> Double) -> Boolean): Boolean = withContext(Dispatchers.Default) {
         val extractor = MediaExtractor()
         var codec: MediaCodec? = null
+        var online: MediaDataSource? = null
         try {
-            extractor.setDataSource(context, mediaUri.toUri(), null)
+            if (OnlineUri.key(mediaUri) == null) extractor.setDataSource(context, mediaUri.toUri(), null)
+            else {
+                online = saved().open(mediaUri) ?: throw FileNotFoundException()
+                extractor.setDataSource(online)
+            }
             val track = (0 until extractor.trackCount).firstOrNull { extractor.getTrackFormat(it).getString(MediaFormat.KEY_MIME)?.startsWith("audio/") == true } ?: return@withContext false
             extractor.selectTrack(track)
             while (extractor.sampleTime in 0 until fromUs) {
@@ -127,6 +139,7 @@ class SongDecoder(private val context: Context) : SongSound {
         } finally {
             codec?.release()
             extractor.release()
+            online?.close()
         }
     }
 

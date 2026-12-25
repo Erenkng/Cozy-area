@@ -1,15 +1,21 @@
 package com.eren.muzik.ui.components
 
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.RowScope
 import com.eren.muzik.ui.theme.BrandInk
 import com.eren.muzik.ui.motion.Motion
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.draw.clip
 import androidx.compose.runtime.getValue
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.border
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.animateContentSize
 import androidx.compose.ui.unit.em
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -20,11 +26,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -71,7 +75,10 @@ fun ArtistHero(
     onShuffle: () -> Unit,
     following: Boolean,
     onFollow: () -> Unit,
-    extra: @Composable () -> Unit,
+    /** Son düğme: hepsini sıraya ekler. */
+    onQueue: (() -> Unit)? = null,
+    /** [onQueue] yoksa son yerde duran, indirme gibi kendi hali olan düğme. */
+    extra: @Composable () -> Unit = {},
 ) = Box(Modifier.fillMaxWidth(), Alignment.BottomCenter) {
     if (photo != null) {
         AsyncImage(
@@ -108,24 +115,30 @@ fun ArtistHero(
             autoSize = TextAutoSize.StepBased(22.sp, 52.sp, 1.sp),
         )
         if (facts.isNotEmpty()) Text(facts, Modifier.padding(24.dp, 2.dp), style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.85f), textAlign = TextAlign.Center)
-        // Takipteyken dolu; dokununca bırakılır.
-        val fill by animateFloatAsState(if (following) 1f else 0f, Motion.defaultEffects(), label = "takip")
-        Row(
-            Modifier.padding(top = 12.dp).height(40.dp).clip(CircleShape).background(Color.White.copy(alpha = fill)).border(1.5.dp, Color.White.copy(alpha = 0.7f), CircleShape)
-                .toggleable(following, role = Role.Switch) { onFollow() }.padding(horizontal = 18.dp).animateContentSize(Motion.defaultSpatial()),
-            Arrangement.spacedBy(7.dp), Alignment.CenterVertically,
-        ) {
-            val ink = lerp(Color.White, BrandInk, fill)
-            if (following) Icon(painterResource(R.drawable.ic_check), null, Modifier.size(17.dp), tint = ink)
-            Text(stringResource(if (following) R.string.following else R.string.follow), style = MaterialTheme.typography.labelLarge, color = ink)
+        // Dört düğme tek parça gibi durur; basılan genişler, ötekiler yer açar.
+        Row(Modifier.fillMaxWidth().padding(16.dp, 18.dp, 16.dp, 22.dp).height(66.dp), Arrangement.spacedBy(4.dp)) {
+            Joined(R.drawable.ic_play, stringResource(R.string.play), 1.7f, enabled, 33.dp, 14.dp, colors.accent, colors.ground, onPlay, showText = true)
+            Joined(R.drawable.ic_shuffle, stringResource(R.string.shuffle_play), 1f, enabled, 14.dp, 14.dp, null, Color.White, onShuffle)
+            Joined(if (following) R.drawable.ic_check else R.drawable.ic_add, stringResource(if (following) R.string.following else R.string.follow), 1f, true, 14.dp, 14.dp, if (following) Color.White else null, if (following) BrandInk else Color.White, onFollow)
+            if (onQueue != null) Joined(R.drawable.ic_queue_add, stringResource(R.string.queue_all), 1f, enabled, 14.dp, 33.dp, null, Color.White, onQueue)
+            else Box(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(14.dp, 33.dp, 33.dp, 14.dp)).glass(0.dp, Color.White.copy(alpha = 0.15f)), Alignment.Center) { extra() }
         }
-        Row(Modifier.padding(top = 16.dp, bottom = 22.dp), Arrangement.spacedBy(28.dp), Alignment.CenterVertically) {
-            RoundAction(R.drawable.ic_shuffle, stringResource(R.string.shuffle_play), enabled, onShuffle)
-            val source = remember { MutableInteractionSource() }
-            IconButton(onPlay, Modifier.size(80.dp).pressScale(source, 0.9f).graphicsLayer { alpha = if (enabled) 1f else 0.4f }.background(colors.accent, CircleShape), enabled, interactionSource = source) {
-                Icon(painterResource(R.drawable.ic_play), stringResource(R.string.play), Modifier.size(34.dp), tint = colors.ground)
-            }
-            extra()
-        }
+    }
+}
+
+/** Bitişik düğme: [ground] yoksa cam. */
+@Composable
+private fun RowScope.Joined(icon: Int, label: String, share: Float, enabled: Boolean, start: Dp, end: Dp, ground: Color?, ink: Color, onClick: () -> Unit, showText: Boolean = false) {
+    val source = remember { MutableInteractionSource() }
+    val pressed by source.collectIsPressedAsState()
+    val weight by animateFloatAsState(if (pressed) share + 0.45f else share, Motion.fastSpatial(), label = "genişlik")
+    val shape = RoundedCornerShape(start, end, end, start)
+    Row(
+        Modifier.weight(weight.coerceAtLeast(0.2f)).fillMaxHeight().graphicsLayer { alpha = if (enabled) 1f else 0.45f }.clip(shape).then(if (ground != null) Modifier.background(ground) else Modifier.glass(0.dp, Color.White.copy(alpha = 0.15f)))
+            .clickable(source, LocalIndication.current, enabled, role = Role.Button) { onClick() }.semantics { contentDescription = label },
+        Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally), Alignment.CenterVertically,
+    ) {
+        Icon(painterResource(icon), null, Modifier.size(26.dp), tint = ink)
+        if (showText) Text(label, Modifier.clearAndSetSemantics { }, ink, style = MaterialTheme.typography.titleMedium, maxLines = 1)
     }
 }

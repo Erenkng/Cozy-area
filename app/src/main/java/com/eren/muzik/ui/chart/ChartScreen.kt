@@ -113,7 +113,7 @@ fun ChartScreen(
                                 list.title, pluralStringResource(R.plurals.song_count, songs.size, songs.size), photo ?: files.firstOrNull(), colors, songs.isNotEmpty(),
                                 scrolled = { if (state.firstVisibleItemIndex == 0) state.firstVisibleItemScrollOffset.toFloat() else 0f },
                                 onPlay = { onPlay(songs, songs.first()) }, onShuffle = { onShuffle(songs) },
-                                following = isFollowed, onFollow = { viewModel.setFollowed(list.title, id.substringAfterLast('-'), !isFollowed) }, download,
+                                following = isFollowed, onFollow = { viewModel.setFollowed(list.title, id.substringAfterLast('-'), !isFollowed) }, extra = download,
                             )
                             IconAction(R.drawable.ic_back, stringResource(R.string.back), onBack, Modifier.statusBarsPadding().padding(12.dp, 6.dp).onMesh(), tint = Color.White)
                         }

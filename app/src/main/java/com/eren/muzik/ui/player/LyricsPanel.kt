@@ -1,5 +1,7 @@
 package com.eren.muzik.ui.player
 
+import androidx.compose.ui.graphics.asComposeRenderEffect
+import com.eren.muzik.ui.components.edgeHaze
 import androidx.compose.animation.core.spring
 import com.eren.muzik.translate.TranslationModel
 import androidx.compose.foundation.combinedClickable
@@ -386,10 +388,10 @@ internal fun TranslateButton(view: TranslationView, onClick: () -> Unit) = Box(c
 }
 
 /** Bir kelimenin tek satırdaki parçası; satıra sığmayıp bölünen kelimenin birden çok parçası olur. */
-private class WordPiece(val word: Int, val text: TextLayoutResult, val at: Offset, /** Kelimenin neresi: 0-1. */ val from: Float, val to: Float, val rtl: Boolean)
+internal class WordPiece(val word: Int, val text: TextLayoutResult, val at: Offset, /** Kelimenin neresi: 0-1. */ val from: Float, val to: Float, val rtl: Boolean)
 
 /** Kelimeleri tek tek ölçer. Böylece ışıltı ve yükselme komşu harflere bulaşmaz, kırpmaya da gerek kalmaz. */
-private fun wordPieces(text: TextLayoutResult, line: LyricLine, measurer: TextMeasurer): List<WordPiece> = buildList {
+internal fun wordPieces(text: TextLayoutResult, line: LyricLine, measurer: TextMeasurer): List<WordPiece> = buildList {
     val full = text.layoutInput.text.text
     var start = 0
     line.words.forEachIndexed { index, word ->
@@ -467,8 +469,13 @@ private fun Gap(row: LyricRow, isActive: Boolean, modifier: Modifier, time: () -
     },
 ) { Text("", fontSize = 16.sp) }
 
-/** Üstte ve [bottomPx]'te yumuşakça kaybolur; altı hiç görünmez. */
-private fun Modifier.softEdges(bottomPx: () -> Float) = graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
+/** Üstte ve [bottomPx]'te aşama aşama bulanıklaşıp kaybolur; altı hiç görünmez. */
+private fun Modifier.softEdges(bottomPx: () -> Float) = graphicsLayer {
+    // Denetimler çekilirken son her karede değişir; o sırada bulanıklık basamak basamak yenilenir.
+    val end = ((bottomPx() / 24f).roundToInt() * 24f).coerceAtMost(size.height)
+    renderEffect = if (end > 1f) edgeHaze(9.dp.toPx(), end * 0.20f, end * 0.26f, end).asComposeRenderEffect() else null
+    compositingStrategy = CompositingStrategy.Offscreen
+}.drawWithContent {
     drawContent()
     val end = bottomPx().coerceIn(1f, size.height)
     val soft = (72.dp.toPx() / end).coerceAtMost(0.4f)

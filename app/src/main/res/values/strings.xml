@@ -167,6 +167,28 @@
     <string name="welcome_finish">Dinlemeye başla</string>
     <string name="dismiss">Vazgeç</string>
     <string name="not_now">Şimdi değil</string>
+    <string name="show_news">Yenilikleri göster</string>
+    <string name="news_new">Yeni, %1$d / %2$d</string>
+    <string name="news_skip">Geç</string>
+    <string name="news_glass">Her şey camdan.</string>
+    <string name="news_glass_text">Altından geçen kapaklar süzülür. Aşağı kaydır, çubuk küçülsün. Şarkıya basılı tut, gerisi bulanıklaşsın.</string>
+    <string name="news_dj">DJ’in yeni hali.</string>
+    <string name="news_dj_text">Neyi ne zaman dinlediğine bakıp çalar, arada iki laf eder. Ana ekrandaki kartından başlat.</string>
+    <string name="news_mix">Şarkılar birbirine karışır.</string>
+    <string name="news_mix_text">Biten şarkı sıradakine vuruşu vuruşuna geçer, çevrimiçi olanlar da. Ses ayarlarından kapatabilirsin.</string>
+    <string name="news_lyric">Söz, kapağın altında.</string>
+    <string name="news_lyric_text">Söylenen satır oynatıcıda akar. Dokununca bütün söz açılır.</string>
+    <string-array name="news_dj_lines">
+        <item>Selam, nerede kalmıştık?</item>
+        <item>Bu saatte neyi açtığını biliyorum.</item>
+        <item>Kitaplığında tozlanan şarkılar var.</item>
+    </string-array>
+    <string-array name="news_lyric_lines">
+        <item>Pencereyi açık bırak bu gece</item>
+        <item>Yolu bilen kuşlar geçsin</item>
+        <item>Bahçede ay, elimde harita</item>
+        <item>Sabaha daha çok var</item>
+    </string-array>
     <string name="show_welcome">Karşılamayı baştan oynat</string>
 
     <!-- Ayarlar ve API anahtarı -->
@@ -297,6 +319,8 @@
     <string name="dj">DJ</string>
     <string name="dj_card">Sana göre çalar, arada iki laf eder</string>
     <string name="dj_intro">Neyi ne zaman dinlediğine, neyi atladığına bakar; dörder şarkılık bölümler hazırlar. Sen durdurana kadar sürer.</string>
+    <string name="dj_hello">Bırak ben çalayım</string>
+    <string name="dj_settings">DJ ayarları</string>
     <string name="dj_start">DJ’i başlat</string>
     <string name="dj_change">Havayı değiştir</string>
     <string name="dj_less">Bundan az çal</string>
@@ -326,71 +350,208 @@
     <string name="dj_offline">Bu istek kitaplığında yok, aramak için internet gerekiyor.</string>
     <string name="dj_forget">DJ’in öğrendiklerini sıfırla</string>
     <string name="dj_forgotten">Sıfırlandı. Dinleme geçmişin duruyor.</string>
-    <string name="dj_morning">Günaydın.</string>
-    <string name="dj_day">Selam.</string>
-    <string name="dj_evening">İyi akşamlar.</string>
-    <string name="dj_night">Geç saat oldu, sessizce başlayalım.</string>
+    <string-array name="dj_morning">
+        <item>Günaydın.</item>
+        <item>Günaydın, yavaştan başlayalım.</item>
+        <item>Günaydın. Önce kahve, sonra müzik. Ya da ikisi birden.</item>
+        <item>Hayırlı sabahlar, ses benden.</item>
+        <item>Gün yeni başlıyor, acele yok.</item>
+        <item>Günaydın, uyandıysak açıyorum.</item>
+    </string-array>
+    <string-array name="dj_day">
+        <item>Selam.</item>
+        <item>Selam, nerede kalmıştık?</item>
+        <item>Merhaba, güne biraz ses katalım.</item>
+        <item>Selam, sen işine bak, müzik bende.</item>
+        <item>Merhaba, günün ortasına bir mola.</item>
+        <item>Hoş geldin, hemen başlıyorum.</item>
+    </string-array>
+    <string-array name="dj_evening">
+        <item>İyi akşamlar.</item>
+        <item>İyi akşamlar, günün yorgunluğunu bırak.</item>
+        <item>Akşam oldu, ışıkları biraz kısabilirsin.</item>
+        <item>İyi akşamlar, bu saat müziğin saati.</item>
+        <item>Hoş geldin, akşamı ben devralıyorum.</item>
+        <item>Gün bitti sayılır, gerisi bizim.</item>
+    </string-array>
+    <string-array name="dj_night">
+        <item>Geç saat oldu, sessizce başlayalım.</item>
+        <item>Hâlâ ayaktayız demek.</item>
+        <item>Gece ilerledi, sakin gidelim.</item>
+        <item>Etraf sessiz, müzik bize kaldı.</item>
+        <item>Uyku tutmadıysa ben buradayım.</item>
+        <item>Gecenin en sakin yeri burası.</item>
+    </string-array>
     <string-array name="dj_now">
         <item>Bu saatlerde en çok açtığın isim %1$s. Onunla başlayalım.</item>
         <item>Günün bu vaktinde hep aynı isme dönüyorsun: %1$s.</item>
         <item>Saat bu olunca aklına gelen isim belli. Karşında %1$s.</item>
+        <item>Alışkanlıklarını bozmuyorum. Bu saatin ismi yine %1$s.</item>
+        <item>Senin için bu saatler biraz %1$s demek. Bozmayalım.</item>
+        <item>Tahmin etmek zor olmadı: bu vakitte %1$s.</item>
+        <item>Saate baktım, sıradakini zaten biliyordum. %1$s.</item>
+        <item>Bu saatin değişmezi geliyor: %1$s.</item>
+        <item>Hani bu saatlerde hep açtığın var ya. Evet, %1$s.</item>
+        <item>Rutini sevdiğini biliyorum. Önce %1$s, arkası da tanıdık.</item>
+        <item>Şu an tam %1$s saati, bence sen de öyle diyorsun.</item>
     </string-array>
     <string-array name="dj_now_plain">
         <item>Bu saatlerde dinlemeyi sevdiklerinle sürüyoruz.</item>
         <item>Günün bu vaktine alıştığın sesler geliyor.</item>
+        <item>Bu saatte neyi açtığını biliyorum, ona göre dizdim.</item>
+        <item>Sormadan çalıyorum, bu saatlerin hep böyle geçiyor.</item>
+        <item>Tanıdık bir saat, tanıdık şarkılar.</item>
+        <item>Bu vakte yakışanları seçtim, sen seçmişsin aslında.</item>
+        <item>Günün bu köşesi için birkaç şarkı.</item>
+        <item>Saat değişti, liste de ona uydu.</item>
     </string-array>
     <string-array name="dj_repeat">
         <item>Şunu son iki haftada %2$d kez açmışsın: %1$s. Bir kez daha.</item>
         <item>Son günlerde elinden düşmeyenler. Sırada %1$s, iki haftada %2$d kez.</item>
+        <item>%1$s. İki haftada %2$d kez. Saymadım sanma.</item>
+        <item>Buna fena taktın: %1$s. %2$d oldu, bir tane daha gelsin.</item>
+        <item>%2$d kez dinlemişsin, hâlâ sıkılmadın. O zaman %1$s.</item>
+        <item>Bıkana kadar çalmak serbest. %1$s, bu iki haftanın %2$d kez açılanı.</item>
+        <item>Gizli favorin artık gizli değil: %1$s, tam %2$d kez.</item>
+        <item>Şarkının adını duyunca güleceksin. %1$s, iki haftada %2$d kez.</item>
+        <item>Bunu atlarsam bana kızarsın: %1$s.</item>
+        <item>Son iki haftanın özeti tek şarkı: %1$s. %2$d kez.</item>
     </string-array>
     <string-array name="dj_repeat_plain">
         <item>Son günlerde elinden düşmeyenlerle devam.</item>
+        <item>Bu aralar hep bunlara dönüyorsun, ben de döndüm.</item>
+        <item>Takıldıkların var, biliyorum. Hepsi sırada.</item>
+        <item>Son iki haftan böyle geçti, bozmayalım.</item>
+        <item>Ezberledin artık ama yine de iyi geliyor.</item>
+        <item>Bu aralar ruh halin bu şarkılar.</item>
     </string-array>
     <string-array name="dj_throwback">
         <item>Bunları özlemiş olabilirsin. İlk şarkıyı en son %2$d ay önce açmışsın: %1$s.</item>
         <item>Biraz geriye gidelim. %1$s, en son %2$d ay önce.</item>
+        <item>%2$d aydır açmamışsın, belki unuttun. %1$s, hatırladın mı?</item>
+        <item>Araya %2$d ay girmiş. Bakalım %1$s hâlâ aynı hissettirecek mi?</item>
+        <item>Eski bir dost uğradı: %1$s. En son %2$d ay önce görüşmüştünüz.</item>
+        <item>Bir dönem çok dinliyordun, sonra %2$d ay ses çıkmadı. Sırada %1$s.</item>
+        <item>Rafın arkasından bir şey buldum. %1$s, %2$d ay olmuş.</item>
+        <item>%1$s seni bekliyordu. Tam %2$d aydır.</item>
+        <item>Bunu duyunca o günlere döneceksin. %1$s, %2$d ay önceden.</item>
+        <item>Sen unuttun, ben unutmadım: %1$s. %2$d ay geçmiş.</item>
     </string-array>
     <string-array name="dj_throwback_plain">
         <item>Bir süredir açmadığın ama sevdiğin şarkılar.</item>
         <item>Biraz geriye gidelim.</item>
+        <item>Bunlarla aran iyiydi, sonra araya başkaları girdi.</item>
+        <item>Eski defterleri açıyorum, güzel olanlarını.</item>
+        <item>Bir ara çok dinliyordun bunları.</item>
+        <item>Hatırlaman üç saniye sürer, söz.</item>
+        <item>Uzun zamandır uğramadığın bir köşe.</item>
     </string-array>
     <string-array name="dj_artist">
         <item>Birkaç şarkı boyunca sahne onun: %1$s.</item>
         <item>Şimdi tek bir isim: %1$s.</item>
+        <item>Araya kimseyi sokmuyorum. Sadece %1$s.</item>
+        <item>Birkaç şarkı %1$s ile kalalım, sonra yine karışırız.</item>
+        <item>Bu bölümün konusu belli: %1$s.</item>
+        <item>Tek kişilik bir geçit: %1$s.</item>
+        <item>Biraz %1$s dinleyelim, acelemiz yok.</item>
+        <item>Karıştırmak yok, sıradakiler aynı isimden. %1$s.</item>
+        <item>Bir isme takılmanın tam zamanı: %1$s.</item>
+        <item>Sahneyi boşalttım, %1$s geliyor.</item>
     </string-array>
     <string-array name="dj_liked">
         <item>Kalp bıraktığın şarkılardan bir demet.</item>
         <item>Bunları bir zamanlar beğenmiştin. Bakalım hâlâ öyle mi?</item>
+        <item>Kalpleri boşuna vermemişsin, hepsi güzel.</item>
+        <item>Senin seçtiklerin, benim sıram.</item>
+        <item>Beğendiklerinden seçtim, risk almıyorum.</item>
+        <item>Garanti bölge: hepsinin kalbi senden.</item>
+        <item>Bunlara kalp verirken ne düşünüyordun acaba?</item>
+        <item>Güvenli liman. Beğendiğin şarkılar.</item>
+        <item>Kalplerin arasından birkaç tane çektim.</item>
     </string-array>
     <string-array name="dj_unheard">
         <item>Bunlar telefonunda duruyor ama hiç çalmadın. Şans verelim.</item>
         <item>Kitaplığında tozlanan şarkılar var. İlk kez açıyoruz.</item>
+        <item>Bunları eklemişsin ama hiç açmamışsın. Merak etmiyor musun?</item>
+        <item>İndirdin, unuttun. Ben hatırladım.</item>
+        <item>Hiç açılmamış paketler gibi, birlikte bakalım.</item>
+        <item>Sıfır dinleme. Bugün o sayı değişiyor.</item>
+        <item>Bekleme salonunda oturanları içeri alıyorum.</item>
+        <item>Belki aralarında yeni favorin var, kim bilir.</item>
+        <item>Bunlar hâlâ sıra bekliyordu, sıra geldi.</item>
     </string-array>
     <string-array name="dj_decade">
         <item>Zamanda küçük bir yolculuk. Yıl %1$d ve sonrası.</item>
         <item>Takvimi geri alıyorum: %1$d ile başlayan yıllar.</item>
+        <item>Kemerleri bağla, %1$d yılına iniyoruz.</item>
+        <item>Bir dönem havası. %1$d ve sonrası.</item>
+        <item>O yılların kendi sesi var. %1$d ile başlayalım.</item>
+        <item>Saatleri değil, yılları geri aldım: %1$d.</item>
+        <item>%1$d ve sonrası. Bazı şeyler eskimiyor.</item>
+        <item>Radyoyu %1$d yılına ayarladım.</item>
     </string-array>
     <string-array name="dj_discover">
         <item>Şimdi yeni bir şey. Bunlar %1$s dinleyenlerin de sevdiği, senin hiç açmadığın şarkılar.</item>
         <item>Keşif zamanı. Çıkış noktamız %1$s, gerisi sana yeni.</item>
+        <item>%1$s seviyorsan bunlara da bir bak derim.</item>
+        <item>Bilmediğin bir sokağa sapıyoruz. Köşede %1$s var, kaybolmayız.</item>
+        <item>Bunları tanımıyorsun ama akrabalarını tanıyorsun: %1$s.</item>
+        <item>Yeni yüzler geliyor. Hepsinin yolu bir yerde %1$s ile kesişiyor.</item>
+        <item>Bana güven, %1$s seven bunları da sever.</item>
+        <item>Hep aynı şarkılar olmaz. %1$s tarafından yeni bir şeyler.</item>
+        <item>Risk alıyorum, ama ölçülü. Pusulamız %1$s.</item>
+        <item>Beğenmezsen atla, alınmam. %1$s çevresinden yeni isimler.</item>
     </string-array>
     <string-array name="dj_discover_plain">
         <item>Keşif zamanı. Bunları daha önce hiç açmadın.</item>
+        <item>Yepyeni şarkılar. Beğenmezsen atla, alınmam.</item>
+        <item>Hiç duymadığın bir şeyler çalalım.</item>
+        <item>Biraz merak, biraz şans. Sana yeni şarkılar.</item>
+        <item>Konfor alanından bir adım dışarı.</item>
+        <item>Bugün en az bir yeni şarkı seveceksin, iddia ediyorum.</item>
     </string-array>
     <string-array name="dj_release">
         <item>Taze çıkanlar. İlk sırada %1$s.</item>
         <item>Sevdiğin isimlerden yeni şarkılar var. Önce %1$s.</item>
+        <item>Fırından yeni çıktı: %1$s.</item>
+        <item>Kaçırmış olabilirsin, %1$s yeni bir şey çıkardı.</item>
+        <item>Yeni haberlerim var. %1$s yeni şarkıyla gelmiş.</item>
+        <item>Bunlar daha çok yeni. Açılışı %1$s yapıyor.</item>
+        <item>Sevdiklerin boş durmamış. Önce %1$s.</item>
+        <item>Henüz eskimemiş şarkılar, %1$s ile başlıyor.</item>
     </string-array>
     <string-array name="dj_request">
         <item>İsteğini aldım: %1$s.</item>
         <item>Hemen geliyor: %1$s.</item>
+        <item>Güzel istek. %1$s.</item>
+        <item>Sen iste yeter: %1$s.</item>
+        <item>Oldu bil. Sırada %1$s.</item>
+        <item>Bunu bekliyordum aslında: %1$s.</item>
+        <item>Baş üstüne, %1$s.</item>
+        <item>%1$s dedin, %1$s geliyor.</item>
+        <item>Not aldım, hatta açtım bile: %1$s.</item>
     </string-array>
     <string-array name="dj_changed">
         <item>Bu tutmadı, değiştiriyorum.</item>
         <item>Tamam, başka bir şey deneyelim.</item>
+        <item>Anladım, bu değilmiş.</item>
+        <item>Peki, o defteri kapattım.</item>
+        <item>Olur öyle, hemen toparlıyorum.</item>
+        <item>Mesaj alındı, yön değiştiriyorum.</item>
+        <item>Haklısın, şu an bunun sırası değildi.</item>
+        <item>Yanlış yerden girdim, baştan alalım.</item>
     </string-array>
-    <string name="dj_about_place">Kısa bilgi: %1$s, kuruluş %2$d, %3$s.</string>
-    <string name="dj_about_year">Kısa bilgi: %1$s, kuruluş %2$d.</string>
+    <string-array name="dj_about_place">
+        <item>Kısa bilgi: %1$s, kuruluş %2$d, %3$s.</item>
+        <item>Bu arada %1$s %2$d yılında kurulmuş. Yer: %3$s.</item>
+        <item>Merak edersen: %1$s, %3$s çıkışlı, yıl %2$d.</item>
+        <item>Hikâye %2$d yılında başlamış. Yer %3$s, isim %1$s.</item>
+    </string-array>
+    <string-array name="dj_about_year">
+        <item>Kısa bilgi: %1$s, kuruluş %2$d.</item>
+        <item>Bu arada %1$s %2$d yılında kurulmuş.</item>
+        <item>Hikâye %2$d yılında başlamış. İsim %1$s.</item>
+    </string-array>
     <string name="dj_title_now">Bu saatlerde</string>
     <string name="dj_title_repeat">Elinden düşmeyenler</string>
     <string name="dj_title_throwback">Özlediklerin</string>
@@ -427,7 +588,7 @@
     <string name="mix_title">DJ geçişi</string>
     <string name="mix_dj">DJ’de</string>
     <string name="mix_always">Her zaman</string>
-    <string name="mix_note">Biten şarkı sıradakine vuruşu vuruşuna karışır. Tempoları uzaksa yumuşak geçer. Sırayla çalan albüme, çevrimiçi ve yüksek çözünürlüklü şarkıya dokunmaz.</string>
+    <string name="mix_note">Biten şarkı sıradakine vuruşu vuruşuna karışır. Tempoları uzaksa biten yankıyla kesilir, sıradaki tam ölçü başında girer. Çevrimiçi şarkılar da karışır, sıradaki biraz önceden iner. Sırayla çalan albüme ve yüksek çözünürlüklü dosyaya dokunmaz.</string>
     <string name="speed_title">Çalma hızı</string>
     <string name="speed_note">Sesin tonu değişmez. Uygulama kapanınca normale döner.</string>
     <string name="care_title">Yedek ve bakım</string>
@@ -533,6 +694,8 @@
     <string name="update_checking">Bakılıyor</string>
     <string name="update_latest">En yeni sürüm kurulu: %1$s</string>
     <string name="update_loading">%1$s iniyor, yüzde %2$d</string>
+    <string name="update_found">%1$s çıktı</string>
+    <string name="update_download">İndirmek için dokun, %1$d MB</string>
     <string name="update_ready">%1$s hazır</string>
     <string name="update_install">Kur</string>
     <string name="update_installing">Kuruluyor</string>
@@ -548,6 +711,8 @@
     <string name="transfer_file">Dosyadan al</string>
     <string name="transfer_other">Bağlantısı olmayan liste için şarkıları her satıra “Sanatçı - Şarkı” diye yapıştır ya da CSV dosyası seç.</string>
     <string name="transfer_reading">Liste okunuyor</string>
+    <string name="transfer_reading_songs">Şarkılar okunuyor, %1$d / %2$d</string>
+    <string name="transfer_long">Spotify bağlantıdan en çok 100 şarkı veriyor. Daha uzunsa bilgisayardaki Spotify’da listeyi aç, Ctrl+A ile hepsini seç, Ctrl+C ile kopyala ve buraya yapıştır.</string>
     <string name="transfer_matching">Şarkılar bulunuyor, %1$d / %2$d</string>
     <string name="transfer_found">%2$d şarkının %1$d tanesi bulundu</string>
     <string name="transfer_owned">Telefonunda</string>
@@ -555,7 +720,7 @@
     <string name="transfer_name">Listenin adı</string>
     <string name="transfer_default">Aktarılan liste</string>
     <string name="transfer_save">Kitaplığa ekle</string>
-    <string name="transfer_part">Bağlantıdan yalnız ilk %1$d şarkı okunabildi. Tamamı için listeyi CSV olarak dışa aktarıp dosyadan al.</string>
+    <string name="transfer_part">Spotify bağlantıdan yalnız ilk %1$d şarkıyı veriyor. Tamamı için bilgisayardaki Spotify’da listeyi aç, Ctrl+A ve Ctrl+C yap, kopyaladığını buraya yapıştır. Bilgisayarın yoksa listeyi 100’er şarkılık parçalara böl, bağlantılarını alt alta yapıştır.</string>
     <string name="transfer_unknown">Bu bağlantı tanınmadı. Spotify, Apple Music, Deezer ve YouTube listeleri okunur.</string>
     <string name="transfer_private">Liste açılamadı. Gizli olabilir; paylaşım ayarını herkese açık yapıp yeniden dene.</string>
     <string name="transfer_offline">Ulaşılamadı. İnterneti denetleyip yeniden dene.</string>
@@ -751,6 +916,13 @@
     <string name="main_translator">Ana çeviri motoru</string>
     <string name="lyrics_files">Sözleri müzik klasörüne kaydet</string>
     <string name="lyrics_files_note">Telefondaki şarkının sözü, şarkının yanına aynı adla .lrc dosyası olarak yazılır. Başka müzik uygulamaları da okur.</string>
+    <string name="floating_bar">Kaydırınca çubuk küçülsün</string>
+    <string name="floating_bar_note">Aşağı kaydırınca gezinme küçük bir hapa, mini oynatıcı kapağına iner. Yukarı kaydırınca geri gelir.</string>
+    <string name="quick_actions">Hızlı seçenekler</string>
+    <string name="shuffle_everything">Hepsini karıştır</string>
+    <string name="all_options">Bütün seçenekler</string>
+    <string name="lyric_line">Oynatıcıda söz satırı</string>
+    <string name="lyric_line_note">Söylenen satır kapağın altında akar. Dokununca bütün söz açılır.</string>
     <string name="find_lyrics">Sözleri internetten bul</string>
     <string name="find_lyrics_note">lrclib.net’e yalnız şarkının ve sanatçının adı gider. Bulunan söz telefona kaydedilir, internetsiz de açılır.</string>
     <string name="lyrics_open">Sözleri göster</string>

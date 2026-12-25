@@ -10,13 +10,9 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.EnterTransition
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.State
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
@@ -74,7 +70,7 @@ val MiniCoverLeft = MiniMargin + (MiniHeight - MiniCoverSize) / 2
 val MiniCoverCorner = MiniCoverSize / 2
 
 /**
- * Gezinmenin üstünde yüzen hap. İçinde kapağın renkleri alttan yükselir; şarkının neresinde olduğu çalma düğmesinin
+ * Gezinmenin üstünde yüzen hap; camı [com.eren.muzik.ui.FloatingBars] çizer. Şarkının neresinde olduğu çalma düğmesinin
  * çevresindeki halkadan okunur. [arrivals] her arttığında kapak zıplar: sıraya bir şey eklendi. */
 @Composable
 fun MiniPlayer(
@@ -83,8 +79,6 @@ fun MiniPlayer(
     positionMs: () -> Long,
     coverHidden: () -> Boolean,
     arrivals: Int,
-    mesh: List<State<Color>>,
-    clock: State<Float>,
     onOpen: () -> Unit,
     onToggle: () -> Unit,
     onNext: () -> Unit,
@@ -112,11 +106,7 @@ fun MiniPlayer(
             modifier
                 .padding(horizontal = MiniMargin)
                 .fillMaxWidth()
-                .shadow(14.dp, CircleShape)
                 .clip(CircleShape)
-                .background(Color(0xFF232328))
-                .risingMesh(mesh, clock)
-                .border(1.dp, Color.White.copy(alpha = 0.10f), CircleShape)
                 .clickable(onClickLabel = stringResource(R.string.open_player), onClick = onOpen)
                 .heightIn(min = MiniHeight)
                 .padding(end = 8.dp),

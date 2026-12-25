@@ -216,7 +216,6 @@ internal fun WelcomeContent(step: Int, onStep: (Int) -> Unit, scan: ScanState, f
                 val label = when {
                     asking -> R.string.permission_grant
                     step == 0 -> R.string.welcome_start
-                    step == STEPS - 1 -> R.string.welcome_finish
                     else -> R.string.welcome_next
                 }
                 Text(stringResource(label), style = MaterialTheme.typography.titleMedium)
@@ -424,8 +423,8 @@ private fun ExtraCard(icon: Int, title: String, text: String, done: Boolean, onC
 }
 
 @Composable
-private fun Dots(step: Int) = Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-    repeat(STEPS) { i ->
+internal fun Dots(step: Int, count: Int = STEPS) = Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    repeat(count) { i ->
         val width by animateDpAsState(if (i == step) 24.dp else 8.dp, Motion.fastSpatial(), label = "nokta")
         val color by animateColorAsState(Color.White.copy(alpha = if (i == step) 1f else 0.35f), Motion.defaultEffects(), label = "nokta rengi")
         Box(Modifier.width(width.coerceAtLeast(0.dp)).height(8.dp).background(color, CircleShape))

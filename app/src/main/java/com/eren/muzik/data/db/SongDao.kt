@@ -78,7 +78,7 @@ abstract class SongDao {
     @Query("UPDATE songs SET missing = :missing WHERE id IN (:ids)")
     abstract suspend fun setMissing(ids: List<Long>, missing: Boolean)
 
-    @Query("SELECT id, media_uri FROM songs s WHERE $LOCAL AND $UNMEASURED AND missing = 0 AND id IN (:ids)")
+    @Query("SELECT id, media_uri FROM songs s WHERE $UNMEASURED AND missing = 0 AND id IN (:ids)")
     abstract suspend fun unmeasured(ids: List<Long>): List<CoverTarget>
 
     /** Çok dinlenenler önce ölçülür. */
@@ -88,7 +88,7 @@ abstract class SongDao {
     @Query("UPDATE songs SET lufs = :lufs, peak_db = :peakDb WHERE id = :id")
     abstract suspend fun setLoudness(id: Long, lufs: Double, peakDb: Double)
 
-    @Query("SELECT id, media_uri FROM songs s WHERE $LOCAL AND missing = 0 AND id IN (:ids)")
+    @Query("SELECT id, media_uri FROM songs s WHERE missing = 0 AND id IN (:ids)")
     abstract suspend fun files(ids: List<Long>): List<CoverTarget>
 
     @Upsert

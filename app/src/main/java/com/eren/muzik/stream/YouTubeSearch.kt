@@ -30,7 +30,7 @@ class YouTubeSearch(private val motor: Motor, private val cacheDir: File) {
             motor.ready()
             withTimeout(45_000) {
                 motor.use { runner ->
-                    runner.run(YtDlpCommand.search(cacheDir) + target, "ara-${count.incrementAndGet()}") { synchronized(lines) { lines += it } }
+                    runner.quick(YtDlpCommand.search(cacheDir) + target, "ara-${count.incrementAndGet()}") { synchronized(lines) { lines += it } }
                 }
             }
         } catch (_: MotorException) {

@@ -1,5 +1,9 @@
 package com.eren.muzik.transfer
 
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.async
 import com.eren.muzik.catalog.DeezerCatalog
 import com.eren.muzik.net.Http
 import com.eren.muzik.net.Json
@@ -17,10 +21,15 @@ class PlaylistReader(
     private val deezer: DeezerCatalog,
     private val spotify: String = "https://open.spotify.com",
 ) {
-    suspend fun read(text: String): TransferList {
-        val link = TransferLink.find(text) ?: return fromText(text)
+    /** Birden çok bağlantı alt alta yazılmışsa hepsi tek listede toplanır. [progress] uzun sürerse kaçıncı şarkıda olduğu. */
+    suspend fun read(text: String, progress: (done: Int, total: Int) -> Unit = { _, _ -> }): TransferList {
+        val links = TransferLink.all(text)
+        val songs = if (links.isEmpty()) TransferLink.songs(text).take(MOST) else emptyList()
+        if (links.isEmpty() && songs.isEmpty()) return fromText(text)
         return try {
-            open(if (link is TransferLink.Short) TransferLink.find(http.get(link.url).url)?.takeIf { it !is TransferLink.Short } ?: throw TransferException(TransferProblem.UNKNOWN_LINK) else link)
+            if (songs.isNotEmpty()) return songs(songs, progress)
+            val lists = links.map { link -> open(if (link is TransferLink.Short) TransferLink.find(http.get(link.url).url)?.takeIf { it !is TransferLink.Short } ?: throw TransferException(TransferProblem.UNKNOWN_LINK) else link) }
+            lists.singleOrNull() ?: TransferList(lists.first().name, lists.flatMap { it.tracks }.distinct())
         } catch (e: TransferException) {
             throw e
         } catch (_: JsonException) {
@@ -50,6 +59,31 @@ class PlaylistReader(
         is TransferLink.Short -> throw TransferException(TransferProblem.UNKNOWN_LINK)
     }
 
+    /** Her şarkının herkese açık küçük sayfası okunur. Kaldırılmış şarkı atlanır. */
+    private suspend fun songs(ids: List<String>, progress: (Int, Int) -> Unit): TransferList {
+        val tracks = ArrayList<TransferTrack>(ids.size)
+        ids.chunked(TOGETHER).forEach { some ->
+            progress(tracks.size, ids.size)
+            tracks += coroutineScope { some.map { id -> async { song(id) } }.awaitAll() }.filterNotNull()
+            delay(PAUSE_MS)
+        }
+        if (tracks.isEmpty()) throw TransferException(TransferProblem.PRIVATE)
+        return TransferList("", tracks)
+    }
+
+    private suspend fun song(id: String): TransferTrack? {
+        var wait = 2_000L
+        while (true) {
+            val answer = http.get("$spotify/embed/track/$id", limit = 2_000_000)
+            if (answer.code == 200) return parseSong(answer.text)
+            // Çok sorulunca beklemek gerekir; yarım liste vermektense yavaşlanır.
+            if (answer.code != 429 && answer.code < 500) return null
+            if (wait > 40_000) throw IOException("Spotify ${answer.code}")
+            delay(wait)
+            wait *= 2
+        }
+    }
+
     private suspend fun page(url: String): String {
         val answer = http.get(url, limit = 12_000_000)
         if (answer.code != 200) throw TransferException(TransferProblem.PRIVATE)
@@ -59,6 +93,10 @@ class PlaylistReader(
     companion object {
         /** Gömülü oynatıcı en çok bu kadar şarkı verir. */
         private const val SPOTIFY_MOST = 100
+        /** Tek seferde okunan şarkı. */
+        private const val MOST = 3_000
+        private const val TOGETHER = 4
+        private const val PAUSE_MS = 150L
         private val ON_APPLE = Regex("\\s+on\\s+Apple\\s+Music$|^Apple\\s+Music[’']t[ea]\\s+")
         private val TITLE = Regex("<meta property=\"og:title\" content=\"([^\"]*)\"")
 
@@ -68,10 +106,16 @@ class PlaylistReader(
             return html.substring(from, html.indexOf("</script>", from).takeIf { it >= 0 } ?: return null)
         }
 
+        private fun entity(html: String): JsonObject? =
+            script(html, "__NEXT_DATA__")?.let { listOf("props", "pageProps", "state", "data", "entity").fold(Json.parse(it) as JsonObject?) { at, name -> at?.obj(name) } }
+
+        internal fun parseSong(html: String): TransferTrack? {
+            val song = entity(html) ?: return null
+            return TransferTrack(song.text("name") ?: song.text("title") ?: return null, song.objects("artists").mapNotNull { it.text("name") }.joinToString(", "), song.long("duration") ?: 0)
+        }
+
         internal fun parseSpotify(html: String): TransferList {
-            val root = Json.parse(script(html, "__NEXT_DATA__") ?: throw TransferException(TransferProblem.PRIVATE))
-            val entity = listOf("props", "pageProps", "state", "data", "entity").fold(root as JsonObject?) { at, name -> at?.obj(name) }
-                ?: throw TransferException(TransferProblem.PRIVATE)
+            val entity = entity(html) ?: throw TransferException(TransferProblem.PRIVATE)
             val tracks = entity.objects("trackList").mapNotNull { item ->
                 TransferTrack(item.text("title") ?: return@mapNotNull null, item.text("subtitle").orEmpty().replace('\u00A0', ' '), item.long("duration") ?: 0)
             }

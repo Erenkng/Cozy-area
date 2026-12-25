@@ -14,6 +14,12 @@ interface YtDlpRunner {
      */
     suspend fun run(args: List<String>, id: String, onLine: (String) -> Unit): RunResult
 
+    /** [run] gibi, ama kısa işler için: açık duran motora sorar, varsa saniyeler kazandırır. İptali işi değil, beklemeyi keser. */
+    suspend fun quick(args: List<String>, id: String, onLine: (String) -> Unit): RunResult = run(args, id, onLine)
+
+    /** Açık motoru ve bu komutları önden hazırlar. */
+    suspend fun warm(commands: List<List<String>>) = Unit
+
     /** İşi ve başlattığı alt süreçleri (QuickJS, ffmpeg) öldürür. */
     suspend fun cancel(id: String)
 

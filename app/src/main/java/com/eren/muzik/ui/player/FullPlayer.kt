@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.player
 
+import com.eren.muzik.ui.dj.DjHorizon
 import kotlin.math.roundToInt
 import androidx.compose.ui.layout.layout
 import com.eren.muzik.ui.tablet.rememberTabletop
@@ -21,7 +22,6 @@ import kotlinx.coroutines.delay
 import com.eren.muzik.ui.components.lightBlur
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.Crossfade
 import androidx.compose.animation.VectorConverter
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
@@ -188,6 +188,8 @@ fun FullPlayer(
     swipe: Boolean,
     /** DJ konuşuyorsa söylediği. */
     saying: DjSaying?,
+    /** Kapağın altında söylenen satır. */
+    showLyricLine: Boolean,
     actions: PlayerActions,
     modifier: Modifier = Modifier,
 ) {
@@ -230,6 +232,7 @@ fun FullPlayer(
     // İzin verilince çıkış yeniden okunur.
     var permissionTurn by remember { mutableIntStateOf(0) }
     val output = rememberOutput(permissionTurn)
+    LaunchedEffect(sheet) { snapshotFlow { sheet.progress >= 1f }.collect { if (it) sheet.arrived() } }
     LaunchedEffect(growing) { snapshotFlow { sheet.progress < 0.98f }.collect { if (it) growing.close() } }
     val context = LocalContext.current
     val clock = rememberCoverClock(living && now.isPlaying)
@@ -270,7 +273,11 @@ fun FullPlayer(
                     }.drawBehind { drawRect(background.value) },
                 ) {
                     Ambient(cover, { page -> items.getOrNull(page)?.let { pageCovers[it.id] } }, song.coverKey, Modifier.driftingAmbient(clock, ambientLife))
-                    if (lyricsOpen || reading > 0f || stage) LiquidGround(rememberMeshColors(song.coverKey, song.coverColor, exact = true), clock, rememberBeatFlow(beat, beatPercent, lyricsOpen && now.isPlaying)) { maxOf(reading, speaking.value) }
+                    if (stage) DjHorizon(
+                        song.coverKey, song.coverColor, now.isPlaying, saying != null, working = false, (saying ?: lastSaying)?.word ?: 0, (saying ?: lastSaying)?.line, remember { BeatFlow() },
+                        Modifier.fillMaxSize().graphicsLayer { alpha = speaking.value },
+                    )
+                    if (lyricsOpen || reading > 0f) LiquidGround(rememberMeshColors(song.coverKey, song.coverColor, exact = true), clock, rememberBeatFlow(beat, beatPercent, lyricsOpen && now.isPlaying)) { reading }
                 }
                 Box(Modifier.graphicsLayer { alpha = 1f - maxOf(reading, speaking.value) }) {
                     CoverArea(song, queue, songOf, side, width, sheet, cover, Modifier.livingCover(clock, coverLife), positionMs, haptics, actions) { itemId, shown ->
@@ -280,10 +287,15 @@ fun FullPlayer(
                 }
                 (saying ?: lastSaying)?.takeIf { stage }?.let {
                     DjStage(
-                        it, saying != null, song.coverKey, song.coverColor, (side * 0.78f).coerceAtMost(320.dp), speaking,
+                        it, saying != null, speaking,
                         Modifier.fillMaxWidth().padding(top = 60.dp).height(MeltTop + side + MeltHeight - 60.dp).graphicsLayer { alpha = segment(sheet.progress, 0.6f, 1f) },
                     )
                 }
+                if (showLyricLine && !lyricsOpen && saying == null) LiveLyric(
+                    lyrics, translation, liveMs, now.isPlaying, actions.toggleLyrics,
+                    // Kapağın zemine eridiği yerde durur, düzeni itmez.
+                    Modifier.padding(top = MeltTop + side - 44.dp - LyricBleed).height(MeltHeight + 30.dp + LyricBleed * 2).graphicsLayer { alpha = segment(sheet.progress, 0.85f, 1f) * (1f - maxOf(reading, speaking.value)) },
+                )
                 if (lyricsOpen || reading > 0f) {
                     val short = MeltTop + side + MeltHeight - 60.dp
                     val shortPx = with(LocalDensity.current) { short.toPx() }
@@ -319,7 +331,8 @@ fun FullPlayer(
                             lyricsOpen && hasLyrics, Modifier.offset(x = 10.dp),
                             transitionSpec = { fadeIn(Motion.defaultEffects()) togetherWith fadeOut(Motion.fade()) }, label = "ad düğmeleri",
                         ) { reading ->
-                            Row {
+                            // Sözlerde büyük ekrandaki gibi koyu bir hapın içinde durur.
+                            Row(if (reading) Modifier.padding(end = 10.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.28f)).padding(4.dp) else Modifier, Arrangement.spacedBy(if (reading) 4.dp else 0.dp)) {
                                 if (reading) {
                                     TranslateButton(translation, actions.lyrics.translate)
                                     lyrics.saved?.let { LyricsMenu(it, translation, beatPercent, actions.lyrics) }
@@ -434,11 +447,11 @@ private fun CoverArea(
                 scaleY = scale
                 // Önce ortaya gelir, sonra ortada büyür.
                 val centered = (width - side * scale).toPx() / 2
-                translationX = lerp(MiniCoverLeft.toPx(), centered, segment(p, 0f, 0.55f)) - scale * left
+                translationX = lerp(MiniCoverLeft.toPx() + sheet.coverShift.x, centered, segment(p, 0f, 0.55f)) - scale * left
                 // Şeridin içinde kapak bulanık payın altından başlar; ölçeklenince o pay da küçülür.
                 val top = MeltTop.toPx()
                 val miniTop = sheet.miniTopPx.floatValue + (sheet.miniHeightPx.floatValue - MiniCoverSize.toPx()) / 2
-                translationY = lerp(miniTop, top, p) - scale * top
+                translationY = lerp(miniTop + sheet.coverShift.y, top, p) - scale * top
                 shape = CoverWindow(
                     inset = lerp(left, 0f, p),
                     top = lerp(top, 0f, melt()),
@@ -680,7 +693,7 @@ private fun DjPill(onClick: () -> Unit) {
         Modifier.minimumInteractiveComponentSize().clip(CircleShape).background(Color.White).clickable(onClickLabel = label, role = Role.Button, onClick = onClick).padding(horizontal = 12.dp, vertical = 5.dp),
         Arrangement.spacedBy(6.dp), Alignment.CenterVertically,
     ) {
-        Icon(painterResource(R.drawable.ic_smart), label, Modifier.size(16.dp), tint = Color.Black)
+        Icon(painterResource(R.drawable.ic_refresh), label, Modifier.size(16.dp), tint = Color.Black)
         Text(stringResource(R.string.dj), style = MaterialTheme.typography.labelMedium, color = Color.Black)
     }
 }

@@ -187,6 +187,18 @@ class LibraryViewModel(private val app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { container.settings.setLivingCover(value) }
     }
 
+    val floatingBar: StateFlow<Boolean> = container.settings.floatingBar.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+
+    fun setFloatingBar(value: Boolean) {
+        viewModelScope.launch { container.settings.setFloatingBar(value) }
+    }
+
+    val lyricLine: StateFlow<Boolean> = container.settings.lyricLine.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+
+    fun setLyricLine(value: Boolean) {
+        viewModelScope.launch { container.settings.setLyricLine(value) }
+    }
+
     val findLyrics: StateFlow<Boolean> = container.settings.findLyrics.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
 
     val downloadQuality: StateFlow<DownloadQuality> = container.settings.downloadQuality.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DownloadQuality.COMPATIBLE)

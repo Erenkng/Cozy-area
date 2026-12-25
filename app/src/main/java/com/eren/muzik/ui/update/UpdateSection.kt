@@ -77,6 +77,7 @@ fun UpdateSection(viewModel: UpdateViewModel = viewModel()) = Section(null) {
     SwitchItem(stringResource(R.string.auto_update), stringResource(R.string.auto_update_note), automatic, viewModel::setAutomatic)
     when (val now = state) {
         is UpdateState.Ready -> Item(stringResource(R.string.update_ready, now.release.version), stringResource(R.string.update_install)) { if (!viewModel.install()) asking = true }
+        is UpdateState.Found -> Item(stringResource(R.string.update_found, now.release.version), stringResource(R.string.update_download, now.release.megabytes)) { viewModel.check() }
         else -> Item(
             stringResource(if (now is UpdateState.Installing) R.string.update_installing else R.string.update_check),
             when (now) {
@@ -92,21 +93,31 @@ fun UpdateSection(viewModel: UpdateViewModel = viewModel()) = Section(null) {
     if (asking) AllowDialog { asking = false }
 }
 
-/** Ana ekranda, yeni sürüm indiyse. */
+/** Ana ekranda, yeni sürüm indiyse ya da mobil veride bulunduysa. */
 @Composable
 fun UpdateCard(viewModel: UpdateViewModel = viewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val release = (state as? UpdateState.Ready)?.release ?: return
+    val ready = state as? UpdateState.Ready
+    val loading = state as? UpdateState.Loading
+    val release = ready?.release ?: (state as? UpdateState.Found)?.release
+    // Kullanıcının istediği indirme de burada izlenir; kendiliğinden inen sessizdir.
+    var asked by remember { mutableStateOf(false) }
+    if (release == null && !(asked && loading != null)) return
     var asking by remember { mutableStateOf(false) }
     Row(
         Modifier.fillMaxWidth().padding(16.dp, 0.dp, 16.dp, 12.dp).clip(RoundedCornerShape(22.dp)).background(Color.White.copy(alpha = 0.1f)).padding(16.dp, 10.dp, 10.dp, 10.dp),
         Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(stringResource(R.string.update_ready, release.version), style = MaterialTheme.typography.titleMedium)
-            Text(release.notes.lineSequence().firstOrNull()?.ifBlank { null } ?: stringResource(R.string.update_restart_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(
+                if (release == null) stringResource(R.string.update_loading, loading?.version.orEmpty(), ((loading?.progress ?: 0f) * 100).toInt()) else stringResource(if (ready != null) R.string.update_ready else R.string.update_found, release.version),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            if (release != null) Text(if (ready != null) stringResource(R.string.update_restart_note) else stringResource(R.string.update_download, release.megabytes), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
-        Button({ if (!viewModel.install()) asking = true }, colors = ButtonDefaults.buttonColors(Color.White, BrandInk)) { Text(stringResource(R.string.update_install)) }
+        if (release != null) Button({ if (ready == null) { asked = true; viewModel.check() } else if (!viewModel.install()) asking = true }, colors = ButtonDefaults.buttonColors(Color.White, BrandInk)) {
+            Text(stringResource(if (ready != null) R.string.update_install else R.string.download))
+        }
     }
     if (asking) AllowDialog { asking = false }
 }

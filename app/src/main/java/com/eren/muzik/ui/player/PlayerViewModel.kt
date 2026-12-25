@@ -54,6 +54,21 @@ data class TranslationView(
     val cloud: Boolean = false,
 )
 
+/** Ekrandaki sözde çeviri: [shown] görünsün mü, [asked] kullanıcı bu şarkı için istedi mi, [done] daha önce yapılmış mı? */
+internal data class TranslationTurn(val songId: Long?, val words: Lyrics?, val done: Boolean, val shown: Boolean, val asked: Boolean) {
+    /** Çevirmene ancak kullanıcı istediyse ve çevirisi yoksa gidilir. */
+    val work get() = songId != null && words != null && asked && !done
+
+    companion object {
+        /** [on] düğmenin son hali, [wanted] düğmesine basılan şarkı. */
+        fun of(view: LyricsView, on: Boolean, wanted: Long?): TranslationTurn {
+            val mine = view.songId != null && wanted == view.songId
+            val done = view.saved?.translation != null
+            return TranslationTurn(view.songId, view.saved?.lyrics, done, on && (mine || done), on && mine)
+        }
+    }
+}
+
 data class QueueView(val current: QueueEntry? = null, val upcoming: List<QueueEntry> = emptyList())
 
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
@@ -155,14 +170,22 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { container.settings.setTranslationFirst(value) }
     }
 
-    /** Çeviri açıkken açılan her yabancı sözü çevirir; ekran görünürken çağrılır. */
+    /** Kullanıcının bu açılışta çevrilmesini istediği şarkı. */
+    private val wanted = MutableStateFlow<Long?>(null)
+
+    /**
+     * Çeviri açıkken yalnız daha önce çevrilmiş söz çevirisiyle görünür. Yeni çeviri ancak düğmesine basılan şarkıda
+     * yapılır: kendiliğinden çevirmek DeepL hakkını boşa harcar.
+     */
     suspend fun keepTranslated() {
         container.settings.onNewTranslationMethod { container.lyricsTranslation.clear() }
-        combine(lyrics, container.settings.translateLyrics) { view, on -> Triple(view.songId, view.saved?.lyrics, on) }
-            .distinctUntilChanged()
-            .collectLatest { (id, words, on) ->
-                _translation.update { it.copy(on = on, missing = emptyList(), asking = false, failed = false, needed = true) }
-                if (id != null && words != null && on) translate(id, words)
+        combine(lyrics, container.settings.translateLyrics, wanted, TranslationTurn::of)
+            // Çeviri bitip kaydedilince yeniden başlamaz.
+            .distinctUntilChanged { a, b -> a.copy(done = b.done) == b }
+            .collectLatest { turn ->
+                if (turn.songId != wanted.value) wanted.value = null
+                _translation.update { it.copy(on = turn.shown, missing = emptyList(), asking = false, failed = false, needed = true) }
+                if (turn.work) translate(turn.songId!!, turn.words!!)
             }
     }
 
@@ -174,6 +197,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
                 now.missing.isNotEmpty() -> _translation.update { it.copy(asking = true) }
                 else -> {
                     _translation.update { it.copy(justAsked = !now.on) }
+                    wanted.value = if (now.on) null else lyrics.value.songId
                     container.settings.setTranslateLyrics(!now.on)
                 }
             }

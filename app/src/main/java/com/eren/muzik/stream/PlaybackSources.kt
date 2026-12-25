@@ -1,5 +1,10 @@
 package com.eren.muzik.stream
 
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
+import com.eren.muzik.library.SavedAudio
+import androidx.media3.common.C
+import android.media.MediaDataSource
 import android.content.Context
 import android.net.Uri
 import androidx.annotation.OptIn
@@ -32,8 +37,10 @@ class PlaybackSources(
     private val quality: suspend () -> OnlineQuality,
     /** Katalog anahtarından video kimliği. */
     private val locate: suspend (key: String) -> String,
+    /** Videosu daha önce bulunduysa kimliği; aramaz. */
+    private val known: suspend (key: String) -> String?,
     resolver: () -> AudioResolver,
-) : DataSource.Factory {
+) : DataSource.Factory, SavedAudio {
     /** Motor yalnız çevrimiçi şarkıda kurulur; bozulursa yerel çalma etkilenmez. */
     private val resolver by lazy(resolver)
 
@@ -54,7 +61,7 @@ class PlaybackSources(
         }
         val uri = OnlineUri.of(videoId)
         // Tamamı telefondaysa hangi kalitede olduğu önemsiz; internet ve bekleme gerekmez.
-        val complete = cache.keys.firstOrNull { it.startsWith("$uri|") && isComplete(it) }
+        val complete = complete(uri)
         val choice = runBlockingOrStop { quality() }
         // Farklı biçimlerin parçaları karışmasın diye önbellek anahtarında biçim de var.
         val key = complete ?: "$uri|${runBlockingOrStop { resolver.resolve(videoId, choice) }.format}"
@@ -66,6 +73,62 @@ class PlaybackSources(
             }
             .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
             .createDataSource()
+    }
+
+    private fun complete(uri: String): String? = cache.keys.firstOrNull { it.startsWith("$uri|") && isComplete(it) }
+
+    private suspend fun saved(mediaUri: String): String? = OnlineUri.key(mediaUri)?.let { known(it) }?.let { complete(OnlineUri.of(it)) }
+
+    /** Sırası yaklaşan şarkının videosunu ve ses adresini önden bulur; sesi indirmez. Olmazsa susar, çalarken yeniden denenir. */
+    suspend fun ahead(mediaUri: String) {
+        val key = OnlineUri.key(mediaUri) ?: return
+        try {
+            if (withContext(Dispatchers.IO) { saved(mediaUri) } == null) resolver.resolve(locate(key), quality())
+        } catch (_: OnlineAudioException) {
+        } catch (_: SearchException) {
+        }
+    }
+
+    override suspend fun ready(mediaUri: String): Boolean = withContext(Dispatchers.IO) { saved(mediaUri) != null }
+
+    override suspend fun open(mediaUri: String): MediaDataSource? = withContext(Dispatchers.IO) { saved(mediaUri)?.let(::CachedAudio) }
+
+    /** Yalnız önbellekten okur; eksik çıkarsa hata verir, ağa gitmez. */
+    private inner class CachedAudio(private val key: String) : MediaDataSource() {
+        private val length = ContentMetadata.getContentLength(cache.getContentMetadata(key))
+        private var source: DataSource? = null
+        private var at = -1L
+
+        override fun getSize(): Long = length
+
+        @Synchronized
+        override fun readAt(position: Long, buffer: ByteArray, offset: Int, size: Int): Int {
+            if (position >= length) return -1
+            if (size == 0) return 0
+            if (position != at) {
+                close()
+                val fresh = CacheDataSource.Factory().setCache(cache).setCacheKeyFactory { key }.setCacheWriteDataSinkFactory(null).createDataSource()
+                source = fresh
+                fresh.open(DataSpec.Builder().setUri(key).setKey(key).setPosition(position).build())
+                at = position
+            }
+            var done = 0
+            // Parça sınırında kısa döner; çözücü eksik okumayı dosya sonu sanmasın.
+            while (done < size) {
+                val read = checkNotNull(source).read(buffer, offset + done, size - done)
+                if (read == C.RESULT_END_OF_INPUT) break
+                done += read
+            }
+            at += done
+            return if (done == 0) -1 else done
+        }
+
+        @Synchronized
+        override fun close() {
+            source?.close()
+            source = null
+            at = -1
+        }
     }
 
     private fun isComplete(key: String): Boolean {

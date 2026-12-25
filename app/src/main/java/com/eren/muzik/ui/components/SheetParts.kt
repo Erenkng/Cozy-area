@@ -1,5 +1,8 @@
 package com.eren.muzik.ui.components
 
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
@@ -72,8 +75,8 @@ fun SongSheetBody(
             }
             action()
         }
-        lines.forEachIndexed { i, line ->
-            SheetRow(line.icon, line.text, Modifier.rises(i + 1), line.enabled, line.onClick)
+        Column(Modifier.padding(horizontal = 12.dp), Arrangement.spacedBy(2.dp)) {
+            lines.forEachIndexed { i, line -> SheetRow(line.icon, line.text, Modifier.rises(i + 1).grouped(i, lines.size), line.enabled, line.onClick) }
         }
         AnimatedVisibility(factsOpen) {
             Column(Modifier.padding(22.dp, 4.dp, 22.dp, 12.dp), Arrangement.spacedBy(8.dp)) {
@@ -98,11 +101,22 @@ fun SheetRow(@DrawableRes icon: Int, text: String, modifier: Modifier = Modifier
     Text(text, style = MaterialTheme.typography.bodyLarge, color = tint)
 }
 
+/** Bitişik kartların köşesi: ilkinin üstü ve sonuncunun altı yuvarlak, aralar küçük. Panelin köşesi 32 - boşluk 10. */
+fun groupShape(index: Int, count: Int): RoundedCornerShape {
+    val top = if (index == 0) 22.dp else 6.dp
+    val bottom = if (index == count - 1) 22.dp else 6.dp
+    return RoundedCornerShape(top, top, bottom, bottom)
+}
+
+private fun Modifier.grouped(index: Int, count: Int) = clip(groupShape(index, count)).background(Color.White.copy(alpha = 0.09f))
+
 /** Üç nokta menüsü: adı ve satırları olan küçük panel. */
 @Composable
 fun MenuSheet(title: String, lines: List<SheetLine>, onDismiss: () -> Unit) = SongSheet(onDismiss) {
     Column(Modifier.navigationBarsPadding().padding(bottom = 12.dp)) {
         Text(title, Modifier.padding(22.dp, 0.dp, 22.dp, 8.dp), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        lines.forEach { line -> SheetRow(line.icon, line.text, enabled = line.enabled) { onDismiss(); line.onClick() } }
+        Column(Modifier.padding(horizontal = 12.dp), Arrangement.spacedBy(2.dp)) {
+            lines.forEachIndexed { i, line -> SheetRow(line.icon, line.text, Modifier.grouped(i, lines.size), line.enabled) { onDismiss(); line.onClick() } }
+        }
     }
 }

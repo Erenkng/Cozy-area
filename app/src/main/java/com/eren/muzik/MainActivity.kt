@@ -1,5 +1,9 @@
 package com.eren.muzik
 
+import androidx.compose.runtime.remember
+import com.eren.muzik.ui.onboarding.NewsScreen
+import com.eren.muzik.ui.onboarding.News
+import com.eren.muzik.data.SongListItem
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.collectLatest
@@ -65,6 +69,9 @@ class MainActivity : ComponentActivity() {
             repeatOnLifecycle(Lifecycle.State.STARTED) { container.findUpdate() }
         }
         lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) { container.keepEngineWarm() }
+        }
+        lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) { container.keepLyricsFiles() }
         }
         // Yanına gelen telefonu yalnız ekrandayken dinler.
@@ -91,6 +98,7 @@ class MainActivity : ComponentActivity() {
                     val library: LibraryViewModel = viewModel()
                     val songs by library.songs.collectAsStateWithLifecycle()
                     val welcomed by container.settings.welcomed.collectAsStateWithLifecycle(null)
+                    val newsSeen by container.settings.newsSeen.collectAsStateWithLifecycle(null)
                     val gone by splashGone.collectAsStateWithLifecycle()
                     LaunchedEffect(welcomed, songs != null) {
                         if (welcomed == null || welcomed == true && songs == null) return@LaunchedEffect
@@ -101,11 +109,17 @@ class MainActivity : ComponentActivity() {
                         delay(1_200)
                         splashGone.value = true
                     }
-                    Intro(released = gone) { Root(welcomed) }
+                    Intro(released = gone) {
+                        // Yeni kapaklar yenilik ekranındaki örneklerde görünür.
+                        val covers = remember(songs) { songs?.songs.orEmpty().filter { it.coverKey != null }.distinctBy { it.coverKey }.take(6) }
+                        Root(welcomed, newsSeen, covers)
+                    }
                 }
             }
         }
     }
+
+    private enum class Stage { WAIT, WELCOME, NEWS, APP }
 
     private val splashGone = MutableStateFlow(false)
     private var ready = false
@@ -124,19 +138,32 @@ class MainActivity : ComponentActivity() {
     }
 
     @Composable
-    private fun Root(welcomed: Boolean?) {
+    private fun Root(welcomed: Boolean?, newsSeen: Int?, covers: List<SongListItem>) {
         val shared by sharedText.collectAsStateWithLifecycle()
         fun setWelcomed(value: Boolean) {
             lifecycleScope.launch { container.settings.setWelcomed(value) }
         }
-        Crossfade(welcomed, animationSpec = tween(if (welcomed == null) 0 else 350), label = "karşılama") { seen ->
-            when {
-                seen == null -> Unit
-                !seen -> WelcomeScreen(onDone = { setWelcomed(true) })
-                else -> AppScreen(
+        // İlk kurulumda karşılamanın arkasından, güncellemede açılışta: görülmemiş yenilikler bir kez.
+        val stage = if (welcomed == null || newsSeen == null) Stage.WAIT else if (!welcomed) Stage.WELCOME else if (newsSeen < News.latest) Stage.NEWS else Stage.APP
+        Crossfade(stage, animationSpec = tween(if (stage == Stage.WAIT) 0 else 350), label = "karşılama") { shown ->
+            when (shown) {
+                Stage.WAIT -> Unit
+                Stage.WELCOME -> WelcomeScreen(onDone = { setWelcomed(true) })
+                Stage.NEWS -> {
+                    // Kapanırken boşalmasın diye açıldığı andaki liste kalır.
+                    val news = remember { News.after(newsSeen ?: 0) }
+                    NewsScreen(news, covers) { lifecycleScope.launch { container.settings.setNewsSeen(News.latest) } }
+                }
+                Stage.APP -> AppScreen(
                     shared,
                     onSharedTextRead = { sharedText.value = null },
-                    onWelcome = { setWelcomed(false) },
+                    onWelcome = {
+                        lifecycleScope.launch {
+                            container.settings.setNewsSeen(0)
+                            container.settings.setWelcomed(false)
+                        }
+                    },
+                    onNews = { lifecycleScope.launch { container.settings.setNewsSeen(0) } },
                 )
             }
         }

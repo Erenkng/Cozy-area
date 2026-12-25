@@ -34,7 +34,8 @@ data class TransferRow(val wanted: TransferTrack, val owned: SongListItem? = nul
 
 sealed interface TransferState {
     data object Idle : TransferState
-    data object Reading : TransferState
+    /** [total] sıfırsa ne kadar süreceği belli değil. */
+    data class Reading(val done: Int = 0, val total: Int = 0) : TransferState
     data class Matching(val done: Int, val total: Int) : TransferState
     data class Failed(val problem: TransferProblem) : TransferState
     data class Ready(val name: String, val rows: List<TransferRow>, val partial: Boolean, val saving: Boolean = false) : TransferState
@@ -47,7 +48,7 @@ class TransferViewModel(app: Application) : AndroidViewModel(app) {
     val state: StateFlow<TransferState> = _state
     private var job: Job? = null
 
-    fun read(text: String) = start { container.playlistReader.read(text) }
+    fun read(text: String) = start { container.playlistReader.read(text, ::reading) }
 
     /** Seçilen CSV ya da metin dosyası; adı listenin adı olur. */
     fun readFile(uri: Uri, name: String) = start {
@@ -58,8 +59,12 @@ class TransferViewModel(app: Application) : AndroidViewModel(app) {
                 null
             }
         }
-        val list = container.playlistReader.read(text ?: throw TransferException(TransferProblem.EMPTY))
+        val list = container.playlistReader.read(text ?: throw TransferException(TransferProblem.EMPTY), ::reading)
         list.copy(name = list.name.ifEmpty { name.substringBeforeLast('.').replace('_', ' ') })
+    }
+
+    private fun reading(done: Int, total: Int) {
+        _state.value = TransferState.Reading(done, total)
     }
 
     fun reset() {
@@ -70,7 +75,7 @@ class TransferViewModel(app: Application) : AndroidViewModel(app) {
     private fun start(load: suspend () -> TransferList) {
         job?.cancel()
         job = viewModelScope.launch {
-            _state.value = TransferState.Reading
+            _state.value = TransferState.Reading()
             _state.value = try {
                 val list = load()
                 TransferState.Ready(list.name, match(list.tracks), list.partial)

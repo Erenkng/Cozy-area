@@ -1,0 +1,276 @@
+package com.eren.muzik.ui.onboarding
+
+import com.eren.muzik.ui.components.rememberBackdrop
+import com.eren.muzik.ui.components.feeds
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.runtime.mutableStateOf
+import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringArrayResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.eren.muzik.R
+import com.eren.muzik.data.LyricLine
+import com.eren.muzik.data.LyricWord
+import com.eren.muzik.data.Lyrics
+import com.eren.muzik.data.LyricsState
+import com.eren.muzik.data.SongLyrics
+import com.eren.muzik.data.SongListItem
+import com.eren.muzik.ui.components.Cover
+import com.eren.muzik.ui.components.glass
+import com.eren.muzik.ui.dj.DjHorizon
+import com.eren.muzik.ui.dj.SpokenLine
+import com.eren.muzik.ui.dj.stageStyle
+import com.eren.muzik.ui.motion.Motion
+import com.eren.muzik.ui.motion.lerp
+import com.eren.muzik.ui.motion.segment
+import com.eren.muzik.ui.player.BeatFlow
+import com.eren.muzik.ui.player.LiveLyric
+import com.eren.muzik.ui.player.LyricsView
+import com.eren.muzik.ui.player.TranslationView
+import com.eren.muzik.ui.theme.BrandInk
+import kotlinx.coroutines.delay
+import kotlin.math.abs
+import kotlin.math.sin
+
+/** Güncellemeyle gelen özellik. [since] geldiği sürüm kodu; o sürümden önce son kez bakan görür. */
+enum class News(val since: Int, @param:StringRes val title: Int, @param:StringRes val text: Int) {
+    GLASS(38, R.string.news_glass, R.string.news_glass_text),
+    DJ(37, R.string.news_dj, R.string.news_dj_text),
+    MIX(37, R.string.news_mix, R.string.news_mix_text),
+    LYRIC(37, R.string.news_lyric, R.string.news_lyric_text);
+
+    companion object {
+        val latest = entries.maxOf { it.since }
+
+        /** [seen] son gösterilen sürüm; hiç gösterilmediyse 0. Yeniler önce. */
+        fun after(seen: Int): List<News> = entries.filter { it.since > seen }.sortedByDescending { it.since }
+    }
+}
+
+/** Yenilikler: her biri kendi canlı örneğiyle, karşılama ekranının düzeninde. İlk kurulumda karşılamanın arkasından gelir. */
+@Composable
+fun NewsScreen(news: List<News>, covers: List<SongListItem>, onDone: () -> Unit) {
+    var step by rememberSaveable { mutableIntStateOf(0) }
+    BackHandler(step > 0) { step-- }
+    val last = step >= news.lastIndex
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        AnimatedContent(
+            step.coerceIn(news.indices), Modifier.fillMaxSize(), label = "yenilik",
+            transitionSpec = {
+                val side = if (targetState > initialState) 1 else -1
+                (slideInHorizontally(Motion.defaultSpatial()) { side * it / 5 } + fadeIn(Motion.defaultEffects())) togetherWith (slideOutHorizontally(Motion.defaultSpatial()) { -side * it / 5 } + fadeOut(Motion.fade()))
+            },
+        ) { shown ->
+            val item = news[shown]
+            Box(Modifier.fillMaxSize()) {
+                Box(Modifier.fillMaxSize().clearAndSetSemantics { }) {
+                    when (item) {
+                        News.DJ -> DjShow()
+                        News.GLASS -> GlassShow(covers)
+                        News.MIX -> MixShow(covers)
+                        News.LYRIC -> LyricShow(covers)
+                    }
+                }
+                Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(28.dp, 0.dp, 28.dp, 150.dp).verticalScroll(rememberScrollState()), Arrangement.spacedBy(12.dp, Alignment.Bottom)) {
+                    Text(stringResource(R.string.news_new, shown + 1, news.size), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelLarge)
+                    Text(stringResource(item.title), Modifier.semantics { heading() }, Color.White, style = MaterialTheme.typography.headlineLarge.copy(fontSize = 40.sp, lineHeight = 43.sp, letterSpacing = (-1).sp))
+                    Text(stringResource(item.text), color = Color.White.copy(alpha = 0.78f), style = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp, lineHeight = 25.sp), minLines = 3)
+                }
+            }
+        }
+        Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().padding(horizontal = 28.dp)) {
+            Button({ if (last) onDone() else step++ }, Modifier.fillMaxWidth().heightIn(min = 58.dp), shape = CircleShape, colors = ButtonDefaults.buttonColors(Color.White, BrandInk)) {
+                Text(stringResource(if (last) R.string.welcome_finish else R.string.welcome_next), style = MaterialTheme.typography.titleMedium)
+            }
+            Row(Modifier.fillMaxWidth().height(64.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+                Dots(step, news.size)
+                if (!last) TextButton(onDone) { Text(stringResource(R.string.news_skip), color = Color.White) }
+            }
+        }
+    }
+}
+
+/** Saniye; sistem animasyonları kapalıysa durur. */
+@Composable
+private fun clock(period: Int): State<Float> =
+    if (Motion.enabled) rememberInfiniteTransition("saat").animateFloat(0f, period.toFloat(), infiniteRepeatable(tween(period * 1_000, easing = LinearEasing), RepeatMode.Restart), label = "saat")
+    else remember { mutableFloatStateOf(period * 0.35f) }
+
+private val COLORS = listOf(0xFFFF8A1F, 0xFF1F7FB5, 0xFFD6246E, 0xFF2F9E7A, 0xFF7A5BD0, 0xFFE0B021).map { it.toInt() }
+
+@Composable
+private fun Art(covers: List<SongListItem>, index: Int, modifier: Modifier, corner: Int = 24) {
+    val song = covers.getOrNull(index)
+    Cover(song?.coverKey, song?.coverColor ?: COLORS[index % COLORS.size], modifier, large = true, shape = RoundedCornerShape(corner.dp))
+}
+
+@Composable
+private fun DjShow() {
+    val lines = stringArrayResource(R.array.news_dj_lines)
+    var line by remember { mutableIntStateOf(0) }
+    var word by remember { mutableIntStateOf(0) }
+    var talking by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            word = 0
+            delay(700)
+            talking = true
+            lines[line].split(' ').forEach { part ->
+                word++
+                delay(130L + part.length * 45)
+            }
+            delay(500)
+            talking = false
+            delay(1_900)
+            line = (line + 1) % lines.size
+        }
+    }
+    DjHorizon(null, COLORS[line * 2 % COLORS.size], playing = true, talking, working = false, word, lines[line], remember { BeatFlow() }, Modifier.fillMaxSize(), edge = 0.56f)
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        SpokenLine(lines[line], word, talking, stageStyle(lines[line]), Modifier.padding(28.dp, maxHeight * 0.15f, 28.dp, 0.dp))
+    }
+}
+
+/** Altından kapaklar geçerken iki cam parça: mini oynatıcı ve küçülmüş gezinme. */
+@Composable
+private fun GlassShow(covers: List<SongListItem>) = BoxWithConstraints(Modifier.fillMaxSize()) {
+    val time = clock(26)
+    val tile = (maxWidth - 48.dp) / 2
+    val under = rememberBackdrop()
+    val ground = MaterialTheme.colorScheme.background
+    Box(Modifier.fillMaxWidth().height(maxHeight * 0.56f).clipToBounds()) {
+        Box(Modifier.fillMaxSize().feeds(under).drawWithContent {
+            drawContent()
+            drawRect(Brush.verticalGradient(0.62f to Color.Transparent, 1f to ground))
+        }) { Column(Modifier.wrapContentHeight(Alignment.Top, unbounded = true).padding(horizontal = 16.dp).graphicsLayer { translationY = -(tile + 16.dp).toPx() * 3 * time.value / 26f }, Arrangement.spacedBy(16.dp)) {
+            // Dördüncü satır birincinin aynısıdır; başa dönüş görünmez.
+            repeat(8) { row -> Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) { repeat(2) { Art(covers, (row * 2 + it) % 6, Modifier.size(tile), 28) } } }
+        } }
+        Row(Modifier.align(Alignment.Center).padding(horizontal = 20.dp).fillMaxWidth().glass(33.dp, backdrop = under).padding(9.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+            Art(covers, 0, Modifier.size(48.dp), 24)
+            Column(Modifier.weight(1f)) {
+                Text(covers.firstOrNull()?.title ?: stringResource(R.string.welcome_swipe_song), color = Color.White, style = MaterialTheme.typography.titleMedium, maxLines = 1)
+                Text(covers.firstOrNull()?.artist ?: stringResource(R.string.app_name), color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.bodySmall, maxLines = 1)
+            }
+            Icon(painterResource(R.drawable.ic_play), null, Modifier.size(28.dp), tint = Color.White)
+            Icon(painterResource(R.drawable.ic_next), null, Modifier.padding(end = 10.dp).size(26.dp), tint = Color.White)
+        }
+    }
+}
+
+/** İki şarkının dalgası üst üste biner: biri incelirken öteki yükselir, kapak da onunla değişir. */
+@Composable
+private fun MixShow(covers: List<SongListItem>) = BoxWithConstraints(Modifier.fillMaxSize()) {
+    val time = clock(8)
+    val side = minOf(maxWidth * 0.52f, maxHeight * 0.26f)
+    val first = Color(covers.getOrNull(0)?.coverColor ?: COLORS[0])
+    val second = Color(covers.getOrNull(1)?.coverColor ?: COLORS[1])
+
+    /** Karışımın neresindeyiz: 0 yalnız giden, 1 yalnız gelen. */
+    fun mix() = segment(time.value, 2f, 5.6f).let { it * it * (3 - 2 * it) }
+    Box(Modifier.align(Alignment.TopCenter).padding(top = maxHeight * 0.10f).size(side * 1.7f, side), Alignment.Center) {
+        Art(covers, 0, Modifier.size(side).graphicsLayer { translationX = -side.toPx() * lerp(0f, 0.55f, mix()); scaleX = lerp(1f, 0.72f, mix()); scaleY = scaleX; alpha = 1f - 0.75f * mix() }.shadow(20.dp, RoundedCornerShape(28.dp)), 28)
+        Art(covers, 1, Modifier.size(side).graphicsLayer { translationX = side.toPx() * lerp(0.62f, 0f, mix()); scaleX = lerp(0.6f, 1f, mix()); scaleY = scaleX; alpha = segment(mix(), 0.05f, 0.6f) }.shadow(20.dp, RoundedCornerShape(28.dp)), 28)
+    }
+    Canvas(Modifier.fillMaxWidth().padding(top = maxHeight * 0.40f, start = 24.dp, end = 24.dp).height(maxHeight * 0.13f)) {
+        val bars = 46
+        val step = size.width / bars
+        for (i in 0 until bars) {
+            val x = i / (bars - 1f)
+            val beat = 0.35f + 0.65f * abs(sin(i * 0.9f + time.value * 6.28f * 0.5f)) * (0.6f + 0.4f * sin(i * 2.3f))
+            fun bar(level: Float, color: Color) {
+                val tall = (size.height * beat * level).coerceAtLeast(3.dp.toPx())
+                drawRoundRect(color, Offset(i * step + step * 0.2f, (size.height - tall) / 2), Size(step * 0.6f, tall), CornerRadius(step))
+            }
+            // Dalga soldan sağa el değiştirir.
+            val turn = segment(mix() * 1.6f - x * 0.6f, 0f, 1f)
+            bar(1f - turn * 0.92f, first.copy(alpha = 1f - 0.7f * turn))
+            bar(turn, second.copy(alpha = 0.9f * turn))
+        }
+    }
+}
+
+/** Oynatıcıdaki gerçek söz satırı, uydurma bir sözle. */
+@Composable
+private fun LyricShow(covers: List<SongListItem>) = BoxWithConstraints(Modifier.fillMaxSize()) {
+    val text = stringArrayResource(R.array.news_lyric_lines)
+    val loop = text.size * LINE_MS
+    val view = remember(text.toList()) {
+        val lines = text.mapIndexed { i, line ->
+            val start = i * LINE_MS
+            var at = start + 250
+            LyricLine(start, line, line.split(' ').let { words -> words.mapIndexed { k, word -> LyricWord(at, if (k == words.lastIndex) word else "$word ").also { at += 190L + word.length * 45 } } })
+        }
+        LyricsView(1, SongLyrics(LyricsState.FOUND, Lyrics(lines, null), 0, false))
+    }
+    val time = clock((loop / 1_000).toInt())
+    val side = minOf(maxWidth, maxHeight * 0.44f)
+    val ground = MaterialTheme.colorScheme.background
+    Art(covers, 0, Modifier.align(Alignment.TopCenter).size(side).drawWithContent { drawContent(); drawRect(Brush.verticalGradient(0.45f to Color.Transparent, 1f to ground)) }, 0)
+    LiveLyric(view, TranslationView(), { (time.value * 1_000).toLong() }, isPlaying = true, onOpen = {}, Modifier.padding(start = 8.dp, top = side - 40.dp).height(96.dp))
+}
+
+private const val LINE_MS = 3_000L

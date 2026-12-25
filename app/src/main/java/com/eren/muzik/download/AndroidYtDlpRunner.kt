@@ -1,5 +1,6 @@
 package com.eren.muzik.download
 
+import kotlinx.coroutines.CoroutineScope
 import android.content.Context
 import android.util.Log
 import com.yausername.ffmpeg.FFmpeg
@@ -17,7 +18,7 @@ import java.io.IOException
  * öldürmüyor ve komuta kendi seçeneklerini ekliyor. Aynı ortam değişkenleri ve aynı iki ek seçenek
  * ([engineArgs]) burada açıkça veriliyor. Ayrıntı: docs/olcumler.md.
  */
-class AndroidYtDlpRunner(private val context: Context) : YtDlpRunner {
+class AndroidYtDlpRunner(private val context: Context, scope: CoroutineScope) : YtDlpRunner {
     private val tree = ProcessTree(signal = android.os.Process::sendSignal)
     private val host = ProcessHost(tree)
 
@@ -33,6 +34,10 @@ class AndroidYtDlpRunner(private val context: Context) : YtDlpRunner {
     /** Çalıştırılan yt-dlp: açılmış klasör, açılamazsa zip'in kendisi (yalnız daha yavaş). */
     @Volatile
     private var ytDlp: File = archive
+
+    private val hot = HotEngine(scope) {
+        ProcessBuilder(python.path, "-c", HotEngine.SERVER, ytDlp.path).apply { environment().putAll(environment) }.redirectError(ProcessBuilder.Redirect.to(File("/dev/null"))).start()
+    }
 
     private val environment: Map<String, String> by lazy {
         val packages = File(baseDir, "packages")
@@ -58,6 +63,8 @@ class AndroidYtDlpRunner(private val context: Context) : YtDlpRunner {
     }
 
     override suspend fun update(): EngineInfo = withContext(Dispatchers.IO) {
+        // Dosyaları değişecek; sonraki iş yenisini açar.
+        hot.close()
         YoutubeDL.updateYoutubeDL(context, YoutubeDL.UpdateChannel.STABLE)
         prepareEngine()
         readInfo()
@@ -68,10 +75,25 @@ class AndroidYtDlpRunner(private val context: Context) : YtDlpRunner {
             host.run(listOf(python.path, ytDlp.path) + engineArgs + args, environment, id, onLine)
         }
 
+    override suspend fun quick(args: List<String>, id: String, onLine: (String) -> Unit): RunResult {
+        // Açık motor yarıda ölürse iş baştan yapılır; satırlar iki kez gelmesin diye önce toplanır.
+        val lines = java.util.Collections.synchronizedList(mutableListOf<String>())
+        val result = hot.run(engineArgs + args, id) { lines += it } ?: return run(args, id, onLine)
+        lines.forEach(onLine)
+        return result
+    }
+
+    override suspend fun warm(commands: List<List<String>>) = hot.warm(commands.map { engineArgs + it })
+
     override suspend fun cancel(id: String) = withContext(Dispatchers.IO) { host.cancel(id) }
 
     override suspend fun liveProcesses(): List<String> = withContext(Dispatchers.IO) {
-        tree.alive().map { it.command }.filter { it.startsWith(nativeDir.path) }
+        tree.alive().map { it.command }.filter { it.startsWith(nativeDir.path) && HOT_MARK !in it }
+    }
+
+    private companion object {
+        /** Açık motor bir işin artığı değildir. */
+        const val HOT_MARK = "import sys, json, threading"
     }
 
     private fun prepareEngine() {

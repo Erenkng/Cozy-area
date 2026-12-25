@@ -1,5 +1,6 @@
 package com.eren.muzik.player
 
+import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.audio.DefaultAudioSink.AudioTrackBufferSizeProvider
 import androidx.media3.exoplayer.audio.DefaultAudioTrackBufferSizeProvider
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -105,7 +106,10 @@ class PlaybackService : MediaLibraryService() {
                 out += SongRenderer(context, codecAdapterFactory, mediaCodecSelector, enableDecoderFallback, eventHandler, eventListener, audioSink, bounds)
             }
         }
+        // Ses küçüktür: yarım saniyelik parça gelince başlar, takılırsa biraz daha biriktirir.
+        val loads = DefaultLoadControl.Builder().setBufferDurationsMs(DefaultLoadControl.DEFAULT_MIN_BUFFER_MS, DefaultLoadControl.DEFAULT_MAX_BUFFER_MS, 500, 1_500).build()
         player = ExoPlayer.Builder(this, renderers, sources)
+            .setLoadControl(loads)
             .setAudioAttributes(music, /* handleAudioFocus= */ true)
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_LOCAL)
@@ -128,6 +132,7 @@ class PlaybackService : MediaLibraryService() {
         scope.launch { container.settings.treble.collect { treble.enabled = it } }
         watchLoudness()
         watchMix()
+        findAhead()
         watchLiked()
         watchSleepTimer()
         watchDj()
@@ -284,6 +289,15 @@ class PlaybackService : MediaLibraryService() {
 
     private val levelGains = MutableStateFlow(emptyMap<String, Double>())
 
+    /** Sıradaki iki çevrimiçi şarkının adresi önden bulunur: atlayınca beklenmez. */
+    private fun findAhead() = scope.launch {
+        queue.state.map { state -> state.items.drop(state.currentIndex + 1).take(2).map { it.songId } }.distinctUntilChanged().collectLatest { next ->
+            // Önce çalan şarkı açılsın; art arda atlanırken de yer kaplamasın.
+            delay(1_200)
+            container.songDao.files(next).sortedBy { next.indexOf(it.id) }.forEach { container.playbackSources.ahead(it.mediaUri) }
+        }
+    }
+
     /** Sıradaki geçişi hazırlar. Çalan, sıradaki, ayar ya da kazançları değişince baştan; hazır değilken şarkılar art arda çalar. */
     private fun watchMix() {
         val songs = container.songDao
@@ -296,8 +310,16 @@ class PlaybackService : MediaLibraryService() {
             combine(pairs, levelGains) { pair, gains -> pair?.let { Triple(it, gains[it.from] ?: 0.0, gains[it.to] ?: 0.0) } }.distinctUntilChanged().collectLatest { wanted ->
                 mix.ready = null
                 val (pair, from, to) = wanted ?: return@collectLatest
+                player.preloadConfiguration = ExoPlayer.PreloadConfiguration(PRELOAD_US)
                 // Art arda atlanırken boşuna hazırlanmasın.
                 delay(2_500)
+                val uris = songs.files(listOf(pair.toSong, pair.fromSong)).map { it.mediaUri }
+                if (uris.any { !container.songSound.ready(it) }) {
+                    // Çevrimiçi şarkı ancak tamamı inince karışır. Çalan şarkıda kalındığı anlaşılınca sıradaki de baştan sona iner; zaten az sonra çalacak.
+                    delay(ONLINE_WAIT_MS)
+                    player.preloadConfiguration = ExoPlayer.PreloadConfiguration(WHOLE_US)
+                    uris.forEach { uri -> while (!container.songSound.ready(uri)) delay(1_500) }
+                }
                 container.soundScan.measure(listOf(pair.fromSong, pair.toSong))
                 songs.shapes(listOf(pair.fromSong, pair.toSong)).first { it.size == 2 }
                 mix.ready = container.mixDirector.prepare(pair) { if (it == pair.from) from else to }
@@ -462,6 +484,8 @@ class PlaybackService : MediaLibraryService() {
         /** Kazancı hazır tutulan öğe sayısı. */
         const val NEAR = 60
         const val PRELOAD_US = 10_000_000L
+        const val WHOLE_US = 15 * 60_000_000L
+        const val ONLINE_WAIT_MS = 10_000L
         const val MAX_FAILURES = 5
     }
 }

@@ -1,5 +1,10 @@
 package com.eren.muzik.ui.home
 
+import com.eren.muzik.ui.components.rememberBackdrop
+import com.eren.muzik.ui.components.feeds
+import androidx.compose.ui.graphics.graphicsLayer
+import com.eren.muzik.ui.components.hazeBar
+import androidx.compose.animation.core.animateFloatAsState
 import com.eren.muzik.ui.dj.DjCard
 import com.eren.muzik.ui.components.EmptyState
 import com.eren.muzik.ui.update.UpdateCard
@@ -46,28 +51,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import coil3.compose.AsyncImage
 import com.eren.muzik.R
 import com.eren.muzik.ui.chart.ChartTile
 import com.eren.muzik.ui.components.IconAction
@@ -77,12 +74,10 @@ import com.eren.muzik.player.NowPlaying
 import com.eren.muzik.player.PlayContext
 import com.eren.muzik.ui.SongActions
 import com.eren.muzik.ui.components.Cover
-import com.eren.muzik.ui.components.LocalCovers
 import com.eren.muzik.ui.components.PlayButton
 import com.eren.muzik.ui.components.coverGlow
 import com.eren.muzik.ui.components.pressScale
 import com.eren.muzik.ui.motion.Motion
-import com.eren.muzik.ui.player.formatTime
 import com.eren.muzik.ui.theme.ReadableColor
 
 /** Rengi çalan şarkının kapağı verir. Bölümler mimari bölüm 7'dekiler. */
@@ -111,10 +106,14 @@ fun HomeScreen(
     val charts by viewModel.charts.collectAsStateWithLifecycle()
     val hour = remember { viewModel.hour() }
     val list = rememberLazyListState()
+    val past by remember { derivedStateOf { list.firstVisibleItemIndex > 0 || list.firstVisibleItemScrollOffset > 130 } }
+    val under = rememberBackdrop()
+    val veil by animateFloatAsState(if (past) 1f else 0f, Motion.defaultEffects(), label = "üst başlık")
+    Box(Modifier.fillMaxSize()) {
     LazyColumn(
         state = list,
         // Işık listeyle birlikte yukarı kayar.
-        modifier = Modifier.fillMaxSize().coverGlow(glow, MaterialTheme.colorScheme.background) {
+        modifier = Modifier.fillMaxSize().feeds(under).coverGlow(glow, MaterialTheme.colorScheme.background) {
             if (list.firstVisibleItemIndex > 0) null else -list.firstVisibleItemScrollOffset.toFloat()
         },
         contentPadding = PaddingValues(bottom = 28.dp + LocalBottomSpace.current),
@@ -187,6 +186,12 @@ fun HomeScreen(
         recentShelf(shelves.recent, wide = shelves.played.isEmpty(), songs, onAlbum)
         if (shelves.loaded && shelves.recent.isEmpty()) {
             item { EmptyState(R.drawable.ic_note, stringResource(R.string.home_empty)) }
+        }
+    }
+        // Kaydırınca başlık küçülüp burada durur, altından geçen kapaklar yukarı doğru erir.
+        if (veil > 0f) Row(Modifier.fillMaxWidth().hazeBar(MaterialTheme.colorScheme.background, under) { veil }.statusBarsPadding().padding(16.dp, 2.dp, 6.dp, 2.dp).graphicsLayer { alpha = veil }, verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(greeting(hour)), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+            IconAction(R.drawable.ic_settings, stringResource(R.string.settings), onSettings)
         }
     }
 }

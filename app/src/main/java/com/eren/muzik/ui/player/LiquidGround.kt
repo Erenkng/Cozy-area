@@ -1,5 +1,9 @@
 package com.eren.muzik.ui.player
 
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Rect
 import kotlin.math.cbrt
 import com.eren.muzik.ui.components.SHADE
 import android.os.SystemClock
@@ -20,13 +24,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.ShaderBrush
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.unit.Constraints
 
 /**
  * Sözlerin arkasında kapağın renkleri: birbirinin içine ağır ağır akan sıvı. Ekranın kendi çözünürlüğünde çizilir:
@@ -36,20 +36,24 @@ import androidx.compose.ui.unit.Constraints
  */
 @Composable
 internal fun LiquidGround(colors: List<State<Color>>, clock: State<Float>, beat: BeatFlow, amount: () -> Float) {
-    val shader = remember { RuntimeShader(LIQUID_GROUND) }
-    val brush = remember(shader) { ShaderBrush(shader) }
-    Spacer(
-        Modifier
-            .fillMaxSize()
-            .graphicsLayer { alpha = amount() }
-            .drawBehind {
-                shader.setFloatUniform("size", size.width, size.height)
-                shader.setFloatUniform("time", clock.value + beat.push.floatValue)
-                shader.setFloatUniform("pulse", beat.pulse.floatValue)
-                colors.forEachIndexed { i, color -> eye(color.value).let { shader.setFloatUniform("c$i", it[0], it[1], it[2]) } }
-                drawRect(brush)
-            },
-    )
+    val liquid = remember { Liquid() }
+    Spacer(Modifier.fillMaxSize().graphicsLayer { alpha = amount() }.drawBehind { liquid.draw(this, Rect(0f, 0f, size.width, size.height), 0f, colors, clock.value, beat) })
+}
+
+/** Akan sıvının kendisi: istenen yere, istenen köşeyle çizilir. Mini oynatıcının zemini de budur. */
+@Stable
+internal class Liquid {
+    private val shader = RuntimeShader(LIQUID_GROUND)
+    private val brush = ShaderBrush(shader)
+
+    fun draw(scope: DrawScope, at: Rect, corner: Float, colors: List<State<Color>>, time: Float, beat: BeatFlow, alpha: Float = 1f) = with(scope) {
+        if (at.width < 1f || at.height < 1f) return@with
+        shader.setFloatUniform("size", at.width, at.height)
+        shader.setFloatUniform("time", time + beat.push.floatValue)
+        shader.setFloatUniform("pulse", beat.pulse.floatValue)
+        colors.forEachIndexed { i, color -> eye(color.value).let { shader.setFloatUniform("c$i", it[0], it[1], it[2]) } }
+        translate(at.left, at.top) { drawRoundRect(brush, size = at.size, cornerRadius = CornerRadius(corner), alpha = alpha) }
+    }
 }
 
 /** Vuruşun o anki kabarması ve o ana dek ittiği toplam yol. */
@@ -112,7 +116,7 @@ half4 main(float2 at) {
 """
 
 /** Gölgelendiricideki toEye'ın aynısı. */
-private fun eye(color: Color): FloatArray {
+internal fun eye(color: Color): FloatArray {
     val r = color.red * color.red
     val g = color.green * color.green
     val b = color.blue * color.blue

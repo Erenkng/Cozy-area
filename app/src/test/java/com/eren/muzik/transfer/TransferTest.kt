@@ -40,6 +40,20 @@ class TransferTest {
         org.junit.Assert.assertThrows(TransferException::class.java) { PlaylistReader.parseSpotify("<html>giriş yap</html>") }
     }
 
+    @Test
+    fun `kopyalanan sarki baglantilari ve birden cok liste`() {
+        val copied = "https://open.spotify.com/track/3h5T5JypYU7aaaaaaaaaaa\nhttps://open.spotify.com/intl-tr/track/3h5T5JypYU7bbbbbbbbbbb?si=1\nspotify:track:3h5T5JypYU7ccccccccccc\nhttps://open.spotify.com/track/3h5T5JypYU7aaaaaaaaaaa"
+        assertEquals(listOf("3h5T5JypYU7aaaaaaaaaaa", "3h5T5JypYU7bbbbbbbbbbb", "3h5T5JypYU7ccccccccccc"), TransferLink.songs(copied))
+        assertEquals(emptyList<TransferLink>(), TransferLink.all(copied))
+        assertEquals(
+            listOf(TransferLink.Spotify("37i9dQZF1DXcBWIGoYBM5M"), TransferLink.Deezer("3155776842")),
+            TransferLink.all("Birinci: https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M?si=a\nhttps://www.deezer.com/tr/playlist/3155776842"),
+        )
+        val page = """<script id="__NEXT_DATA__" type="application/json">{"props":{"pageProps":{"state":{"data":{"entity":{"name":"Gece","artists":[{"name":"Mavi Kedi"},{"name":"Defne Ay"}],"duration":201000}}}}}}</script>"""
+        assertEquals(TransferTrack("Gece", "Mavi Kedi, Defne Ay", 201_000), PlaylistReader.parseSong(page))
+        assertNull(PlaylistReader.parseSong("<html></html>"))
+    }
+
     private fun track(key: String, title: String, artist: String, seconds: Long) = CatalogTrack(key, title, artist, null, seconds * 1000, null)
 
     @Test

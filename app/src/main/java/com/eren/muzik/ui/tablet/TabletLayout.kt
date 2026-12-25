@@ -1,5 +1,12 @@
 package com.eren.muzik.ui.tablet
 
+import com.eren.muzik.ui.player.BeatFlow
+import com.eren.muzik.ui.dj.DjHorizon
+import com.eren.muzik.ui.player.LyricBleed
+import com.eren.muzik.ui.player.LiveLyric
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.unit.DpOffset
 import kotlinx.coroutines.flow.Flow
 import com.eren.muzik.ui.player.secondLineUp
 import com.eren.muzik.ui.player.rememberFlowingColor
@@ -163,15 +170,16 @@ private fun rememberBook(): Boolean = mediaQuery { windowPosture.folds.any { it.
  * ötekinde kadran. Yukarısı yalnız bakılacak şeyler içindir. Tablette ve açık katlanabilirde yan yana iki eşit sayfa
  * (sekmeler tablette yanda, katlanabilirde altta), dar tablette oynatıcı altta bant.
  * Katlanabilirde hiçbir düğme kıvrımın üstüne gelmez. [left] solak: iki köşe yer değiştirir. [touched] dokunulan yan.
+ * [unfold] katlanabilir açılırken geçiş.
  */
 @Composable
-internal fun TabletFrame(shape: TabletShape, left: Boolean, touched: (Fold.Side) -> Unit, tabs: @Composable (wide: Boolean) -> Unit, player: @Composable (Modifier) -> Unit, content: @Composable () -> Unit) {
+internal fun TabletFrame(shape: TabletShape, left: Boolean, unfold: Unfold, touched: (Fold.Side) -> Unit, tabs: @Composable (wide: Boolean) -> Unit, player: @Composable (Modifier) -> Unit, content: @Composable () -> Unit) {
     when (shape) {
         TabletShape.WIDE -> Row(Modifier.fillMaxSize()) {
-            val side = @Composable { Box(Modifier.width(TabsWidth).fillMaxHeight(), Alignment.BottomCenter) { tabs(false) } }
+            val side = @Composable { Box(Modifier.width(TabsWidth).fillMaxHeight().landingTabs(unfold), Alignment.BottomCenter) { tabs(false) } }
             val now = @Composable { player(Modifier.weight(1f).padding(Gap).fillMaxHeight()) }
             if (left) now() else side()
-            Box(Modifier.weight(1f).fillMaxHeight().clipToBounds()) { content() }
+            Box(Modifier.weight(1f).fillMaxHeight().settling(unfold, if (left) -1 else 1).clipToBounds()) { content() }
             if (left) side() else now()
         }
         TabletShape.BOOK -> Row(
@@ -184,22 +192,22 @@ internal fun TabletFrame(shape: TabletShape, left: Boolean, touched: (Fold.Side)
         ) {
             val now = @Composable { player(Modifier.weight(1f).padding(Gap).fillMaxHeight()) }
             if (left) now()
-            Box(Modifier.weight(1f).fillMaxHeight().clipToBounds()) {
+            Box(Modifier.weight(1f).fillMaxHeight().settling(unfold, if (left) -1 else 1).clipToBounds()) {
                 content()
                 // Dış kenara yaslı: kıvrıma yakın düğmeye uzanmak zordur.
-                Box(Modifier.align(if (left) Alignment.BottomEnd else Alignment.BottomStart).padding(horizontal = Gap)) { tabs(true) }
+                Box(Modifier.align(if (left) Alignment.BottomEnd else Alignment.BottomStart).landingTabs(unfold).padding(horizontal = Gap)) { tabs(true) }
             }
             if (!left) now()
         }
         TabletShape.PORTRAIT, TabletShape.TABLETOP -> Column(Modifier.fillMaxSize()) {
-            Box(Modifier.weight(1f).fillMaxWidth().clipToBounds()) { content() }
+            Box(Modifier.weight(1f).fillMaxWidth().settling(unfold, 0).clipToBounds()) { content() }
             Row(
                 Modifier.fillMaxWidth().then(if (shape == TabletShape.TABLETOP) Modifier.weight(1f) else Modifier.height(DialSize + Gap * 2 + bottomInset())),
                 verticalAlignment = Alignment.Bottom,
             ) {
-                if (!left) Box(Modifier.width(TabsWidth), Alignment.BottomCenter) { tabs(false) }
+                if (!left) Box(Modifier.width(TabsWidth).landingTabs(unfold), Alignment.BottomCenter) { tabs(false) }
                 player(Modifier.weight(1f).padding(Gap).fillMaxHeight())
-                if (left) Box(Modifier.width(TabsWidth), Alignment.BottomCenter) { tabs(false) }
+                if (left) Box(Modifier.width(TabsWidth).landingTabs(unfold), Alignment.BottomCenter) { tabs(false) }
             }
         }
     }
@@ -260,6 +268,10 @@ internal fun TabletPlayer(
     saying: DjSaying?,
     /** Şarkı yoksa null. */
     actions: PlayerActions?,
+    /** Kapağın altında söylenen satır; kapalıysa null. */
+    lyricLine: Pair<LyricsView, TranslationView>?,
+    /** Katlanabilir açılırken kapağın geldiği yer buradan okunur. */
+    unfold: Unfold,
     modifier: Modifier,
 ) {
     val plain = MaterialTheme.colorScheme.surfaceContainerLow
@@ -271,7 +283,7 @@ internal fun TabletPlayer(
         cover.mix, (queue.currentIndex + 1).takeIf { it in queue.items.indices } ?: -1, song?.durationMs ?: 0, now.isPlaying,
         allowed = song != null && now.repeat != RepeatMode.ONE && !sleepAtEnd, liveMs,
     )
-    BoxWithConstraints(modifier.clip(RoundedCornerShape(PanelCorner)).drawBehind { drawRect(background.value) }) {
+    BoxWithConstraints(modifier.revealing(unfold).clip(RoundedCornerShape(PanelCorner)).drawBehind { drawRect(background.value) }) {
         if (song == null || actions == null) {
             Column(Modifier.fillMaxSize().padding(24.dp), Arrangement.spacedBy(20.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
                 Canvas(Modifier.size(140.dp)) { drawRecord(center, size.minDimension / 2, plain) }
@@ -289,6 +301,15 @@ internal fun TabletPlayer(
             val width = if (tall) panel else panel - DialSize
             val side = minOf(width, if (tall) maxHeight - DialSize - lift - MeltTop - MeltHeight - 52.dp else maxHeight - MeltHeight - 74.dp).coerceAtLeast(72.dp)
             val above = if (tall) 0.dp else MeltTop
+            val spot = CoverSpot(DpOffset(if (!tall && left) panel - width / 2 else width / 2, MeltTop - above + side / 2), side)
+            val density = LocalDensity.current
+            Spacer(
+                Modifier.fillMaxSize().onGloballyPositioned {
+                    val at = it.positionInRoot()
+                    unfold.inPanel = spot
+                    unfold.placed = with(density) { spot.copy(center = spot.center + DpOffset(at.x.toDp(), at.y.toDp())) }
+                },
+            )
             val words = @Composable { wide: Modifier ->
                 Row(wide, verticalAlignment = Alignment.CenterVertically) {
                     SongTitle(song, now, queue.currentIndex, actions.openArtist, Modifier.weight(1f).secondLineUp())
@@ -298,6 +319,10 @@ internal fun TabletPlayer(
             val speaking = animateFloatAsState(if (saying != null) 1f else 0f, Motion.colorFlow(), label = "dj")
             var last by remember { mutableStateOf(saying) }
             LaunchedEffect(saying) { if (saying != null) last = saying }
+            if (speaking.value > 0f) DjHorizon(
+                song.coverKey, song.coverColor, now.isPlaying, saying != null, working = false, (saying ?: last)?.word ?: 0, (saying ?: last)?.line, remember { BeatFlow() },
+                Modifier.fillMaxSize().graphicsLayer { alpha = speaking.value },
+            )
             Box(Modifier.align(if (!tall && left) Alignment.TopEnd else Alignment.TopStart).width(width).height(MeltTop + side + MeltHeight + 60.dp - above)) {
                 Box(
                     Modifier.offset(y = -above).requiredHeight(MeltTop + side + MeltHeight).align(Alignment.TopCenter).graphicsLayer {
@@ -315,8 +340,12 @@ internal fun TabletPlayer(
                     }
                 }
                 (saying ?: last)?.takeIf { speaking.value > 0f }?.let {
-                    DjStage(it, saying != null, song.coverKey, song.coverColor, side * 0.62f, speaking, Modifier.fillMaxWidth().height(MeltTop + side + MeltHeight - above))
+                    DjStage(it, saying != null, speaking, Modifier.fillMaxWidth().height(MeltTop + side + MeltHeight - above))
                 }
+                if (lyricLine != null && !lyricsOpen && saying == null) LiveLyric(
+                    lyricLine.first, lyricLine.second, liveMs, now.isPlaying, actions.toggleLyrics,
+                    Modifier.align(Alignment.BottomStart).padding(bottom = 72.dp - LyricBleed).height(66.dp + LyricBleed * 2).graphicsLayer { alpha = 1f - speaking.value },
+                )
                 words(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(60.dp).padding(start = 20.dp, end = 8.dp))
             }
             if (tall) Clock(positionMs, song.durationMs, Modifier.align(if (left) Alignment.BottomEnd else Alignment.BottomStart).padding(20.dp, 0.dp, 20.dp, 20.dp + lift))
