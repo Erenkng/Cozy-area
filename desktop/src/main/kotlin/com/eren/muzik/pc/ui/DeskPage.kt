@@ -109,7 +109,7 @@ fun DeskPage() {
     }) {
         val wide = maxWidth
         val disc = minOf(wide * 0.33f, maxHeight * 0.5f)
-        Column(Modifier.fillMaxSize().padding(34.dp, 16.dp, 34.dp, BarHeight + 26.dp)) {
+        Column(Modifier.fillMaxSize().padding(34.dp, 16.dp, 34.dp, HazeHeight + 6.dp)) {
             Row(Modifier.fillMaxWidth().weight(1f), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                 Deck(now, shapes[now?.id], on, disc, false, Modifier.width(disc))
                 Column(Modifier.weight(1f).fillMaxHeight().padding(horizontal = 26.dp), Arrangement.spacedBy(16.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {

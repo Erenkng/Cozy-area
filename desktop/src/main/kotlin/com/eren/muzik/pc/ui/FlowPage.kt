@@ -151,7 +151,7 @@ fun FlowPage() {
             SideButton(stringResource(R.string.play_shuffled), R.drawable.ic_shuffle) { app.player.shuffleAll(songs.map { it.id }, from) }
             IconAction(R.drawable.ic_queue_add, stringResource(R.string.queue_all), { shell.queue(songs.map { it.id }) })
         }
-        LazyColumn(Modifier.widthIn(max = 860.dp).fillMaxWidth().weight(1f), contentPadding = PaddingValues(bottom = BarHeight + 34.dp)) {
+        LazyColumn(Modifier.widthIn(max = 860.dp).fillMaxWidth().weight(1f), contentPadding = PaddingValues(bottom = HazeHeight + 6.dp)) {
             itemsIndexed(songs, key = { _, song -> song.id }) { i, song -> SongLine(song, i + 1, compact = true) { shell.play(songs, song, from) } }
         }
     }

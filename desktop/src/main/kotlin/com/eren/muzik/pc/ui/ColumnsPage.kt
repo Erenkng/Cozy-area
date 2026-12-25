@@ -140,7 +140,9 @@ fun ColumnsPage() {
     }.collectAsState(emptyList())
     val songs = remember(loaded, at.filter) { TextKey.norm(at.filter).let { key -> if (key.isEmpty()) loaded else loaded.filter { key in TextKey.norm("${it.title} ${it.artist.orEmpty()} ${it.album.orEmpty()}") } } }
     val from = if (album != null) PlayContext("album", album) else if (first?.type == null) PlayContext("all") else PlayContext(first.type.dbName, first.id)
-    val middle = albums.isNotEmpty()
+    // Dar pencerede ya da sıra açıkken albüm sütunu çekilir; şarkı adları okunur kalır.
+    val room = with(androidx.compose.ui.platform.LocalDensity.current) { androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.width.toDp() } - 76.dp - if (shell.queueOpen) 344.dp else 0.dp
+    val middle = albums.isNotEmpty() && room >= 960.dp
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
 
@@ -156,7 +158,7 @@ fun ColumnsPage() {
         app.scope.launch { if (list.layoutInfo.visibleItemsInfo.none { it.index == index && it.offset >= 0 && it.offset + it.size <= list.layoutInfo.viewportEndOffset - 120 }) list.animateScrollToItem((index - 3).coerceAtLeast(0)) }
     }
     Row(
-        Modifier.fillMaxSize().padding(start = 4.dp, top = 14.dp, end = 14.dp, bottom = BarHeight + 26.dp).focusRequester(focus).onKeyEvent { event ->
+        Modifier.fillMaxSize().padding(start = 4.dp, top = 14.dp, end = 14.dp, bottom = 0.dp).focusRequester(focus).onKeyEvent { event ->
             if (event.type != KeyEventType.KeyDown || event.isCtrlPressed) return@onKeyEvent false
             when (event.key) {
                 Key.DirectionDown -> step(1)
@@ -179,13 +181,13 @@ fun ColumnsPage() {
                     }
                 }
             }
-            LazyColumn(Modifier.fillMaxSize(), at.lists[0], PaddingValues(8.dp, 4.dp, 8.dp, 10.dp)) {
+            LazyColumn(Modifier.fillMaxSize(), at.lists[0], PaddingValues(8.dp, 4.dp, 8.dp, UnderBar)) {
                 itemsIndexed(picks, key = { _, pick -> "${pick.type}${pick.id}" }) { _, pick -> PickLine(pick, pick == first) { at.choose(pick); at.column = 0; focus.requestFocus() } }
                 if (at.source == Source.LISTS) item("new") { NewList() }
             }
         }
         if (middle) Pane(Modifier.width(286.dp), at.column == 1) {
-            LazyColumn(Modifier.fillMaxSize(), at.lists[1], PaddingValues(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            LazyColumn(Modifier.fillMaxSize(), at.lists[1], PaddingValues(10.dp, 10.dp, 10.dp, UnderBar), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 item("all") {
                     Selectable(album == null, null, { at.album = null; at.column = 1; focus.requestFocus() }) {
                         Column(Modifier.padding(12.dp, 10.dp)) {
@@ -227,7 +229,7 @@ fun ColumnsPage() {
               }
             }
             if (songs.isEmpty() && first?.type == null && at.filter.isEmpty()) Blank(stringResource(R.string.pc_empty_title), stringResource(R.string.pc_empty_text)) { ChooseFolder() }
-            LazyColumn(Modifier.fillMaxSize(), at.lists[2], PaddingValues(bottom = 10.dp)) {
+            LazyColumn(Modifier.fillMaxSize(), at.lists[2], PaddingValues(bottom = UnderBar)) {
                 itemsIndexed(songs, key = { i, song -> "$i-${song.id}" }) { i, song ->
                     Box(if (at.column == 2 && i == at.song) Modifier.padding(horizontal = 8.dp).border(2.dp, Color.White.copy(alpha = 0.5f), RoundedCornerShape(14.dp)) else Modifier.padding(horizontal = 8.dp)) {
                         SongLine(song, i + 1, compact = true, extra = if (first?.type == CollectionType.PLAYLIST) listOf(Choice(R.drawable.ic_close, shell.text(R.string.remove_from_playlist)) { app.scope.launch { app.collections.remove(first.id.toLong(), listOf(song.id)) } }) else emptyList()) {
@@ -253,11 +255,15 @@ private fun RowScope.ColumnTools(first: Pick?, album: String?, songs: List<SongL
     MainButton(stringResource(R.string.play), R.drawable.ic_play, songs.isNotEmpty()) { app.player.playInOrder(songs.map { it.id }, from) }
 }
 
+/** Sütunlar ekranın altına dek iner ve oynatıcının altında erir; son satır yine de onun üstüne çıkabilir. */
+private val UnderBar = HazeHeight + 6.dp
+private val PaneShape = RoundedCornerShape(26.dp, 26.dp, 0.dp, 0.dp)
+
 /** Bir sütun; klavyenin durduğu sütunun kenarı hafifçe parlar. */
 @Composable
 private fun Pane(modifier: Modifier, active: Boolean, content: @Composable () -> Unit) {
     val rim by animateColorAsState(Color.White.copy(alpha = if (active) 0.16f else 0.04f), Motion.defaultEffects(), label = "sütun")
-    Column(modifier.fillMaxHeight().clip(RoundedCornerShape(26.dp)).background(Color(0xFF1B1B1E).copy(alpha = 0.86f)).border(1.dp, rim, RoundedCornerShape(26.dp))) { content() }
+    Column(modifier.fillMaxHeight().clip(PaneShape).background(Color(0xFF1B1B1E).copy(alpha = 0.86f)).border(1.dp, rim, PaneShape)) { content() }
 }
 
 /** Seçilince kapağının renginde dolar. */

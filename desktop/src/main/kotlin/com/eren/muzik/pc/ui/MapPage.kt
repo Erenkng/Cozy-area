@@ -204,7 +204,7 @@ fun MapPage() {
         Text(stringResource(R.string.pc_map_calm), Modifier.align(Alignment.CenterStart).padding(22.dp), Color.White.copy(alpha = 0.8f), style = edge)
         Text(stringResource(R.string.pc_map_lively), Modifier.align(Alignment.CenterEnd).padding(22.dp), Color.White.copy(alpha = 0.8f), style = edge)
         Text(stringResource(R.string.pc_map_loved), Modifier.align(Alignment.TopCenter).padding(18.dp), Color.White.copy(alpha = 0.8f), style = edge)
-        Column(Modifier.align(Alignment.BottomCenter).padding(bottom = BarHeight + 26.dp), Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) {
+        Column(Modifier.align(Alignment.BottomCenter).padding(bottom = HazeHeight + 6.dp), Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) {
             Text(stringResource(R.string.pc_map_unheard), color = Color.White.copy(alpha = 0.8f), style = edge)
             Row(Modifier.clip(RoundedCornerShape(24.dp)).background(Color(0xFF1C1C1F).copy(alpha = 0.92f)).padding(18.dp, 6.dp, 8.dp, 6.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
                 val count = counts

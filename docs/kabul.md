@@ -244,6 +244,7 @@ Ekran görüntüsüyle: iki satırlık ad, açık ve masada katlanabilirde şark
 | Karışım kare kare oturur, kol elle itilince iki şarkı duyulur | Geçti (birim test, üretilmiş ses) |
 | Kodla eşleşme, yanlış kod, kopunca kendiliğinden bağlanma, eşleşmeyi kaldırma, eşitleme, kumanda | Geçti (iki tarafın gerçek kodu, aynı makinede gerçek ağ üstünden) |
 | Kurulum dosyası Windows'ta kurulur, araçları ve kasası çalışır | Kurulum, ffmpeg, yt-dlp, kasa, tarama, çalma ve ekranlar geçti; pencere açılıp kapanıyor, kaldırınca kitaplık duruyor (GitHub'ın Windows makinesi, her değişiklikte yeniden) |
+| Bilgisayarda oynatıcı ortada toplu, altındaki içerik aşama aşama bulanık | Geçti (ekran görüntüsü, 980 ile 1920 arası) |
 | Telefonda "Bilgisayar" sayfası | Geçti (ekran görüntüsü) |
 | Uygulama telefonda ve tablette Ana sayfada açılır | Geçti (ekran görüntüsü) |
 | Uzun şarkı adı söz satırına binmez, kayar | Geçti (ekran görüntüsü) |

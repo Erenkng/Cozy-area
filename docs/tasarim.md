@@ -105,4 +105,4 @@ DJ'in yüzü kapağın renkleriyle dolu, akan bir küre ve üç yumuşak halkad�
 Renk kuralı telefonla aynı: zemin kapaktan gelir, düğmeler beyaz hap. Eren'in seçtiği yerleşim: 5 Sütunlar (açılış) + 2 İnce ray + 10 Sinema + 7 Kapak akışı + 11 Söz duvarı + 17 Karıştırma masası + 18 Arama merkezli + 20 Harita + 21 Yan pencere.
 
 - Fare üstüne gelince görünen her düğmenin sağ tık menüsünde de karşılığı vardır; her sayfa klavyeyle gezilir.
-- Alttaki oynatıcı bütün genişlikte yüzer, kapağın renkleri içinde akar. Pencere 560 dp'den daralınca yan pencere görünümüne geçer.
+- Alttaki oynatıcı en çok 800 dp enindedir ve ortada yüzer: iki ucu bir bakışta görülür. Kapağın renkleri içinde akar; sayfa altına doğru aşama aşama bulanıklaşıp koyulaşır (`bottomHaze`). Pencere 560 dp'den daralınca yan pencere görünümüne geçer.

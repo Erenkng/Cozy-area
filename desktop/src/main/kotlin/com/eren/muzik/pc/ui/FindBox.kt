@@ -238,7 +238,7 @@ fun SearchPage() {
     val list = rememberLazyListState()
     val nearEnd = list.layoutInfo.visibleItemsInfo.lastOrNull()?.let { it.index >= list.layoutInfo.totalItemsCount - 5 } == true
     LaunchedEffect(nearEnd, online.shown.size) { if (nearEnd) shell.app.search.more() }
-    LazyColumn(Modifier.fillMaxSize(), list, PaddingValues(bottom = BarHeight + 44.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), list, PaddingValues(bottom = HazeHeight + 6.dp)) {
         item("title") { PageTitle(online.query, Modifier.padding(top = 14.dp)) { SideButton(stringResource(R.string.pc_search), R.drawable.ic_search) { shell.query = online.query; shell.find() } } }
         if (online.offline) item("offline") { Text(stringResource(R.string.pc_offline), Modifier.padding(horizontal = 28.dp), Quiet) }
         item("artists") { Shelf(stringResource(R.string.pc_artists), online.artists, { it.id }) { row -> Card(row.title, null, 130.dp, round = true, onOpen = { shell.open(Place.Chart(row.id)) }) { Remote(row.coverUrl, it) } } }

@@ -1,5 +1,11 @@
 package com.eren.muzik.pc.ui
 
+import androidx.compose.ui.graphics.asComposeRenderEffect
+import com.eren.muzik.ui.components.bottomHaze
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateDpAsState
@@ -114,7 +120,7 @@ fun PcApp(shell: Shell) {
             ) {
                 BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
                     if (maxWidth < 560.dp) Mini(song, clock, beat, words) else Large(song, clock, beat, words, maxWidth >= 1500.dp)
-                    Notices(Modifier.align(Alignment.BottomCenter).padding(bottom = if (maxWidth < 560.dp) 20.dp else BarHeight + 34.dp))
+                    Notices(Modifier.align(Alignment.BottomCenter).padding(bottom = if (maxWidth < 560.dp) 20.dp else HazeHeight + 6.dp))
                 }
                 if (shell.finding) FindBox()
                 shell.adding?.let { ChooseList(it) { shell.adding = null } }
@@ -132,7 +138,8 @@ private fun Large(song: PlayableSong?, clock: State<Float>, beat: BeatFlow, word
             Rail()
             // Kapaklar canlanınca büyür; raya taşmasın.
             Box(Modifier.weight(1f).fillMaxHeight().clipToBounds()) {
-                Crossfade(shell.place, animationSpec = Motion.fade(), label = "sayfa") { place ->
+                val night = MaterialTheme.colorScheme.background
+                Crossfade(shell.place, Modifier.fadesUnderBar(night), Motion.fade(), label = "sayfa") { place ->
                     Box(Modifier.fillMaxSize()) {
                         when (place) {
                             Place.Columns -> ColumnsPage()
@@ -153,16 +160,29 @@ private fun Large(song: PlayableSong?, clock: State<Float>, beat: BeatFlow, word
                         if (shell.canBack && place !in ROOTS) IconAction(R.drawable.ic_back, stringResource(R.string.back), shell::back, Modifier.padding(18.dp, 14.dp).background(Color.Black.copy(alpha = 0.42f), CircleShape), size = 42.dp)
                     }
                 }
+                PlayerBar(song, clock, beat, Modifier.align(Alignment.BottomCenter).padding(14.dp))
             }
             AnimatedVisibility(shell.queueOpen, enter = expandHorizontally(Motion.defaultSpatial()) + fadeIn(), exit = shrinkHorizontally(Motion.defaultSpatial()) + fadeOut()) {
-                SongColumn(song, clock, beat, Modifier.width(if (wide) 380.dp else 330.dp).padding(end = 14.dp, top = 14.dp, bottom = BarHeight + 26.dp))
+                SongColumn(song, clock, beat, Modifier.width(if (wide) 380.dp else 330.dp).padding(end = 14.dp, top = 14.dp, bottom = 14.dp))
             }
         }
-        PlayerBar(song, clock, beat, Modifier.align(Alignment.BottomCenter).padding(14.dp))
         AnimatedVisibility(shell.stage && song != null, enter = slideInVertically(Motion.slowSpatial()) { it } + fadeIn(), exit = slideOutVertically(Motion.defaultSpatial()) { it } + fadeOut()) {
             song?.let { Stage(it, clock, beat, words) }
         }
     }
+}
+
+/** Bulanıklığın başladığı yer; sayfaların kendi düğmeleri bunun üstünde biter. */
+internal val HazeHeight = BarHeight + 46.dp
+
+/** Sayfa oynatıcının altına doğru aşama aşama bulanıklaşır ve koyulaşır; oynatıcı üstünde yüzer. */
+private fun Modifier.fadesUnderBar(night: Color): Modifier = graphicsLayer {
+    val tall = HazeHeight.toPx()
+    renderEffect = if (size.height > tall * 2) bottomHaze(22.dp.toPx(), size.height - tall, size.height).asComposeRenderEffect() else null
+}.drawWithContent {
+    drawContent()
+    val top = size.height - HazeHeight.toPx()
+    drawRect(Brush.verticalGradient(0f to Color.Transparent, 0.5f to night.copy(alpha = 0.32f), 1f to night.copy(alpha = 0.78f), startY = top, endY = size.height), Offset(0f, top))
 }
 
 private val ROOTS = setOf(Place.Columns, Place.Home, Place.Flow, Place.Map, Place.Dj, Place.Radio, Place.Downloads, Place.Phone, Place.Settings)
@@ -174,7 +194,7 @@ private fun Rail() {
     val scan by shell.app.scan.collectAsState()
     val downloading by shell.app.downloader.active.collectAsState()
     val phone by shell.app.phone.view.collectAsState()
-    Column(Modifier.width(76.dp).fillMaxHeight().padding(top = 14.dp, bottom = BarHeight + 26.dp), Arrangement.spacedBy(6.dp), Alignment.CenterHorizontally) {
+    Column(Modifier.width(76.dp).fillMaxHeight().padding(vertical = 14.dp), Arrangement.spacedBy(6.dp), Alignment.CenterHorizontally) {
         RailButton(R.drawable.ic_search, stringResource(R.string.pc_search), shell.finding || shell.place == Place.Search) { shell.find() }
         RailButton(R.drawable.ic_library, stringResource(R.string.pc_library), shell.place == Place.Columns || shell.place is Place.Collection) { shell.open(Place.Columns) }
         RailButton(R.drawable.ic_home, stringResource(R.string.pc_home), shell.place == Place.Home || shell.place is Place.Mix || shell.place is Place.Chart) { shell.open(Place.Home) }

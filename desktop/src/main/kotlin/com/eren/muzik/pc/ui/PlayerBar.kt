@@ -1,5 +1,8 @@
 package com.eren.muzik.pc.ui
 
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.BoxWithConstraints
 import com.eren.muzik.ui.components.mixIndex
 import com.eren.muzik.ui.components.GlowPill
 import androidx.compose.foundation.background
@@ -78,51 +81,55 @@ import com.eren.muzik.ui.player.rememberMeshColors
 import com.eren.muzik.ui.theme.BrandInk
 import kotlinx.coroutines.delay
 
-val BarHeight = 86.dp
+val BarHeight = 76.dp
 
-/** Alttaki geniş oynatıcı: içinde sözlerin zeminindeki sıvı akar. */
+/** Bundan genişi bir bakışta görülmez; pencere ne kadar büyük olursa olsun oynatıcı ortada toplu durur. */
+private val BarWidth = 800.dp
+
+/** Altta, ortada yüzen toplu oynatıcı: içinde sözlerin zeminindeki sıvı akar. Dar yerde ses ve uyku gizlenir. */
 @Composable
-internal fun PlayerBar(song: PlayableSong?, clock: State<Float>, beat: BeatFlow, modifier: Modifier = Modifier) {
+internal fun PlayerBar(song: PlayableSong?, clock: State<Float>, beat: BeatFlow, modifier: Modifier = Modifier) = BoxWithConstraints(modifier.widthIn(max = BarWidth).fillMaxWidth()) {
     val shell = LocalShell.current
-    val player = shell.app.player
+    val roomy = maxWidth >= 700.dp
     val colors = rememberMeshColors(song?.coverKey, song?.coverColor, exact = true)
     val liquid = remember { Liquid() }
+    val radio by shell.app.radio.state.collectAsState()
     Row(
-        modifier.fillMaxWidth().height(BarHeight).shadow(26.dp, RoundedCornerShape(28.dp), ambientColor = Color.Black, spotColor = Color.Black).clip(RoundedCornerShape(28.dp))
+        Modifier.fillMaxWidth().height(BarHeight).shadow(30.dp, RoundedCornerShape(26.dp), ambientColor = Color.Black, spotColor = Color.Black).clip(RoundedCornerShape(26.dp))
             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-            .drawBehind { if (song != null) liquid.draw(this, Rect(0f, 0f, size.width, size.height), 28.dp.toPx(), colors, clock.value, beat, alpha = 0.92f) }
-            .padding(horizontal = 13.dp),
+            .drawBehind { if (song != null) liquid.draw(this, Rect(0f, 0f, size.width, size.height), 26.dp.toPx(), colors, clock.value, beat, alpha = 0.92f) }
+            .padding(horizontal = 11.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(Modifier.weight(1f), Arrangement.spacedBy(13.dp), Alignment.CenterVertically) {
+        Row(Modifier.weight(1f), Arrangement.spacedBy(11.dp), Alignment.CenterVertically) {
             if (song != null) {
-                Cover(song.coverKey, song.coverColor, Modifier.size(60.dp).clip(RoundedCornerShape(16.dp)).clickable(role = Role.Button, onClickLabel = stringResource(R.string.pc_stage)) { shell.stage = !shell.stage }, shape = RoundedCornerShape(16.dp))
+                Cover(song.coverKey, song.coverColor, Modifier.size(54.dp).clip(RoundedCornerShape(15.dp)).clickable(role = Role.Button, onClickLabel = stringResource(R.string.pc_stage)) { shell.stage = !shell.stage }, shape = RoundedCornerShape(15.dp))
                 Column(Modifier.weight(1f, fill = false), Arrangement.spacedBy(1.dp)) {
-                    Text(song.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(song.title, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     val mixing = LocalMixing.current
-                    if (mixing.on) MixingShort(mixing, MaterialTheme.typography.bodyMedium)
+                    if (mixing.on) MixingShort(mixing, MaterialTheme.typography.bodySmall)
                     else Text(
                         song.artist ?: stringResource(R.string.unknown_artist), Modifier.clip(RoundedCornerShape(6.dp)).clickable { shell.openArtistOf(song.id) },
-                        color = Color.White.copy(alpha = 0.82f), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        color = Color.White.copy(alpha = 0.82f), style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                 }
-                LikeButton(song.id, song.liked, Color.White, { shell.like(song.id) }, Modifier.size(40.dp))
+                LikeButton(song.id, song.liked, Color.White, { shell.like(song.id) }, Modifier.size(36.dp))
             }
         }
-        Column(Modifier.widthIn(max = 620.dp).weight(1.35f), Arrangement.spacedBy(2.dp), Alignment.CenterHorizontally) {
-            Controls(song != null, 46.dp)
+        Column(Modifier.width(if (roomy) 312.dp else 236.dp), Arrangement.spacedBy(0.dp), Alignment.CenterHorizontally) {
+            Controls(song != null, 40.dp, 2.dp)
             SeekLine(song)
         }
         Row(Modifier.weight(1f), Arrangement.End, Alignment.CenterVertically) {
-            val radio by shell.app.radio.state.collectAsState()
-            radio.working?.let { GlowPill(stringResource(R.string.mix_making), mixIndex(it), Modifier.padding(end = 14.dp)) }
-            SleepButton()
-            IconAction(R.drawable.ic_lyrics, stringResource(R.string.lyrics_open), { shell.stage = !shell.stage })
-            IconAction(R.drawable.ic_queue, stringResource(R.string.queue), { shell.queueOpen = !shell.queueOpen }, Modifier.clip(CircleShape).background(Color.White.copy(alpha = if (shell.queueOpen) 0.2f else 0f)))
-            IconAction(R.drawable.ic_computer, stringResource(R.string.pc_mini), { shell.mini = true })
-            VolumeLine(Modifier.padding(start = 6.dp, end = 8.dp).width(132.dp))
+            if (roomy) SleepButton()
+            IconAction(R.drawable.ic_lyrics, stringResource(R.string.lyrics_open), { shell.stage = !shell.stage }, size = 36.dp, iconSize = 18.dp)
+            IconAction(R.drawable.ic_queue, stringResource(R.string.queue), { shell.queueOpen = !shell.queueOpen }, Modifier.clip(CircleShape).background(Color.White.copy(alpha = if (shell.queueOpen) 0.2f else 0f)), size = 36.dp, iconSize = 18.dp)
+            IconAction(R.drawable.ic_computer, stringResource(R.string.pc_mini), { shell.mini = true }, size = 36.dp, iconSize = 18.dp)
+            if (roomy) VolumeLine(Modifier.padding(start = 2.dp, end = 4.dp).width(92.dp))
         }
     }
+    // Mix hazırlanırken oynatıcının üstünde ışır; düğmelere yer kalır.
+    radio.working?.let { GlowPill(stringResource(R.string.mix_making), mixIndex(it), Modifier.align(Alignment.TopCenter).offset(y = (-38).dp)) }
 }
 
 /** Karıştır, önceki, çal, sonraki, tekrar. */

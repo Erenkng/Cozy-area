@@ -82,7 +82,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
-private val Bottom = BarHeight + 44.dp
+private val Bottom = HazeHeight + 6.dp
 
 /** Mix yap: bir türden, yazılandan ya da kitaplıktaki bir şarkıdan bitmeyen liste. */
 @Composable

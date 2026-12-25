@@ -101,7 +101,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
-private val Bottom = BarHeight + 44.dp
+private val Bottom = HazeHeight + 6.dp
 private val resources = Resources()
 
 /** Günün karışımları; gün içinde değişmez. */

@@ -17,6 +17,18 @@ fun edgeHaze(radiusPx: Float, topPx: Float, bottomPx: Float, endPx: Float): Rend
     return RenderEffect.createChainEffect(RenderEffect.createRuntimeShaderEffect(pass(0f, 1f), "under"), RenderEffect.createRuntimeShaderEffect(pass(1f, 0f), "under"))
 }
 
+/** Yalnız alt: [fromPx]'ten [endPx]'e doğru gittikçe artan bulanıklık. */
+fun bottomHaze(radiusPx: Float, fromPx: Float, endPx: Float): RenderEffect {
+    fun pass(x: Float, y: Float) = RuntimeShader(HAZE).apply {
+        setFloatUniform("way", x, y)
+        setFloatUniform("reach", radiusPx)
+        setFloatUniform("top", 0f, fromPx)
+        setFloatUniform("bottom", 0f, endPx)
+        setFloatUniform("both", 0f)
+    }
+    return RenderEffect.createChainEffect(RenderEffect.createRuntimeShaderEffect(pass(0f, 1f), "under"), RenderEffect.createRuntimeShaderEffect(pass(1f, 0f), "under"))
+}
+
 internal const val HAZE = """
 uniform shader under;
 uniform float2 way;
