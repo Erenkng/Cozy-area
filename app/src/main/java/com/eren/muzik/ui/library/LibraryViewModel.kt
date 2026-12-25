@@ -128,6 +128,12 @@ class LibraryViewModel(private val app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { container.settings.setSwipeMini(value) }
     }
 
+    val lyricsFiles: StateFlow<Boolean> = container.settings.lyricsFiles.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+
+    fun setLyricsFiles(value: Boolean) {
+        viewModelScope.launch { container.settings.setLyricsFiles(value) }
+    }
+
     val nearShare: StateFlow<Boolean> = container.settings.nearShare.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
 
     fun setNearShare(value: Boolean) {

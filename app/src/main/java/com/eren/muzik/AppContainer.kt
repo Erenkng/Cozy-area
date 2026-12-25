@@ -1,5 +1,10 @@
 package com.eren.muzik
 
+import kotlinx.coroutines.delay
+import com.eren.muzik.lyrics.LyricsFolder
+import com.eren.muzik.data.OnlineUri
+import com.eren.muzik.download.LosslessWanted
+import com.eren.muzik.download.ArchiveLossless
 import com.eren.muzik.data.CareRepo
 import com.eren.muzik.backup.BackupRepo
 import kotlinx.coroutines.flow.stateIn
@@ -137,6 +142,15 @@ class AppContainer(private val context: Context) {
             lyricsRepo.fill(if (isMetered()) 5 else 40)
         }
 
+    private val lyricsFolder by lazy { LyricsFolder(context, database.careDao()) { settings.lyricsFiles.first() } }
+
+    /** Uygulama açıkken; art arda bulunan sözler tek seferde yazılsın diye biraz bekler. */
+    suspend fun keepLyricsFiles() = combine(database.careDao().onPhoneMark(), settings.lyricsFiles) { mark, on -> mark.takeIf { on } }.distinctUntilChanged().collectLatest {
+        if (it == null) return@collectLatest
+        delay(4_000)
+        lyricsFolder.sync()
+    }
+
     /** Uygulama her öne geldiğinde; kütüphane boşken de. */
     suspend fun findUpdate() = online.distinctUntilChanged().collectLatest { on -> if (on) updater.checkQuietly(isMetered()) }
 
@@ -232,6 +246,8 @@ class AppContainer(private val context: Context) {
                 override suspend fun careful() = clock.wallMs() < settings.slowUntil.first()
                 override suspend fun slowDown() = settings.setSlowUntil(clock.wallMs() + 24L * 60 * 60 * 1000)
             },
+            lossless = ArchiveLossless(http),
+            wanted = { key -> libraryRepo.onlineRow(OnlineUri.of(key))?.let { row -> row.artist?.let { LosslessWanted(row.title, it, row.album, row.durationMs) } } },
         )
     }
 

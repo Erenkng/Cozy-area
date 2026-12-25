@@ -443,3 +443,11 @@ Mini oynatıcıdan tam ekrana geçiş parmağı izler, yarıda bırakılabilir v
 - **Sözlerde arama:** en az 4 harf; sözcük başından eşleşir.
 - **Akıllı listeler** (`CollectionType.SMART`): sorgudur, veritabanında satırı yoktur.
 - **Ayarlar** sekiz bölüme ayrıldı, her biri kendi sayfasında.
+
+## Eren'in 25.12.2026'da istedikleri (0.21.0)
+
+- **Kayıpsız indirme** (`DownloadQuality.LOSSLESS`, `ArchiveLossless`): en üstteki seçenek. Önce Internet Archive'da gerçek FLAC aranır, yoksa Opus iner. YouTube sesi FLAC'e çevrilmez.
+  - Yalnız arşivin denetlediği `netlabels` ve (canlı kayıt isteniyorsa) `etree` koleksiyonları. Herkesin yükleyebildiği yerde "Creative Commons" etiketi kanıt sayılmaz: denemede telifli bir albümün sahte lisanslı sürümü çıktı.
+  - Ad ve sanatçı aynı, süre 2,5 saniye yakın olmalı; remix, canlı ve parantezli başka sürümler alınmaz. SHA-1 tutmazsa dosya kullanılmaz.
+  - Dışarı giden: şarkı, sanatçı ve albüm adı.
+- **Söz dosyaları** (`LyricsFolder`): bulunan söz şarkının klasörüne aynı adla `.lrc` olarak yazılır (indirilenlerde `Music/Muzik`). Android o klasöre koydurmazsa `Documents/Muzik`. Yalnız kendi yazdığı dosya güncellenir, hiçbir dosya silinmez. Ayarlardan kapanır.

@@ -110,6 +110,10 @@ class DownloadEngineTest {
         val imported = mutableListOf<VideoInfo>()
         var importError: DownloadError? = null
         var paused = false
+        var quality = DownloadQuality.COMPATIBLE
+        var archive: LosslessFile? = null
+        var archiveBroken = false
+        val files = mutableListOf<String>()
         val located = mutableMapOf<String, String>()
         var fast = 0 to null as String?
         val engine = DownloadEngine(
@@ -118,15 +122,25 @@ class DownloadEngineTest {
                 override suspend fun import(job: DownloadJob, audio: File, info: VideoInfo, cover: File?): Long {
                     importError?.let { throw ImportException(it) }
                     imported += info
+                    files += audio.name
                     return 7
                 }
             },
             FastModeMemory(clock, { fast }, { failures, day -> fast = failures to day }),
-            clock, cache, { DownloadQuality.COMPATIBLE }, { paused }, { key -> located[key] ?: throw LocateException(DownloadError.ESLESMEDI) },
+            clock, cache, { quality }, { paused }, { key -> located[key] ?: throw LocateException(DownloadError.ESLESMEDI) },
             object : PaceMemory {
                 override suspend fun careful() = slowed
                 override suspend fun slowDown() { slowed = true }
             },
+            object : LosslessSource {
+                override suspend fun find(wanted: LosslessWanted) = archive
+                override suspend fun fetch(file: LosslessFile, to: File, onProgress: (Float) -> Unit) {
+                    onProgress(0.5f)
+                    if (archiveBroken) throw java.io.IOException("koptu")
+                    to.writeBytes(ByteArray(file.size.toInt()))
+                }
+            },
+            { LosslessWanted("Şarkı", "Sanatçı", null, 200_000) },
             lanes, { 5_000 },
         )
         fun leftovers() = File(cache, "dl").listFiles().orEmpty().map { it.name }
@@ -141,6 +155,26 @@ class DownloadEngineTest {
         assertEquals(5_000L, currentTime)
         assertTrue(s.leftovers().isEmpty())
         assertTrue(s.engine.active.value.isEmpty())
+    }
+
+    @Test
+    fun `kayipsiz varsa o iner, yoksa ya da koparsa youtube`() = runTest {
+        suspend fun files(quality: DownloadQuality, archive: LosslessFile?, broken: Boolean = false): Pair<String, Int> {
+            val s = Setup(this, "d-a")
+            s.quality = quality
+            s.archive = archive
+            s.archiveBroken = broken
+            s.engine.drain()
+            assertEquals("DONE", s.store.row("d-a").state)
+            assertTrue(s.leftovers().isEmpty())
+            return s.files.single().substringAfterLast('.') to s.runner.modes.size
+        }
+        val flac = LosslessFile("https://x/a.flac", 10, "")
+        assertEquals("flac" to 0, files(DownloadQuality.LOSSLESS, flac))
+        val plain = files(DownloadQuality.LOSSLESS, null)
+        assertEquals(1, plain.second)
+        assertEquals(plain, files(DownloadQuality.LOSSLESS, flac, broken = true))
+        assertEquals("ayar kapalıyken arşive bakılmaz", 1, files(DownloadQuality.HIGH, flac).second)
     }
 
     @Test

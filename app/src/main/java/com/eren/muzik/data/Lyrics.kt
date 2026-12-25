@@ -21,6 +21,13 @@ data class Lyrics(val lines: List<LyricLine>, val plain: String?) {
         }
     }
 
+    /** Paylaşılan .lrc dosyası: başında adı, zamanı [offsetMs] kadar erkene alınmış. */
+    fun toFile(title: String, artist: String?, offsetMs: Long): String {
+        fun early(ms: Long) = (ms - offsetMs).coerceAtLeast(0)
+        val moved = if (offsetMs == 0L) this else copy(lines = lines.map { line -> line.copy(startMs = early(line.startMs), words = line.words.map { it.copy(startMs = early(it.startMs)) }) })
+        return "[ti:$title]\n[ar:${artist.orEmpty()}]\n${moved.toText()}\n"
+    }
+
     companion object {
         private val STAMP = Regex("\\[(\\d{1,3}):(\\d{2})(?:[.:](\\d{1,3}))?]")
         private val WORD = Regex("<(\\d{1,3}):(\\d{2})(?:[.:](\\d{1,3}))?>")

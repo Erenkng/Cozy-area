@@ -29,6 +29,16 @@ data class LyricsEntity(
     @ColumnInfo(name = "translation_source") val translationSource: String? = null,
 )
 
+/** Dosyası telefonda olan şarkının bulunan sözü. */
+data class LyricsOnPhone(
+    val title: String,
+    val artist: String?,
+    val folder: String,
+    @ColumnInfo(name = "media_uri") val mediaUri: String,
+    val content: String?,
+    @ColumnInfo(name = "offset_ms") val offsetMs: Long,
+)
+
 /** Sözü aranacak şarkı. */
 data class LyricsTarget(
     val id: Long,

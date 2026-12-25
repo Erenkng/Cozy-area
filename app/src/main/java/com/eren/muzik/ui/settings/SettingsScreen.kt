@@ -158,6 +158,8 @@ fun SettingsPartScreen(
             Section(null) {
                 val findLyrics by library.findLyrics.collectAsStateWithLifecycle()
                 SwitchItem(stringResource(R.string.find_lyrics), stringResource(R.string.find_lyrics_note), findLyrics, library::setFindLyrics)
+                val lyricsFiles by library.lyricsFiles.collectAsStateWithLifecycle()
+                SwitchItem(stringResource(R.string.lyrics_files), stringResource(R.string.lyrics_files_note), lyricsFiles, library::setLyricsFiles)
                 val hasDeepL by library.hasDeepL.collectAsStateWithLifecycle()
                 val model by library.translationModel.collectAsStateWithLifecycle()
                 // Anahtar yokken DeepL seçilse de telefonda çevrilir; ekranda olan yazsın.
@@ -220,9 +222,9 @@ fun SettingsPartScreen(
             Section(stringResource(R.string.settings_download), R.drawable.ic_download) {
                 val downloadQuality by library.downloadQuality.collectAsStateWithLifecycle()
                 ChoiceItem(
-                    stringResource(R.string.download_quality), DownloadQuality.entries, downloadQuality,
-                    { if (it == DownloadQuality.HIGH) R.string.download_high else R.string.download_compatible },
-                    { if (it == DownloadQuality.HIGH) R.string.download_high_detail else R.string.download_compatible_detail },
+                    stringResource(R.string.download_quality), DownloadQuality.entries.asReversed(), downloadQuality,
+                    { it.label },
+                    { it.detail },
                     library::setDownloadQuality,
                 )
                 val wifiOnly by library.downloadWifiOnly.collectAsStateWithLifecycle()
@@ -290,6 +292,20 @@ private val NavLabels.detail
         NavLabels.ALWAYS -> R.string.nav_always_detail
         NavLabels.SELECTED -> R.string.nav_selected_detail
         NavLabels.NEVER -> R.string.nav_never_detail
+    }
+
+private val DownloadQuality.label
+    get() = when (this) {
+        DownloadQuality.LOSSLESS -> R.string.download_lossless
+        DownloadQuality.HIGH -> R.string.download_high
+        DownloadQuality.COMPATIBLE -> R.string.download_compatible
+    }
+
+private val DownloadQuality.detail
+    get() = when (this) {
+        DownloadQuality.LOSSLESS -> R.string.download_lossless_detail
+        DownloadQuality.HIGH -> R.string.download_high_detail
+        DownloadQuality.COMPATIBLE -> R.string.download_compatible_detail
     }
 
 private val OnlineQuality.label

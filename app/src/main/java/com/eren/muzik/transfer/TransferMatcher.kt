@@ -31,6 +31,13 @@ object TransferMatcher {
         }.minByOrNull { it.second }?.first
     }
 
+    /** İkisi de aynı türden mi: biri remix ya da canlı kayıtsa öteki de öyle olmalı. */
+    fun sameVersion(a: String, b: String): Boolean {
+        val first = " ${TextKey.norm(a)} "
+        val second = " ${TextKey.norm(b)} "
+        return OTHERS.all { " $it " in first == " $it " in second }
+    }
+
     fun key(title: String, artist: String): String = TextKey.norm(base(title)) + "|" + names(artist).firstOrNull().orEmpty()
 
     private fun names(artist: String): List<String> = artist.split(SPLIT).map(TextKey::norm).filter { it.isNotEmpty() }

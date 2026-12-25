@@ -33,7 +33,8 @@ class MediaStoreImporter(private val context: Context, private val library: Libr
 
     override suspend fun import(job: DownloadJob, audio: File, info: VideoInfo, cover: File?): Long {
         // Katalogdan geldiyse adı, sanatçısı, albümü ve kapağı zaten temiz; videonunkiler kullanılmaz.
-        val known = if (OnlineUri.isCatalog(job.videoId)) library.onlineRow(OnlineUri.of(job.videoId)) else null
+        // Kayıpsız dosya da YouTube'dan gelmez; adı ve kapağı satırdan alınır.
+        val known = if (OnlineUri.isCatalog(job.videoId) || audio.extension == "flac") library.onlineRow(OnlineUri.of(job.videoId)) else null
         if (known != null) return import(job, audio, info.copy(title = known.title, artist = known.artist, album = known.album ?: info.album), cover, known)
         return import(job, audio, info, cover, null)
     }

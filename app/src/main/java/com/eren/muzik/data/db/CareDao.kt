@@ -5,6 +5,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Transaction
+import kotlinx.coroutines.flow.Flow
 
 data class CareSong(
     val id: Long,
@@ -103,4 +104,14 @@ abstract class CareDao {
 
     @Query("SELECT song_id, content FROM lyrics WHERE state = 'found' AND content IS NOT NULL")
     abstract suspend fun lyrics(): List<LyricText>
+
+    @Query(
+        """SELECT s.title, ar.name AS artist, s.folder, s.media_uri, l.content, l.offset_ms FROM lyrics l JOIN songs s ON s.id = l.song_id
+        LEFT JOIN artists ar ON ar.id = s.artist_id WHERE l.state = 'found' AND l.content IS NOT NULL AND s.missing = 0 AND s.media_uri LIKE 'content:%' ORDER BY s.id""",
+    )
+    abstract suspend fun onPhone(): List<LyricsOnPhone>
+
+    /** Yazılacak bir şey değişince değişir: yeni söz, kaydırma ya da yeni inen şarkı. */
+    @Query("SELECT COUNT(*) || '-' || COALESCE(MAX(l.fetched_at), 0) || '-' || COALESCE(SUM(l.offset_ms), 0) FROM lyrics l JOIN songs s ON s.id = l.song_id WHERE l.state = 'found' AND s.missing = 0 AND s.media_uri LIKE 'content:%'")
+    abstract fun onPhoneMark(): Flow<String>
 }

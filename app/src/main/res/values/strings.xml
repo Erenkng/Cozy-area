@@ -619,6 +619,8 @@
     <!-- Şarkı sözleri -->
     <string name="settings_lyrics">Şarkı sözleri</string>
     <string name="main_translator">Ana çeviri motoru</string>
+    <string name="lyrics_files">Sözleri müzik klasörüne kaydet</string>
+    <string name="lyrics_files_note">Telefondaki şarkının sözü, şarkının yanına aynı adla .lrc dosyası olarak yazılır. Başka müzik uygulamaları da okur.</string>
     <string name="find_lyrics">Sözleri internetten bul</string>
     <string name="find_lyrics_note">lrclib.net’e yalnız şarkının ve sanatçının adı gider. Bulunan söz telefona kaydedilir, internetsiz de açılır.</string>
     <string name="lyrics_open">Sözleri göster</string>
@@ -743,7 +745,9 @@
     <string name="download_quality">İndirme kalitesi</string>
     <string name="download_compatible">AAC (önerilen)</string>
     <string name="download_compatible_detail">Yaklaşık 128 kbps, her cihazda açılır, kapağı dosyanın içindedir</string>
-    <string name="download_high">En yüksek (Opus)</string>
+    <string name="download_lossless">Kayıpsız (FLAC), bulunursa</string>
+    <string name="download_lossless_detail">Şarkı ve sanatçı adıyla Internet Archive’ın ücretsiz ve izinli kayıtlarında FLAC aranır. Bilinen şarkıların çoğu orada yoktur; bulunamayan Opus olarak iner. Dosyalar 5–10 kat büyüktür.</string>
+    <string name="download_high">Yüksek (Opus)</string>
     <string name="download_high_detail">Yaklaşık 160 kbps. Kapağı yalnız bu uygulamada görünür</string>
     <string name="download_wifi">Yalnız Wi-Fi’de indir</string>
     <string name="download_wifi_detail">Kapalıyken mobil veriyle de iner; şarkı başına yaklaşık 4–5 MB</string>

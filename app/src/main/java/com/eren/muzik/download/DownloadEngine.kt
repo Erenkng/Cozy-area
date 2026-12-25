@@ -1,5 +1,6 @@
 package com.eren.muzik.download
 
+import java.io.IOException
 import com.eren.muzik.core.Clock
 import com.eren.muzik.data.DownloadJob
 import com.eren.muzik.data.DownloadQuality
@@ -70,6 +71,9 @@ class DownloadEngine(
     /** Katalog şarkısının videosu. Bulunamazsa [LocateException]. */
     private val locate: suspend (key: String) -> String,
     private val pace: PaceMemory,
+    private val lossless: LosslessSource,
+    /** Kayıpsızı aranacak ad ve süre; bilinmiyorsa null. */
+    private val wanted: suspend (key: String) -> LosslessWanted?,
     private val lanes: Int = 3,
     private val betweenMs: (careful: Boolean) -> Long = { if (it) Random.nextLong(5_000, 10_000) else Random.nextLong(800, 1_800) },
 ) {
@@ -155,6 +159,7 @@ class DownloadEngine(
         var mode = memory.startMode()
         var updated = false
         try {
+            if (quality() == DownloadQuality.LOSSLESS && takeLossless(job)) return null
             while (true) {
                 show(job.id) { ActiveDownload(job.id, job.title, DownloadStep.RESOLVING, mode = mode) }
                 store.started(job.id, mode.csvName)
@@ -198,6 +203,29 @@ class DownloadEngine(
             withContext(NonCancellable) { store.requeue(job.id) }
             throw e
         }
+    }
+
+    /** İndi ya da iptal edildiyse true. Yoksa veya bir şey ters giderse YouTube yolu sürer. */
+    private suspend fun takeLossless(job: DownloadJob): Boolean {
+        val audio = File(workDir(job.id), "kayipsiz.flac")
+        try {
+            val file = wanted(job.videoId)?.let { lossless.find(it) } ?: return false
+            withContext(Dispatchers.IO) { workDir(job.id).mkdirs() }
+            show(job.id) { it.copy(step = DownloadStep.DOWNLOADING, progress = 0f) }
+            lossless.fetch(file, audio) { share ->
+                if (job.id in cancelled) throw IOException("İptal edildi")
+                show(job.id) { it.copy(step = DownloadStep.DOWNLOADING, progress = share.coerceIn(0f, 1f)) }
+            }
+            if (job.id !in cancelled && import(job, audio) == null) return true
+        } catch (_: IOException) {
+            // Bağlantı gerçekten yoksa sonraki yol da bunu görür ve bekler.
+        }
+        if (job.id in cancelled) {
+            workDir(job.id).deleteAsync()
+            return true
+        }
+        withContext(Dispatchers.IO) { audio.delete() }
+        return false
     }
 
     private suspend fun fail(job: DownloadJob, error: DownloadError, log: List<String>): DrainResult? {

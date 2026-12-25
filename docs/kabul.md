@@ -140,3 +140,9 @@ Birim testler: yedeğin yazılıp okunması ve eşleşmesi, eşitleyicinin her b
 Veritabanı: 1-6 arası bütün eski sürümler içinde şarkı, liste, geçmiş ve sözle kurulup 7'ye geçirildi, hepsi yerinde. Telefondaki gerçek dosyayla denenmedi.
 
 **Denenmedi:** ekolayzırın kulaktaki sesi, dosya seçici, Android'in silme onayı, telefonda hız ayarı.
+
+## 0.21.0 (25.12.2026)
+
+Birim testler: kayıpsız seçimi (izin, sürüm, süre), motorun FLAC'ten YouTube'a dönmesi, dosya indirme ve parmak izi, söz dosyasının adı ve içeriği. Gerçek arşivle: netlabel şarkıları bulundu; Tarkan ve Daft Punk için beklendiği gibi bir şey bulunmadı.
+
+**Denenmedi:** arşivden gerçek bir FLAC'in baştan sona inmesi (bu ortam dosya sunucularına kapalı), telefonda `.lrc` dosyasının `Music/Muzik` içine yazılması.

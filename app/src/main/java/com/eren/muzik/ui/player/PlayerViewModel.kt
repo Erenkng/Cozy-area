@@ -262,12 +262,12 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         val song = now.value.song ?: return
         val saved = lyrics.value.saved ?: return
         val words = saved.lyrics ?: return
-        val shifted = words.copy(lines = words.lines.map { line -> line.copy(startMs = (line.startMs - saved.offsetMs).coerceAtLeast(0), words = line.words.map { it.copy(startMs = (it.startMs - saved.offsetMs).coerceAtLeast(0)) }) })
+        val text = words.toFile(song.title, song.artist, saved.offsetMs)
         viewModelScope.launch {
             onDone(
                 withContext(Dispatchers.IO) {
                     try {
-                        getApplication<Application>().contentResolver.openOutputStream(uri, "wt")?.use { it.write("[ti:${song.title}]\n[ar:${song.artist.orEmpty()}]\n${shifted.toText()}\n".encodeToByteArray()) } != null
+                        getApplication<Application>().contentResolver.openOutputStream(uri, "wt")?.use { it.write(text.encodeToByteArray()) } != null
                     } catch (_: IOException) {
                         false
                     } catch (_: SecurityException) {

@@ -23,9 +23,9 @@ object YtDlpCommand {
     fun download(mode: ResolveMode, cacheDir: File, downloadId: String, quality: DownloadQuality = DownloadQuality.COMPATIBLE): List<String> = buildList {
         add("--no-playlist")
         addAll(listOf("--match-filters", "!is_live"))
-        addAll(listOf("-f", if (quality == DownloadQuality.HIGH) BEST else FORMAT))
+        addAll(listOf("-f", if (quality == DownloadQuality.COMPATIBLE) FORMAT else BEST))
         addAll(listOf("-x", "--audio-format", "best"))
-        addAll(if (quality == DownloadQuality.HIGH) listOf("--embed-metadata", "--write-thumbnail") else listOf("--embed-metadata", "--embed-thumbnail", "--write-thumbnail"))
+        addAll(if (quality == DownloadQuality.COMPATIBLE) listOf("--embed-metadata", "--embed-thumbnail", "--write-thumbnail") else listOf("--embed-metadata", "--write-thumbnail"))
         addAll(listOf("--convert-thumbnails", "jpg"))
         addAll(listOf("--ppa", "ThumbnailsConvertor+ffmpeg_o:-vf 'crop=min(iw\\,ih):min(iw\\,ih)'"))
         add("--write-info-json")

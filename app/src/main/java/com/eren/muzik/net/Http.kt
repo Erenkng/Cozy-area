@@ -25,8 +25,8 @@ class Http(private val allowPlain: Boolean = false) {
     suspend fun post(url: String, json: String, headers: Map<String, String> = emptyMap(), limit: Int = 4_000_000): HttpResponse =
         runInterruptible(Dispatchers.IO) { request(url, headers, limit, json) }
 
-    /** Büyük dosyayı [to] içine indirir; tam [size] bayt değilse IOException. SHA-256'sını döndürür. */
-    suspend fun download(url: String, to: File, size: Long, onProgress: (Long) -> Unit): String = runInterruptible(Dispatchers.IO) {
+    /** Büyük dosyayı [to] içine indirir; tam [size] bayt değilse IOException. Parmak izini döndürür. */
+    suspend fun download(url: String, to: File, size: Long, algorithm: String = "SHA-256", onProgress: (Long) -> Unit): String = runInterruptible(Dispatchers.IO) {
         require(url.startsWith("https://") || allowPlain) { "Yalnız https" }
         val connection = URI(url).toURL().openConnection() as HttpURLConnection
         try {
@@ -34,7 +34,7 @@ class Http(private val allowPlain: Boolean = false) {
             connection.readTimeout = 30_000
             connection.setRequestProperty("User-Agent", USER_AGENT)
             if (connection.responseCode != 200) throw IOException("Cevap ${connection.responseCode}")
-            val digest = MessageDigest.getInstance("SHA-256")
+            val digest = MessageDigest.getInstance(algorithm)
             var done = 0L
             var told = 0L
             connection.inputStream.use { from ->

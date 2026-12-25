@@ -18,6 +18,9 @@ enum class DownloadQuality {
 
     /** Opus: YouTube'un verdiği en iyi ses. */
     HIGH,
+
+    /** Açık arşivde gerçek kayıpsızı varsa FLAC, yoksa [HIGH]. */
+    LOSSLESS,
 }
 
 /** Veritabanındaki durum. Hangi adımda olduğu yalnız bellektedir; kesilen iş zaten baştan sıraya girer. */

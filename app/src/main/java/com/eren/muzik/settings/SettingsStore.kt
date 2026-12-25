@@ -204,6 +204,12 @@ class SettingsStore(private val context: Context) {
         context.settings.edit { it[FIND_LYRICS] = value }
     }
 
+    /** Bulunan sözleri şarkının yanına .lrc olarak yazma. */
+    val lyricsFiles: Flow<Boolean> = read(LYRICS_FILES) { it != false }
+    suspend fun setLyricsFiles(value: Boolean) {
+        context.settings.edit { it[LYRICS_FILES] = value }
+    }
+
     /** Yeni sürümü kendisi bulup indirir. */
     val autoUpdate: Flow<Boolean> = read(AUTO_UPDATE) { it != false }
     suspend fun setAutoUpdate(value: Boolean) {
@@ -290,8 +296,9 @@ class SettingsStore(private val context: Context) {
             "nav_labels" to String::class, "library_grid" to Boolean::class, "library_by_name" to Boolean::class, "complete_tags" to Boolean::class, "living_cover" to Boolean::class,
             "beat_percent_2" to Int::class, "translation_first" to Boolean::class, "translate_lyrics" to Boolean::class, "download_quality" to String::class, "download_wifi_only" to Boolean::class,
             "translation_model" to String::class, "left_handed" to Boolean::class, "find_lyrics" to Boolean::class, "auto_update" to Boolean::class, "near_share" to Boolean::class,
-            "swipe_mini" to Boolean::class, "sound" to String::class,
+            "swipe_mini" to Boolean::class, "lyrics_files" to Boolean::class, "sound" to String::class,
         )
+        val LYRICS_FILES = booleanPreferencesKey("lyrics_files")
         val AUTO_UPDATE = booleanPreferencesKey("auto_update")
         val UPDATE_CHECKED = longPreferencesKey("update_checked_at")
         val SWIPE_MINI = booleanPreferencesKey("swipe_mini")
