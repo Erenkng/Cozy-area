@@ -1,5 +1,32 @@
 package com.eren.muzik.ui
 
+import com.eren.muzik.ui.components.rememberBackdrop
+import com.eren.muzik.ui.components.feeds
+import com.eren.muzik.ui.components.Backdrop
+import com.eren.muzik.ui.theme.BrandInk
+import com.eren.muzik.ui.song.HeldSong
+import com.eren.muzik.ui.song.Held
+import com.eren.muzik.ui.home.QuickActions
+import com.eren.muzik.ui.components.sinks
+import com.eren.muzik.ui.components.glass
+import com.eren.muzik.ui.components.SheetLine
+import com.eren.muzik.ui.components.LocalDepth
+import com.eren.muzik.ui.components.Depth
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.material3.SnackbarData
 import com.eren.muzik.ui.components.MeltTop
 import com.eren.muzik.ui.tablet.FlyingRecord
 import com.eren.muzik.ui.tablet.CoverSpot
@@ -67,7 +94,6 @@ import androidx.compose.ui.layout.onSizeChanged
 import com.eren.muzik.ui.components.LocalBottomSpace
 import com.eren.muzik.ui.player.MiniCoverSize
 import com.eren.muzik.ui.player.MiniHeight
-import com.eren.muzik.ui.player.rememberCoverClock
 import com.eren.muzik.ui.player.rememberMeshColors
 import android.Manifest
 import android.content.pm.PackageManager
@@ -88,7 +114,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -185,6 +210,8 @@ class SongActions(
     val queueAll: (List<SongListItem>) -> Unit,
     /** Şarkı paneli; ikinci değer şarkının açıldığı çalma listesi. */
     val openMenu: (SongListItem, Long?) -> Unit,
+    /** Basılı tutunca; son değer satırın ekrandaki yeri. Bilinmiyorsa panel açılır. */
+    val hold: (SongListItem, Long?, Rect?) -> Unit,
     val like: (SongListItem) -> Unit,
     /** Çevrimiçi olanları indirir. */
     val download: (List<SongListItem>) -> Unit,
@@ -202,6 +229,7 @@ fun AppScreen(
     sharedText: String?,
     onSharedTextRead: () -> Unit,
     onWelcome: () -> Unit,
+    onNews: () -> Unit,
 ) {
     val player: PlayerViewModel = viewModel()
     val library: LibraryViewModel = viewModel()
@@ -244,6 +272,7 @@ fun AppScreen(
     val tablet = rememberTabletShape()
     val leftHanded by library.leftHanded.collectAsStateWithLifecycle()
     val showLyricLine by library.lyricLine.collectAsStateWithLifecycle()
+    val floatingBar by library.floatingBar.collectAsStateWithLifecycle()
     val fold = remember { Fold() }
     val density = LocalDensity.current
     val screen = with(density) { LocalWindowInfo.current.containerSize.toSize().toDpSize() }
@@ -346,6 +375,11 @@ fun AppScreen(
     val pending by youTube.pending.collectAsStateWithLifecycle()
     val swipeMini by library.swipeMini.collectAsStateWithLifecycle()
     val swipeRows by library.swipeRows.collectAsStateWithLifecycle()
+    var barHeight by remember { mutableIntStateOf(0) }
+    var held by remember { mutableStateOf<Held?>(null) }
+    val depth = remember { Depth() }
+    val backdrop = rememberBackdrop()
+    val barScroll = with(LocalDensity.current) { 36.dp.toPx() }.let { px -> remember(px) { BarScroll(px) } }
     var menu by remember { mutableStateOf<SongMenuTarget?>(null) }
     // Yalnız çalan şarkı değişince yenilenir; yoksa her durum değişiminde bütün satırlar yeniden kurulur.
     val songs = remember(now.song?.id, now.isPlaying, added, pending, swipeRows, tablet) {
@@ -357,6 +391,7 @@ fun AppScreen(
             playInOrder = { list, from -> connection.playInOrder(list.map { it.id }, from) },
             shuffle = { list, from -> connection.shuffleAll(list.map { it.id }, from) },
             openMenu = { song, playlist -> menu = SongMenuTarget(song, playlist) },
+            hold = { song, playlist, row -> if (row == null) menu = SongMenuTarget(song, playlist) else held = Held(SongMenuTarget(song, playlist), row) },
             like = { song ->
                 library.toggleLiked(song.id)
                 tell(resources.getString(if (song.liked) R.string.unliked_done else R.string.liked_done))
@@ -465,7 +500,7 @@ fun AppScreen(
         ),
     )
 
-    CompositionLocalProvider(LocalSongColor provides now.song?.coverColor, LocalFold provides fold) { SongAccent(now.song?.coverColor) {
+    CompositionLocalProvider(LocalSongColor provides now.song?.coverColor, LocalFold provides fold, LocalDepth provides depth) { SongAccent(now.song?.coverColor) {
         // Telefonlar değince açık paneller kapanır; dalga onların altında kalmasın.
         LaunchedEffect(meeting?.invite) {
             if (meeting == null) return@LaunchedEffect
@@ -475,7 +510,7 @@ fun AppScreen(
             sleepOpen = false
             queueOpen = false
         }
-        Surface(Modifier.fillMaxSize().meetingWave(meeting?.invite, discColors(now.song?.coverColor, Brand)[0], discColors(meeting?.peer?.color, Brand)[0])) {
+        Surface(Modifier.fillMaxSize().sinks(depth).meetingWave(meeting?.invite, discColors(now.song?.coverColor, Brand)[0], discColors(meeting?.peer?.color, Brand)[0])) {
             val mesh = rememberMeshColors(now.song?.coverKey, now.song?.coverColor)
             val glow = rememberCoverShade(now.song?.coverKey, now.song?.coverColor)
             val accent = if (now.song == null) MaterialTheme.colorScheme.surfaceContainerHighest else mesh[1].value
@@ -487,12 +522,11 @@ fun AppScreen(
             }
             val main = @Composable { Box(Modifier.fillMaxSize()) {
                 // Mini oynatıcı ve gezinme içeriğin üstünde yüzer; listeler sonlarında bu kadar boşluk bırakır.
-                var barHeight by remember { mutableIntStateOf(0) }
                 val bottomSpace = with(LocalDensity.current) { barHeight.toDp() }
                 CompositionLocalProvider(LocalBottomSpace provides bottomSpace) {
                     // Ana ve Kütüphane'nin renkli zemini durum çubuğunun altına da uzanır; ötekiler altından başlar.
                     // Oynatıcı her yeri kaplayınca altındaki çizilmez.
-                    Box(Modifier.fillMaxSize().drawWithContent { if (sheet.progress < 1f || tablet != null) drawContent() }) {
+                    Box(Modifier.fillMaxSize().then(if (tablet == null && floatingBar) Modifier.nestedScroll(barScroll) else Modifier).feeds(backdrop).drawWithContent { if (sheet.progress < 1f || tablet != null) drawContent() }) {
                         PageStack(
                             pages,
                             backEnabled = pages.isNotEmpty() && !sheet.expanded && !selection.active,
@@ -582,6 +616,7 @@ fun AppScreen(
                                         onDeepL = { open(Page.DeepL) },
                                         onEngineTest = { open(Page.EngineTest) },
                                         onWelcome = onWelcome,
+                                        onNews = onNews,
                                         onShare = { open(Page.Share) },
                                         onSound = { open(Page.Sound) },
                                         onTwins = { open(Page.Twins) },
@@ -597,20 +632,12 @@ fun AppScreen(
                         )
                     }
                 }
-                val meshClock = rememberCoverClock(livingCover && now.isPlaying && !sheet.expanded)
                 Box(Modifier.fillMaxSize().padding(bottom = bottomSpace)) {
                     SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter)) { data ->
-                        val colors = MaterialTheme.colorScheme
-                        Snackbar(
-                            data,
-                            shape = MaterialTheme.shapes.medium,
-                            containerColor = colors.surfaceContainerHighest,
-                            contentColor = colors.onSurface,
-                            actionColor = colors.primary,
-                        )
+                        GlassNotice(data, backdrop)
                     }
                 }
-                Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().onSizeChanged { barHeight = it.height }.then(if (tablet != null) Modifier else Modifier.bottomFade(navLabels))) {
+                Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().onSizeChanged { barHeight = it.height }) {
                     AnimatedVisibility(selection.active) {
                         val playlist = (pages.lastOrNull()?.let(Page::restore) as? Page.Collection)?.ref?.takeIf { it.type == CollectionType.PLAYLIST }?.id?.toLong()
                         SelectionBar(
@@ -624,34 +651,42 @@ fun AppScreen(
                             onRemove = playlist?.let { id -> { collections.remove(id, selection.ids); selection.clear() } },
                         )
                     }
-                    AnimatedVisibility(now.song != null && tablet == null, enter = expandVertically(Motion.defaultSpatial()) + fadeIn(Motion.fade())) {
-                        val song = now.song ?: return@AnimatedVisibility
-                        MiniPlayer(
-                            song, now, { position },
-                            coverHidden = { sheet.visible || unfold.landing },
-                            arrivals = arrivals,
-                            mesh = mesh,
-                            clock = meshClock,
-                            onOpen = sheet::expand,
-                            onToggle = { haptics.click(); connection.togglePlay() },
-                            onNext = { haptics.click(); connection.next() },
-                            before = if (swipeMini) queueState.items.getOrNull(queueState.currentIndex - 1) else null,
-                            after = if (swipeMini) queueState.items.getOrNull(queueState.currentIndex + 1) else null,
-                            songOf = player::song,
-                            onSwipe = { connection.jumpTo(it, play = false) },
-                            haptics = haptics,
-                            modifier = Modifier.onGloballyPositioned {
-                                sheet.miniTopPx.floatValue = it.positionInRoot().y.coerceAtLeast(1f)
-                                sheet.miniHeightPx.floatValue = it.size.height.toFloat()
-                            }.dragsPlayer(sheet),
-                        )
-                    }
-                    // Oynatıcı yükselirken gezinme aşağı çekilir.
                     if (tablet == null) {
-                        NavigationRow(tab, accent, navLabels, Modifier.padding(top = 6.dp).graphicsLayer {
-                            translationY = sheet.progress * size.height
-                            alpha = 1f - segment(sheet.progress, 0f, 0.4f)
-                        }, ::select)
+                        // Sayfa değişince, şarkı seçilirken ve oynatıcı açılınca çubuk tam boydadır.
+                        val whole = selection.active || sheet.visible || !floatingBar
+                        LaunchedEffect(tab, pages, whole, now.song == null) { barScroll.compact = false }
+                        FloatingBars(
+                            barScroll.compact && !whole, now.song, tab, accent, mesh.map { it.value }, sheet, backdrop, ::select, sheet::expand,
+                            mini = { place ->
+                                AnimatedVisibility(now.song != null, enter = expandVertically(Motion.defaultSpatial()) + fadeIn(Motion.fade())) {
+                                    val song = now.song ?: return@AnimatedVisibility
+                                    MiniPlayer(
+                                        song, now, { position },
+                                        coverHidden = { sheet.visible || unfold.landing },
+                                        arrivals = arrivals,
+                                        onOpen = sheet::expand,
+                                        onToggle = { haptics.click(); connection.togglePlay() },
+                                        onNext = { haptics.click(); connection.next() },
+                                        before = if (swipeMini) queueState.items.getOrNull(queueState.currentIndex - 1) else null,
+                                        after = if (swipeMini) queueState.items.getOrNull(queueState.currentIndex + 1) else null,
+                                        songOf = player::song,
+                                        onSwipe = { connection.jumpTo(it, play = false) },
+                                        haptics = haptics,
+                                        modifier = place.onGloballyPositioned {
+                                            sheet.miniTopPx.floatValue = it.positionInRoot().y.coerceAtLeast(1f)
+                                            sheet.miniHeightPx.floatValue = it.size.height.toFloat()
+                                        }.dragsPlayer(sheet),
+                                    )
+                                }
+                            },
+                            navigation = {
+                                // Oynatıcı yükselirken gezinme aşağı çekilir.
+                                NavigationRow(tab, accent, navLabels, Modifier.padding(top = 6.dp).graphicsLayer {
+                                    translationY = sheet.progress * size.height
+                                    alpha = 1f - segment(sheet.progress, 0f, 0.4f)
+                                }, ::select)
+                            },
+                        )
                     } else if (tablet == TabletShape.WIDE) {
                         Spacer(Modifier.navigationBarsPadding())
                     } else if (tablet == TabletShape.BOOK) {
@@ -698,12 +733,36 @@ fun AppScreen(
             }
             FlyingRecord(unfold, now.song)
         }
+        val shareText = stringResource(R.string.share_title)
+        QuickActions(
+            tablet == null && tab == Tab.HOME && pages.isEmpty() && !selection.active && !sheet.visible && !barScroll.compact, with(LocalDensity.current) { barHeight.toDp() },
+            listOf(
+                SheetLine(R.drawable.ic_shuffle, stringResource(R.string.shuffle_everything), onClick = home::shuffleAll),
+                SheetLine(R.drawable.ic_headphones, stringResource(R.string.dj_start)) { home.startDj(); open(Page.Dj) },
+                SheetLine(R.drawable.ic_share_near, shareText) { open(Page.Share) },
+            ),
+        )
+        held?.let { shown ->
+            val song = shown.target.song
+            val details by remember(song.id) { player.song(song.id) }.collectAsStateWithLifecycle(null)
+            val liked = details?.liked ?: song.liked
+            HeldSong(
+                shown,
+                listOfNotNull(
+                    SheetLine(R.drawable.ic_queue_add, stringResource(R.string.swipe_queue)) { songs.addToQueue(song, null) },
+                    SheetLine(if (liked) R.drawable.ic_heart_filled else R.drawable.ic_heart, stringResource(if (liked) R.string.unlike else R.string.like)) { haptics.confirm(); library.toggleLiked(song.id) },
+                    SheetLine(R.drawable.ic_playlist_add, stringResource(R.string.add_to_playlist)) { addingToPlaylist = listOf(song.id) },
+                    SheetLine(R.drawable.ic_download, stringResource(R.string.download), song.onlineKey !in pending) { songs.download(listOf(song)) }.takeIf { song.online },
+                ),
+                onAll = { menu = shown.target }, onDismiss = { held = null },
+            )
+        }
     } }
     // Bitince son hali solarak kaybolur.
     var lastMeeting by remember { mutableStateOf(meeting) }
     LaunchedEffect(meeting) { if (meeting != null) lastMeeting = meeting }
     AnimatedVisibility(meeting != null, enter = fadeIn(tween(0)), exit = fadeOut(Motion.colorFlow())) { (meeting ?: lastMeeting)?.let { MeetingScreen(it, now.song, share) } }
-    CompositionLocalProvider(LocalSongColor provides now.song?.coverColor, LocalFold provides fold) {
+    CompositionLocalProvider(LocalSongColor provides now.song?.coverColor, LocalFold provides fold, LocalDepth provides depth) {
         addingToPlaylist?.let { ids ->
             val playlists by collections.playlists.collectAsStateWithLifecycle()
             fun finish() {
@@ -849,4 +908,18 @@ private fun contextName(type: String?): Int = when (type) {
     "smart" -> R.string.kind_smart
     "dj" -> R.string.dj
     else -> R.string.context_all
+}
+
+/** Kısa bildirim: cam hap, eylemi beyaz düğme. */
+@Composable
+private fun GlassNotice(data: SnackbarData, backdrop: Backdrop?) = Row(
+    Modifier.padding(horizontal = 12.dp, vertical = 8.dp).fillMaxWidth().glass(30.dp, backdrop = backdrop).heightIn(min = 58.dp).padding(22.dp, 7.dp, 8.dp, 7.dp).semantics { liveRegion = LiveRegionMode.Polite },
+    Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
+) {
+    Text(data.visuals.message, Modifier.weight(1f), Color.White, style = MaterialTheme.typography.bodyLarge, maxLines = 3, overflow = TextOverflow.Ellipsis)
+    data.visuals.actionLabel?.let { label ->
+        Box(Modifier.clip(CircleShape).background(Color.White).clickable(role = Role.Button) { data.performAction() }.heightIn(min = 44.dp).padding(horizontal = 18.dp), Alignment.Center) {
+            Text(label, color = BrandInk, style = MaterialTheme.typography.labelLarge)
+        }
+    }
 }

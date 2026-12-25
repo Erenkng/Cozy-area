@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.home
 
+import com.eren.muzik.player.PlayContext
 import kotlinx.coroutines.flow.Flow
 import com.eren.muzik.data.StatsRange
 import com.eren.muzik.data.RecentItem
@@ -73,6 +74,15 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
                 _charts.value = container.catalogRepo.lists(online).ifEmpty { _charts.value }
             }
         }
+    }
+
+    /** Kitaplığın tamamı karışık çalar. */
+    fun shuffleAll() {
+        viewModelScope.launch { container.playerConnection.shuffleAll(library.songs("").first().filter { !it.missing }.map { it.id }.ifEmpty { return@launch }, PlayContext("all")) }
+    }
+
+    fun startDj() {
+        viewModelScope.launch { container.dj.start() }
     }
 
     private val plays = container.queueRepo.plays().shareIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 1)

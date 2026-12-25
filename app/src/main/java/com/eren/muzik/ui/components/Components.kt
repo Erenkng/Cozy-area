@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.components
 
+import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.runtime.LaunchedEffect
@@ -135,6 +136,7 @@ fun SongRow(
     val isCurrent = song.id == songs.currentId
     val titleColor by animateColorAsState(if (isCurrent) colors.primary else colors.onSurface, Motion.defaultEffects(), label = "ad")
     val coverPlace = remember { arrayOfNulls<LayoutCoordinates>(1) }
+    val rowPlace = remember { arrayOfNulls<LayoutCoordinates>(1) }
     val source = remember { MutableInteractionSource() }
     SwipeRow(
         enabled = songs.swipe && trailing == null && !selection.active,
@@ -146,13 +148,14 @@ fun SongRow(
         Row(
             Modifier
                 .fillMaxWidth()
+                .onGloballyPositioned { rowPlace[0] = it }
                 .pressScale(source, 0.975f)
                 .background(tint)
                 .combinedClickable(
                     source,
                     LocalIndication.current,
                     onLongClickLabel = stringResource(R.string.song_menu),
-                    onLongClick = { haptics.longPress(); if (selection.active) selection.toggle(song.id) else if (trailing == null) songs.openMenu(song, playlist) },
+                    onLongClick = { haptics.longPress(); if (selection.active) selection.toggle(song.id) else if (trailing == null) songs.hold(song, playlist, rowPlace[0]?.takeIf { it.isAttached }?.boundsInRoot()) },
                     onClick = { if (selection.active) selection.toggle(song.id) else onPlay() },
                 )
                 .semantics { if (selection.active) this.selected = selected }

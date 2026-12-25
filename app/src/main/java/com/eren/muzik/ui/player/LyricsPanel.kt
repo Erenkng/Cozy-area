@@ -1,5 +1,7 @@
 package com.eren.muzik.ui.player
 
+import androidx.compose.ui.graphics.asComposeRenderEffect
+import com.eren.muzik.ui.components.edgeHaze
 import androidx.compose.animation.core.spring
 import com.eren.muzik.translate.TranslationModel
 import androidx.compose.foundation.combinedClickable
@@ -467,8 +469,13 @@ private fun Gap(row: LyricRow, isActive: Boolean, modifier: Modifier, time: () -
     },
 ) { Text("", fontSize = 16.sp) }
 
-/** Üstte ve [bottomPx]'te yumuşakça kaybolur; altı hiç görünmez. */
-private fun Modifier.softEdges(bottomPx: () -> Float) = graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
+/** Üstte ve [bottomPx]'te aşama aşama bulanıklaşıp kaybolur; altı hiç görünmez. */
+private fun Modifier.softEdges(bottomPx: () -> Float) = graphicsLayer {
+    // Denetimler çekilirken son her karede değişir; o sırada bulanıklık basamak basamak yenilenir.
+    val end = ((bottomPx() / 24f).roundToInt() * 24f).coerceAtMost(size.height)
+    renderEffect = if (end > 1f) edgeHaze(9.dp.toPx(), end * 0.20f, end * 0.26f, end).asComposeRenderEffect() else null
+    compositingStrategy = CompositingStrategy.Offscreen
+}.drawWithContent {
     drawContent()
     val end = bottomPx().coerceIn(1f, size.height)
     val soft = (72.dp.toPx() / end).coerceAtMost(0.4f)

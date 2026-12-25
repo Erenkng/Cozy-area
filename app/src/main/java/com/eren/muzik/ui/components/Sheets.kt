@@ -69,6 +69,7 @@ fun SongSheet(onDismiss: () -> Unit, gesturesEnabled: Boolean = true, content: @
     }
     MaterialTheme(colors, if (Motion.enabled) MotionScheme.expressive() else MotionScheme.standard(), MaterialTheme.shapes, MaterialTheme.typography) {
         // Açıldığı yan, açıkken değişmesin.
+        SinkBehind()
         val fold = LocalFold.current
         val side = remember { fold.side }
         val half = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() } / 2
@@ -79,9 +80,10 @@ fun SongSheet(onDismiss: () -> Unit, gesturesEnabled: Boolean = true, content: @
             sheetState = rememberBottomSheetState(SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)),
             sheetGesturesEnabled = gesturesEnabled,
             shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
-            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+            // Arkadaki ekran bulanıklaşır, panel onun üstünde renkli camdır.
+            containerColor = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.72f),
             contentColor = Color.White,
-            scrimColor = Color.Black.copy(alpha = 0.5f),
+            scrimColor = Color.Black.copy(alpha = 0.24f),
             dragHandle = { BottomSheetDefaults.DragHandle(color = Color.White.copy(alpha = 0.4f)) },
         ) {
             val rise = remember { Animatable(0f) }

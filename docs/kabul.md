@@ -196,3 +196,8 @@ Ekran görüntüsüyle: iki satırlık ad, açık ve masada katlanabilirde şark
 - Geçti (ekran görüntüsü): DJ sahnesi, kart, konuşurken oynatıcı, söz satırının gelişi ve gidişi, telefonda söz düğmeleri, katlanabilirde söz satırı.
 - Geçti (gerçek ağ): Spotify şarkı sayfası 40 şarkıda 3 saniye.
 - Denenmedi: geçişlerin kulağa nasıl geldiği, çevrimiçi şarkıda karışım (telefonda gerçek akışla), 1000 şarkılık taşımanın baştan sona süresi.
+
+## 0.28.0: bulanık cam (25.12.2026)
+
+- Geçti (ekran görüntüsü, ilk Android 17 yolu ve 17.2 yolu ayrı ayrı): on iki öğenin hepsi; yenilik ekranının dört sayfası; küçülen çubuktan oynatıcının açılışı; geri giderken bulanıktan nete; katlanabilir düzen değişmedi.
+- Denenmedi: gerçek telefonda akıcılık, pil ve ısınma; Samsung'un "animasyonları azalt" ve "saydamlığı azalt" ayarlarıyla görünüm.

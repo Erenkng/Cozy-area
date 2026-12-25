@@ -124,6 +124,7 @@ fun SettingsPartScreen(
     onDeepL: () -> Unit,
     onEngineTest: () -> Unit,
     onWelcome: () -> Unit,
+    onNews: () -> Unit,
     onShare: () -> Unit,
     onSound: () -> Unit,
     onTwins: () -> Unit,
@@ -136,6 +137,8 @@ fun SettingsPartScreen(
             Section(null) {
                 val navLabels by library.navLabels.collectAsStateWithLifecycle()
                 ChoiceItem(stringResource(R.string.nav_labels), NavLabels.entries, navLabels, { it.label }, { it.detail }, library::setNavLabels)
+                val floatingBar by library.floatingBar.collectAsStateWithLifecycle()
+                SwitchItem(stringResource(R.string.floating_bar), stringResource(R.string.floating_bar_note), floatingBar, library::setFloatingBar)
                 val swipe by library.swipeRows.collectAsStateWithLifecycle()
                 SwitchItem(stringResource(R.string.swipe_rows), stringResource(R.string.swipe_rows_note), swipe, library::setSwipeRows)
                 val swipeMini by library.swipeMini.collectAsStateWithLifecycle()
@@ -144,6 +147,7 @@ fun SettingsPartScreen(
                     val left by library.leftHanded.collectAsStateWithLifecycle()
                     SwitchItem(stringResource(R.string.left_handed), stringResource(R.string.left_handed_note), left, library::setLeftHanded)
                 }
+                Item(stringResource(R.string.show_news), null, onNews)
                 Item(stringResource(R.string.show_welcome), null, onWelcome)
             }
         }

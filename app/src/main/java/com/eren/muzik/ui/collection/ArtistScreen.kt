@@ -1,10 +1,12 @@
 package com.eren.muzik.ui.collection
 
+import com.eren.muzik.ui.components.rememberBackdrop
+import com.eren.muzik.ui.components.feeds
+import com.eren.muzik.ui.components.hazeBar
 import androidx.compose.runtime.derivedStateOf
 import com.eren.muzik.ui.components.ArtistHero
 import com.eren.muzik.ui.chart.latestRelease
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.text.style.TextAlign
 import com.eren.muzik.ui.components.MenuSheet
 import com.eren.muzik.ui.components.SheetLine
@@ -14,7 +16,6 @@ import com.eren.muzik.data.ArtistShelf
 import com.eren.muzik.ui.chart.ShelfHeading
 import com.eren.muzik.ui.chart.artistShelves
 import com.eren.muzik.ui.components.ListTheme
-import com.eren.muzik.ui.components.RoundAction
 import com.eren.muzik.ui.components.rememberListColors
 import com.eren.muzik.ui.youtube.VideoRow
 import com.eren.muzik.ui.youtube.VideoSwipe
@@ -116,6 +117,7 @@ fun ArtistScreen(
 
     val all = list.orEmpty()
     val state = rememberLazyListState()
+    val under = rememberBackdrop()
     val covers = LocalCovers.current
     val key = info?.imageKey ?: all.firstNotNullOfOrNull { it.coverKey }
     val colors = rememberListColors(remember(key) { listOfNotNull(key?.let(covers.small)) })
@@ -126,7 +128,7 @@ fun ArtistScreen(
     var allReleases by remember(artistId) { mutableStateOf(false) }
     Box(Modifier.fillMaxSize()) {
         ListTheme(colors) {
-            LazyColumn(Modifier.fillMaxSize().background(colors.ground), state, PaddingValues(bottom = 28.dp + LocalBottomSpace.current)) {
+            LazyColumn(Modifier.fillMaxSize().feeds(under).background(colors.ground), state, PaddingValues(bottom = 28.dp + LocalBottomSpace.current)) {
                 item("hero") {
                     val facts = info?.let { listOf(factLine(it), it.genres.take(2).joinToString(" · ") { genre -> genre.replaceFirstChar { c -> c.uppercase(Locale.ROOT) } }) }.orEmpty()
                     ArtistHero(
@@ -134,7 +136,8 @@ fun ArtistScreen(
                         scrolled = { if (state.firstVisibleItemIndex == 0) state.firstVisibleItemScrollOffset.toFloat() else 0f },
                         onPlay = { songs.playInOrder(all, from) }, onShuffle = { songs.shuffle(all, from) },
                         following = isFollowed, onFollow = { name?.let { youTube.setFollowed(it, shelf?.id?.substringAfterLast('-'), !isFollowed) } },
-                    ) { RoundAction(R.drawable.ic_queue_add, stringResource(R.string.queue_all), all.isNotEmpty()) { songs.queueAll(all) } }
+                        onQueue = { songs.queueAll(all) },
+                    )
                     AnimatedVisibility(loading && info == null) {
                         LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(3.dp))
                     }
@@ -181,7 +184,7 @@ fun ArtistScreen(
         val past by remember { derivedStateOf { state.firstVisibleItemIndex > 0 || state.firstVisibleItemScrollOffset > 1_150 } }
         val covered by animateFloatAsState(if (past) 1f else 0f, Motion.defaultEffects(), label = "üst çubuk")
         Row(
-            Modifier.fillMaxWidth().drawBehind { if (covered > 0f) drawRect(colors.ground, alpha = covered) }.statusBarsPadding().padding(12.dp, 6.dp),
+            Modifier.fillMaxWidth().hazeBar(colors.ground, under) { covered }.statusBarsPadding().padding(12.dp, 6.dp),
             Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
         ) {
             IconAction(R.drawable.ic_back, stringResource(R.string.back), onBack, Modifier.onMesh(), tint = Color.White)

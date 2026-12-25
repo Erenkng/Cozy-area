@@ -167,6 +167,28 @@
     <string name="welcome_finish">Dinlemeye başla</string>
     <string name="dismiss">Vazgeç</string>
     <string name="not_now">Şimdi değil</string>
+    <string name="show_news">Yenilikleri göster</string>
+    <string name="news_new">Yeni, %1$d / %2$d</string>
+    <string name="news_skip">Geç</string>
+    <string name="news_glass">Her şey camdan.</string>
+    <string name="news_glass_text">Altından geçen kapaklar süzülür. Aşağı kaydır, çubuk küçülsün. Şarkıya basılı tut, gerisi bulanıklaşsın.</string>
+    <string name="news_dj">DJ’in yeni hali.</string>
+    <string name="news_dj_text">Neyi ne zaman dinlediğine bakıp çalar, arada iki laf eder. Ana ekrandaki kartından başlat.</string>
+    <string name="news_mix">Şarkılar birbirine karışır.</string>
+    <string name="news_mix_text">Biten şarkı sıradakine vuruşu vuruşuna geçer, çevrimiçi olanlar da. Ses ayarlarından kapatabilirsin.</string>
+    <string name="news_lyric">Söz, kapağın altında.</string>
+    <string name="news_lyric_text">Söylenen satır oynatıcıda akar. Dokununca bütün söz açılır.</string>
+    <string-array name="news_dj_lines">
+        <item>Selam, nerede kalmıştık?</item>
+        <item>Bu saatte neyi açtığını biliyorum.</item>
+        <item>Kitaplığında tozlanan şarkılar var.</item>
+    </string-array>
+    <string-array name="news_lyric_lines">
+        <item>Pencereyi açık bırak bu gece</item>
+        <item>Yolu bilen kuşlar geçsin</item>
+        <item>Bahçede ay, elimde harita</item>
+        <item>Sabaha daha çok var</item>
+    </string-array>
     <string name="show_welcome">Karşılamayı baştan oynat</string>
 
     <!-- Ayarlar ve API anahtarı -->
@@ -892,6 +914,11 @@
     <string name="main_translator">Ana çeviri motoru</string>
     <string name="lyrics_files">Sözleri müzik klasörüne kaydet</string>
     <string name="lyrics_files_note">Telefondaki şarkının sözü, şarkının yanına aynı adla .lrc dosyası olarak yazılır. Başka müzik uygulamaları da okur.</string>
+    <string name="floating_bar">Kaydırınca çubuk küçülsün</string>
+    <string name="floating_bar_note">Aşağı kaydırınca gezinme küçük bir hapa, mini oynatıcı kapağına iner. Yukarı kaydırınca geri gelir.</string>
+    <string name="quick_actions">Hızlı seçenekler</string>
+    <string name="shuffle_everything">Hepsini karıştır</string>
+    <string name="all_options">Bütün seçenekler</string>
     <string name="lyric_line">Oynatıcıda söz satırı</string>
     <string name="lyric_line_note">Söylenen satır kapağın altında akar. Dokununca bütün söz açılır.</string>
     <string name="find_lyrics">Sözleri internetten bul</string>

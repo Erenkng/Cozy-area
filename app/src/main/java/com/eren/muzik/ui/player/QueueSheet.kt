@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.player
 
+import androidx.compose.ui.graphics.Color
 import com.eren.muzik.ui.components.SongSheet
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.clickable
@@ -69,7 +70,8 @@ fun QueueSheet(
     // Satır taşınırken panel ve liste yerinde durur.
     val still = reorder.draggedKey != null
     SongSheet(onDismiss, gesturesEnabled = !still) {
-        val color = MaterialTheme.colorScheme.surfaceContainer
+        // Panel cam; satırların kendi zemini yok, yalnız taşınan satır dolu.
+        val color = Color.Transparent
         // Satır taşınırken şarkı bitip sıradakine geçilebilir.
         val upcoming = reorder.entries.filter { it.item.id != queue.current?.item?.id }
         val user = upcoming.takeWhile { it.item.origin == Origin.USER }

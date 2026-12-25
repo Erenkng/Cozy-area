@@ -42,6 +42,13 @@ class SettingsStore(private val context: Context) : DjPrefs {
         context.settings.edit { it[WELCOMED] = value }
     }
 
+    /** Yeniliklerin son gösterildiği sürüm kodu; hiç gösterilmediyse 0. */
+    val newsSeen: Flow<Int> = read(NEWS_SEEN) { it ?: 0 }
+
+    suspend fun setNewsSeen(version: Int) {
+        context.settings.edit { it[NEWS_SEEN] = version }
+    }
+
     val wifiQuality: Flow<OnlineQuality> = read(WIFI_QUALITY) { OnlineQuality.of(it) }
     val mobileQuality: Flow<OnlineQuality> = read(MOBILE_QUALITY) { OnlineQuality.of(it) }
 
@@ -204,6 +211,13 @@ class SettingsStore(private val context: Context) : DjPrefs {
     }
 
     /** Sözleri internetten bulma; kapalıyken yalnız kayıtlı ve dosyaya gömülü sözler. */
+    /** Sayfa kaydırılınca alt çubuk küçülsün mü? */
+    val floatingBar: Flow<Boolean> = read(FLOATING_BAR) { it != false }
+
+    suspend fun setFloatingBar(value: Boolean) {
+        context.settings.edit { it[FLOATING_BAR] = value }
+    }
+
     /** Oynatıcıda söylenen satır görünsün mü? */
     val lyricLine: Flow<Boolean> = read(LYRIC_LINE) { it != false }
 
@@ -347,6 +361,7 @@ class SettingsStore(private val context: Context) : DjPrefs {
         val COMPAT_DAY = stringPreferencesKey("compat_day")
         val FIND_LYRICS = booleanPreferencesKey("find_lyrics")
         val LYRIC_LINE = booleanPreferencesKey("lyric_line")
+        val FLOATING_BAR = booleanPreferencesKey("floating_bar")
         val SOUND = stringPreferencesKey("sound")
 
         /** Yedeklenen ayarlar ve türleri. */
@@ -354,7 +369,7 @@ class SettingsStore(private val context: Context) : DjPrefs {
             "song_sort" to String::class, "wifi_quality" to String::class, "mobile_quality" to String::class, "shuffle_mode" to String::class, "swipe_rows" to Boolean::class,
             "nav_labels" to String::class, "library_grid" to Boolean::class, "library_by_name" to Boolean::class, "complete_tags" to Boolean::class, "living_cover" to Boolean::class,
             "beat_percent_2" to Int::class, "translation_first" to Boolean::class, "translate_lyrics" to Boolean::class, "download_quality" to String::class, "download_wifi_only" to Boolean::class,
-            "translation_model" to String::class, "left_handed" to Boolean::class, "find_lyrics" to Boolean::class, "lyric_line" to Boolean::class, "auto_update" to Boolean::class, "near_share" to Boolean::class,
+            "translation_model" to String::class, "left_handed" to Boolean::class, "find_lyrics" to Boolean::class, "lyric_line" to Boolean::class, "floating_bar" to Boolean::class, "auto_update" to Boolean::class, "near_share" to Boolean::class,
             "swipe_mini" to Boolean::class, "lyrics_files" to Boolean::class, "mix" to String::class, "level" to String::class, "treble" to Boolean::class, "dj_voice" to Boolean::class, "dj_taste" to String::class, "dj_rest" to Int::class, "dj_memory" to String::class, "sound" to String::class,
         )
         val LYRICS_FILES = booleanPreferencesKey("lyrics_files")
@@ -371,5 +386,6 @@ class SettingsStore(private val context: Context) : DjPrefs {
         val SWIPE_MINI = booleanPreferencesKey("swipe_mini")
         val NEAR_SHARE = booleanPreferencesKey("near_share")
         val WELCOMED = booleanPreferencesKey("welcomed")
+        val NEWS_SEEN = intPreferencesKey("news_seen")
     }
 }

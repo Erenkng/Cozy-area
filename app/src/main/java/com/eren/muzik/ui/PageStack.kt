@@ -1,5 +1,7 @@
 package com.eren.muzik.ui
 
+import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.BlurEffect
 import androidx.activity.BackEventCompat
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.core.Animatable
@@ -152,6 +154,9 @@ private fun Modifier.beneath(above: () -> Layer?): Modifier = drawWithContent {
     val layer = above() ?: return@graphicsLayer
     if (layer.reveal <= 0f) alpha = 0f
     if (Motion.enabled) translationX = -layer.side * size.width * 0.16f * (1f - layer.reveal)
+    // Döneceğin sayfa bulanıktan nete gelir.
+    val blur = 14.dp.toPx() * (1f - layer.reveal) * (1f - layer.reveal)
+    renderEffect = if (Motion.enabled && layer.reveal > 0f && blur > 0.5f) BlurEffect(blur, blur, TileMode.Clamp) else null
 }
 
 /** Örtülü içerik ekran okuyucuda okunmasın. */
