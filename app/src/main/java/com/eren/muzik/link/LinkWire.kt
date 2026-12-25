@@ -2,9 +2,11 @@ package com.eren.muzik.link
 
 import java.io.DataInputStream
 import java.io.DataOutputStream
+import java.io.EOFException
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
+import java.net.SocketException
 import java.security.GeneralSecurityException
 import java.security.MessageDigest
 import java.security.SecureRandom
@@ -37,14 +39,28 @@ class LinkWire(input: InputStream, output: OutputStream, private val secret: Str
         if (!magic.contentEquals(MAGIC)) throw IOException("Başka bir uygulama")
         val theirs = ByteArray(NONCE).also(input::readFully)
         val both = if (phone) mine + theirs else theirs + mine
-        output.write(derive(if (phone) "kanıt telefon" else "kanıt bilgisayar", both))
-        output.flush()
-        val proof = ByteArray(32).also(input::readFully)
+        fun prove() {
+            output.write(derive(if (phone) "kanıt telefon" else "kanıt bilgisayar", both))
+            output.flush()
+        }
+        // Önce bağlanan kanıtlar: kapıyı çalan yabancı, bilgisayardan kodu denemeye yarayacak hiçbir şey alamaz.
+        if (phone) prove()
+        val proof = ByteArray(32).also { if (phone) readProof(it) else input.readFully(it) }
         if (!MessageDigest.isEqual(proof, derive(if (phone) "kanıt bilgisayar" else "kanıt telefon", both))) throw WrongSecret()
+        if (!phone) prove()
         val up = SecretKeySpec(derive("telefondan", both), "AES")
         val down = SecretKeySpec(derive("bilgisayardan", both), "AES")
         sending = if (phone) up else down
         receiving = if (phone) down else up
+    }
+
+    /** Sır tutmazsa bilgisayar cevap vermeden kapatır. */
+    private fun readProof(to: ByteArray) = try {
+        input.readFully(to)
+    } catch (_: EOFException) {
+        throw WrongSecret()
+    } catch (_: SocketException) {
+        throw WrongSecret()
     }
 
     private fun derive(what: String, both: ByteArray): ByteArray = Mac.getInstance("HmacSHA256").run {
