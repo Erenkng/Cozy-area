@@ -103,6 +103,13 @@ class SettingsStore(private val store: DataStore<Preferences>) : DjPrefs {
         store.edit { it[TRANSLATION_METHOD] = TRANSLATION_VERSION }
     }
 
+    /** Şarkıları tanıma yöntemi değişince [again] bir kez çalışır: eski yöntemin tanıyamadıkları yeniden sorulur. */
+    suspend fun onNewIdentity(again: suspend () -> Unit) {
+        if (store.data.first()[IDENTITY] == IDENTITY_VERSION) return
+        again()
+        store.edit { it[IDENTITY] = IDENTITY_VERSION }
+    }
+
     /** Kapağın kendiliğinden hafifçe hareket etmesi. */
     val livingCover: Flow<Boolean> = read(LIVING_COVER) { it != false }
 
@@ -330,6 +337,8 @@ class SettingsStore(private val store: DataStore<Preferences>) : DjPrefs {
     private companion object {
         val PC_ID = stringPreferencesKey("pc_id")
         val PC_NAME = stringPreferencesKey("pc_name")
+        val IDENTITY = intPreferencesKey("identity_version")
+        const val IDENTITY_VERSION = 1
         val SONG_SORT = stringPreferencesKey("song_sort")
         val WIFI_QUALITY = stringPreferencesKey("wifi_quality")
         val MOBILE_QUALITY = stringPreferencesKey("mobile_quality")

@@ -59,6 +59,10 @@ interface LyricsDao {
     @Upsert
     suspend fun save(lyrics: LyricsEntity)
 
+    /** Aynı sözün başka bir kayıttaki çevirisi: çevrimiçi dinlenen şarkı sonradan inmiş olabilir. */
+    @Query("SELECT * FROM lyrics WHERE content = :content AND song_id != :songId AND translation IS NOT NULL ORDER BY translation_edited DESC, translation_source IS NULL LIMIT 1")
+    suspend fun sameTranslated(songId: Long, content: String): LyricsEntity?
+
     @Query("UPDATE lyrics SET translation = :translation, translation_source = :source WHERE song_id = :songId")
     suspend fun setTranslation(songId: Long, translation: String, source: String?)
 

@@ -159,7 +159,8 @@ class AppContainer(private val context: Context) {
         .collectLatest { ready ->
             if (!ready) return@collectLatest
             // Önce etiket: sanatçısı düzelen şarkının sözü ve fotoğrafı da bulunabilsin.
-            songTagger.complete(if (isMetered()) 10 else 80)
+            settings.onNewIdentity { libraryRepo.forgetTagged() }
+            songTagger.complete(if (isMetered()) 15 else 250)
             songTagger.refreshCovers(if (isMetered()) 5 else 60, all = false, ::isPoorCover)
             artistInfoRepo.refreshStale(if (isMetered()) 5 else 25)
             lyricsRepo.fill(if (isMetered()) 5 else 40)
@@ -246,7 +247,7 @@ class AppContainer(private val context: Context) {
                     null
                 }
             },
-            allowed = { settings.completeTags.first() },
+            allowed = { settings.completeTags.first() }, isPoor = ::isPoorCover,
         )
     }
     /** Kapak küçük ya da kare değil mi? */
@@ -293,7 +294,7 @@ class AppContainer(private val context: Context) {
         Updater(context, http, { settings.autoUpdate.first() }, { settings.updateCheckedAt.first() }, settings::setUpdateCheckedAt, clock::wallMs)
     }
 
-    private val djLines by lazy { DjLines(context.resources) }
+    private val djLines by lazy { DjLines(context.resources, File(context.filesDir, "dj-soylenen.txt")) }
     val djVoice by lazy { DjVoice(context) }
 
     val dj by lazy {

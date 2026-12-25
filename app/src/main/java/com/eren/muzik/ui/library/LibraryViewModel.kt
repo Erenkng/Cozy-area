@@ -358,6 +358,8 @@ class LibraryViewModel(private val app: Application) : AndroidViewModel(app) {
                 .catch { _scan.value = ScanState(failed = true) }
                 .collect { _scan.value = ScanState(it) }
             container.songTagger.cleanNames()
+            // Yeni gelen şarkının sanatçısı ve kapağı uygulamanın bir sonraki açılışını beklemez.
+            if (container.online.first()) container.songTagger.complete(30)
         }
     }
 

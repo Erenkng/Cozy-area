@@ -168,7 +168,7 @@ class PcContainer(val dir: File, val tools: Tools, ui: kotlinx.coroutines.Corout
                 null
             }
         },
-        allowed = { settings.completeTags.first() },
+        allowed = { settings.completeTags.first() }, isPoor = { key -> withContext(Dispatchers.IO) { coverStore.isPoor(key) } },
     )
     val onlineSongs = OnlineSongs(library, coverStore, thumbnails, http, deezer, clock) { tagger.coverUrl(it) }
     private val resolver = AudioResolver(motor, clock, cacheDir)
@@ -193,7 +193,7 @@ class PcContainer(val dir: File, val tools: Tools, ui: kotlinx.coroutines.Corout
     val care = SoundCare(player, sleep, songDao, settings, soundScan, sound, onlineFiles, MixDirector(songDao, sound), scope)
 
     val speaker = PcVoice()
-    private val lines = DjLines(resources)
+    private val lines = DjLines(resources, File(dir, "dj-soylenen.txt"))
     val dj = Dj(
         DjLibrary(library, database.playbackDao(), catalog, onlineSongs, artistInfo, follows, { online.value }, clock), settings,
         object : DjDeck {
@@ -321,7 +321,8 @@ class PcContainer(val dir: File, val tools: Tools, ui: kotlinx.coroutines.Corout
         if (!ready) return@collectLatest
         delay(3_000)
         try {
-            tagger.complete(80)
+            settings.onNewIdentity { library.forgetTagged() }
+            tagger.complete(250)
             tagger.refreshCovers(60, all = false, isPoor = { key -> withContext(Dispatchers.IO) { coverStore.isPoor(key) } })
             artistInfo.refreshStale(25)
             lyrics.fill(40)

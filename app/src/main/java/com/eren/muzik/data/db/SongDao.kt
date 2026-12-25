@@ -204,17 +204,21 @@ abstract class SongDao {
     @Query("$TAG_COLUMNS WHERE $LOCAL AND s.user_edited = 0")
     abstract suspend fun tagTargets(): List<TagTarget>
 
-    /** Sanatçısı, albümü ya da kapağı eksik olup [before]'dan beri aranmamışlar; çok dinlenen önce. */
+    /** Kimlik bulucu yenilenince herkes bir kez daha sorulur; elle düzenlenene dokunulmaz. */
+    @Query("UPDATE songs SET tagged_at = NULL WHERE user_edited = 0 AND media_uri NOT LIKE 'youtube:%'")
+    abstract suspend fun forgetTagged()
+
+    /** Sanatçısı, albümü ya da kapağı eksik ya da şüpheli olup [before]'dan beri aranmamışlar; çok dinlenen önce. */
     @Query(
         """$TAG_COLUMNS WHERE $LOCAL AND s.user_edited = 0 AND s.missing = 0 AND s.duration_ms BETWEEN 40000 AND 900000
-        AND (s.artist_id IS NULL OR s.album_id IS NULL OR s.cover_key = '') AND (s.tagged_at IS NULL OR s.tagged_at < :before)
+        AND (s.artist_id IS NULL OR s.album_id IS NULL OR s.cover_key = '' OR $SUSPECT) AND (s.tagged_at IS NULL OR s.tagged_at < :before)
         ORDER BY s.artist_id IS NOT NULL, s.play_count DESC, s.id DESC LIMIT :limit""",
     )
     abstract suspend fun untagged(before: Long, limit: Int): List<TagTarget>
 
     @Query(
-        """SELECT COUNT(*) FROM songs s WHERE $LOCAL AND s.user_edited = 0 AND s.missing = 0 AND s.duration_ms BETWEEN 40000 AND 900000
-        AND (s.artist_id IS NULL OR s.album_id IS NULL OR s.cover_key = '') AND s.tagged_at IS NULL""",
+        """SELECT COUNT(*) FROM songs s LEFT JOIN artists ar ON ar.id = s.artist_id WHERE $LOCAL AND s.user_edited = 0 AND s.missing = 0 AND s.duration_ms BETWEEN 40000 AND 900000
+        AND (s.artist_id IS NULL OR s.album_id IS NULL OR s.cover_key = '' OR $SUSPECT) AND s.tagged_at IS NULL""",
     )
     abstract fun untaggedCount(): Flow<Int>
 
@@ -394,8 +398,11 @@ abstract class SongDao {
     )
 
     private companion object {
+        /** Adın içinde sanatçı kalmış ya da sanatçı yerine kanal yazılmış olabilir. */
+        const val SUSPECT = """(s.title LIKE '% - %' OR s.title LIKE '% – %' OR s.title LIKE '% — %' OR s.title LIKE '%|%' OR s.title LIKE '%: %' OR s.title LIKE '%"%"%'
+            OR s.title LIKE '% by %' OR s.title LIKE '%\_%\_%' ESCAPE '\' OR ar.name LIKE '%VEVO' OR ar.name LIKE '% - Topic')"""
         const val TAG_COLUMNS = """SELECT s.id, s.title, s.title_raw, ar.name AS artist, al.name AS album, s.duration_ms,
-            COALESCE(s.cover_key, '') <> '' AS has_cover
+            COALESCE(s.cover_key, '') <> '' AS has_cover, s.cover_key
             FROM songs s LEFT JOIN artists ar ON ar.id = s.artist_id LEFT JOIN albums al ON al.id = s.album_id"""
         const val PLAYABLE_COLUMNS = """SELECT s.id, s.title, ar.name AS artist, al.name AS album, s.artist_id,
             s.duration_ms, s.media_uri, NULLIF(s.cover_key, '') AS cover_key, s.cover_color, s.missing, s.liked,

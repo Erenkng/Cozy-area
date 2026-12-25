@@ -66,8 +66,10 @@ internal data class TranslationTurn(val songId: Long?, val words: Lyrics?, val d
         /** [on] düğmenin son hali, [wanted] düğmesine basılan şarkı. */
         fun of(view: LyricsView, on: Boolean, wanted: Long?): TranslationTurn {
             val mine = view.songId != null && wanted == view.songId
-            val done = view.saved?.translation != null
-            return TranslationTurn(view.songId, view.saved?.lyrics, done, on && (mine || done), on && mine)
+            // Yarım çeviri görünür ama düğmeye basılınca kalan satırları da yapılır.
+            val done = view.saved?.translation != null && view.saved.translatedBy != LyricsTranslation.HALF
+            val some = view.saved?.translation != null
+            return TranslationTurn(view.songId, view.saved?.lyrics, done, on && (mine || some), on && mine)
         }
     }
 }
