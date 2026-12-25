@@ -3,6 +3,7 @@
 - **Windows uygulaması:** kitaplık yan yana sütunlarda, ana sayfa sinema gibi, albümler kapak akışında, sözler duvar boyu. DJ sayfasında kolu elle iterek şarkıdan şarkıya geçilen bir masa, bütün şarkıların bir haritası, `Ctrl + F` ile her yerden açılan arama ve telefon boyunda yan pencere var. YouTube, mix, DJ ve indirme de içinde.
 - **Telefonla eşleşme:** beğenilerin, listelerin ve geçmişin ev ağından, şifreli olarak bilgisayara geçer; telefon bilgisayarın kumandası olur. Ayarlar, Bilgisayar.
 - **Tablet:** sözler ve oynatıcı artık saatin ve görev çubuğunun altında kalmıyor, sekmelerle aynı çizgide duruyor. Kapak büyüdü, şarkının adı kadranın yanına indi. Ayarlar da soldaki çubukta.
+- **Açılış:** uygulama artık hep Ana sayfada açılıyor.
 - Windows ilk açılışta “bilinmeyen yayıncı” diyebilir, çünkü uygulama ücretli bir sertifikayla imzalı değil: Ek bilgi, Yine de çalıştır.
 - **Düzeltme:** “Sıraya eklendi” gibi bildirimlerin altı artık kesilmiyor, yazısı ve “Geri al” düğmesi görünüyor.
 - **Bekleme halkası** baştan çizildi: tam bir halkanın üstünde kuyruğu eriyen ışık döner. Kitaplıktaki yenileme simgesi de düzeldi, tararken döner.

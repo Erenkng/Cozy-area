@@ -230,6 +230,9 @@ class SongActions(
     val addToQueue: (SongListItem, Offset?) -> Unit,
 )
 
+/** Uygulama bu çalışmasında ekranı en az bir kez açtı mı? */
+private var opened = false
+
 /** [sharedText] başka uygulamanın paylaştığı metin. */
 @Composable
 fun AppScreen(
@@ -251,8 +254,8 @@ fun AppScreen(
     val playContext by player.playContext.collectAsStateWithLifecycle()
     val contextTitle by player.contextTitle.collectAsStateWithLifecycle()
     val sleepPlan by player.sleepTimer.plan.collectAsStateWithLifecycle()
-    var tab by rememberSaveable { mutableStateOf(Tab.LIBRARY) }
-    if (tab !in Tab.shown) tab = Tab.LIBRARY
+    var tab by rememberSaveable { mutableStateOf(Tab.HOME) }
+    if (tab !in Tab.shown) tab = Tab.HOME
     val lyrics by player.lyrics.collectAsStateWithLifecycle()
     val translation by player.translation.collectAsStateWithLifecycle()
     val beatPercent by player.beatPercent.collectAsStateWithLifecycle()
@@ -263,6 +266,12 @@ fun AppScreen(
     // Sekmenin üstüne açılan sayfalar, en üstteki sonda; metin olarak ki ekran yeniden kurulunca kaybolmasın.
     // Her sekme kendi sayfalarını tutar: başka sekmeye gidip dönünce açık sayfa yerindedir.
     val stacks = rememberSaveable(saver = PageStacks.Saver) { PageStacks() }
+    // Uygulama hep Ana'da açılır; Android arkada kapatıp eski yerini geri verse de. Ekran dönünce yer değişmez.
+    if (!opened) {
+        opened = true
+        tab = Tab.HOME
+        stacks[Tab.HOME] = emptyList()
+    }
     val pages = stacks[tab]
     fun open(page: Page) {
         // Zaten açıksa ona dönülür; aynı sayfa iki kez yığılmaz.

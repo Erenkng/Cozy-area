@@ -245,6 +245,7 @@ Ekran görüntüsüyle: iki satırlık ad, açık ve masada katlanabilirde şark
 | Kodla eşleşme, yanlış kod, kopunca kendiliğinden bağlanma, eşleşmeyi kaldırma, eşitleme, kumanda | Geçti (iki tarafın gerçek kodu, aynı makinede gerçek ağ üstünden) |
 | Kurulum dosyası Windows'ta kurulur, araçları ve kasası çalışır | Kurulum, ffmpeg, yt-dlp, kasa, tarama, çalma ve ekranlar geçti; pencere açılıp kapanıyor, kaldırınca kitaplık duruyor (GitHub'ın Windows makinesi, her değişiklikte yeniden) |
 | Telefonda "Bilgisayar" sayfası | Geçti (ekran görüntüsü) |
+| Uygulama telefonda ve tablette Ana sayfada açılır | Geçti (ekran görüntüsü) |
 | Tablette sekmeler, söz ve oynatıcı görev çubuğunun üstünde aynı çizgide, saatin altında; düğmeler kenardan eşit uzak | Geçti (ekran görüntüsü: 1280 x 800, 800 x 1280, 816 x 616) |
 
 - Denenmedi: gerçek telefon ile gerçek bilgisayar aynı modemde; Windows'ta sesin kulağa gelişi, medya tuşları, saat yanı simgesi; YouTube'dan çalma ve indirme (bu makinelerden YouTube'a ulaşılamıyor); ekran kartıyla akıcılık.
