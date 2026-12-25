@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.library
 
+import androidx.compose.runtime.State
 import com.eren.muzik.ui.components.spins
 import com.eren.muzik.ui.components.EmptyState
 import com.eren.muzik.ui.youtube.YouTubeViewModel
@@ -120,7 +121,7 @@ fun LibraryScreen(
     viewModel: LibraryViewModel,
     collections: CollectionViewModel,
     songs: SongActions,
-    glow: List<Color>,
+    glow: List<State<Color>>,
     onOpen: (CollectionRef) -> Unit,
     onMessage: (String) -> Unit,
     onSettings: () -> Unit,

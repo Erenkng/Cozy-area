@@ -60,7 +60,7 @@ import com.eren.muzik.ui.player.PlayerSheetState
 internal fun FloatingBars(
     song: PlayableSong?,
     tab: Tab,
-    accent: Color,
+    accent: () -> Color,
     /** Mini oynatıcının içinde akan, sözlerin zeminindeki sıvı: kapağın renkleri, saati ve vuruşu. */
     colors: List<State<Color>>,
     clock: State<Float>,
@@ -118,7 +118,7 @@ internal fun FloatingBars(
 
 /** Üç sekme, yalnız simge. Seçilenin arkasındaki hap sekmeden sekmeye kayar ve çalan şarkının rengini alır. */
 @Composable
-private fun NavigationPill(selected: Tab, accent: Color, modifier: Modifier, onSelect: (Tab) -> Unit) {
+private fun NavigationPill(selected: Tab, accent: () -> Color, modifier: Modifier, onSelect: (Tab) -> Unit) {
     val place by animateFloatAsState(Tab.shown.indexOf(selected).coerceAtLeast(0).toFloat(), Motion.defaultSpatial(), label = "seçili sekme")
     Row(
         modifier.size(NavWidth, NavHeight).padding(horizontal = NavEdge).drawBehind {
@@ -126,7 +126,7 @@ private fun NavigationPill(selected: Tab, accent: Color, modifier: Modifier, onS
             // Çubuğun yuvarlağıyla eş merkezli: her yandan aynı boşluk.
             val pill = Size(cell, size.height - 2 * NavEdge.toPx())
             val at = Offset(cell * place, NavEdge.toPx())
-            drawRoundRect(accent, at, pill, CornerRadius(pill.height / 2))
+            drawRoundRect(accent(), at, pill, CornerRadius(pill.height / 2))
             drawRoundRect(Color.White.copy(alpha = 0.10f), at, pill, CornerRadius(pill.height / 2))
         }.selectableGroup(),
     ) {

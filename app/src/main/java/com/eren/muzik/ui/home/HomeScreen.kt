@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.home
 
+import androidx.compose.runtime.State
 import com.eren.muzik.ui.radio.RadioShelf
 import com.eren.muzik.ui.components.rememberBackdrop
 import com.eren.muzik.ui.components.feeds
@@ -77,7 +78,7 @@ import com.eren.muzik.ui.theme.ReadableColor
 @Composable
 fun HomeScreen(
     /** Zemindeki ışığın renkleri. */
-    glow: List<Color>,
+    glow: List<State<Color>>,
     songs: SongActions,
     onSettings: () -> Unit,
     onChart: (String) -> Unit,

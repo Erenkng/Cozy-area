@@ -602,3 +602,5 @@ Eren yirmi seçenekten on ikisini seçti (1, 2, 3, 4, 5, 7, 12, 13, 15, 16, 17, 
 - **`sinks`:** panel açılınca arkadaki ekranın bulanık resmi bir kez alınır, panel açık kaldıkça yenilenmez. Arkada akan saatler (`rememberCoverClock`, `rememberBeatFlow`, sözlerin kare döngüsü) `Depth.clear()` ile bekler. Kapanırken altta canlı ekran belirir.
 - **`WaitingRing`** belirsiz beklemenin tek görünümüdür; Material'ın halkası kullanılmaz. **`glass(shape, ink)`** köşeleri birbirinden farklı camlar içindir.
 - Ayarlardaki dil adları ve sayımı arka planda hazırlanır.
+- **Sayfalar sekme başına tutulur** (`PageStacks`); aynı sekmeye yeniden basmak yığını boşaltır.
+- **Sayfa geçişi:** yeni sayfa kurulduktan iki kare sonra kayar; kayan sayfa `CompositingStrategy.Offscreen` ile tek resimdir, alttaki sayfanın bulanıklığı bir kez alınan küçük resimdir. Sayfa renkleri (`rememberListColors`) saklanır ve ilk gelişte akmadan yerine oturur. `rememberCoverShade` ve gezinmenin rengi çizerken okunur; şarkı değişince ekran yeniden kurulmaz.

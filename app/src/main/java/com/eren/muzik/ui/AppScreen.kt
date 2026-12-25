@@ -258,14 +258,17 @@ fun AppScreen(
     var queueOpen by rememberSaveable { mutableStateOf(false) }
     var sleepOpen by rememberSaveable { mutableStateOf(false) }
     // Sekmenin üstüne açılan sayfalar, en üstteki sonda; metin olarak ki ekran yeniden kurulunca kaybolmasın.
-    var pages by rememberSaveable { mutableStateOf(listOf<String>()) }
+    // Her sekme kendi sayfalarını tutar: başka sekmeye gidip dönünce açık sayfa yerindedir.
+    val stacks = rememberSaveable(saver = PageStacks.Saver) { PageStacks() }
+    val pages = stacks[tab]
     fun open(page: Page) {
         // Zaten açıksa ona dönülür; aynı sayfa iki kez yığılmaz.
         val name = page.save()
-        pages = if (name in pages) pages.take(pages.indexOf(name) + 1) else pages + name
+        val before = stacks[tab]
+        stacks[tab] = if (name in before) before.take(before.indexOf(name) + 1) else before + name
     }
     fun goBack() {
-        pages = pages.dropLast(1)
+        stacks[tab] = stacks[tab].dropLast(1)
     }
     var openVideo by remember { mutableStateOf<OpenVideo?>(null) }
     val selection = remember { Selection() }
@@ -528,10 +531,13 @@ fun AppScreen(
         Surface(Modifier.fillMaxSize().sinks(depth).meetingWave(meeting?.invite, discColors(now.song?.coverColor, Brand)[0], discColors(meeting?.peer?.color, Brand)[0])) {
             val mesh = rememberMeshColors(now.song?.coverKey, now.song?.coverColor)
             val glow = rememberCoverShade(now.song?.coverKey, now.song?.coverColor)
-            val accent = if (now.song == null) MaterialTheme.colorScheme.surfaceContainerHighest else mesh[1].value
+            val idle = MaterialTheme.colorScheme.surfaceContainerHighest
+            // Renk çizerken okunur; şarkı değişince renkler akarken bütün ekran yeniden kurulmaz.
+            val accent = { if (now.song == null) idle else mesh[1].value }
             fun select(next: Tab) {
+                // Açık olan sekmeye yeniden basmak onun başına döndürür.
+                if (next == tab) stacks[tab] = listOf()
                 tab = next
-                pages = listOf()
                 selection.clear()
                 if (tablet != null) lyricsOpen = false
             }
@@ -542,14 +548,14 @@ fun AppScreen(
                     // Ana ve Kütüphane'nin renkli zemini durum çubuğunun altına da uzanır; ötekiler altından başlar.
                     // Oynatıcı her yeri kaplayınca altındaki çizilmez.
                     Box(Modifier.fillMaxSize().feeds(backdrop).drawWithContent { if (sheet.progress < 1f || tablet != null) drawContent() }) {
-                        PageStack(
-                            pages,
-                            backEnabled = pages.isNotEmpty() && !sheet.expanded && !selection.active,
-                            onBack = ::goBack,
-                            under = {
-                                Crossfade(tab, animationSpec = Motion.fade(), label = "sekme") { shown ->
-                                    // Sekmeye dönünce liste kaldığı yerde.
-                                    tabs.SaveableStateProvider(shown) {
+                        Crossfade(tab, animationSpec = Motion.fade(), label = "sekme") { shown ->
+                            // Sekmeye dönünce açık sayfası da listesi de kaldığı yerde.
+                            tabs.SaveableStateProvider(shown) {
+                                PageStack(
+                                    stacks[shown],
+                                    backEnabled = shown == tab && stacks[shown].isNotEmpty() && !sheet.expanded && !selection.active,
+                                    onBack = ::goBack,
+                                    under = {
                                         Box(if (shown == Tab.HOME || shown == Tab.LIBRARY) Modifier.fillMaxSize() else Modifier.fillMaxSize().statusBarsPadding()) {
                                             when (shown) {
                                                 Tab.HOME -> HomeScreen(glow, songs, onSettings = { open(Page.Settings) }, onChart = { open(Page.Chart(it)) }, onMix = { open(Page.Mix(it)) }, onSummary = { open(Page.Summary) }, onDj = { open(Page.Dj) }, onRadio = { open(Page.Radio) }, onAlbum = { open(Page.Collection(CollectionRef(CollectionType.ALBUM, it.toString()))) }, home)
@@ -575,79 +581,79 @@ fun AppScreen(
                                                 Tab.DOWNLOADS -> Unit
                                             }
                                         }
-                                    }
-                                }
-                            },
-                            page = { name ->
-                                when (val page = Page.restore(name)) {
-                                    is Page.Collection -> if (page.ref.type == CollectionType.ARTIST) {
-                                        ArtistScreen(
-                                            page.ref.id.toLong(), collections, songs, onOpen = { open(Page.Collection(it)) }, onBack = ::goBack, youTube,
-                                            onCatalog = { open(Page.Chart(it)) }, onPlayOnline = { list, video -> youTube.play(list, video, null) }, videoSwipe,
-                                        )
-                                    } else {
-                                        CollectionScreen(
-                                            page.ref, collections, songs,
-                                            onBack = ::goBack,
-                                            onRemoved = { id, before, title ->
-                                                tell(resources.getString(R.string.removed_from_playlist, title)) { collections.restore(id, before) }
-                                            },
-                                            onDesign = { open(Page.CoverDesign(page.ref.id.toLong())) },
-                                        )
-                                    }
-                                    is Page.YouTubeList -> PlaylistImportScreen(
-                                        page.id, youTube, ::goBack,
-                                        onPlay = { list -> list.firstOrNull { it.available }?.let { youTube.play(list, it, page.id) } },
-                                        onShuffle = { youTube.shuffle(it, page.id) },
-                                        onDownload = { download(it); goBack() },
-                                    )
-                                    is Page.CoverDesign -> CoverDesignScreen(page.playlistId, collections, ::goBack)
-                                    Page.Sources -> SourcesScreen(::goBack)
-                                    Page.Sound -> SoundScreen(::goBack)
-                                    Page.Radio -> RadioScreen(now.song, ::goBack, onList = { open(Page.YouTubeList(it)) })
-                                    Page.Dj -> DjScreen(::goBack)
-                                    Page.Twins -> TwinsScreen(care, ::goBack)
-                                    Page.Share -> ShareScreen(share, ::goBack)
-                                    is Page.Transfer -> TransferScreen(
-                                        page.text, ::goBack,
-                                        onYouTube = { goBack(); openLink(it) },
-                                        onDone = { id -> goBack(); open(Page.Collection(CollectionRef(CollectionType.PLAYLIST, id.toString()))) },
-                                    )
-                                    is Page.Chart -> ChartScreen(
-                                        page.id, youTube, ::goBack,
-                                        onPlay = { list, video -> youTube.play(list, video, page.id) },
-                                        onShuffle = { list -> youTube.shuffle(list, page.id) },
-                                        onMore = { openVideo = OpenVideo(it.id, it, null) },
-                                        onDownload = ::download,
-                                        swipe = videoSwipe,
-                                        onOpen = { open(Page.Chart(it)) },
-                                    )
-                                    is Page.Mix -> MixScreen(page.id, home, songs, ::goBack) { title, ids ->
-                                        haptics.confirm()
-                                        collections.create(title, ids) { tell(resources.getString(R.string.added_to_playlist, title)) }
-                                    }
-                                    Page.Summary -> SummaryScreen(home, ::goBack)
-                                    Page.Settings -> SettingsScreen(library, onPart = { open(Page.Setting(it)) }, ::goBack)
-                                    is Page.Setting -> SettingsPartScreen(
-                                        page.part, library, youTube,
-                                        onKey = { open(Page.ApiKey) },
-                                        onDeepL = { open(Page.DeepL) },
-                                        onEngineTest = { open(Page.EngineTest) },
-                                        onWelcome = onWelcome,
-                                        onNews = onNews,
-                                        onShare = { open(Page.Share) },
-                                        onSound = { open(Page.Sound) },
-                                        onTwins = { open(Page.Twins) },
-                                        onSources = { open(Page.Sources) },
-                                        care = care,
-                                        onBack = ::goBack,
-                                    )
-                                    Page.ApiKey -> ApiKeyScreen(youTube, ::goBack)
-                                    Page.DeepL -> DeepLScreen(library, ::goBack)
-                                    Page.EngineTest -> EngineTestScreen()
-                                }
-                            },
-                        )
+                                    },
+                                    page = { name ->
+                                        when (val page = Page.restore(name)) {
+                                            is Page.Collection -> if (page.ref.type == CollectionType.ARTIST) {
+                                                ArtistScreen(
+                                                    page.ref.id.toLong(), collections, songs, onOpen = { open(Page.Collection(it)) }, onBack = ::goBack, youTube,
+                                                    onCatalog = { open(Page.Chart(it)) }, onPlayOnline = { list, video -> youTube.play(list, video, null) }, videoSwipe,
+                                                )
+                                            } else {
+                                                CollectionScreen(
+                                                    page.ref, collections, songs,
+                                                    onBack = ::goBack,
+                                                    onRemoved = { id, before, title ->
+                                                        tell(resources.getString(R.string.removed_from_playlist, title)) { collections.restore(id, before) }
+                                                    },
+                                                    onDesign = { open(Page.CoverDesign(page.ref.id.toLong())) },
+                                                )
+                                            }
+                                            is Page.YouTubeList -> PlaylistImportScreen(
+                                                page.id, youTube, ::goBack,
+                                                onPlay = { list -> list.firstOrNull { it.available }?.let { youTube.play(list, it, page.id) } },
+                                                onShuffle = { youTube.shuffle(it, page.id) },
+                                                onDownload = { download(it); goBack() },
+                                            )
+                                            is Page.CoverDesign -> CoverDesignScreen(page.playlistId, collections, ::goBack)
+                                            Page.Sources -> SourcesScreen(::goBack)
+                                            Page.Sound -> SoundScreen(::goBack)
+                                            Page.Radio -> RadioScreen(now.song, ::goBack, onList = { open(Page.YouTubeList(it)) })
+                                            Page.Dj -> DjScreen(::goBack)
+                                            Page.Twins -> TwinsScreen(care, ::goBack)
+                                            Page.Share -> ShareScreen(share, ::goBack)
+                                            is Page.Transfer -> TransferScreen(
+                                                page.text, ::goBack,
+                                                onYouTube = { goBack(); openLink(it) },
+                                                onDone = { id -> goBack(); open(Page.Collection(CollectionRef(CollectionType.PLAYLIST, id.toString()))) },
+                                            )
+                                            is Page.Chart -> ChartScreen(
+                                                page.id, youTube, ::goBack,
+                                                onPlay = { list, video -> youTube.play(list, video, page.id) },
+                                                onShuffle = { list -> youTube.shuffle(list, page.id) },
+                                                onMore = { openVideo = OpenVideo(it.id, it, null) },
+                                                onDownload = ::download,
+                                                swipe = videoSwipe,
+                                                onOpen = { open(Page.Chart(it)) },
+                                            )
+                                            is Page.Mix -> MixScreen(page.id, home, songs, ::goBack) { title, ids ->
+                                                haptics.confirm()
+                                                collections.create(title, ids) { tell(resources.getString(R.string.added_to_playlist, title)) }
+                                            }
+                                            Page.Summary -> SummaryScreen(home, ::goBack)
+                                            Page.Settings -> SettingsScreen(library, onPart = { open(Page.Setting(it)) }, ::goBack)
+                                            is Page.Setting -> SettingsPartScreen(
+                                                page.part, library, youTube,
+                                                onKey = { open(Page.ApiKey) },
+                                                onDeepL = { open(Page.DeepL) },
+                                                onEngineTest = { open(Page.EngineTest) },
+                                                onWelcome = onWelcome,
+                                                onNews = onNews,
+                                                onShare = { open(Page.Share) },
+                                                onSound = { open(Page.Sound) },
+                                                onTwins = { open(Page.Twins) },
+                                                onSources = { open(Page.Sources) },
+                                                care = care,
+                                                onBack = ::goBack,
+                                            )
+                                            Page.ApiKey -> ApiKeyScreen(youTube, ::goBack)
+                                            Page.DeepL -> DeepLScreen(library, ::goBack)
+                                            Page.EngineTest -> EngineTestScreen()
+                                        }
+                                    },
+                                )
+                            }
+                        }
                     }
                 }
                 Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().onSizeChanged { barHeight = it.height }) {
@@ -739,7 +745,7 @@ fun AppScreen(
             val page = remember { movableContentOf { mainNow() } }
             if (tablet == null) Box(Modifier.fillMaxSize().closing(unfold, leftHanded)) { page() } else TabletFrame(
                 tablet, leftHanded, unfold, { fold.side = it },
-                tabs = { wide -> ThumbTabs(tab, accent, if (lyricsOpen) ({ lyricsOpen = false }) else if (pages.isNotEmpty()) ::goBack else null, wide, ::select) },
+                tabs = { wide -> ThumbTabs(tab, accent(), if (lyricsOpen) ({ lyricsOpen = false }) else if (pages.isNotEmpty()) ::goBack else null, wide, ::select) },
                 player = { place ->
                     val song = now.song
                     TabletPlayer(song, now, queueState, player::song, { position }, { connection.positionMs }, leftHanded, lyricsOpen, sleepPlan != null, sleepPlan == SleepPlan.EndOfSong, haptics, saying, song?.let(::playerActions), (lyrics to translation).takeIf { showLyricLine }, unfold, place)

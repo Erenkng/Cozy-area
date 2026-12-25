@@ -232,3 +232,5 @@ Ekran görüntüsüyle: iki satırlık ad, açık ve masada katlanabilirde şark
 | Oynatıcıdaki DJ yazısı canlı zeminli, "Kayıpsız" ile yan yana | Geçti (ekran görüntüsü) |
 | Sanatçı sayfasındaki bitişik düğmelerin kenarı köşelerde sürekli, indirme hücresini doldurur | Geçti (ekran görüntüsü) |
 | Söz ve çeviri ayarları açıkken takılma yok | Arkadaki çizim durduruldu; akıcılık telefonda görülecek |
+| Sekmeye dönünce açık sayfa yerinde; aynı sekmeye yeniden basınca başa döner | Test ve ekran görüntüsüyle |
+| Sayfa geçişi takılmaz | Kayarken yeniden çizim kaldırıldı; akıcılık telefonda görülecek |
