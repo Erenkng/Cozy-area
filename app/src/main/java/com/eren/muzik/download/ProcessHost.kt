@@ -5,7 +5,7 @@ import java.util.concurrent.ConcurrentHashMap
 import kotlin.concurrent.thread
 
 /** Süreç başlatır, çıktısını satır satır verir, kimlikle iptal eder. Android'e bağlı değil. */
-class ProcessHost(private val tree: ProcessTree) {
+class ProcessHost(/** Süreci ve başlattıklarını öldürür. */ private val kill: (pid: Int) -> Unit) {
     private class Job {
         var process: Process? = null
         var cancelled = false
@@ -56,7 +56,7 @@ class ProcessHost(private val tree: ProcessTree) {
             val process = job.process ?: return
             if (!process.isAlive) return
             val pid = process.pidOrNull()
-            if (pid != null) tree.killTree(pid)
+            if (pid != null) kill(pid)
             process.destroyForcibly()
         }
     }

@@ -2,6 +2,7 @@ package com.eren.muzik.player
 
 import androidx.media3.common.C
 import androidx.media3.common.audio.AudioProcessor
+import com.eren.muzik.mix.ReadyMix
 import com.eren.muzik.mix.Mix
 import com.eren.muzik.mix.MixDirector
 import com.eren.muzik.mix.MixMode
@@ -64,7 +65,7 @@ class MixProcessorTest {
         }
     }
 
-    private fun deck(ready: MixProcessor.Ready?) = Deck(MixProcessor().apply {
+    private fun deck(ready: ReadyMix?) = Deck(MixProcessor().apply {
         configure(AudioProcessor.AudioFormat(48_000, 2, C.ENCODING_PCM_16BIT))
         flush(AudioProcessor.StreamMetadata.DEFAULT)
         this.ready = ready
@@ -82,7 +83,7 @@ class MixProcessorTest {
 
     @Test
     fun `karisim tam yerine oturur, atilanlar sayilir`() {
-        val deck = deck(MixProcessor.Ready("a", "b", mix))
+        val deck = deck(ReadyMix("a", "b", mix))
         deck.play("a", a)
         assertEquals("gidende duyulan yer kaymaz", 0L, deck.processor.dropped)
         deck.processor.flush(AudioProcessor.StreamMetadata.DEFAULT)
@@ -105,7 +106,7 @@ class MixProcessorTest {
         val processor = MixProcessor({ at }) { told += it?.to }.apply {
             configure(AudioProcessor.AudioFormat(48_000, 2, C.ENCODING_PCM_16BIT))
             flush(AudioProcessor.StreamMetadata.DEFAULT)
-            ready = MixProcessor.Ready("a", "b", mix)
+            ready = ReadyMix("a", "b", mix)
         }
         val deck = Deck(processor)
         val half = mix.from.toInt() + mix.length / 2
@@ -130,7 +131,7 @@ class MixProcessorTest {
 
     @Test
     fun `cozucu farkli yerden baslarsa ses dinlenerek bulunur`() {
-        val deck = deck(MixProcessor.Ready("a", "b", mix))
+        val deck = deck(ReadyMix("a", "b", mix))
         deck.play("a", a, late = 1_237)
         deck.play("b", b, late = 529)
         check(deck.out, 1_237, 529)
@@ -138,11 +139,11 @@ class MixProcessorTest {
 
     @Test
     fun `ses tutmuyorsa karistirmaz, sarinca yeniden dener`() {
-        val wrong = deck(MixProcessor.Ready("a", "b", MixRender.render(plan, b, a, 0.0, 0.0)))
+        val wrong = deck(ReadyMix("a", "b", MixRender.render(plan, b, a, 0.0, 0.0)))
         wrong.play("a", a)
         wrong.play("b", b)
         assertArrayEquals("iki şarkı olduğu gibi", a.samples + b.samples, wrong.out.toShortArray())
-        val deck = deck(MixProcessor.Ready("a", "b", mix))
+        val deck = deck(ReadyMix("a", "b", mix))
         deck.play("a", a, to = mix.from.toInt() + 48_000)
         deck.processor.seek()
         deck.out.clear()
@@ -153,12 +154,12 @@ class MixProcessorTest {
 
     @Test
     fun `sira degisirse yanlis sarki kesilmez`() {
-        val deck = deck(MixProcessor.Ready("a", "b", mix))
+        val deck = deck(ReadyMix("a", "b", mix))
         deck.play("a", a)
         deck.out.clear()
         deck.play("c", b)
         assertArrayEquals("beklenmeyen şarkı baştan çalar", b.samples, deck.out.toShortArray())
-        val again = deck(MixProcessor.Ready("a", "b", mix))
+        val again = deck(ReadyMix("a", "b", mix))
         again.play("a", a)
         again.processor.ready = null
         again.out.clear()

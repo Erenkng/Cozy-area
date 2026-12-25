@@ -1,5 +1,8 @@
 package com.eren.muzik.mix
 
+/** Çalınmaya hazır karışım; [from] ve [to] sıra öğelerinin kimliği. */
+class ReadyMix(val from: String, val to: String, val mix: Mix)
+
 /**
  * Şu an süren karışım. Ses çıkışta birikip geç duyulduğu için ne kadarının geçtiği işlemciye değil, duyulan konuma
  * bakılarak bulunur. [from] ve [to] sıra öğeleri; [fromMs] gidende başladığı, [joinMs] gelende bittiği yer.

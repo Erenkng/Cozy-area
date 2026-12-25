@@ -14,3 +14,5 @@ dependencyResolutionManagement {
 }
 rootProject.name = "muzik"
 include(":app")
+// Bilgisayar uygulaması; ortak kodu app içinden derler (desktop/build.gradle.kts).
+include(":desktop")

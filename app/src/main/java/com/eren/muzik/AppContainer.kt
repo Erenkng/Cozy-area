@@ -96,6 +96,7 @@ import com.eren.muzik.lyrics.LrcLib
 import com.eren.muzik.lyrics.LyricsRepo
 import com.eren.muzik.net.Http
 import com.eren.muzik.settings.SettingsStore
+import com.eren.muzik.settings.settingsFile
 import com.eren.muzik.stream.AudioResolver
 import com.eren.muzik.stream.OnlineSongs
 import com.eren.muzik.stream.PlaybackSources
@@ -183,7 +184,7 @@ class AppContainer(private val context: Context) {
     private fun isMetered() = context.getSystemService(ConnectivityManager::class.java).isActiveNetworkMetered
 
     val sleepTimer = SleepTimer(clock)
-    val settings = SettingsStore(context)
+    val settings = SettingsStore(context.settingsFile)
     val coverStore = CoverStore(context)
     val libraryScanner by lazy {
         LibraryScanner(MediaStoreAudioSource(context.contentResolver), libraryRepo, coverStore)

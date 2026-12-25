@@ -1,11 +1,5 @@
 package com.eren.muzik.player
 
-import androidx.annotation.OptIn
-import androidx.media3.common.C
-import androidx.media3.common.audio.AudioProcessor
-import androidx.media3.common.audio.BaseAudioProcessor
-import androidx.media3.common.util.UnstableApi
-import java.nio.ByteBuffer
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -13,7 +7,6 @@ import kotlin.math.hypot
 import kotlin.math.ln
 import kotlin.math.log10
 import kotlin.math.pow
-import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sinh
 import kotlin.math.sqrt
@@ -107,57 +100,42 @@ object Equalizer {
     }
 }
 
-/** Eşitleyicinin oynatıcıdaki yeri. [tuning] çalarken değişebilir; geçiş 50 milisaniyeye yayılır, çıtlamaz. */
-@OptIn(UnstableApi::class)
-class EqualizerProcessor : BaseAudioProcessor() {
-    @Volatile var tuning = SoundTuning()
-
+/**
+ * Eşitleyicinin çalan sese uygulanması; telefonda ve bilgisayarda aynı. Yeni ayara geçiş 50 milisaniyeye yayılır,
+ * çıtlamaz: o sürede eski süzgeçler de hesaplanır.
+ */
+class EqualizerFlow(private val rate: Int, private val channels: Int) {
     private var applied: SoundTuning? = null
     private var filters = emptyList<Equalizer.Filter>()
     private var volume = 1.0
 
     /** Süzgeç başına kanal başına iki değer. */
     private var memory = DoubleArray(0)
-
-    /** Yeni ayara geçerken eskisi de bir süre hesaplanır. */
     private var oldFilters = emptyList<Equalizer.Filter>()
     private var oldVolume = 1.0
     private var oldMemory = DoubleArray(0)
     private var fade = 1.0
+    private val step = 1.0 / (rate * 0.05)
 
-    override fun onConfigure(inputAudioFormat: AudioProcessor.AudioFormat): AudioProcessor.AudioFormat =
-        if (inputAudioFormat.encoding == C.ENCODING_PCM_16BIT) inputAudioFormat else AudioProcessor.AudioFormat.NOT_SET
-
-    override fun queueInput(inputBuffer: ByteBuffer) {
-        val size = inputBuffer.remaining()
-        if (size == 0) return
-        val out = replaceOutputBuffer(size)
-        val wanted = tuning
+    /** Ses hiç değişmeyecekse true; örnekler olduğu gibi geçirilebilir. */
+    fun idle(wanted: SoundTuning): Boolean {
         if (wanted != applied) adopt(wanted, soft = applied != null)
-        if (filters.isEmpty() && oldFilters.isEmpty()) {
-            out.put(inputBuffer)
-            out.flip()
-            return
+        return filters.isEmpty() && oldFilters.isEmpty()
+    }
+
+    fun one(channel: Int, sample: Double): Double {
+        val value = run(filters, memory, channel, sample) * volume
+        return if (fade < 1) value * fade + run(oldFilters, oldMemory, channel, sample) * oldVolume * (1 - fade) else value
+    }
+
+    /** Bir karenin bütün kanalları bitince. */
+    fun endFrame() {
+        if (fade >= 1) return
+        fade += step
+        if (fade >= 1) {
+            fade = 1.0
+            oldFilters = emptyList()
         }
-        val channels = inputAudioFormat.channelCount
-        val step = 1.0 / (inputAudioFormat.sampleRate * 0.05)
-        while (inputBuffer.remaining() >= 2 * channels) {
-            for (channel in 0 until channels) {
-                val sample = inputBuffer.short.toDouble()
-                var value = run(filters, memory, channel, sample) * volume
-                if (fade < 1) value = value * fade + run(oldFilters, oldMemory, channel, sample) * oldVolume * (1 - fade)
-                out.putShort(value.roundToInt().coerceIn(-32_768, 32_767).toShort())
-            }
-            if (fade < 1) {
-                fade += step
-                if (fade >= 1) {
-                    fade = 1.0
-                    oldFilters = emptyList()
-                }
-            }
-        }
-        inputBuffer.position(inputBuffer.limit())
-        out.flip()
     }
 
     private fun adopt(next: SoundTuning, soft: Boolean) {
@@ -168,10 +146,9 @@ class EqualizerProcessor : BaseAudioProcessor() {
             oldVolume = volume
             fade = 0.0
         }
-        val rate = inputAudioFormat.sampleRate
         filters = if (next.flat) emptyList() else Equalizer.filters(next.gains, rate)
         volume = 10.0.pow(-Equalizer.peak(filters, rate) / 20)
-        memory = DoubleArray(filters.size * inputAudioFormat.channelCount * 2)
+        memory = DoubleArray(filters.size * channels * 2)
         // İki yan da düz ise geçiş de yoktur.
         if (filters.isEmpty() && oldFilters.isEmpty()) fade = 1.0
     }
@@ -180,26 +157,12 @@ class EqualizerProcessor : BaseAudioProcessor() {
         var x = input
         for (i in filters.indices) {
             val f = filters[i]
-            val at = (i * inputAudioFormat.channelCount + channel) * 2
+            val at = (i * channels + channel) * 2
             val y = f.b0 * x + memory[at]
             memory[at] = f.b1 * x - f.a1 * y + memory[at + 1]
             memory[at + 1] = f.b2 * x - f.a2 * y
             x = y
         }
         return x
-    }
-
-    override fun onFlush(streamMetadata: AudioProcessor.StreamMetadata) {
-        // Sarma ya da yeni biçim: süzgeçler yeni örnekleme hızına göre baştan kurulur.
-        applied = null
-        oldFilters = emptyList()
-        fade = 1.0
-    }
-
-    override fun onReset() {
-        applied = null
-        filters = emptyList()
-        oldFilters = emptyList()
-        memory = DoubleArray(0)
     }
 }

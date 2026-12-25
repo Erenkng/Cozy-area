@@ -18,6 +18,9 @@ enum class RepeatMode { OFF, ALL, ONE }
 /** Sıranın geldiği liste: 'all', 'album', 'artist', 'playlist', 'folder', 'liked', 'search', 'recent', 'played', 'forgotten'. */
 data class PlayContext(val type: String, val id: String? = null)
 
+/** DJ'in sırası. */
+val DJ = PlayContext("dj")
+
 /** Sıra kurmak için şarkının bilinmesi gerekenleri. */
 data class QueueSong(
     val id: Long,

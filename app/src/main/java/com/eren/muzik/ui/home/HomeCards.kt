@@ -1,5 +1,7 @@
 package com.eren.muzik.ui.home
 
+import com.eren.muzik.catalog.Discovery
+import com.eren.muzik.catalog.FreshRelease
 import com.eren.muzik.data.title
 import com.eren.muzik.data.about
 import androidx.compose.ui.platform.LocalResources

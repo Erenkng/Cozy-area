@@ -604,3 +604,15 @@ Eren yirmi seçenekten on ikisini seçti (1, 2, 3, 4, 5, 7, 12, 13, 15, 16, 17, 
 - Ayarlardaki dil adları ve sayımı arka planda hazırlanır.
 - **Sayfalar sekme başına tutulur** (`PageStacks`); aynı sekmeye yeniden basmak yığını boşaltır.
 - **Sayfa geçişi:** yeni sayfa kurulduktan iki kare sonra kayar; kayan sayfa `CompositingStrategy.Offscreen` ile tek resimdir, alttaki sayfanın bulanıklığı bir kez alınan küçük resimdir. Sayfa renkleri (`rememberListColors`) saklanır ve ilk gelişte akmadan yerine oturur. `rememberCoverShade` ve gezinmenin rengi çizerken okunur; şarkı değişince ekran yeniden kurulmaz.
+
+## Bilgisayar uygulaması (yapım aşamasında, 25.12.2026)
+
+Eren'in kararı: Windows için yerel uygulama, Electron değil. **Compose Desktop**; sesi çözmek için **ffmpeg**, Windows'un kilidi ve medya tuşları için **JNA** (onaylandı). Bölüm 2'deki "tek Gradle modülü" kuralından sapma: ikinci modül `:desktop`.
+
+- **Kod kopyalanmaz.** `desktop/build.gradle.kts` içindeki `sharedFiles`, `app` içindeki Android'e bağlı olmayan dosyaları olduğu gibi derler: veritabanı (aynı şema, `BundledSQLiteDriver`), sıra kuralları, DJ, mix, karışım, sözler, katalog, YouTube, indirme, akan sözler ve gölgelendiriciler. Bu dosyalara Android sınıfı girerse bilgisayar uygulaması derlenmez; Android'e bağlı yarılar ayrı dosyadadır (`EqualizerProcessor`, `BeatSink`, `SoundScanWorker`, `MlKitTranslator`, `KeystoreApiKeyStore`, `PlaybackErrors`).
+- **Metinler** telefonun `strings.xml` dosyasından okunur; yalnız bilgisayarda geçenler `desktop/src/main/resources/pc/strings.xml` içinde.
+- **Küçük köprüler** (`android.content.res.Resources`, `android.graphics.RuntimeShader`, `stringResource` gibi) aynı adla `desktop/src/main/kotlin` altındadır.
+- **Ses motoru** (`pc/audio/Engine`): tek iş parçacığı 10 ms'lik parçalar hazırlar. ffmpeg ayrı süreçte çözer (48 kHz, iki kanal, 32 bit), 6 saniye önden okunur. Şarkılar arasında boşluk yoktur; karışım (`MixRender`) aynı çözücüden okunduğu için kare kare oturur. Opus sarınca 8 ms kaydığından baştan çözülüp atlanır. Ses aygıtı susarsa yenisi açılır.
+- **Çevrimiçi ses** çalarken diske iner (`OnlineFiles`, en çok 2 GB), bitince her yerine sarılır ve internetsiz çalar.
+- **yt-dlp** telefondaki gibi python ile çalışan tek dosyadır, açık motor (`HotEngine`) ortaktır. Güncellemesi yt-dlp'nin kendi sayfasından, parmak izi denetlenerek iner.
+- **Gizli anahtarlar** Windows'ta DPAPI ile şifrelenir; başka sistemde diske yazılmaz.

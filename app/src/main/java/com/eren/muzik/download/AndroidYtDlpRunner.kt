@@ -20,7 +20,7 @@ import java.io.IOException
  */
 class AndroidYtDlpRunner(private val context: Context, scope: CoroutineScope) : YtDlpRunner {
     private val tree = ProcessTree(signal = android.os.Process::sendSignal)
-    private val host = ProcessHost(tree)
+    private val host = ProcessHost(tree::killTree)
 
     private val nativeDir = File(context.applicationInfo.nativeLibraryDir)
     private val python = File(nativeDir, "libpython.so")

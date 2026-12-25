@@ -8,14 +8,13 @@ import com.eren.muzik.dj.DjPrefs
 import com.eren.muzik.download.OwnSource
 import com.eren.muzik.player.SoundTuning
 import com.eren.muzik.translate.TranslationModel
-import android.content.Context
+import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
-import androidx.datastore.preferences.preferencesDataStore
 import com.eren.muzik.data.DownloadQuality
 import com.eren.muzik.data.OnlineQuality
 import com.eren.muzik.data.ShuffleMode
@@ -24,66 +23,64 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
-private val Context.settings by preferencesDataStore("ayarlar")
-
 /** Kalıcı ayarlar. Gizli bilgi (API anahtarı) buraya düz metin olarak yazılmaz. */
-class SettingsStore(private val context: Context) : DjPrefs {
+class SettingsStore(private val store: DataStore<Preferences>) : DjPrefs {
     val songSort: Flow<SongSort> = read(SONG_SORT) { name -> SongSort.entries.find { it.name == name } ?: SongSort.TITLE }
 
     suspend fun setSongSort(sort: SongSort) {
-        context.settings.edit { it[SONG_SORT] = sort.name }
+        store.edit { it[SONG_SORT] = sort.name }
     }
 
     /** Karşılama ekranı görüldü mü? */
     val welcomed: Flow<Boolean> = read(WELCOMED) { it == true }
 
     suspend fun setWelcomed(value: Boolean) {
-        context.settings.edit { it[WELCOMED] = value }
+        store.edit { it[WELCOMED] = value }
     }
 
     /** Yeniliklerin son gösterildiği sürüm kodu; hiç gösterilmediyse 0. */
     val newsSeen: Flow<Int> = read(NEWS_SEEN) { it ?: 0 }
 
     suspend fun setNewsSeen(version: Int) {
-        context.settings.edit { it[NEWS_SEEN] = version }
+        store.edit { it[NEWS_SEEN] = version }
     }
 
     val wifiQuality: Flow<OnlineQuality> = read(WIFI_QUALITY) { OnlineQuality.of(it) }
     val mobileQuality: Flow<OnlineQuality> = read(MOBILE_QUALITY) { OnlineQuality.of(it) }
 
     suspend fun setWifiQuality(quality: OnlineQuality) {
-        context.settings.edit { it[WIFI_QUALITY] = quality.name }
+        store.edit { it[WIFI_QUALITY] = quality.name }
     }
 
     suspend fun setMobileQuality(quality: OnlineQuality) {
-        context.settings.edit { it[MOBILE_QUALITY] = quality.name }
+        store.edit { it[MOBILE_QUALITY] = quality.name }
     }
 
     val shuffleMode: Flow<ShuffleMode> = read(SHUFFLE_MODE) { ShuffleMode.of(it) }
 
     suspend fun setShuffleMode(mode: ShuffleMode) {
-        context.settings.edit { it[SHUFFLE_MODE] = mode.name }
+        store.edit { it[SHUFFLE_MODE] = mode.name }
     }
 
     /** Eksik sanatçı, albüm ve kapağı katalogdan tamamlama. */
     val completeTags: Flow<Boolean> = read(COMPLETE_TAGS) { it != false }
 
     suspend fun setCompleteTags(value: Boolean) {
-        context.settings.edit { it[COMPLETE_TAGS] = value }
+        store.edit { it[COMPLETE_TAGS] = value }
     }
 
     /** Şarkı satırını sağa ya da sola çekince iş yapılsın mı? */
     val swipeRows: Flow<Boolean> = read(SWIPE_ROWS) { it != false }
 
     suspend fun setSwipeRows(value: Boolean) {
-        context.settings.edit { it[SWIPE_ROWS] = value }
+        store.edit { it[SWIPE_ROWS] = value }
     }
 
     /** Tablette kadran sol köşede. */
     val leftHanded: Flow<Boolean> = read(LEFT_HANDED) { it == true }
 
     suspend fun setLeftHanded(value: Boolean) {
-        context.settings.edit { it[LEFT_HANDED] = value }
+        store.edit { it[LEFT_HANDED] = value }
     }
 
     /** Kitaplık ızgara mı, liste mi; ada göre mi, son kullanılana göre mi? */
@@ -91,104 +88,104 @@ class SettingsStore(private val context: Context) : DjPrefs {
     val libraryByName: Flow<Boolean> = read(LIBRARY_BY_NAME) { it == true }
 
     suspend fun setLibraryGrid(value: Boolean) {
-        context.settings.edit { it[LIBRARY_GRID] = value }
+        store.edit { it[LIBRARY_GRID] = value }
     }
 
     suspend fun setLibraryByName(value: Boolean) {
-        context.settings.edit { it[LIBRARY_BY_NAME] = value }
+        store.edit { it[LIBRARY_BY_NAME] = value }
     }
 
     /** Çeviri yöntemi değişince eski çeviriler bir kez silinir; [clear] yalnız o zaman çağrılır. */
     suspend fun onNewTranslationMethod(clear: suspend () -> Unit) {
-        if (context.settings.data.first()[TRANSLATION_METHOD] == TRANSLATION_VERSION) return
+        if (store.data.first()[TRANSLATION_METHOD] == TRANSLATION_VERSION) return
         clear()
-        context.settings.edit { it[TRANSLATION_METHOD] = TRANSLATION_VERSION }
+        store.edit { it[TRANSLATION_METHOD] = TRANSLATION_VERSION }
     }
 
     /** Kapağın kendiliğinden hafifçe hareket etmesi. */
     val livingCover: Flow<Boolean> = read(LIVING_COVER) { it != false }
 
     suspend fun setLivingCover(value: Boolean) {
-        context.settings.edit { it[LIVING_COVER] = value }
+        store.edit { it[LIVING_COVER] = value }
     }
 
     /** Yabancı sözlerin altında Türkçesi görünsün mü? */
     val translateLyrics: Flow<Boolean> = read(TRANSLATE) { it == true }
 
     suspend fun setTranslateLyrics(value: Boolean) {
-        context.settings.edit { it[TRANSLATE] = value }
+        store.edit { it[TRANSLATE] = value }
     }
 
     /** Söz zemininin vuruşa ne kadar uyacağı, yüzde; 0 kapalı. */
     val beatPercent: Flow<Int> = read(BEAT) { it ?: 25 }
 
     suspend fun setBeatPercent(value: Int) {
-        context.settings.edit { it[BEAT] = value.coerceIn(0, 100) }
+        store.edit { it[BEAT] = value.coerceIn(0, 100) }
     }
 
     /** Sözler neyle çevrilsin? DeepL seçiliyken anahtar yoksa telefonda çevrilir. */
     val translationModel: Flow<TranslationModel> = read(TRANSLATION_MODEL) { name -> TranslationModel.entries.find { it.name == name } ?: TranslationModel.QUALITY }
 
     suspend fun setTranslationModel(value: TranslationModel) {
-        context.settings.edit { it[TRANSLATION_MODEL] = value.name }
+        store.edit { it[TRANSLATION_MODEL] = value.name }
     }
 
     /** Büyük yazılan söz çevirisi mi olsun? Değilse özgün söz büyük, çeviri altında. */
     val translationFirst: Flow<Boolean> = read(TRANSLATION_FIRST) { it == true }
 
     suspend fun setTranslationFirst(value: Boolean) {
-        context.settings.edit { it[TRANSLATION_FIRST] = value }
+        store.edit { it[TRANSLATION_FIRST] = value }
     }
 
     /** Yeniden eskiye son aramalar; yalnız telefonda durur. */
     val recentSearches: Flow<List<String>> = read(RECENT_SEARCHES) { it?.split('\n').orEmpty() }
 
     suspend fun addRecentSearch(text: String) {
-        context.settings.edit { saved ->
+        store.edit { saved ->
             val before = saved[RECENT_SEARCHES]?.split('\n').orEmpty()
             saved[RECENT_SEARCHES] = (listOf(text.replace('\n', ' ')) + before).distinctBy { it.lowercase() }.take(12).joinToString("\n")
         }
     }
 
     suspend fun clearRecentSearches() {
-        context.settings.edit { it.remove(RECENT_SEARCHES) }
+        store.edit { it.remove(RECENT_SEARCHES) }
     }
 
     val downloadQuality: Flow<DownloadQuality> = read(DOWNLOAD_QUALITY) { name -> DownloadQuality.entries.find { it.name == name } ?: DownloadQuality.COMPATIBLE }
 
     suspend fun setDownloadQuality(quality: DownloadQuality) {
-        context.settings.edit { it[DOWNLOAD_QUALITY] = quality.name }
+        store.edit { it[DOWNLOAD_QUALITY] = quality.name }
     }
 
     val downloadWifiOnly: Flow<Boolean> = read(DOWNLOAD_WIFI) { it == true }
 
     suspend fun setDownloadWifiOnly(value: Boolean) {
-        context.settings.edit { it[DOWNLOAD_WIFI] = value }
+        store.edit { it[DOWNLOAD_WIFI] = value }
     }
 
     val downloadsPaused: Flow<Boolean> = read(DOWNLOADS_PAUSED) { it == true }
 
     suspend fun setDownloadsPaused(value: Boolean) {
-        context.settings.edit { it[DOWNLOADS_PAUSED] = value }
+        store.edit { it[DOWNLOADS_PAUSED] = value }
     }
 
     /** "Yalnız indirme hakkın olan…" bir kez gösterilir. */
     val downloadNoticeSeen: Flow<Boolean> = read(DOWNLOAD_NOTICE) { it == true }
 
     suspend fun setDownloadNoticeSeen() {
-        context.settings.edit { it[DOWNLOAD_NOTICE] = true }
+        store.edit { it[DOWNLOAD_NOTICE] = true }
     }
 
     val motorUpdatedAt: Flow<Long?> = read(MOTOR_UPDATED) { it }
 
     suspend fun setMotorUpdatedAt(time: Long) {
-        context.settings.edit { it[MOTOR_UPDATED] = time }
+        store.edit { it[MOTOR_UPDATED] = time }
     }
 
     /** YouTube sınır koyduysa bu ana dek indirme tek tek. */
     val slowUntil: Flow<Long> = read(SLOW_UNTIL) { it ?: 0 }
     suspend fun setSlowUntil(at: Long) {
-        context.settings.edit { it[SLOW_UNTIL] = at }
+        store.edit { it[SLOW_UNTIL] = at }
     }
 
     /** Hızlı mod: arka arkaya hata sayısı ve o gün Uyumlu ile başlanacaksa günü. */
@@ -196,7 +193,7 @@ class SettingsStore(private val context: Context) : DjPrefs {
     val compatDay: Flow<String?> = read(COMPAT_DAY) { it }
 
     suspend fun setFastState(failures: Int, compatDay: String?) {
-        context.settings.edit {
+        store.edit {
             it[FAST_FAILURES] = failures
             if (compatDay == null) it.remove(COMPAT_DAY) else it[COMPAT_DAY] = compatDay
         }
@@ -207,43 +204,43 @@ class SettingsStore(private val context: Context) : DjPrefs {
     val lyricLine: Flow<Boolean> = read(LYRIC_LINE) { it != false }
 
     suspend fun setLyricLine(value: Boolean) {
-        context.settings.edit { it[LYRIC_LINE] = value }
+        store.edit { it[LYRIC_LINE] = value }
     }
 
     val findLyrics: Flow<Boolean> = read(FIND_LYRICS) { it != false }
 
     suspend fun setFindLyrics(value: Boolean) {
-        context.settings.edit { it[FIND_LYRICS] = value }
+        store.edit { it[FIND_LYRICS] = value }
     }
 
     /** Bulunan sözleri şarkının yanına .lrc olarak yazma. */
     val lyricsFiles: Flow<Boolean> = read(LYRICS_FILES) { it != false }
     suspend fun setLyricsFiles(value: Boolean) {
-        context.settings.edit { it[LYRICS_FILES] = value }
+        store.edit { it[LYRICS_FILES] = value }
     }
 
     /** Kullanıcının indirme kaynakları; parolaları burada değil, şifreli depodadır. */
     val ownSources: Flow<List<OwnSource>> = read(OWN_SOURCES, OwnSource::restore)
     suspend fun setOwnSources(sources: List<OwnSource>) {
-        context.settings.edit { it[OWN_SOURCES] = OwnSource.save(sources) }
+        store.edit { it[OWN_SOURCES] = OwnSource.save(sources) }
     }
 
     /** Şarkılar vuruşu vuruşuna karışarak geçsin mi? */
     val mixMode: Flow<MixMode> = read(MIX) { name -> MixMode.entries.find { it.name == name } ?: MixMode.ALWAYS }
     suspend fun setMixMode(value: MixMode) {
-        context.settings.edit { it[MIX] = value.name }
+        store.edit { it[MIX] = value.name }
     }
 
     /** Bütün şarkılar aynı yükseklikte çalsın mı? */
     val levelTarget: Flow<LevelTarget> = read(LEVEL) { name -> LevelTarget.entries.find { it.name == name } ?: LevelTarget.NORMAL }
     suspend fun setLevelTarget(value: LevelTarget) {
-        context.settings.edit { it[LEVEL] = value.name }
+        store.edit { it[LEVEL] = value.name }
     }
 
     /** Sıkıştırmanın kestiği tizler tamamlansın mı? */
     val treble: Flow<Boolean> = read(TREBLE) { it != false }
     suspend fun setTreble(value: Boolean) {
-        context.settings.edit { it[TREBLE] = value }
+        store.edit { it[TREBLE] = value }
     }
 
     /** DJ: sesli konuşsun mu, ne kadar yeni şey çalsın, dinlenen şarkı kaç gün dinlensin. */
@@ -252,51 +249,51 @@ class SettingsStore(private val context: Context) : DjPrefs {
     override val djRest: Flow<Int> = read(DJ_REST) { (it ?: 3).coerceIn(1, 30) }
     override val djMemory: Flow<DjMemory> = read(DJ_MEMORY, DjMemory::restore)
     suspend fun setDjVoice(value: Boolean) {
-        context.settings.edit { it[DJ_VOICE] = value }
+        store.edit { it[DJ_VOICE] = value }
     }
 
     suspend fun setDjTaste(value: DjTaste) {
-        context.settings.edit { it[DJ_TASTE] = value.name }
+        store.edit { it[DJ_TASTE] = value.name }
     }
 
     suspend fun setDjRest(days: Int) {
-        context.settings.edit { it[DJ_REST] = days }
+        store.edit { it[DJ_REST] = days }
     }
 
     override suspend fun setDjMemory(memory: DjMemory) {
-        context.settings.edit { it[DJ_MEMORY] = memory.save() }
+        store.edit { it[DJ_MEMORY] = memory.save() }
     }
 
     /** Yeni sürümü kendisi bulup indirir. */
     val autoUpdate: Flow<Boolean> = read(AUTO_UPDATE) { it != false }
     suspend fun setAutoUpdate(value: Boolean) {
-        context.settings.edit { it[AUTO_UPDATE] = value }
+        store.edit { it[AUTO_UPDATE] = value }
     }
 
     val updateCheckedAt: Flow<Long> = read(UPDATE_CHECKED) { it ?: 0 }
     suspend fun setUpdateCheckedAt(at: Long) {
-        context.settings.edit { it[UPDATE_CHECKED] = at }
+        store.edit { it[UPDATE_CHECKED] = at }
     }
 
     /** Mini oynatıcıyı sağa sola kaydırınca şarkı değişir. */
     val swipeMini: Flow<Boolean> = read(SWIPE_MINI) { it != false }
     suspend fun setSwipeMini(value: Boolean) {
-        context.settings.edit { it[SWIPE_MINI] = value }
+        store.edit { it[SWIPE_MINI] = value }
     }
 
     /** Yanına gelen telefonu NFC ile bulma. */
     val nearShare: Flow<Boolean> = read(NEAR_SHARE) { it != false }
     suspend fun setNearShare(value: Boolean) {
-        context.settings.edit { it[NEAR_SHARE] = value }
+        store.edit { it[NEAR_SHARE] = value }
     }
 
     /** Yedek için; telefona özgü sayaçlar girmez. Gizli anahtarlar zaten burada durmaz. */
-    suspend fun export(): Map<String, Any> = context.settings.data.first().asMap().entries.filter { it.key.name in PORTABLE.keys }
+    suspend fun export(): Map<String, Any> = store.data.first().asMap().entries.filter { it.key.name in PORTABLE.keys }
         .associate { (key, value) -> key.name to if (value is Int) value.toLong() else value }
 
     /** Tanınmayan ya da türü tutmayan ayar atlanır. */
     suspend fun import(values: Map<String, Any>) {
-        context.settings.edit { all ->
+        store.edit { all ->
             values.forEach { (name, value) ->
                 when (PORTABLE[name]) {
                     Boolean::class -> if (value is Boolean) all[booleanPreferencesKey(name)] = value
@@ -310,10 +307,10 @@ class SettingsStore(private val context: Context) : DjPrefs {
     /** Eşitleyici. */
     val sound: Flow<SoundTuning> = read(SOUND) { SoundTuning.restore(it) }
     suspend fun setSound(tuning: SoundTuning) {
-        context.settings.edit { it[SOUND] = tuning.save() }
+        store.edit { it[SOUND] = tuning.save() }
     }
 
-    private fun <T, R> read(key: Preferences.Key<T>, convert: (T?) -> R): Flow<R> = context.settings.data.map { convert(it[key]) }
+    private fun <T, R> read(key: Preferences.Key<T>, convert: (T?) -> R): Flow<R> = store.data.map { convert(it[key]) }
 
     private companion object {
         val SONG_SORT = stringPreferencesKey("song_sort")
