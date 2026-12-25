@@ -1,11 +1,16 @@
 package com.eren.muzik.ui.onboarding
 
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.key
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.res.stringArrayResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import com.eren.muzik.ui.gesture.rememberHaptics
+import kotlin.math.cos
+import kotlin.math.sin
+import kotlinx.coroutines.launch
 import kotlin.math.PI
 import com.eren.muzik.ui.theme.ReadableColor
-import com.eren.muzik.ui.components.SHADE
-import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.graphics.ShaderBrush
-import android.graphics.RuntimeShader
 import com.eren.muzik.ui.youtube.YouTubeViewModel
 import com.eren.muzik.ui.transfer.TransferScreen
 import com.eren.muzik.ui.settings.DeepLScreen
@@ -30,13 +35,9 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
 
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -44,7 +45,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -71,7 +71,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.State
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -83,7 +82,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
@@ -102,7 +100,6 @@ import com.eren.muzik.data.SongListItem
 import com.eren.muzik.library.ScanProgress
 import com.eren.muzik.ui.components.Cover
 import com.eren.muzik.ui.components.SwipeRow
-import com.eren.muzik.ui.components.drawRecord
 import com.eren.muzik.ui.library.LibraryViewModel
 import com.eren.muzik.ui.library.ScanState
 import com.eren.muzik.ui.motion.Motion
@@ -110,19 +107,18 @@ import com.eren.muzik.ui.theme.BrandInk
 import kotlinx.coroutines.delay
 
 private const val STEPS = 6
+
+/** Yörüngedeki kapak sayısı ve sondaki sıçrayışın süresi. */
+private const val ORBIT = 6
+private const val LEAVE_MS = 1_080L
 private const val MUSIC = 1
 private const val SWIPE = 2
 private const val LISTS = 3
 private const val KEYS = 4
 
-/** Plağın yeri: çapı ve merkezi, ekran enine ve boyuna göre. */
-private class Place(val size: Float, val x: Float, val y: Float)
-
-private val PLACES = listOf(Place(1.5f, 0.42f, 0.2f), Place(0.62f, 0.5f, 0.29f), Place(0.86f, 0.98f, 0.06f), Place(0.9f, 0.04f, 0.1f), Place(0.72f, 0.9f, 0.05f), Place(2.1f, 0.5f, 0f))
-
 /**
- * İlk açılış: selam, müziğini bul, çekme jestini dene, listelerini getir, istersen anahtarlar, çevrimiçi arama. Aynı plak bütün adımlarda ekrandadır, adımdan
- * adıma yer ve boy değiştirir. İzin verilince tarama hemen başlar ve bulunan gerçek kapaklar plağın çevresine dizilir.
+ * İlk açılış: selam, müziğini bul, çekme jestini dene, listelerini getir, istersen anahtarlar, çevrimiçi arama. Logonun plağı canlıdır
+ * ([WelcomeShow]) ve her adımda başka bir oyun oynar. İzin verilince tarama hemen başlar, bulunan gerçek kapaklar plağın çevresinde döner.
  * İzin atlanabilir, sonradan da verilir.
  */
 @Composable
@@ -137,7 +133,7 @@ fun WelcomeScreen(onDone: () -> Unit, library: LibraryViewModel = viewModel(), y
     val scan by library.scan.collectAsStateWithLifecycle()
     val sorted by library.songs.collectAsStateWithLifecycle()
     val songs = sorted?.songs.orEmpty()
-    val covers = remember(songs) { songs.filter { it.coverKey != null }.distinctBy { it.coverKey }.take(COVERS.size) }
+    val covers = remember(songs) { songs.filter { it.coverKey != null }.distinctBy { it.coverKey }.take(ORBIT) }
     WelcomeContent(step, { step = it }, scan, songs.size, covers, library::startScan, onDone, { extra = it }, listsBrought, hasDeepL == true, hasKey == true)
     AnimatedVisibility(extra != null, enter = fadeIn(Motion.fade()) + slideInVertically(Motion.defaultSpatial()) { it / 8 }, exit = fadeOut(Motion.fade()) + slideOutVertically(Motion.defaultSpatial()) { it / 8 }) {
         // Kapanırken de içeriği dursun.
@@ -176,10 +172,22 @@ internal fun WelcomeContent(step: Int, onStep: (Int) -> Unit, scan: ScanState, f
             is ScanProgress.Covers -> 0.58f + 0.42f * progress.done / progress.total.coerceAtLeast(1)
             is ScanProgress.Done -> if (found > 0) 1f else 0f
         }
-        Stage(step, if (step == 0) 0f else level, covers.mapNotNull { it.coverColor })
-        AnimatedVisibility(step == MUSIC, enter = fadeIn(Motion.fade()), exit = fadeOut(Motion.fade())) { Sleeves(covers, maxWidth, maxHeight) }
+        val show = remember { ShowState() }
+        val haptics = rememberHaptics()
+        val scope = rememberCoroutineScope()
+        var leaving by remember { mutableStateOf(false) }
+        SideEffect { show.onHit = { strong -> if (strong) haptics.edge() else haptics.tick() } }
+        val filled by animateFloatAsState(if (step == MUSIC) level else 0f, if (Motion.enabled) spring(dampingRatio = 1f, stiffness = 22f) else tween(0), label = "dolma")
+        val pairs = stringArrayResource(R.array.welcome_words).toList()
+        val searches = stringArrayResource(R.array.welcome_searches).toList()
+        val shades = remember(covers) { covers.mapNotNull { it.coverColor }.map { ReadableColor.behindLyrics(it, 2.2) } }
+        val wide = maxWidth
+        val tall = maxHeight
+        WelcomeShow(show, step, { filled }, shades, remember(pairs) { pairs.map { it.substringBefore('|') to it.substringAfter('|') } }, searches, Modifier.clearAndSetSemantics { }) { if (step == MUSIC) Orbit(covers, show, wide, tall, behind = true) }
+        if (step == MUSIC) Orbit(covers, show, wide, tall)
+        val calm by animateFloatAsState(if (leaving) 0f else 1f, tween(260), label = "çekilme")
         var tried by remember { mutableStateOf<Int?>(null) }
-        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 28.dp)) {
+        Column(Modifier.fillMaxSize().graphicsLayer { alpha = calm }.statusBarsPadding().navigationBarsPadding().padding(horizontal = 28.dp)) {
             AnimatedContent(
                 step,
                 Modifier.weight(1f),
@@ -205,7 +213,13 @@ internal fun WelcomeContent(step: Int, onStep: (Int) -> Unit, scan: ScanState, f
                     when {
                         asking && context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED -> { allowed = true; onScan() }
                         asking -> request.launch(permission)
-                        step == STEPS - 1 -> onDone()
+                        leaving -> Unit
+                        // Plak ortaya sıçrar, deliğinden uygulamaya girilir.
+                        step == STEPS - 1 -> if (!Motion.enabled) onDone() else {
+                            leaving = true
+                            show.leave()
+                            scope.launch { delay(LEAVE_MS); onDone() }
+                        }
                         else -> onStep(step + 1)
                     }
                 },
@@ -236,9 +250,10 @@ internal fun WelcomeContent(step: Int, onStep: (Int) -> Unit, scan: ScanState, f
                 }
             }
         }
+        ShowTouch(show, 0.5f)
         // En üstte: yazının kaydırma alanı dokunuşu almasın.
         AnimatedVisibility(step == SWIPE, enter = fadeIn(tween(260, 160)), exit = fadeOut(Motion.fade())) {
-            Box(Modifier.offset(y = maxHeight * 0.36f)) { TryRow(covers.firstOrNull()) { tried = it } }
+            Box(Modifier.offset(y = maxHeight * 0.36f)) { TryRow(covers.firstOrNull()) { tried = it; show.celebrate(like = it == R.string.welcome_swipe_liked) } }
         }
         AnimatedVisibility(step == LISTS, enter = fadeIn(tween(260, 160)), exit = fadeOut(Motion.fade())) {
             Column(Modifier.offset(y = maxHeight * 0.36f).padding(horizontal = 20.dp).widthIn(max = 560.dp)) {
@@ -259,7 +274,7 @@ private fun MusicWords(allowed: Boolean, refused: Boolean, scan: ScanState, foun
     !allowed -> Words(stringResource(R.string.welcome_music_title), stringResource(if (refused) R.string.permission_refused else R.string.permission_why))
     found > 0 -> {
         val shown by animateFloatAsState(found.toFloat(), tween(if (Motion.enabled) 900 else 0), label = "sayı")
-        Words(pluralStringResource(R.plurals.welcome_found, shown.toInt(), shown.toInt()), stringResource(R.string.welcome_found_text))
+        Words(pluralStringResource(R.plurals.welcome_found, shown.toInt(), shown.toInt()), stringResource(R.string.welcome_found_text), counting = true)
     }
     scan.progress is ScanProgress.Done || scan.failed -> Words(stringResource(R.string.welcome_none), stringResource(R.string.welcome_none_text))
     else -> Words(stringResource(R.string.welcome_looking), stringResource(R.string.welcome_found_text))
@@ -267,121 +282,49 @@ private fun MusicWords(allowed: Boolean, refused: Boolean, scan: ScanState, foun
 
 /** Sola yaslı iri başlık, altta. Küçük ekranda ya da büyük yazıda kaydırılır. */
 @Composable
-private fun Words(title: String, text: String) = Column(
+private fun Words(title: String, text: String, counting: Boolean = false) = Column(
     Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
     Arrangement.spacedBy(14.dp, Alignment.Bottom),
 ) {
-    Text(
-        title,
-        Modifier.semantics { heading() },
-        color = Color.White,
-        style = MaterialTheme.typography.headlineLarge.copy(fontSize = 46.sp, lineHeight = 48.sp, letterSpacing = (-1).sp, fontFeatureSettings = "tnum"),
-    )
+    val style = MaterialTheme.typography.headlineLarge.copy(fontSize = 46.sp, lineHeight = 48.sp, letterSpacing = (-1).sp, fontFeatureSettings = "tnum")
+    // Sayan başlık her karede değişir; o yerinde durur.
+    if (counting) Text(title, Modifier.semantics { heading() }, color = Color.White, style = style) else key(title) { JumpingWords(title, style) }
     // Üç satırlık yer hep ayrılır; başlık adımdan adıma oynamaz.
     Text(text, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp, lineHeight = 25.sp), color = MaterialTheme.colorScheme.onSurfaceVariant, minLines = 3)
 }
 
 /**
- * Dönen plak; adım değişince yeni yerine yaylanır. Şarkılar bulundukça bulunan kapakların renkleri alttan sıvı gibi
- * dolar; [level] 0-1. Bütün değerler yalnız çizimde okunur.
+ * Telefondan gelen gerçek kapaklar, plağın çevresinde eğik bir yörüngede döner; arkadan geçerken küçülür. İki kez
+ * çizilir: [behind] plağın arkasındaki yarı, öteki önündeki. Hangi yarıda olduğu yalnız çizimde okunur.
  */
 @Composable
-private fun Stage(step: Int, level: Float, colors: List<Int>) {
-    val place = PLACES[step]
-    val size = moving(place.size)
-    val x = moving(place.x)
-    val y = moving(place.y)
-    val ground = MaterialTheme.colorScheme.background
-    val turn = if (Motion.enabled) {
-        rememberInfiniteTransition("plak").animateFloat(0f, 360f, infiniteRepeatable(tween(9_000, easing = LinearEasing)), label = "dönüş")
-    } else {
-        null
+private fun Orbit(covers: List<SongListItem>, show: ShowState, width: Dp, height: Dp, behind: Boolean = false) = covers.forEachIndexed { index, song ->
+    val out = remember(index) { Animatable(if (Motion.enabled) 0f else 1f) }
+    LaunchedEffect(index) {
+        delay(140L + index * 110L)
+        out.animateTo(1f, spring(dampingRatio = 0.62f, stiffness = 120f))
     }
-    val filled by animateFloatAsState(level, if (Motion.enabled) spring(dampingRatio = 1f, stiffness = 22f) else tween(0), label = "dolma")
-    // Kapaklar gelene dek logonun yanında duracak sakin renkler.
-    val shades = List(4) { i -> animateColorAsState(Color(ReadableColor.behindLyrics(colors.getOrElse(i) { colors.getOrElse(0) { 0xFF8A8172.toInt() } }, 2.2)), tween(900), label = "dolan renk") }
-    val shader = remember { RuntimeShader(FILL) }
-    val brush = remember(shader) { ShaderBrush(shader) }
-    Canvas(Modifier.fillMaxSize()) {
-        // Yatay tablette ene göre çizilse ekranı kaplar.
-        val unit = minOf(this.size.width, this.size.height * 0.62f)
-        val at = Offset(this.size.width * x.value, this.size.height * y.value)
-        val radius = unit * size.value / 2
-        if (filled > 0.001f) {
-            shader.setFloatUniform("center", at.x, at.y)
-            shader.setFloatUniform("radius", radius)
-            shader.setFloatUniform("level", filled)
-            shader.setFloatUniform("time", (turn?.value ?: 0f) / 360f * 2f * PI.toFloat())
-            shades.forEachIndexed { i, shade -> shader.setColorUniform("c$i", shade.value.toArgb()) }
-        }
-        drawRecord(at, radius, ground, turn?.value ?: 0f, paint = if (filled > 0.001f) brush else null)
-    }
-}
-
-@Composable
-private fun moving(target: Float): State<Float> =
-    animateFloatAsState(target, if (Motion.enabled) spring(dampingRatio = 0.82f, stiffness = 110f) else tween(0), label = "plak")
-
-/** Yüzeyi dalgalı, içi kapakların renklerinde sıvı; plağın dairesine göre ölçülür. Zaman bir turda başa döner. */
-private const val FILL = SHADE + """
-uniform float2 center;
-uniform float radius;
-uniform float level;
-uniform float time;
-layout(color) uniform half4 c0;
-layout(color) uniform half4 c1;
-layout(color) uniform half4 c2;
-layout(color) uniform half4 c3;
-
-half4 main(float2 at) {
-    float2 p = (at - center) / radius;
-    float wave = 0.045 * sin(p.x * 4.0 + time * 3.0) + 0.03 * sin(p.x * 7.0 - time * 2.0);
-    float top = 1.12 - 2.24 * level + wave * (1.0 - smoothstep(0.92, 1.0, level));
-    float wet = smoothstep(top - 0.012, top + 0.012, p.y);
-    float2 q = p + 0.35 * float2(sin(p.y * 2.3 + time), cos(p.x * 2.1 - time));
-    float a = smoothstep(-0.9, 0.9, q.x);
-    float b = smoothstep(-0.9, 0.9, q.y);
-    float3 color = mix(mix(toEye(c0.rgb), toEye(c1.rgb), a), mix(toEye(c2.rgb), toEye(c3.rgb), a), b);
-    return half4(fromEye(color) + half(grain(at)), 1.0) * half(wet);
-}
-"""
-
-/** Kapağın plağın çevresindeki yeri (ekran enine göre), eni ve eğikliği. */
-private class Spot(val x: Float, val y: Float, val size: Dp, val tilt: Float)
-
-private val COVERS = listOf(
-    Spot(-0.31f, -0.2f, 92.dp, -9f), Spot(0.32f, -0.16f, 84.dp, 8f), Spot(-0.35f, 0.17f, 80.dp, 6f), Spot(0.3f, 0.22f, 100.dp, -7f), Spot(0.02f, -0.36f, 72.dp, 3f),
-)
-
-/** Telefondan gelen gerçek kapaklar; buldukça plağın arkasından fırlar gibi tek tek yerine oturur. */
-@Composable
-private fun Sleeves(covers: List<SongListItem>, width: Dp, height: Dp) {
-    val place = PLACES[MUSIC]
-    covers.forEachIndexed { index, song ->
-        val spot = COVERS[index]
-        val out = remember(index) { Animatable(if (Motion.enabled) 0f else 1f) }
-        LaunchedEffect(index) {
-            delay(140L + index * 90L)
-            out.animateTo(1f, spring(dampingRatio = 0.62f, stiffness = 170f))
-        }
-        Cover(
-            song.coverKey, song.coverColor,
-            Modifier
-                .offset(width * place.x - spot.size / 2, height * place.y - spot.size / 2)
-                .graphicsLayer {
-                    translationX = spot.x * minOf(width, height * 0.62f).toPx() * out.value
-                    translationY = spot.y * minOf(width, height * 0.62f).toPx() * out.value
-                    rotationZ = spot.tilt * out.value
-                    val scale = 0.3f + 0.7f * out.value
-                    scaleX = scale
-                    scaleY = scale
-                    alpha = (out.value * 3f).coerceIn(0f, 1f)
-                }
-                .shadow(18.dp, RoundedCornerShape(16.dp))
-                .size(spot.size),
-            shape = RoundedCornerShape(16.dp),
-        )
-    }
+    val side = 84.dp
+    Cover(
+        song.coverKey, song.coverColor,
+        Modifier
+            .offset(width / 2 - side / 2, height * 0.29f - side / 2)
+            .graphicsLayer {
+                val angle = index * 2 * PI.toFloat() / covers.size + show.local * 0.75f
+                val near = sin(angle)
+                val unit = minOf(width, height * 0.62f).toPx()
+                translationX = cos(angle) * unit * 0.39f * out.value
+                translationY = (near * 0.17f + cos(angle) * 0.07f) * unit * out.value
+                rotationZ = cos(angle) * 9f
+                scaleX = (0.3f + 0.7f * out.value) * (0.86f + 0.24f * near)
+                scaleY = scaleX
+                alpha = if (near < 0 == behind) (out.value * 3f).coerceIn(0f, 1f) else 0f
+                shadowElevation = 14.dp.toPx()
+                shape = RoundedCornerShape(16.dp)
+            }
+            .size(side),
+        shape = RoundedCornerShape(16.dp),
+    )
 }
 
 /** Gerçek jest, gerçek satır; yalnız sıraya ve beğenilere bir şey yazmaz. */

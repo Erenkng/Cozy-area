@@ -164,6 +164,21 @@
     <string name="welcome_youtube">YouTube listelerini açmak için</string>
     <string name="welcome_online_title">Aklına gelen şarkı.</string>
     <string name="welcome_online_text">Ara, hemen dinle, beğendiğini telefonuna indir. Hesap da anahtar da gerekmez.</string>
+    <!-- Yabancı kelime | Türkçesi; karşılamadaki konuşma balonları. -->
+    <string-array name="welcome_words">
+        <item>Hello|Merhaba</item>
+        <item>Amour|Aşk</item>
+        <item>Luna|Ay</item>
+        <item>Dream|Rüya</item>
+        <item>Corazón|Kalp</item>
+        <item>Tonight|Bu gece</item>
+    </string-array>
+    <string-array name="welcome_searches">
+        <item>yağmurlu gece</item>
+        <item>90’lar Türkçe pop</item>
+        <item>yol şarkıları</item>
+        <item>o meşhur nakarat</item>
+    </string-array>
     <string name="welcome_finish">Dinlemeye başla</string>
     <string name="dismiss">Vazgeç</string>
     <string name="not_now">Şimdi değil</string>
