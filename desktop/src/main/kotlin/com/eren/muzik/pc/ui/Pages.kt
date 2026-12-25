@@ -1,5 +1,9 @@
 package com.eren.muzik.pc.ui
 
+import com.eren.muzik.data.MixKind
+import com.eren.muzik.ui.components.cover
+import com.eren.muzik.ui.components.LiveCover
+import com.eren.muzik.ui.components.CoverStyle
 import androidx.compose.ui.unit.em
 import com.eren.muzik.ui.player.rememberLife
 import com.eren.muzik.ui.player.rememberCoverClock
@@ -106,7 +110,7 @@ private val resources = Resources()
 
 /** Günün karışımları; gün içinde değişmez. */
 fun PcContainer.mixes(): Flow<List<Mix>> = library.songs("").distinctUntilChangedBy { it.size }
-    .map { DailyMixes.of(it, queueRepo.plays().first(), clock.wallMs(), ZoneId.systemDefault(), library.years()) }.flowOn(Dispatchers.Default)
+    .map { DailyMixes.of(it, queueRepo.plays().first(), clock.wallMs(), ZoneId.systemDefault(), library.years(), library.moods()) }.flowOn(Dispatchers.Default)
 
 private fun greeting(): Int = when (Instant.now().atZone(ZoneId.systemDefault()).hour) {
     in 5..10 -> R.string.good_morning
@@ -173,7 +177,7 @@ fun HomePage() {
                 item("mixes") {
                     Shelf(stringResource(R.string.for_you), mixes, { it.id }) { one ->
                         Card(one.title(resources), one.about(resources), 188.dp, onPlay = { app.player.playInOrder(one.songs.map { it.id }, PlayContext("mix", one.id)) }, onOpen = { shell.open(Place.Mix(one.id)) }, onHover = { pointed = one }) { place ->
-                            Collage(one.songs.filter { it.coverKey != null }.distinctBy { it.coverKey }.map { it.coverKey!! to it.coverColor }, place)
+                            MixCover(one, place)
                         }
                     }
                 }
@@ -300,21 +304,37 @@ private fun LazyListScope.artistShelves(shell: Shell, shelf: ArtistShelf) {
 
 fun length(ms: Long): String = (ms / 60_000).let { minutes -> if (minutes >= 60) "${minutes / 60} sa ${minutes % 60} dk" else "$minutes dk" }
 
+/** Sanatçı karışımı onun kapağının renklerinde akar, ötekilerin renkleri kendinindir. */
+@Composable
+private fun mixColors(mix: Mix): List<Color> {
+    if (mix.kind != MixKind.ARTIST) return mix.kind.cover.colors
+    val covers = LocalCovers.current
+    val list = rememberListColors(remember(mix) { mix.songs.filter { it.artist == mix.name }.mapNotNull { it.coverKey }.distinct().take(1).map(covers.small) })
+    return remember(list) { listOf(list.ground, list.mesh[0], list.mesh[1], list.mesh[2]) }
+}
+
+@Composable
+private fun MixCover(mix: Mix, modifier: Modifier) {
+    val face = remember(mix) { mix.songs.takeIf { mix.kind == MixKind.ARTIST }?.firstOrNull { it.artist == mix.name && it.coverKey != null } }
+    LiveCover(mix.title(resources), mix.kind.cover, modifier, mixColors(mix), picture = face?.let { song -> { place -> Cover(song.coverKey, song.coverColor, place) } })
+}
+
 /** Günün karışımlarından biri. */
 @Composable
 fun MixPage(id: String) {
     val shell = LocalShell.current
     val app = shell.app
-    val covers = LocalCovers.current
     val mixes by remember { app.mixes() }.collectAsState(null)
     val mix = mixes?.find { it.id == id } ?: return
-    val colors = rememberListColors(remember(mix) { mix.songs.mapNotNull { it.coverKey }.distinct().take(4).map(covers.small) })
+    val own = mixColors(mix)
+    val style = mix.kind.cover
+    val colors = remember(own) { if (style == CoverStyle.ARTIST) ListColors(listOf(own[1], own[2], own[3], own[0]), own[0]) else style.listColors() }
     val from = PlayContext("mix", id)
     val title = mix.title(resources)
     ListTheme(colors) {
         LazyColumn(Modifier.fillMaxSize().background(colors.ground), contentPadding = PaddingValues(bottom = Bottom)) {
             item("hero") {
-                Hero(title, mix.about(resources), colors, true, { Collage(mix.songs.filter { it.coverKey != null }.distinctBy { it.coverKey }.map { it.coverKey!! to it.coverColor }, it) }, { app.player.playInOrder(mix.songs.map { it.id }, from) }, { app.player.shuffleAll(mix.songs.map { it.id }, from) }) {
+                Hero(title, mix.about(resources), colors, true, { MixCover(mix, it) }, { app.player.playInOrder(mix.songs.map { it.id }, from) }, { app.player.shuffleAll(mix.songs.map { it.id }, from) }) {
                     IconAction(R.drawable.ic_playlist_add, stringResource(R.string.mix_keep), { app.scope.launch { app.collections.add(app.collections.create(title), mix.songs.map { it.id }); shell.tell(shell.text(R.string.added_to_playlist, title)) } })
                 }
             }

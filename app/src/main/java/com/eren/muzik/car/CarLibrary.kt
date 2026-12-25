@@ -146,7 +146,7 @@ class CarLibrary(private val context: Context, private val from: CarSources, pri
     private suspend fun mixes(): List<Mix> {
         val today = LocalDate.now(ZoneId.systemDefault())
         mixesOf?.takeIf { it.first == today && it.second.isNotEmpty() }?.let { return it.second }
-        return DailyMixes.of(from.library.songs("").first(), from.plays(), clock.wallMs(), ZoneId.systemDefault(), from.library.years()).also { mixesOf = today to it }
+        return DailyMixes.of(from.library.songs("").first(), from.plays(), clock.wallMs(), ZoneId.systemDefault(), from.library.years(), from.library.moods()).also { mixesOf = today to it }
     }
 
     /** Telefondakiler, internet varsa arkasından katalogdakiler. */

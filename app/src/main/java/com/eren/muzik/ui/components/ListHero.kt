@@ -132,12 +132,15 @@ fun ListHero(
     onShuffle: () -> Unit,
     modifier: Modifier = Modifier,
     art: (@Composable () -> Unit)? = null,
+    /** Verilirse arkada renk ağı değil, kapağın hareketli deseni durur. */
+    cover: CoverStyle? = null,
+    coverColors: List<Color> = cover?.colors.orEmpty(),
     extra: @Composable () -> Unit,
     menu: @Composable () -> Unit,
 ) {
     // Büyük ad ağın sol üst rengine oturur; açık renkte siyah, koyuda beyaz.
-    val ink = if (colors.mesh[0].luminance() > 0.32f) Color(0xFF0B0B0D) else Color.White
-    Column(modifier.fillMaxWidth().listMesh(colors).statusBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
+    val ink = if (cover == null && colors.mesh[0].luminance() > 0.32f) Color(0xFF0B0B0D) else Color.White
+    Column(modifier.fillMaxWidth().then(if (cover == null) Modifier.listMesh(colors) else Modifier.liveCover(cover, coverColors, fade = colors.ground)).statusBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(Modifier.fillMaxWidth().padding(12.dp, 6.dp), Arrangement.SpaceBetween) {
             IconAction(R.drawable.ic_back, stringResource(R.string.back), onBack, Modifier.onMesh(), tint = Color.White)
             menu()

@@ -1,5 +1,6 @@
 package com.eren.muzik.data.db
 
+import com.eren.muzik.data.SongMood
 import androidx.room.Upsert
 import com.eren.muzik.mix.SongShape
 import com.eren.muzik.player.Loudness
@@ -127,6 +128,12 @@ abstract class SongDao {
 
     @Query("SELECT s.id, al.year FROM songs s JOIN albums al ON al.id = s.album_id WHERE al.year BETWEEN 1900 AND 2100")
     abstract suspend fun years(): List<SongYear>
+
+    @Query(
+        """SELECT s.id, s.lufs, CASE WHEN sh.method >= ${SongShapeEntity.METHOD} AND sh.tail_trust >= 0.75 THEN 60.0 / sh.tail_period_s END AS bpm
+        FROM songs s LEFT JOIN song_shapes sh ON sh.song_id = s.id WHERE s.lufs IS NOT NULL AND $LOCAL AND s.missing = 0""",
+    )
+    abstract suspend fun moods(): List<SongMood>
 
     /**
      * Aynı video ya da katalog şarkısı varsa onun kimliği verilir, satır bozulmaz. Katalog şarkısı telefonda dosya

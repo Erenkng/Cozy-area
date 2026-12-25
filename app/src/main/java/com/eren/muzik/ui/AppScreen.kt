@@ -578,7 +578,7 @@ fun AppScreen(
                                     under = {
                                         Box(if (shown == Tab.HOME || shown == Tab.LIBRARY) Modifier.fillMaxSize() else Modifier.fillMaxSize().statusBarsPadding()) {
                                             when (shown) {
-                                                Tab.HOME -> HomeScreen(glow, songs, onSettings = { open(Page.Settings) }, onChart = { open(Page.Chart(it)) }, onMix = { open(Page.Mix(it)) }, onSummary = { open(Page.Summary) }, onDj = { open(Page.Dj) }, onRadio = { open(Page.Radio) }, onAlbum = { open(Page.Collection(CollectionRef(CollectionType.ALBUM, it.toString()))) }, home)
+                                                Tab.HOME -> HomeScreen(glow, songs, onSettings = { open(Page.Settings) }, onChart = { open(Page.Chart(it)) }, onMix = { open(Page.Mix(it)) }, onSummary = { open(Page.Summary) }, onDj = { open(Page.Dj) }, onRadio = { open(Page.Radio) }, onAlbum = { open(Page.Collection(CollectionRef(CollectionType.ALBUM, it.toString()))) }, onOnline = { list, video -> youTube.play(list, video, null) }, onOnlineMore = { openVideo = OpenVideo(it.id, it, null) }, home)
                                                 Tab.SEARCH -> SearchScreen(
                                                     library, youTube, songs,
                                                     onLink = ::openLink,

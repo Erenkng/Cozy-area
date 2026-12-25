@@ -108,7 +108,7 @@ private fun LazyListScope.section(
     }
     items(items, key = { it.id }) { item ->
         Column(Modifier.animateItem()) {
-            VideoRow(item.toVideo(), viewModel::thumbnail, { onClick(item) }) { trailing(item) }
+            VideoRow(item.toVideo(), viewModel::thumbnail, { onClick(item) }, cover = item.cover) { trailing(item) }
             detail(item)
         }
     }
@@ -122,7 +122,7 @@ private fun ActiveCard(item: DownloadItem, now: ActiveDownload, viewModel: YouTu
     contentColor = MaterialTheme.colorScheme.onSurface,
 ) {
     Column(Modifier.animateContentSize(Motion.defaultSpatial()).padding(vertical = 8.dp)) {
-        VideoRow(item.toVideo(), viewModel::thumbnail, {}) { Cancel(item, viewModel) }
+        VideoRow(item.toVideo(), viewModel::thumbnail, {}, cover = item.cover) { Cancel(item, viewModel) }
         val slow by produceState(false, now.id, now.step, now.mode) {
             value = false
             delay(6_000)
@@ -169,5 +169,7 @@ private fun FailedDetail(item: DownloadItem, viewModel: YouTubeViewModel) {
 private val HOPELESS = setOf(DownloadError.YAS, DownloadError.BOLGE, DownloadError.YOK)
 
 private fun DownloadItem.toVideo() = YouTubeVideo(videoId, title, channel, thumbnail, null)
+
+private val DownloadItem.cover get() = coverKey?.let { it to coverColor }
 
 private fun clock(at: Long): String = Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault()).let { "%02d.%02d".format(it.hour, it.minute) }

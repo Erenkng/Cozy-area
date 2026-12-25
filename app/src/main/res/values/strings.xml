@@ -1709,6 +1709,10 @@
     <string name="mix_repeat_about">Son iki haftada en çok döndüklerin</string>
     <string name="mix_liked">Beğendiklerin, karışık</string>
     <string name="mix_liked_about">Kalp verdiklerinden her gün başka bir sıra</string>
+    <string name="mix_chill">Sakin karışım</string>
+    <string name="mix_chill_about">Kitaplığının en yavaş, en yumuşakları</string>
+    <string name="mix_energy">Haydi, kalk!</string>
+    <string name="mix_energy_about">Kitaplığının en hareketlileri</string>
     <string name="mix_capsule">Zaman kapsülü</string>
     <string name="mix_capsule_about">Bir zamanlar severdin, iki aydır açmadın</string>
     <string name="mix_added">Yeni gelenler</string>
@@ -1726,6 +1730,12 @@
     <string name="nothing_playing">Bir şarkı seç, burada çalsın.</string>
     <string name="from_library">Kitaplığından</string>
     <string name="discover_new">Keşfet</string>
+    <string name="picks">Senin için seçtiklerimiz</string>
+    <string name="picks_about">Dinlediklerine, beğendiklerine ve geçtiklerine göre. Her gün yenilenir, hepsi senin için yeni.</string>
+    <string name="picks_because">%1$s dinlediğin için</string>
+    <string name="picks_play">Hepsini çal</string>
+    <string name="news_mix_title">Yeni çıkanlar karışımı</string>
+    <string name="news_mix_about">Sevdiğin sanatçıların son dört ayda çıkardıkları</string>
     <string name="discovery">Haftanın keşfi</string>
     <string name="discovery_about">Zevkine yakın başka sanatçılar. Her hafta yenilenir.</string>
     <string name="artist_radio">%1$s radyosu</string>

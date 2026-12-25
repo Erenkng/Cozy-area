@@ -43,6 +43,9 @@ class LibraryRepo(private val dao: SongDao) : LibraryStore {
     /** Şarkının albümünün yılı; bilinenler. */
     suspend fun years(): Map<Long, Int> = dao.years().associate { it.id to it.year }
 
+    /** Ölçülmüş şarkıların hareketliliği; [Mood]. */
+    suspend fun moods(): Map<Long, Double> = Mood.of(dao.moods())
+
     suspend fun onlineRow(uri: String): OnlineRow? = dao.onlineRow(uri)
 
     /** Katalog şarkısının YouTube'daki karşılığı. */

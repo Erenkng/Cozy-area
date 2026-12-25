@@ -1,5 +1,7 @@
 package com.eren.muzik.ui.home
 
+import kotlinx.coroutines.delay
+import com.eren.muzik.catalog.Suggestions
 import com.eren.muzik.catalog.FreshFinder
 import com.eren.muzik.catalog.FreshShelves
 import com.eren.muzik.player.PlayContext
@@ -86,7 +88,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Günün karışımları. Şarkı çaldıkça değişmesin diye gün içinde bir kez kurulur; yeni şarkı gelince yenilenir. */
     val mixes: StateFlow<List<Mix>> = library.songs("").distinctUntilChangedBy { it.size }.map { songs ->
-        DailyMixes.of(songs, plays.first(), container.clock.wallMs(), ZoneId.systemDefault(), library.years())
+        DailyMixes.of(songs, plays.first(), container.clock.wallMs(), ZoneId.systemDefault(), library.years(), library.moods())
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
 
     private val finder = FreshFinder(library, { plays.first() }, container.catalogRepo, container.followedArtists, container.clock)
@@ -95,6 +97,12 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     val fresh: StateFlow<FreshShelves> = finder.fresh
 
     suspend fun findFresh() = finder.find()
+
+    /** Dinlediklerine göre, kitaplığında olmayan şarkılar. */
+    val suggestions: StateFlow<Suggestions> = container.suggester.found
+
+    /** İnternet gelince; ana ekranın kendisi beklemez. */
+    suspend fun findSuggestions() = container.online.collectLatest { online -> if (online) { delay(900); container.suggester.find() } }
 
     suspend fun thumbnail(url: String): File? = container.thumbnails.file(url)
 

@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.chart
 
+import com.eren.muzik.ui.components.CoverStyle
 import com.eren.muzik.ui.radio.ArtistMix
 import androidx.compose.foundation.shape.CircleShape
 import com.eren.muzik.ui.components.CoverHero
@@ -92,7 +93,9 @@ fun ChartScreen(
     val isAlbum = "/album-" in id
     // Fotoğraf ekranı enine kaplar; katalogdaki en büyüğü istenir.
     val photo by produceState<File?>(null, list?.coverUrl) { value = if (isArtist || isAlbum) (list?.coverUrl ?: loaded.chart?.second?.firstOrNull()?.thumbnail)?.let { viewModel.thumbnail(it.replace("500x500", "1000x1000")) } else null }
-    val colors = rememberListColors(photo?.let(::listOf) ?: files)
+    // Bize özel karışımların kapağı sayfanın içinde de hareket eder.
+    val style = when { "/${DeezerCatalog.DISCOVERY}" in id -> CoverStyle.CONTOUR; "/${DeezerCatalog.NEWS}" in id -> CoverStyle.GLASS; else -> null }
+    val colors = style?.let { remember(it) { it.listColors() } } ?: rememberListColors(photo?.let(::listOf) ?: files)
     val shelf by produceState<ArtistShelf?>(null, id) { value = if (isArtist) viewModel.artistShelf(id) else null }
     val followed by viewModel.followed.collectAsStateWithLifecycle()
     val isFollowed = list != null && isArtist && TextKey.norm(list.title) in followed
@@ -136,7 +139,7 @@ fun ChartScreen(
                         colors, enabled = songs.isNotEmpty(), onBack,
                         onPlay = { onPlay(songs, songs.first()) },
                         onShuffle = { onShuffle(songs) },
-                        extra = round,
+                        cover = style, extra = round,
                     ) {}
                 }
             } else {
@@ -206,6 +209,7 @@ private fun CatalogList.shownTitle(): String = when (id) {
     else -> when {
         "/${DeezerCatalog.RADIO}" in id -> stringResource(R.string.artist_radio, title)
         "/${DeezerCatalog.DISCOVERY}" in id -> stringResource(R.string.discovery)
+        "/${DeezerCatalog.NEWS}" in id -> stringResource(R.string.news_mix_title)
         else -> genreTitle(id)?.let { stringResource(it) } ?: title
     }
 }

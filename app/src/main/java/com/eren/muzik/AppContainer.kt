@@ -1,5 +1,6 @@
 package com.eren.muzik
 
+import com.eren.muzik.catalog.Suggester
 import com.eren.muzik.link.PcLink
 import com.eren.muzik.car.CarSources
 import com.eren.muzik.car.CarLibrary
@@ -128,6 +129,8 @@ class AppContainer(private val context: Context) {
     val songDao by lazy { database.songDao() }
     val libraryRepo by lazy { LibraryRepo(songDao) }
     val songSound: SongSound by lazy { SongDecoder(context) { playbackSources } }
+    /** Ana sayfanın günlük önerileri. */
+    val suggester by lazy { Suggester(libraryRepo, database.playbackDao(), catalogRepo, followedArtists, clock) }
     val mixDirector by lazy { MixDirector(songDao, songSound) }
     val soundScan by lazy { SoundScan(songDao, songSound, appScope) }
     val collectionRepo by lazy { CollectionRepo(database.collectionDao(), clock) }

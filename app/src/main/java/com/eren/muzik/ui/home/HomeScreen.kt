@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.home
 
+import com.eren.muzik.youtube.YouTubeVideo
 import com.eren.muzik.ui.radio.PastMixes
 import androidx.compose.runtime.State
 import com.eren.muzik.ui.radio.RadioShelf
@@ -88,12 +89,17 @@ fun HomeScreen(
     onDj: () -> Unit,
     onRadio: () -> Unit,
     onAlbum: (Long) -> Unit,
+    /** Önerilen şarkılar kitaplıkta yoktur; çalınca bulunur. */
+    onOnline: (List<YouTubeVideo>, YouTubeVideo) -> Unit,
+    onOnlineMore: (YouTubeVideo) -> Unit,
     viewModel: HomeViewModel,
 ) {
     val summary by viewModel.summary.collectAsStateWithLifecycle()
     val mixes by viewModel.mixes.collectAsStateWithLifecycle()
     val fresh by viewModel.fresh.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { viewModel.findFresh() }
+    LaunchedEffect(Unit) { viewModel.findSuggestions() }
+    val suggestions by viewModel.suggestions.collectAsStateWithLifecycle()
     val shelves by viewModel.shelves.collectAsStateWithLifecycle()
     val charts by viewModel.charts.collectAsStateWithLifecycle()
     val hour = remember { viewModel.hour() }
@@ -130,6 +136,9 @@ fun HomeScreen(
                 MixShelf(yours, onMix)
             }
         }
+        if (suggestions.picks.isNotEmpty()) {
+            item("picks") { PicksShelf(suggestions.picks, viewModel::thumbnail, onOnline, onOnlineMore) }
+        }
         if (fresh.discoveries.isNotEmpty()) {
             item("discoveries") {
                 ShelfTitle(R.string.discover_new)
@@ -139,6 +148,9 @@ fun HomeScreen(
         if (shelves.played.isNotEmpty()) {
             item { ShelfTitle(R.string.context_played) }
             tiles(shelves.played.take(6), shelves.played, songs, PlayContext("played"))
+        }
+        suggestions.near.forEachIndexed { i, (artist, tracks) ->
+            item("near$i") { NearShelf(artist, tracks, viewModel::thumbnail, onOnline, onOnlineMore) }
         }
         if (fresh.following.isNotEmpty()) {
             item("following") {

@@ -147,7 +147,7 @@ fun DownloadsPage() {
         items(items, key = { it.id }) { item ->
             val now = active.find { it.id == item.id }
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(RoundedCornerShape(16.dp)).drawBehind { now?.progress?.let { drawRect(Color.White.copy(alpha = 0.09f), size = size.copy(width = size.width * it)) } }.padding(12.dp, 9.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
-                Remote(item.thumbnail, Modifier.size(44.dp).clip(RoundedCornerShape(10.dp)))
+                Modifier.size(44.dp).clip(RoundedCornerShape(10.dp)).let { place -> item.coverKey?.let { Cover(it, item.coverColor, place) } ?: Remote(item.thumbnail, place) }
                 Column(Modifier.weight(1f)) {
                     Text(item.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(

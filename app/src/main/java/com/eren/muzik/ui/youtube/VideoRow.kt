@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.youtube
 
+import com.eren.muzik.ui.components.Cover
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -50,6 +51,8 @@ fun VideoRow(
     modifier: Modifier = Modifier,
     /** Verilirse satır çekilebilir ve basılı tutulunca paneli açılır. */
     swipe: VideoSwipe? = null,
+    /** Kitaplıktaki kapağı; verilirse küçük resmin yerine geçer. */
+    cover: Pair<String, Int?>? = null,
     trailing: @Composable () -> Unit,
 ) = SwipeRow(swipe != null && swipe.enabled && video.available, liked = false, { swipe?.onQueue(video) }, { swipe?.onLike(video) }, modifier) { Row(
     Modifier.fillMaxWidth().combinedClickable(
@@ -62,7 +65,7 @@ fun VideoRow(
     horizontalArrangement = Arrangement.spacedBy(12.dp),
     verticalAlignment = Alignment.CenterVertically,
 ) {
-    Thumbnail(video, loadThumbnail, Modifier.size(50.dp))
+    if (cover == null) Thumbnail(video, loadThumbnail, Modifier.size(50.dp)) else Cover(cover.first, cover.second, Modifier.size(50.dp))
     Column(Modifier.weight(1f)) {
         Text(
             video.shownTitle(),
