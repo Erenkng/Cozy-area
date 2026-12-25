@@ -25,8 +25,8 @@ class MixDirector(private val songs: SongDao, private val sound: SongSound) {
         val plan = MixPlan.of(shapes[pair.fromSong] ?: return null, shapes[pair.toSong] ?: return null) ?: return null
         val files = songs.files(listOf(pair.fromSong, pair.toSong)).associate { it.id to it.mediaUri }
         return try {
-            val a = sound.read(files[pair.fromSong] ?: return null, plan.from - LEAD, plan.from + plan.beats * plan.periodA + (if (plan.beats == 0) MixPlan.FADE else 0.0) + SPARE) ?: return null
-            val b = sound.read(files[pair.toSong] ?: return null, plan.cue - LEAD, plan.join + SPARE) ?: return null
+            val a = sound.read(files[pair.fromSong] ?: return null, plan.from - LEAD, plan.from + (if (plan.beats == 0) plan.fade else plan.beats * plan.periodA) + SPARE) ?: return null
+            val b = sound.read(files[pair.toSong] ?: return null, plan.join - plan.length.coerceAtLeast(plan.join - plan.cue) - LEAD, plan.join + SPARE) ?: return null
             withContext(Dispatchers.Default) { MixProcessor.Ready(pair.from, pair.to, MixRender.render(plan, a, b, gains(pair.from), gains(pair.to))) }
         } catch (_: FileNotFoundException) {
             null

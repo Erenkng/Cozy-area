@@ -103,17 +103,20 @@ class MixTest {
     @Test
     fun `plan olculere oturur ve sarkilari kesmez`() {
         val plan = MixPlan.of(shape(0.5), shape(0.52))!!
-        assertEquals(16, plan.beats)
+        assertEquals(32, plan.beats)
         assertEquals("gidenin ölçü başı", 0.0, off(plan.from, 100.3, 2.0), 1e-6)
         assertEquals("gelenin ölçü başı", 0.0, off(plan.cue, 0.3, 2.08), 1e-6)
         assertTrue("sona dek", plan.from + plan.length in 197.0..200.0)
+        assertEquals("16 saniyeyi aşan yarıya iner", 16, MixPlan.of(shape(0.6), shape(0.6))!!.beats)
         assertTrue(plan.cue < 2.1)
         assertEquals("başta gidenin hızı", 2.0, (plan.beatAt(0.01) - plan.beatAt(0.0)) / 0.01, 0.01)
-        assertEquals(16.0, plan.beatAt(plan.length), 1e-6)
+        assertEquals(32.0, plan.beatAt(plan.length), 1e-6)
         assertEquals("sonda gelenin hızı", 1 / 0.52, (plan.beatAt(plan.length) - plan.beatAt(plan.length - 0.01)) / 0.01, 0.01)
         assertEquals("75 ile 150 eşleşir", 0.8, MixPlan.of(shape(0.8), shape(0.4))!!.periodB, 1e-9)
-        assertEquals("tonlar çatışınca kısa", 8, MixPlan.of(shape(0.5), shape(0.5, key = 6))!!.beats)
+        assertEquals("tonlar çatışınca kısa", 16, MixPlan.of(shape(0.5), shape(0.5, key = 6))!!.beats)
         assertEquals("tempo uzak", 0, MixPlan.of(shape(0.5), shape(0.6))!!.beats)
+        assertTrue("tempo uzaksa yankıyla kesilir", MixPlan.of(shape(0.5), shape(0.6))!!.echo)
+        assertFalse(MixPlan.of(shape(0.5, trust = 0.5), shape(0.5))!!.echo)
         assertEquals("vuruş belirsiz", 0, MixPlan.of(shape(0.5, trust = 0.5), shape(0.5))!!.beats)
         val long = MixPlan.of(shape(0.5, bodyEnd = 180.0), shape(0.5, bodyStart = 40.0))!!
         assertTrue("en çok 15 saniye kesilir: ${long.from + long.length}", long.from + long.length > 182.9)
@@ -159,5 +162,27 @@ class MixTest {
         val quiet = MixRender.render(plan, FakeSong.pcm(loud), FakeSong.pcm(other), -12.0, -12.0)
         fun level(from: Int) = 10 * log10((from until from + 9_600).sumOf { quiet.sound[2 * it].toDouble().let { x -> x * x } } / 9_600)
         for (at in 0 until quiet.length - 9_600 step 24_000) assertEquals("$at", level(0), level(at), 1.0)
+    }
+
+    @Test
+    fun `yankili geciste gelen tam olcu basinda butun gucuyle girer`() {
+        val a = FakeSong.make(120.0, 100, 0.3, seed = 1)
+        val b = FakeSong.make(97.0, 100, 0.5, seed = 2, root = 329.6)
+        val plan = MixPlan.of(FakeSong.shape(a)!!, FakeSong.shape(b)!!)!!
+        assertTrue(plan.echo)
+        assertEquals("kesim gidenin ölçü başında", 0.0, off(plan.from + plan.length / 2, 0.3, 0.5), 0.02)
+        assertEquals("gelen ölçü başından", 0.0, off(plan.cue, 0.5, 60 / 97.0), 0.02)
+        val pa = FakeSong.pcm(a)
+        val pb = FakeSong.pcm(b)
+        val mix = MixRender.render(plan, pa, pb, 0.0, 0.0)
+        for (n in 0 until Mix.BLEND) assertEquals("başı giden", pa.samples[2 * (mix.from.toInt() + n)].toDouble(), mix.sound[2 * n].toDouble(), 60.0)
+        for (n in 0 until Mix.BLEND) assertEquals("sonu gelen", pb.samples[2 * (mix.join.toInt() + n)].toDouble(), mix.sound[2 * (mix.length + n)].toDouble(), 3.0)
+        val cue = (mix.join - mix.length / 2).toInt()
+        fun power(at: Int, sample: (Int) -> Double) = (at until at + 24_000).sumOf { sample(it).let { x -> x * x } }
+        // Kesimden hemen sonra duyulan, gelenin kendisidir; üstünde yalnız sönen yankı var.
+        val rest = power(0) { mix.sound[2 * (mix.length - 24_000 + it)] - pb.samples[2 * (cue + mix.length / 2 - 24_000 + it)].toDouble() }
+        val whole = power(0) { pb.samples[2 * (cue + mix.length / 2 - 24_000 + it)].toDouble() }
+        assertTrue("yankı sönmüş: ${rest / whole}", rest < whole * 0.01)
+        assertTrue(mix.sound.maxOf { abs(it.toInt()) } < 32_100)
     }
 }

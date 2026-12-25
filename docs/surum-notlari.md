@@ -1,5 +1,10 @@
 **Android 17** ve 64 bit ARM telefon ister.
 
-- **Katlanabilir telefon:** açınca çalan kapak plak gibi dönerek uçar ve oynatıcıya dönüşür, kapatınca mini oynatıcıya geri iner. Liste kaldığı yerde kalır.
+- **DJ baştan çizildi:** kendi rengi ve yüzü var. Susarken gülümser, konuşurken ağzı ses dalgası olur. Bütün ekran onun sahnesi.
+- **Şarkı geçişleri** artık her listede ve çevrimiçi şarkılarda da var. Hızları uyanlar 16 saniyeye kadar üst üste çalar; uymayanlarda biten yankıyla kesilir, sıradaki tam ölçü başında girer.
+- **Canlı söz satırı:** söylenen satır kapağın altında akar. Ayarlardan kapanır.
+- **Çeviri** yalnız düğmesine bastığın şarkıda yapılır, hakkın boşa gitmez.
+- **Uzun listeler:** Spotify'da kopyalanan şarkı bağlantıları yapıştırılarak 3000 şarkıya kadar taşınır.
+- **Katlanabilir telefon:** açınca kapak plak gibi dönerek oynatıcıya uçar, kapatınca mini oynatıcıya iner.
 
 Uygulama yeni sürümleri buradan kendisi bulur; ayarlardan kapatılabilir.

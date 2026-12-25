@@ -243,6 +243,7 @@ fun AppScreen(
     val sheet = rememberPlayerSheetState()
     val tablet = rememberTabletShape()
     val leftHanded by library.leftHanded.collectAsStateWithLifecycle()
+    val showLyricLine by library.lyricLine.collectAsStateWithLifecycle()
     val fold = remember { Fold() }
     val density = LocalDensity.current
     val screen = with(density) { LocalWindowInfo.current.containerSize.toSize().toDpSize() }
@@ -663,7 +664,7 @@ fun AppScreen(
                     FullPlayer(
                         song, now, queueState, player::song, listName, { position }, sheet, haptics,
                         rememberSleepMinutes(player.sleepTimer, sleepPlan), sleepPlan != null,
-                        lyrics, translation, lyricsOpen, livingCover, { connection.positionMs }, player.beatMeter, beatPercent, swipeMini, saying,
+                        lyrics, translation, lyricsOpen, livingCover, { connection.positionMs }, player.beatMeter, beatPercent, swipeMini, saying, showLyricLine,
                         playerActions(song),
                     )
                 }
@@ -685,7 +686,7 @@ fun AppScreen(
                 tabs = { wide -> ThumbTabs(tab, accent, if (lyricsOpen) ({ lyricsOpen = false }) else if (pages.isNotEmpty()) ::goBack else null, wide, ::select) },
                 player = { place ->
                     val song = now.song
-                    TabletPlayer(song, now, queueState, player::song, { position }, { connection.positionMs }, leftHanded, lyricsOpen, sleepPlan != null, sleepPlan == SleepPlan.EndOfSong, haptics, saying, song?.let(::playerActions), unfold, place)
+                    TabletPlayer(song, now, queueState, player::song, { position }, { connection.positionMs }, leftHanded, lyricsOpen, sleepPlan != null, sleepPlan == SleepPlan.EndOfSong, haptics, saying, song?.let(::playerActions), (lyrics to translation).takeIf { showLyricLine }, unfold, place)
                 },
             ) {
                 page()

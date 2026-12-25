@@ -297,6 +297,8 @@
     <string name="dj">DJ</string>
     <string name="dj_card">Sana göre çalar, arada iki laf eder</string>
     <string name="dj_intro">Neyi ne zaman dinlediğine, neyi atladığına bakar; dörder şarkılık bölümler hazırlar. Sen durdurana kadar sürer.</string>
+    <string name="dj_hello">Bırak ben çalayım</string>
+    <string name="dj_settings">DJ ayarları</string>
     <string name="dj_start">DJ’i başlat</string>
     <string name="dj_change">Havayı değiştir</string>
     <string name="dj_less">Bundan az çal</string>
@@ -427,7 +429,7 @@
     <string name="mix_title">DJ geçişi</string>
     <string name="mix_dj">DJ’de</string>
     <string name="mix_always">Her zaman</string>
-    <string name="mix_note">Biten şarkı sıradakine vuruşu vuruşuna karışır. Tempoları uzaksa yumuşak geçer. Sırayla çalan albüme, çevrimiçi ve yüksek çözünürlüklü şarkıya dokunmaz.</string>
+    <string name="mix_note">Biten şarkı sıradakine vuruşu vuruşuna karışır. Tempoları uzaksa biten yankıyla kesilir, sıradaki tam ölçü başında girer. Çevrimiçi şarkılar da karışır, sıradaki biraz önceden iner. Sırayla çalan albüme ve yüksek çözünürlüklü dosyaya dokunmaz.</string>
     <string name="speed_title">Çalma hızı</string>
     <string name="speed_note">Sesin tonu değişmez. Uygulama kapanınca normale döner.</string>
     <string name="care_title">Yedek ve bakım</string>
@@ -548,6 +550,8 @@
     <string name="transfer_file">Dosyadan al</string>
     <string name="transfer_other">Bağlantısı olmayan liste için şarkıları her satıra “Sanatçı - Şarkı” diye yapıştır ya da CSV dosyası seç.</string>
     <string name="transfer_reading">Liste okunuyor</string>
+    <string name="transfer_reading_songs">Şarkılar okunuyor, %1$d / %2$d</string>
+    <string name="transfer_long">Spotify bağlantıdan en çok 100 şarkı veriyor. Daha uzunsa bilgisayardaki Spotify’da listeyi aç, Ctrl+A ile hepsini seç, Ctrl+C ile kopyala ve buraya yapıştır.</string>
     <string name="transfer_matching">Şarkılar bulunuyor, %1$d / %2$d</string>
     <string name="transfer_found">%2$d şarkının %1$d tanesi bulundu</string>
     <string name="transfer_owned">Telefonunda</string>
@@ -555,7 +559,7 @@
     <string name="transfer_name">Listenin adı</string>
     <string name="transfer_default">Aktarılan liste</string>
     <string name="transfer_save">Kitaplığa ekle</string>
-    <string name="transfer_part">Bağlantıdan yalnız ilk %1$d şarkı okunabildi. Tamamı için listeyi CSV olarak dışa aktarıp dosyadan al.</string>
+    <string name="transfer_part">Spotify bağlantıdan yalnız ilk %1$d şarkıyı veriyor. Tamamı için bilgisayardaki Spotify’da listeyi aç, Ctrl+A ve Ctrl+C yap, kopyaladığını buraya yapıştır. Bilgisayarın yoksa listeyi 100’er şarkılık parçalara böl, bağlantılarını alt alta yapıştır.</string>
     <string name="transfer_unknown">Bu bağlantı tanınmadı. Spotify, Apple Music, Deezer ve YouTube listeleri okunur.</string>
     <string name="transfer_private">Liste açılamadı. Gizli olabilir; paylaşım ayarını herkese açık yapıp yeniden dene.</string>
     <string name="transfer_offline">Ulaşılamadı. İnterneti denetleyip yeniden dene.</string>
@@ -751,6 +755,8 @@
     <string name="main_translator">Ana çeviri motoru</string>
     <string name="lyrics_files">Sözleri müzik klasörüne kaydet</string>
     <string name="lyrics_files_note">Telefondaki şarkının sözü, şarkının yanına aynı adla .lrc dosyası olarak yazılır. Başka müzik uygulamaları da okur.</string>
+    <string name="lyric_line">Oynatıcıda söz satırı</string>
+    <string name="lyric_line_note">Söylenen satır kapağın altında akar. Dokununca bütün söz açılır.</string>
     <string name="find_lyrics">Sözleri internetten bul</string>
     <string name="find_lyrics_note">lrclib.net’e yalnız şarkının ve sanatçının adı gider. Bulunan söz telefona kaydedilir, internetsiz de açılır.</string>
     <string name="lyrics_open">Sözleri göster</string>

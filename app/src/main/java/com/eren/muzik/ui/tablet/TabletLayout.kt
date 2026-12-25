@@ -1,5 +1,7 @@
 package com.eren.muzik.ui.tablet
 
+import com.eren.muzik.ui.player.LyricBleed
+import com.eren.muzik.ui.player.LiveLyric
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.DpOffset
@@ -264,6 +266,8 @@ internal fun TabletPlayer(
     saying: DjSaying?,
     /** Şarkı yoksa null. */
     actions: PlayerActions?,
+    /** Kapağın altında söylenen satır; kapalıysa null. */
+    lyricLine: Pair<LyricsView, TranslationView>?,
     /** Katlanabilir açılırken kapağın geldiği yer buradan okunur. */
     unfold: Unfold,
     modifier: Modifier,
@@ -330,8 +334,12 @@ internal fun TabletPlayer(
                     }
                 }
                 (saying ?: last)?.takeIf { speaking.value > 0f }?.let {
-                    DjStage(it, saying != null, song.coverKey, song.coverColor, side * 0.62f, speaking, Modifier.fillMaxWidth().height(MeltTop + side + MeltHeight - above))
+                    DjStage(it, saying != null, side * 0.62f, speaking, Modifier.fillMaxWidth().height(MeltTop + side + MeltHeight - above))
                 }
+                if (lyricLine != null && !lyricsOpen && saying == null) LiveLyric(
+                    lyricLine.first, lyricLine.second, liveMs, now.isPlaying, actions.toggleLyrics,
+                    Modifier.align(Alignment.BottomStart).padding(bottom = 72.dp - LyricBleed).height(66.dp + LyricBleed * 2).graphicsLayer { alpha = 1f - speaking.value },
+                )
                 words(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(60.dp).padding(start = 20.dp, end = 8.dp))
             }
             if (tall) Clock(positionMs, song.durationMs, Modifier.align(if (left) Alignment.BottomEnd else Alignment.BottomStart).padding(20.dp, 0.dp, 20.dp, 20.dp + lift))

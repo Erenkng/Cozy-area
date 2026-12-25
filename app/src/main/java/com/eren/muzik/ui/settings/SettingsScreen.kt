@@ -157,6 +157,8 @@ fun SettingsPartScreen(
         }
         SettingsPart.LYRICS -> {
             Section(null) {
+                val lyricLine by library.lyricLine.collectAsStateWithLifecycle()
+                SwitchItem(stringResource(R.string.lyric_line), stringResource(R.string.lyric_line_note), lyricLine, library::setLyricLine)
                 val findLyrics by library.findLyrics.collectAsStateWithLifecycle()
                 SwitchItem(stringResource(R.string.find_lyrics), stringResource(R.string.find_lyrics_note), findLyrics, library::setFindLyrics)
                 val lyricsFiles by library.lyricsFiles.collectAsStateWithLifecycle()

@@ -192,3 +192,7 @@ Ekran görüntüsüyle: iki satırlık ad, açık ve masada katlanabilirde şark
 
 - Geçti (bilgisayarda, ekran 384×832 ile 750×832 arasında değiştirilip kare kare): mini oynatıcıdan açılış, tam ekrandan açılış, kapanış, kaydırma yerinin korunması, açıkken döndürünce geçişin oynamaması.
 - Denenmedi: gerçek katlanabilir. Akıcılık ve ekran değişirken geçişin başından ne kadarının göründüğü yalnız telefonda anlaşılır.
+- Geçti (birim test): yankılı geçişte iki uç örneği örneğine, kesim ölçü başında, yankı sönüyor; çeviri yalnız istenen şarkıda; kopyalanan bağlantılar ve birden çok liste. Karışımın yüksekliği üç türde de çukurlaşmıyor.
+- Geçti (ekran görüntüsü): DJ sahnesi, kart, konuşurken oynatıcı, söz satırının gelişi ve gidişi, telefonda söz düğmeleri, katlanabilirde söz satırı.
+- Geçti (gerçek ağ): Spotify şarkı sayfası 40 şarkıda 3 saniye.
+- Denenmedi: geçişlerin kulağa nasıl geldiği, çevrimiçi şarkıda karışım (telefonda gerçek akışla), 1000 şarkılık taşımanın baştan sona süresi.

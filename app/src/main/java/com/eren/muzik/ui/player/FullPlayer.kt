@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.player
 
+import com.eren.muzik.ui.dj.DjLook
 import kotlin.math.roundToInt
 import androidx.compose.ui.layout.layout
 import com.eren.muzik.ui.tablet.rememberTabletop
@@ -188,6 +189,8 @@ fun FullPlayer(
     swipe: Boolean,
     /** DJ konuşuyorsa söylediği. */
     saying: DjSaying?,
+    /** Kapağın altında söylenen satır. */
+    showLyricLine: Boolean,
     actions: PlayerActions,
     modifier: Modifier = Modifier,
 ) {
@@ -270,7 +273,7 @@ fun FullPlayer(
                     }.drawBehind { drawRect(background.value) },
                 ) {
                     Ambient(cover, { page -> items.getOrNull(page)?.let { pageCovers[it.id] } }, song.coverKey, Modifier.driftingAmbient(clock, ambientLife))
-                    if (lyricsOpen || reading > 0f || stage) LiquidGround(rememberMeshColors(song.coverKey, song.coverColor, exact = true), clock, rememberBeatFlow(beat, beatPercent, lyricsOpen && now.isPlaying)) { maxOf(reading, speaking.value) }
+                    if (lyricsOpen || reading > 0f || stage) LiquidGround(if (stage && !lyricsOpen) DjLook.liquid else rememberMeshColors(song.coverKey, song.coverColor, exact = true), clock, rememberBeatFlow(beat, beatPercent, lyricsOpen && now.isPlaying)) { maxOf(reading, speaking.value) }
                 }
                 Box(Modifier.graphicsLayer { alpha = 1f - maxOf(reading, speaking.value) }) {
                     CoverArea(song, queue, songOf, side, width, sheet, cover, Modifier.livingCover(clock, coverLife), positionMs, haptics, actions) { itemId, shown ->
@@ -280,10 +283,15 @@ fun FullPlayer(
                 }
                 (saying ?: lastSaying)?.takeIf { stage }?.let {
                     DjStage(
-                        it, saying != null, song.coverKey, song.coverColor, (side * 0.78f).coerceAtMost(320.dp), speaking,
+                        it, saying != null, (side * 0.78f).coerceAtMost(320.dp), speaking,
                         Modifier.fillMaxWidth().padding(top = 60.dp).height(MeltTop + side + MeltHeight - 60.dp).graphicsLayer { alpha = segment(sheet.progress, 0.6f, 1f) },
                     )
                 }
+                if (showLyricLine && !lyricsOpen && saying == null) LiveLyric(
+                    lyrics, translation, liveMs, now.isPlaying, actions.toggleLyrics,
+                    // Kapağın zemine eridiği yerde durur, düzeni itmez.
+                    Modifier.padding(top = MeltTop + side - 44.dp - LyricBleed).height(MeltHeight + 30.dp + LyricBleed * 2).graphicsLayer { alpha = segment(sheet.progress, 0.85f, 1f) * (1f - maxOf(reading, speaking.value)) },
+                )
                 if (lyricsOpen || reading > 0f) {
                     val short = MeltTop + side + MeltHeight - 60.dp
                     val shortPx = with(LocalDensity.current) { short.toPx() }
@@ -319,7 +327,8 @@ fun FullPlayer(
                             lyricsOpen && hasLyrics, Modifier.offset(x = 10.dp),
                             transitionSpec = { fadeIn(Motion.defaultEffects()) togetherWith fadeOut(Motion.fade()) }, label = "ad düğmeleri",
                         ) { reading ->
-                            Row {
+                            // Sözlerde büyük ekrandaki gibi koyu bir hapın içinde durur.
+                            Row(if (reading) Modifier.padding(end = 10.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.28f)).padding(4.dp) else Modifier, Arrangement.spacedBy(if (reading) 4.dp else 0.dp)) {
                                 if (reading) {
                                     TranslateButton(translation, actions.lyrics.translate)
                                     lyrics.saved?.let { LyricsMenu(it, translation, beatPercent, actions.lyrics) }
@@ -677,11 +686,11 @@ private fun Pill(@DrawableRes icon: Int, text: String, growing: GrowState) {
 private fun DjPill(onClick: () -> Unit) {
     val label = stringResource(R.string.dj_change)
     Row(
-        Modifier.minimumInteractiveComponentSize().clip(CircleShape).background(Color.White).clickable(onClickLabel = label, role = Role.Button, onClick = onClick).padding(horizontal = 12.dp, vertical = 5.dp),
+        Modifier.minimumInteractiveComponentSize().clip(CircleShape).background(DjLook.sweep).clickable(onClickLabel = label, role = Role.Button, onClick = onClick).padding(horizontal = 12.dp, vertical = 5.dp),
         Arrangement.spacedBy(6.dp), Alignment.CenterVertically,
     ) {
-        Icon(painterResource(R.drawable.ic_smart), label, Modifier.size(16.dp), tint = Color.Black)
-        Text(stringResource(R.string.dj), style = MaterialTheme.typography.labelMedium, color = Color.Black)
+        Icon(painterResource(R.drawable.ic_refresh), label, Modifier.size(16.dp), tint = Color.White)
+        Text(stringResource(R.string.dj), style = MaterialTheme.typography.labelMedium, color = Color.White)
     }
 }
 

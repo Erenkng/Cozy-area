@@ -537,3 +537,13 @@ Eren beş seçenekten "Plak"ı seçti. `ui/tablet/Unfold.kt`: düzen değişince
 - Sayfa `movableContentOf` ile taşınır: kaydırma yeri korunur.
 - Sözler açıkken kapanırsa ya da şarkı yoksa kapak uçmaz. Sistem animasyonları kapalıysa geçiş yoktur.
 - `configChanges` içine `density`, `touchscreen` ve `colorMode` eklendi; iki ekran arasında etkinlik yeniden kurulmaz.
+
+## 0.27.0'da değişenler (25.12.2026)
+
+- **DJ geçişi varsayılan olarak her listede açık** (`MixMode.ALWAYS`); sırayla çalan albüm hariç. Uygun tonda 32, değilse 16 vuruş (en çok 17 saniye). Giden ikinci yarıda incelir, gelen başta boğuk açılır.
+- **Yankılı kesim** (`MixPlan.echo`): tempolar uymuyor ama gidenin ölçüleri belliyse giden ölçü başında yarım vuruşluk yankıyla susar, gelen dolu bölümünün ölçü başından tam sesle girer. İkisi de olmuyorsa 8 saniyelik sade geçiş.
+- **Çevrimiçi şarkı da ölçülür ve karışır**, ancak tamamı dinlenirken önbelleğe indiyse (`SavedAudio`, `PlaybackSources`). Çözücü ağa çıkmaz. Çalan şarkıda 12 saniye kalınınca sıradaki baştan sona önden iner; bu, zaten çalacak şarkının verisidir, atlanırsa boşa gitmiş olur. Çalan şarkı ileri sarıldıysa önbelleği delik kalır ve o geçiş yapılmaz.
+- **Çeviri yalnız istenen şarkıda** (`TranslationTurn`). Ayar yalnız eski çevirilerin görünmesini belirler; telefonun yaptığı çeviri de kendiliğinden DeepL ile yenilenmez.
+- **Liste taşıma:** Spotify'ın herkese açık liste sayfası en çok 100 şarkı verir. Sayfanın içindeki geçici erişim anahtarıyla kalanını istemek bilerek yapılmadı. Bunun yerine masaüstü uygulamasından kopyalanan şarkı bağlantıları okunur: her biri için herkese açık 4 KB'lık gömme sayfası, dörder dörder; en çok 3000. Birden çok liste bağlantısı tek listede toplanır.
+- **DJ'in görünümü** kapağa göre değişmez (`DjLook`): nane yeşili, mavi, mor. Ayarlar ve istek kendi panelinde.
+- **Canlı söz satırı** (`LiveLyric`, ayar `lyric_line`): kapağın zemine eridiği yerde durur, düzeni itmez.

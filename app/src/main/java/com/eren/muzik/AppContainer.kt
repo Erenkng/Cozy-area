@@ -42,7 +42,6 @@ import android.os.SystemClock
 import android.util.Log
 import androidx.annotation.OptIn
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.datasource.DataSource
 import androidx.room.Room
 import com.eren.muzik.artist.ArtistInfoRepo
 import com.eren.muzik.artist.WebArtistSource
@@ -118,7 +117,7 @@ class AppContainer(private val context: Context) {
     private val database by lazy { Room.databaseBuilder(context, MuzikDatabase::class.java, "muzik.db").build() }
     val songDao by lazy { database.songDao() }
     val libraryRepo by lazy { LibraryRepo(songDao) }
-    val songSound: SongSound by lazy { SongDecoder(context) }
+    val songSound: SongSound by lazy { SongDecoder(context) { playbackSources } }
     val mixDirector by lazy { MixDirector(songDao, songSound) }
     val soundScan by lazy { SoundScan(songDao, songSound, appScope) }
     val collectionRepo by lazy { CollectionRepo(database.collectionDao(), clock) }
@@ -211,9 +210,9 @@ class AppContainer(private val context: Context) {
 
     val audioResolver by lazy { AudioResolver(motor, clock, context.cacheDir) }
 
-    /** Oynatıcının okuduğu yer; player paketi ağ kodunu görmesin diye arayüzü verilir. */
+    /** Oynatıcının okuduğu yer. */
     @get:OptIn(UnstableApi::class)
-    val playbackSources: DataSource.Factory by lazy { PlaybackSources(context, { (if (isMetered()) settings.mobileQuality else settings.wifiQuality).first() }, { videoLocator.videoId(it) }) { audioResolver } }
+    val playbackSources: PlaybackSources by lazy { PlaybackSources(context, { (if (isMetered()) settings.mobileQuality else settings.wifiQuality).first() }, { videoLocator.videoId(it) }, { videoLocator.known(it) }) { audioResolver } }
     val lyricsRepo by lazy { LyricsRepo(database.lyricsDao(), LrcLib(http), clock) { settings.findLyrics.first() } }
     private val deezer = DeezerCatalog(http)
     val catalogRepo by lazy { CatalogRepo(deezer, AppleCharts(http), database.youTubeDao(), clock) }

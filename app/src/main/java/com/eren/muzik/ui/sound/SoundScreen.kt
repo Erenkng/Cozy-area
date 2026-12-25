@@ -96,7 +96,7 @@ class SoundViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    val mix: StateFlow<MixMode> = container.settings.mixMode.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MixMode.DJ)
+    val mix: StateFlow<MixMode> = container.settings.mixMode.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MixMode.ALWAYS)
     fun setMix(mode: MixMode) {
         viewModelScope.launch { container.settings.setMixMode(mode) }
     }

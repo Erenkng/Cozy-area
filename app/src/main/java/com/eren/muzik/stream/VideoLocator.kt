@@ -1,5 +1,6 @@
 package com.eren.muzik.stream
 
+import java.util.concurrent.ConcurrentHashMap
 import com.eren.muzik.data.LibraryRepo
 import com.eren.muzik.data.OnlineUri
 import com.eren.muzik.download.DownloadError
@@ -11,7 +12,10 @@ class VideoLocator(private val library: LibraryRepo, private val search: YouTube
     private val turn = Mutex()
 
     /** Aynı video başka satırda kayıtlıysa buraya yazılamaz; bellekte durur. */
-    private val found = HashMap<String, String>()
+    private val found = ConcurrentHashMap<String, String>()
+
+    /** Aramadan: bilinmiyorsa null. */
+    suspend fun known(key: String): String? = if (!OnlineUri.isCatalog(key)) key else found[key] ?: library.onlineRow(OnlineUri.of(key))?.videoId
 
     /** [key] zaten video kimliğiyse kendisi. Bulunamazsa [SearchException]. */
     suspend fun videoId(key: String): String {

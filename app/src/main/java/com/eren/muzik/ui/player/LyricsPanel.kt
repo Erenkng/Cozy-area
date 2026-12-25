@@ -386,10 +386,10 @@ internal fun TranslateButton(view: TranslationView, onClick: () -> Unit) = Box(c
 }
 
 /** Bir kelimenin tek satırdaki parçası; satıra sığmayıp bölünen kelimenin birden çok parçası olur. */
-private class WordPiece(val word: Int, val text: TextLayoutResult, val at: Offset, /** Kelimenin neresi: 0-1. */ val from: Float, val to: Float, val rtl: Boolean)
+internal class WordPiece(val word: Int, val text: TextLayoutResult, val at: Offset, /** Kelimenin neresi: 0-1. */ val from: Float, val to: Float, val rtl: Boolean)
 
 /** Kelimeleri tek tek ölçer. Böylece ışıltı ve yükselme komşu harflere bulaşmaz, kırpmaya da gerek kalmaz. */
-private fun wordPieces(text: TextLayoutResult, line: LyricLine, measurer: TextMeasurer): List<WordPiece> = buildList {
+internal fun wordPieces(text: TextLayoutResult, line: LyricLine, measurer: TextMeasurer): List<WordPiece> = buildList {
     val full = text.layoutInput.text.text
     var start = 0
     line.words.forEachIndexed { index, word ->

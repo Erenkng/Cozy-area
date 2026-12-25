@@ -7,18 +7,19 @@ import kotlin.math.sqrt
 
 /**
  * İki şarkının nasıl karışacağı; süreler saniye. Giden şarkıda [from]'dan başlar, [length] sürer. Gelen şarkı
- * [cue]'dan başlar, bitince [join] noktasındadır ve oradan kendi hızında sürer. [beats] sıfırsa vuruşsuz, sade geçiştir.
+ * [cue]'dan başlar, bitince [join] noktasındadır ve oradan kendi hızında sürer. [beats] sıfırsa iki şarkı da kendi
+ * hızındadır: ya [fade] saniyelik sade geçiş ya da [echo]: giden bir ölçü başında susup yankılanır, gelen tam o anda patlar.
  */
-data class MixPlan(val from: Double, val cue: Double, val beats: Int, val periodA: Double, val periodB: Double) {
-    val length: Double get() = if (beats == 0) FADE else beats * (periodA + periodB) / 2
-    val join: Double get() = if (beats == 0) cue + FADE else cue + beats * periodB
+data class MixPlan(val from: Double, val cue: Double, val beats: Int, val periodA: Double, val periodB: Double, val fade: Double = FADE, val echo: Boolean = false) {
+    val length: Double get() = if (beats == 0) fade else beats * (periodA + periodB) / 2
+    val join: Double get() = if (beats == 0) cue + (if (echo) fade / 2 else fade) else cue + beats * periodB
 
     /**
      * Karışımın [t]'nci saniyesinde kaçıncı vuruştayız? Aralık giden şarkınınkinden gelenin aralığına düzgünce geçer: başta
      * giden, sonda gelen kendi hızındadır; hızı değişen hep o an kısık olandır.
      */
     fun beatAt(t: Double): Double {
-        if (beats == 0) return t / FADE
+        if (beats == 0) return t / fade
         if (t >= length) return beats + (t - length) / periodB
         val slope = (periodB - periodA) / beats
         return if (abs(slope) < 1e-9) t / periodA else (-periodA + sqrt(periodA * periodA + 2 * slope * t)) / slope
@@ -26,7 +27,7 @@ data class MixPlan(val from: Double, val cue: Double, val beats: Int, val period
 
     companion object {
         /** Sade geçişin süresi. */
-        const val FADE = 5.0
+        const val FADE = 8.0
 
         /** 112 gerçek parçada bağımsız bir yöntemle uyum bunun altında belirgin düşüyor; altında sade geçiş yapılır. */
         private const val TRUST = 1.3
@@ -40,7 +41,7 @@ data class MixPlan(val from: Double, val cue: Double, val beats: Int, val period
         /** Karıştırılamıyorsa null: şarkılar kısa ya da sonları uygun değil. */
         fun of(a: SongShape, b: SongShape): MixPlan? {
             if (a.end - a.start < 40 || b.end - b.start < 40) return null
-            return beats(a, b) ?: fade(a, b)
+            return beats(a, b) ?: echo(a, b) ?: fade(a, b)
         }
 
         /** Gidenin bittiği yer: dolu bölümden sonra karışımın yarısı kadar daha sürer. */
@@ -51,6 +52,22 @@ data class MixPlan(val from: Double, val cue: Double, val beats: Int, val period
 
         private fun fade(a: SongShape, b: SongShape) = MixPlan(last(a, FADE) - FADE, entry(b, FADE), 0, 0.0, 0.0)
 
+        /** Hızları uymuyor ama gidenin ölçüleri belli: ölçü başında yankıyla kesilir, gelen dolu yerinden girer. */
+        private fun echo(a: SongShape, b: SongShape): MixPlan? {
+            val tail = a.tail?.takeIf { it.trust >= TRUST } ?: return null
+            // Dolu bölümü geç başlayan şarkı sessiz girişiyle patlayamaz.
+            if (b.bodyStart - b.start > MOST_CUT) return null
+            val head = b.head?.takeIf { it.trust >= TRUST }
+            val barB = head?.let { 4 * it.period }
+            val cue = if (head == null || barB == null) b.bodyStart else (head.first + floor((b.bodyStart + barB / 2 - head.first) / barB) * barB).coerceAtLeast(b.start)
+            val barA = 4 * tail.period
+            var cut = tail.first + floor((minOf(a.end, a.bodyEnd + 0.5) - tail.first) / barA) * barA
+            // Gelenin başı oynatıcıdan geçerken yeri aranır; ona pay kalmalı.
+            if (cue + (a.end - cut) < 1) cut -= barA
+            if (cut < a.end - MOST_CUT || cut - barA < a.start + 20) return null
+            return MixPlan(cut - barA, cue, 0, tail.period, 0.0, fade = 2 * barA, echo = true)
+        }
+
         private fun beats(a: SongShape, b: SongShape): MixPlan? {
             val tail = a.tail?.takeIf { it.trust >= TRUST } ?: return null
             val head = b.head?.takeIf { it.trust >= TRUST } ?: return null
@@ -58,9 +75,9 @@ data class MixPlan(val from: Double, val cue: Double, val beats: Int, val period
             val period = listOf(head.period, head.period * 2, head.period / 2).minBy { abs(it / tail.period - 1) }
             if (abs(period / tail.period - 1) > MOST_STRETCH) return null
             // Tonlar çatışıyorsa üst üste kaldıkları süre kısalır.
-            var count = if (fits(a.key, b.key)) 16 else 8
             val mean = (tail.period + period) / 2
-            if (count * mean > 13) count /= 2
+            var count = if (fits(a.key, b.key)) 32 else 16
+            if (count * mean > (if (count == 32) 17 else 9)) count /= 2
             if (count * mean < 3.5) count *= 2
             val length = count * mean
             val barA = 4 * tail.period

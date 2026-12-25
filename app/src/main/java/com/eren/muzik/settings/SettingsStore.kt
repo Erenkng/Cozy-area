@@ -204,6 +204,13 @@ class SettingsStore(private val context: Context) : DjPrefs {
     }
 
     /** Sözleri internetten bulma; kapalıyken yalnız kayıtlı ve dosyaya gömülü sözler. */
+    /** Oynatıcıda söylenen satır görünsün mü? */
+    val lyricLine: Flow<Boolean> = read(LYRIC_LINE) { it != false }
+
+    suspend fun setLyricLine(value: Boolean) {
+        context.settings.edit { it[LYRIC_LINE] = value }
+    }
+
     val findLyrics: Flow<Boolean> = read(FIND_LYRICS) { it != false }
 
     suspend fun setFindLyrics(value: Boolean) {
@@ -223,7 +230,7 @@ class SettingsStore(private val context: Context) : DjPrefs {
     }
 
     /** Şarkılar vuruşu vuruşuna karışarak geçsin mi? */
-    val mixMode: Flow<MixMode> = read(MIX) { name -> MixMode.entries.find { it.name == name } ?: MixMode.DJ }
+    val mixMode: Flow<MixMode> = read(MIX) { name -> MixMode.entries.find { it.name == name } ?: MixMode.ALWAYS }
     suspend fun setMixMode(value: MixMode) {
         context.settings.edit { it[MIX] = value.name }
     }
@@ -339,6 +346,7 @@ class SettingsStore(private val context: Context) : DjPrefs {
         val LEFT_HANDED = booleanPreferencesKey("left_handed")
         val COMPAT_DAY = stringPreferencesKey("compat_day")
         val FIND_LYRICS = booleanPreferencesKey("find_lyrics")
+        val LYRIC_LINE = booleanPreferencesKey("lyric_line")
         val SOUND = stringPreferencesKey("sound")
 
         /** Yedeklenen ayarlar ve türleri. */
@@ -346,7 +354,7 @@ class SettingsStore(private val context: Context) : DjPrefs {
             "song_sort" to String::class, "wifi_quality" to String::class, "mobile_quality" to String::class, "shuffle_mode" to String::class, "swipe_rows" to Boolean::class,
             "nav_labels" to String::class, "library_grid" to Boolean::class, "library_by_name" to Boolean::class, "complete_tags" to Boolean::class, "living_cover" to Boolean::class,
             "beat_percent_2" to Int::class, "translation_first" to Boolean::class, "translate_lyrics" to Boolean::class, "download_quality" to String::class, "download_wifi_only" to Boolean::class,
-            "translation_model" to String::class, "left_handed" to Boolean::class, "find_lyrics" to Boolean::class, "auto_update" to Boolean::class, "near_share" to Boolean::class,
+            "translation_model" to String::class, "left_handed" to Boolean::class, "find_lyrics" to Boolean::class, "lyric_line" to Boolean::class, "auto_update" to Boolean::class, "near_share" to Boolean::class,
             "swipe_mini" to Boolean::class, "lyrics_files" to Boolean::class, "mix" to String::class, "level" to String::class, "treble" to Boolean::class, "dj_voice" to Boolean::class, "dj_taste" to String::class, "dj_rest" to Int::class, "dj_memory" to String::class, "sound" to String::class,
         )
         val LYRICS_FILES = booleanPreferencesKey("lyrics_files")

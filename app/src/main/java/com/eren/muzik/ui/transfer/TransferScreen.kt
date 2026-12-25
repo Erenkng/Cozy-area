@@ -133,16 +133,23 @@ private fun Form(state: TransferState, text: String, onText: (String) -> Unit, o
     }
     val busy = state is TransferState.Reading || state is TransferState.Matching
     Text(stringResource(R.string.transfer_about), style = MaterialTheme.typography.bodyLarge)
+    Text(stringResource(R.string.transfer_long), color = MaterialTheme.colorScheme.onSurfaceVariant)
     OutlinedTextField(
         text, onText, Modifier.fillMaxWidth(), !busy, label = { Text(stringResource(R.string.transfer_field)) }, minLines = 1, maxLines = 8, shape = RoundedCornerShape(24.dp),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go), keyboardActions = KeyboardActions { onGo() },
     )
     when (state) {
-        TransferState.Reading, is TransferState.Matching -> Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            val matching = state as? TransferState.Matching
-            Text(if (matching == null) stringResource(R.string.transfer_reading) else stringResource(R.string.transfer_matching, matching.done, matching.total), style = MaterialTheme.typography.labelLarge)
-            if (matching == null) LinearProgressIndicator(Modifier.fillMaxWidth())
-            else LinearProgressIndicator({ matching.done.toFloat() / matching.total.coerceAtLeast(1) }, Modifier.fillMaxWidth())
+        is TransferState.Reading, is TransferState.Matching -> Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            val (done, total) = if (state is TransferState.Matching) state.done to state.total else (state as TransferState.Reading).let { it.done to it.total }
+            Text(
+                when {
+                    state is TransferState.Matching -> stringResource(R.string.transfer_matching, done, total)
+                    total > 0 -> stringResource(R.string.transfer_reading_songs, done, total)
+                    else -> stringResource(R.string.transfer_reading)
+                },
+                style = MaterialTheme.typography.labelLarge,
+            )
+            if (total == 0) LinearProgressIndicator(Modifier.fillMaxWidth()) else LinearProgressIndicator({ done.toFloat() / total }, Modifier.fillMaxWidth())
             TextButton(viewModel::reset) { Text(stringResource(R.string.dismiss)) }
         }
         else -> {
