@@ -72,7 +72,7 @@ fun CoverHero(
             contentScale = ContentScale.Crop,
         )
     }
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Spacer(Modifier.height(side - 74.dp))
         Text(
             title, Modifier.padding(horizontal = 24.dp), color = Color.White, textAlign = TextAlign.Center, maxLines = 3, overflow = TextOverflow.Ellipsis,
