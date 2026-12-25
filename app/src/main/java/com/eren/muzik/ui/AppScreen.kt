@@ -1,5 +1,7 @@
 package com.eren.muzik.ui
 
+import com.eren.muzik.ui.pc.PcScreen
+import com.eren.muzik.ui.settings.SettingsPart
 import com.eren.muzik.ui.radio.RadioScreen
 import com.eren.muzik.radio.RadioProblem
 import com.eren.muzik.radio.Radio
@@ -612,6 +614,7 @@ fun AppScreen(
                                             Page.Dj -> DjScreen(::goBack)
                                             Page.Twins -> TwinsScreen(care, ::goBack)
                                             Page.Share -> ShareScreen(share, ::goBack)
+                                            Page.Pc -> PcScreen(::goBack)
                                             is Page.Transfer -> TransferScreen(
                                                 page.text, ::goBack,
                                                 onYouTube = { goBack(); openLink(it) },
@@ -631,7 +634,7 @@ fun AppScreen(
                                                 collections.create(title, ids) { tell(resources.getString(R.string.added_to_playlist, title)) }
                                             }
                                             Page.Summary -> SummaryScreen(home, ::goBack)
-                                            Page.Settings -> SettingsScreen(library, onPart = { open(Page.Setting(it)) }, ::goBack)
+                                            Page.Settings -> SettingsScreen(library, onPart = { open(if (it == SettingsPart.PC) Page.Pc else Page.Setting(it)) }, ::goBack)
                                             is Page.Setting -> SettingsPartScreen(
                                                 page.part, library, youTube,
                                                 onKey = { open(Page.ApiKey) },

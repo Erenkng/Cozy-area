@@ -1,5 +1,18 @@
 package com.eren.muzik.pc.ui
 
+import androidx.compose.ui.unit.em
+import com.eren.muzik.ui.player.rememberLife
+import com.eren.muzik.ui.player.rememberCoverClock
+import com.eren.muzik.ui.player.livingCover
+import com.eren.muzik.ui.motion.Motion
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.animation.Crossfade
 import android.content.res.Resources
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -102,10 +115,12 @@ private fun greeting(): Int = when (Instant.now().atZone(ZoneId.systemDefault())
     else -> R.string.good_night
 }
 
+/** Açılıştaki film sayfası gibi: kapak bütün pencereyi kaplar, raflar üstünden akar. */
 @Composable
 fun HomePage() {
     val shell = LocalShell.current
     val app = shell.app
+    val covers = LocalCovers.current
     val played by remember { app.library.recentlyPlayed() }.collectAsState(emptyList())
     val recent by remember { app.library.recentlyAdded() }.collectAsState(emptyList())
     val songs by remember { app.library.songs("") }.collectAsState(null)
@@ -114,46 +129,69 @@ fun HomePage() {
     val online by app.online.collectAsState()
     val charts by produceState(emptyList<CatalogList>(), online) { value = app.catalog.lists(online = false); if (online) value = app.catalog.lists(online = true).ifEmpty { value } }
     LaunchedEffect(online) { if (online) app.fresh.find() }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = Bottom)) {
-        item("title") { PageTitle(stringResource(greeting())) }
-        item("top") {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 28.dp).height(172.dp), Arrangement.spacedBy(16.dp)) {
-                DjTile(Modifier.weight(1.5f))
-                RadioTile(Modifier.weight(1f))
+    // Afiş: günün karışımı, yoksa son dinlenen. Üstüne gelinen karışım afişe geçer.
+    var pointed by remember { mutableStateOf<Mix?>(null) }
+    val mix = pointed ?: mixes.firstOrNull()
+    val face = mix?.songs?.firstOrNull { it.coverKey != null } ?: played.firstOrNull { it.coverKey != null } ?: songs?.firstOrNull { it.coverKey != null }
+    val colors = rememberListColors(remember(face?.coverKey) { listOfNotNull(face?.coverKey?.let(covers.small)) })
+    val state = rememberLazyListState()
+    val clock = rememberCoverClock(state.firstVisibleItemIndex == 0)
+    val life = rememberLife(true)
+    ListTheme(colors) {
+        Box(Modifier.fillMaxSize().background(colors.ground)) {
+            Crossfade(face?.coverKey, Modifier.fillMaxWidth().height(620.dp).graphicsLayer { translationY = -minOf(if (state.firstVisibleItemIndex == 0) state.firstVisibleItemScrollOffset.toFloat() else size.height, size.height) * 0.35f }, Motion.songIn(), label = "afiş") { key ->
+                if (key != null) Cover(key, null, Modifier.fillMaxSize().livingCover(clock, life), large = true, shape = RectangleShape, crop = true)
             }
-        }
-        if (songs?.isEmpty() == true) item("empty") { Blank(stringResource(R.string.pc_empty_title), stringResource(R.string.pc_empty_text)) { ChooseFolder() } }
-        item("mixes") {
-            Shelf(stringResource(R.string.for_you), mixes, { it.id }) { mix ->
-                val covers = LocalCovers.current
-                val colors = rememberListColors(remember(mix) { mix.songs.mapNotNull { it.coverKey }.distinct().take(3).map(covers.small) })
-                Column(
-                    Modifier.width(232.dp).height(206.dp).clip(RoundedCornerShape(24.dp)).cardShade(colors).clickable(role = Role.Button) { shell.open(Place.Mix(mix.id)) }.padding(18.dp), Arrangement.SpaceBetween,
-                ) {
-                    Row(horizontalArrangement = Arrangement.spacedBy((-18).dp)) { mix.songs.filter { it.coverKey != null }.distinctBy { it.coverKey }.take(3).forEach { Cover(it.coverKey, it.coverColor, Modifier.size(74.dp), shape = RoundedCornerShape(16.dp)) } }
-                    Column {
-                        Text(mix.title(resources), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(mix.about(resources), color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Box(
+                Modifier.fillMaxSize().drawBehind {
+                    val fall = minOf(620.dp.toPx(), size.height)
+                    val gone = if (state.firstVisibleItemIndex == 0) (state.firstVisibleItemScrollOffset / 420.dp.toPx()).coerceIn(0f, 1f) else 1f
+                    drawRect(Brush.horizontalGradient(0f to colors.ground.copy(alpha = 0.94f), 0.55f to colors.ground.copy(alpha = 0.45f), 1f to Color.Transparent))
+                    drawRect(Brush.verticalGradient(0.25f to Color.Transparent, 1f to colors.ground, endY = fall))
+                    drawRect(colors.ground, Offset(0f, fall))
+                    drawRect(colors.ground, alpha = gone)
+                },
+            )
+            LazyColumn(Modifier.fillMaxSize(), state, PaddingValues(bottom = Bottom)) {
+                item("poster") {
+                    Column(Modifier.fillMaxWidth().height(400.dp).padding(horizontal = 34.dp), Arrangement.Bottom) {
+                        Text(stringResource(greeting()), color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            mix?.title(resources) ?: face?.title ?: stringResource(R.string.pc_empty_title), Modifier.widthIn(max = 760.dp),
+                            style = MaterialTheme.typography.headlineLarge.copy(fontSize = 68.sp, lineHeight = 72.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-1.6).sp), maxLines = 2, overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(if (mix != null) mix.about(resources) else if (face != null) face.artist.orEmpty() else stringResource(R.string.pc_empty_text), Modifier.widthIn(max = 620.dp).padding(top = 6.dp), color = Color.White.copy(alpha = 0.88f), style = MaterialTheme.typography.bodyLarge.copy(fontSize = 19.sp, lineHeight = 26.sp))
+                        Row(Modifier.padding(top = 20.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+                            if (mix != null) {
+                                MainButton(stringResource(R.string.play), R.drawable.ic_play) { app.player.playInOrder(mix.songs.map { it.id }, PlayContext("mix", mix.id)) }
+                                SideButton(stringResource(R.string.mix_open), R.drawable.ic_list) { shell.open(Place.Mix(mix.id)) }
+                            } else if (songs?.isEmpty() == true) ChooseFolder()
+                            SideButton(stringResource(R.string.radio_title), R.drawable.ic_smart) { shell.open(Place.Radio) }
+                        }
                     }
                 }
-            }
-        }
-        item("played") {
-            Shelf(stringResource(R.string.context_played), played, { it.id }) { song ->
-                Card(song.title, song.artist, onPlay = null, onOpen = { shell.play(played, song, PlayContext("played")) }) { Cover(song.coverKey, song.coverColor, it) }
-            }
-        }
-        item("recent") {
-            Shelf(stringResource(R.string.context_recent), recent, { item -> when (item) { is RecentItem.Album -> "a${item.album.id}"; is RecentItem.Song -> "s${item.song.id}" } }) { item ->
-                when (item) {
-                    is RecentItem.Album -> Card(item.album.title, item.album.artist, onOpen = { shell.open(Place.Collection(CollectionType.ALBUM, item.album.id.toString())) }) { Cover(item.album.coverKey, item.album.coverColor, it) }
-                    is RecentItem.Song -> Card(item.song.title, item.song.artist, onOpen = { shell.play(listOf(item.song), item.song, PlayContext("recent")) }) { Cover(item.song.coverKey, item.song.coverColor, it) }
+                item("mixes") {
+                    Shelf(stringResource(R.string.for_you), mixes, { it.id }) { one ->
+                        Card(one.title(resources), one.about(resources), 188.dp, onPlay = { app.player.playInOrder(one.songs.map { it.id }, PlayContext("mix", one.id)) }, onOpen = { shell.open(Place.Mix(one.id)) }, onHover = { pointed = one }) { place ->
+                            Collage(one.songs.filter { it.coverKey != null }.distinctBy { it.coverKey }.map { it.coverKey!! to it.coverColor }, place)
+                        }
+                    }
                 }
+                item("tiles") { Row(Modifier.fillMaxWidth().padding(28.dp, 26.dp, 28.dp, 0.dp).height(150.dp), Arrangement.spacedBy(16.dp)) { DjTile(Modifier.weight(1.5f)); RadioTile(Modifier.weight(1f)) } }
+                item("played") {
+                    Shelf(stringResource(R.string.context_played), played, { it.id }) { song -> Card(song.title, song.artist, onOpen = { shell.play(played, song, PlayContext("played")) }) { Cover(song.coverKey, song.coverColor, it) } }
+                }
+                item("recent") {
+                    Shelf(stringResource(R.string.context_recent), recent, { item -> when (item) { is RecentItem.Album -> "a${item.album.id}"; is RecentItem.Song -> "s${item.song.id}" } }) { item ->
+                        when (item) {
+                            is RecentItem.Album -> Card(item.album.title, item.album.artist, onPlay = { shell.playAll(CollectionType.ALBUM, "${item.album.id}") }, onOpen = { shell.open(Place.Collection(CollectionType.ALBUM, "${item.album.id}")) }) { Cover(item.album.coverKey, item.album.coverColor, it) }
+                            is RecentItem.Song -> Card(item.song.title, item.song.artist, onOpen = { shell.play(listOf(item.song), item.song, PlayContext("recent")) }) { Cover(item.song.coverKey, item.song.coverColor, it) }
+                        }
+                    }
+                }
+                freshShelves(shell, fresh)
+                item("charts") { Shelf(stringResource(R.string.charts), charts, { it.id }) { list -> Card(list.title, list.subtitle, onOpen = { shell.open(Place.Chart(list.id)) }) { Remote(list.coverUrl, it) } } }
             }
-        }
-        freshShelves(shell, fresh)
-        item("charts") {
-            Shelf(stringResource(R.string.charts), charts, { it.id }) { list -> Card(list.title, list.subtitle, onOpen = { shell.open(Place.Chart(list.id)) }) { Remote(list.coverUrl, it) } }
         }
     }
 }
@@ -169,51 +207,13 @@ private fun LazyListScope.freshShelves(shell: Shell, fresh: FreshShelves) {
     item("artists") { Shelf(stringResource(R.string.new_artists), fresh.artists, { it.id }) { artist -> Card(artist.title, null, 140.dp, round = true, onOpen = { shell.open(Place.Chart(artist.id)) }) { Remote(artist.coverUrl, it) } } }
 }
 
-/** Bütün şarkılar; süzgeç yazdıkça çalışır. */
-@Composable
-fun SongsPage() {
-    val shell = LocalShell.current
-    val app = shell.app
-    var filter by remember { mutableStateOf("") }
-    val songs by remember(filter) { app.library.songs(filter) }.collectAsState(null)
-    val sort by app.settings.songSort.collectAsState(SongSort.TITLE)
-    val sorted by produceState<List<SongListItem>?>(null, songs, sort) { value = songs?.let { list -> kotlinx.coroutines.withContext(Dispatchers.Default) { sort.apply(list) } } }
-    val list = sorted.orEmpty()
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = Bottom)) {
-        item("title") {
-            PageTitle(stringResource(R.string.pc_songs)) {
-                Field(filter, { filter = it }, stringResource(R.string.pc_filter), Modifier.width(260.dp))
-                WithMenu({ SongSort.entries.map { by -> Choice(R.drawable.ic_sort, shell.text(by.label)) { app.scope.launch { app.settings.setSongSort(by) } } } }) { open -> SideButton(stringResource(sort.label), R.drawable.ic_sort, onClick = open) }
-                MainButton(stringResource(R.string.play_shuffled), R.drawable.ic_shuffle, list.isNotEmpty()) { app.player.shuffleAll(list.map { it.id }, PlayContext("all")) }
-            }
-        }
-        if (sorted?.isEmpty() == true && filter.isEmpty()) item("empty") { Blank(stringResource(R.string.pc_empty_title), stringResource(R.string.pc_empty_text)) { ChooseFolder() } }
-        itemsIndexed(list, key = { _, song -> song.id }) { i, song -> SongLine(song, i + 1) { shell.play(list, song, PlayContext("all")) } }
-    }
-}
-
-private val SongSort.label: Int
+internal val SongSort.label: Int
     get() = when (this) {
         SongSort.TITLE -> R.string.sort_title
         SongSort.ARTIST -> R.string.sort_artist
         SongSort.ADDED -> R.string.sort_added
         SongSort.PLAYED -> R.string.sort_played
     }
-
-/** Albümler ya da sanatçılar: kapaklar. */
-@Composable
-fun GridPage(type: CollectionType) {
-    val shell = LocalShell.current
-    val rows by remember(type) { if (type == CollectionType.ALBUM) shell.app.collections.albums else shell.app.collections.artists }.collectAsState(emptyList<CollectionRow>())
-    LazyVerticalGrid(GridCells.Adaptive(164.dp), Modifier.fillMaxSize(), contentPadding = PaddingValues(28.dp, 0.dp, 28.dp, Bottom), horizontalArrangement = Arrangement.spacedBy(20.dp), verticalArrangement = Arrangement.spacedBy(22.dp)) {
-        item("title", span = { GridItemSpan(maxLineSpan) }) { Text(stringResource(if (type == CollectionType.ALBUM) R.string.pc_albums else R.string.pc_artists), Modifier.padding(top = 6.dp), style = MaterialTheme.typography.headlineLarge) }
-        items(rows, key = { it.id }) { row ->
-            Card(row.title, row.subtitle ?: pluralStringResource(R.plurals.song_count, row.count, row.count), round = type == CollectionType.ARTIST, onPlay = { shell.playAll(type, row.id) }, onOpen = { shell.open(Place.Collection(type, row.id)) }) {
-                Cover(row.coverKey, row.coverColor, it, crop = type == CollectionType.ARTIST)
-            }
-        }
-    }
-}
 
 fun Shell.playAll(type: CollectionType, id: String) {
     app.scope.launch { app.player.playInOrder(app.collections.songs(type, id).first().map { it.id }, PlayContext(type.dbName, id)) }
@@ -226,7 +226,7 @@ fun Hero(title: String, line: String, colors: ListColors, enabled: Boolean, pict
 ) {
     if (picture != null) picture(Modifier.size(212.dp))
     Column(Modifier.weight(1f), Arrangement.spacedBy(8.dp)) {
-        Text(title, style = MaterialTheme.typography.headlineLarge.copy(fontSize = androidx.compose.ui.unit.TextUnit(if (title.length > 26) 38f else 52f, androidx.compose.ui.unit.TextUnitType.Sp), lineHeight = androidx.compose.ui.unit.TextUnit(1.08f, androidx.compose.ui.unit.TextUnitType.Em), fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold), maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(title, style = MaterialTheme.typography.headlineLarge.copy(fontSize = if (title.length > 26) 38.sp else 52.sp, lineHeight = 1.08.em, fontWeight = FontWeight.ExtraBold), maxLines = 2, overflow = TextOverflow.Ellipsis)
         if (line.isNotEmpty()) Text(line, color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.bodyLarge)
         Row(Modifier.padding(top = 12.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
             MainButton(stringResource(R.string.play), R.drawable.ic_play, enabled, onPlay)

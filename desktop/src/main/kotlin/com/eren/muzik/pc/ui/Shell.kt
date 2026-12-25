@@ -28,11 +28,14 @@ import kotlinx.coroutines.launch
 
 /** Açılabilen sayfalar. */
 sealed interface Place {
+    /** Kitaplık: yan yana sütunlar. Uygulama burada açılır. */
+    data object Columns : Place
     data object Home : Place
+
+    /** Albümlerin kapak akışı. */
+    data object Flow : Place
+    data object Map : Place
     data object Search : Place
-    data object Songs : Place
-    data object Albums : Place
-    data object Artists : Place
     data object Radio : Place
     data object Dj : Place
     data object Downloads : Place
@@ -53,11 +56,25 @@ class Notice(val text: String, val label: String? = null, val action: (() -> Uni
 
 /** Pencerenin durumu ve sayfaların ortak işleri. */
 class Shell(val app: PcContainer) {
-    private val stack = mutableStateListOf<Place>(Place.Home)
+    private val stack = mutableStateListOf<Place>(Place.Columns)
     private var at by mutableIntStateOf(0)
     val place: Place get() = stack[at]
     val canBack get() = at > 0
     val canForward get() = at < stack.lastIndex
+
+    val columns = ColumnsState()
+
+    /** Kapak akışında karşıda duran albümün yeri. */
+    var flowAt = 0
+
+    /** Her yerin üstünde açılan arama kutusu. */
+    var finding by mutableStateOf(false)
+
+    /** Dar yan pencere. */
+    var mini by mutableStateOf(false)
+
+    /** Yan pencere öteki pencerelerin üstünde dursun mu? */
+    var onTop by mutableStateOf(false)
 
     /** Şarkı bütün pencerede: kapak ve akan sözler. */
     var stage by mutableStateOf(false)
@@ -68,9 +85,6 @@ class Shell(val app: PcContainer) {
     /** Listeye eklenecek şarkılar; doluysa sorusu ekrandadır. */
     var adding by mutableStateOf<List<Long>?>(null)
     var query by mutableStateOf("")
-
-    /** Arama kutusuna odaklanılsın diye her istekte artar. */
-    var searchAsked by mutableIntStateOf(0)
 
     fun open(to: Place) {
         stage = false
@@ -90,8 +104,7 @@ class Shell(val app: PcContainer) {
     }
 
     fun find() {
-        open(Place.Search)
-        searchAsked++
+        finding = true
     }
 
     fun tell(text: String, label: String? = null, action: (() -> Unit)? = null) {

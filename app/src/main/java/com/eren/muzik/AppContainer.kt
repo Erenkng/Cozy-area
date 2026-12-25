@@ -1,5 +1,6 @@
 package com.eren.muzik
 
+import com.eren.muzik.link.PcLink
 import com.eren.muzik.car.CarSources
 import com.eren.muzik.car.CarLibrary
 import com.eren.muzik.car.CarArt
@@ -339,6 +340,17 @@ class AppContainer(private val context: Context) {
     }
 
     val backupRepo by lazy { BackupRepo(database.careDao(), libraryRepo, collectionRepo, followedArtists, settings, clock::wallMs) }
+    /** Ev ağındaki bilgisayar: eşitleme ve kumanda. */
+    val pcLink by lazy {
+        PcLink(settings.pairedPc, settings::setPairedPc, KeystoreApiKeyStore(context, "bilgisayar"), { backupRepo.make().copy(settings = emptyMap()).toJson() }, { shareMe().name }, clock::elapsedMs)
+    }
+
+    /** Eşleşme ekranı kapansa da bağlantı sürsün. */
+    fun pairPc(code: String) = appScope.launch { pcLink.pair(code, appScope) }
+
+    /** Uygulama ekrandayken; eşleşme yoksa hiçbir şey yapmaz, ağa çıkmaz. */
+    suspend fun keepPcLink() = settings.pairedPc.map { it != null }.distinctUntilChanged().collectLatest { if (it) pcLink.keep() }
+
     val careRepo by lazy { CareRepo(database.careDao()) }
 
     private val shareLibrary by lazy {

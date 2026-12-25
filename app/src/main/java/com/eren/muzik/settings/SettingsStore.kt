@@ -1,5 +1,6 @@
 package com.eren.muzik.settings
 
+import com.eren.muzik.link.PairedPc
 import com.eren.muzik.mix.MixMode
 import com.eren.muzik.player.LevelTarget
 import com.eren.muzik.dj.DjTaste
@@ -287,6 +288,20 @@ class SettingsStore(private val store: DataStore<Preferences>) : DjPrefs {
         store.edit { it[NEAR_SHARE] = value }
     }
 
+    /** Eşleşilen bilgisayar; sırrı şifreli depodadır. */
+    val pairedPc: Flow<PairedPc?> = store.data.map { all -> all[PC_ID]?.let { PairedPc(it, all[PC_NAME].orEmpty()) } }
+    suspend fun setPairedPc(pc: PairedPc?) {
+        store.edit {
+            if (pc == null) {
+                it.remove(PC_ID)
+                it.remove(PC_NAME)
+            } else {
+                it[PC_ID] = pc.id
+                it[PC_NAME] = pc.name
+            }
+        }
+    }
+
     /** Yedek için; telefona özgü sayaçlar girmez. Gizli anahtarlar zaten burada durmaz. */
     suspend fun export(): Map<String, Any> = store.data.first().asMap().entries.filter { it.key.name in PORTABLE.keys }
         .associate { (key, value) -> key.name to if (value is Int) value.toLong() else value }
@@ -313,6 +328,8 @@ class SettingsStore(private val store: DataStore<Preferences>) : DjPrefs {
     private fun <T, R> read(key: Preferences.Key<T>, convert: (T?) -> R): Flow<R> = store.data.map { convert(it[key]) }
 
     private companion object {
+        val PC_ID = stringPreferencesKey("pc_id")
+        val PC_NAME = stringPreferencesKey("pc_name")
         val SONG_SORT = stringPreferencesKey("song_sort")
         val WIFI_QUALITY = stringPreferencesKey("wifi_quality")
         val MOBILE_QUALITY = stringPreferencesKey("mobile_quality")

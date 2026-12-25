@@ -115,6 +115,7 @@ internal fun PlayerBar(song: PlayableSong?, clock: State<Float>, beat: BeatFlow,
             SleepButton()
             IconAction(R.drawable.ic_lyrics, stringResource(R.string.lyrics_open), { shell.stage = !shell.stage })
             IconAction(R.drawable.ic_queue, stringResource(R.string.queue), { shell.queueOpen = !shell.queueOpen }, Modifier.clip(CircleShape).background(Color.White.copy(alpha = if (shell.queueOpen) 0.2f else 0f)))
+            IconAction(R.drawable.ic_computer, stringResource(R.string.pc_mini), { shell.mini = true })
             VolumeLine(Modifier.padding(start = 6.dp, end = 8.dp).width(132.dp))
         }
     }
@@ -171,13 +172,13 @@ internal fun rememberPosition(): State<Long> {
 }
 
 @Composable
-private fun SeekLine(song: PlayableSong?) {
+internal fun SeekLine(song: PlayableSong?, modifier: Modifier = Modifier) {
     val shell = LocalShell.current
     val position by rememberPosition()
     var aimed by remember { mutableStateOf<Float?>(null) }
     val length = song?.durationMs?.coerceAtLeast(1) ?: 1L
     val shown = aimed?.let { (it * length).toLong() } ?: position
-    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+    Row(modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
         val digits = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum")
         Text(if (song == null) "" else time(shown), Modifier.width(42.dp), Color.White.copy(alpha = 0.8f), style = digits, textAlign = androidx.compose.ui.text.style.TextAlign.End)
         Track((shown.toFloat() / length).coerceIn(0f, 1f), song != null, stringResource(R.string.seek), Modifier.weight(1f), onAim = { aimed = it }) {

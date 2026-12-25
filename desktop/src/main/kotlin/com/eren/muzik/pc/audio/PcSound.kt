@@ -72,6 +72,51 @@ class PcSound(private val tools: Tools, private val online: OnlineFiles) : SongS
         }
     }
 
+    private val waves = java.util.Collections.synchronizedMap(object : LinkedHashMap<String, FloatArray>(16, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, FloatArray>?) = size > 40
+    })
+
+    /** Sesin [WAVE] parçadaki tepeleri, 0-1; çizmek için. Şimdi okunamıyorsa null. */
+    suspend fun wave(mediaUri: String): FloatArray? {
+        waves[mediaUri]?.let { return it }
+        val file = try {
+            file(mediaUri)
+        } catch (_: FileNotFoundException) {
+            return null
+        }
+        return runInterruptible(dispatcher) {
+            // Süre önden bilinmeden de olsun diye önce yarım saniyelik tepeler alınır, sonra bölünür.
+            val tops = ArrayList<Float>()
+            var top = 0f
+            var count = 0
+            try {
+                tools.decode(file, 0).use { from ->
+                    each(from) { l, r ->
+                        top = maxOf(top, kotlin.math.abs(l), kotlin.math.abs(r))
+                        if (++count == Pcm.RATE / 20) {
+                            tops += top
+                            top = 0f
+                            count = 0
+                        }
+                    }
+                }
+            } catch (_: IOException) {
+                return@runInterruptible null
+            }
+            if (tops.isEmpty()) return@runInterruptible null
+            val most = tops.max().coerceAtLeast(0.01f)
+            FloatArray(WAVE) { i ->
+                val a = i * tops.size / WAVE
+                val b = ((i + 1) * tops.size / WAVE).coerceAtLeast(a + 1).coerceAtMost(tops.size)
+                (a until b).maxOf { tops[it.coerceAtMost(tops.lastIndex)] } / most
+            }
+        }?.also { waves[mediaUri] = it }
+    }
+
+    companion object {
+        const val WAVE = 420
+    }
+
     private inline fun each(input: InputStream, frame: (Float, Float) -> Unit) {
         val bytes = ByteArray(64 * 1024)
         val view = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)

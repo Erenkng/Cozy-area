@@ -11,7 +11,9 @@ import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.thread
 import kotlin.concurrent.withLock
 import kotlin.math.abs
+import kotlin.math.cos
 import kotlin.math.pow
+import kotlin.math.sin
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -56,6 +58,21 @@ class Engine(private val out: SoundOut, private val clock: Clock, private val me
     }
 
     private var blend: Blend? = null
+
+    /** Kol elle itilirken iki şarkı birden çalar. */
+    private class Hand(val coming: Deck) {
+        /** Şu an uygulanan yer; [fader]'a yumuşakça yaklaşır. */
+        var place = 0f
+    }
+
+    private var hand: Hand? = null
+
+    /** Geçiş kolu: 0 çalan şarkı, 1 sıradaki. */
+    @Volatile private var fader = 0f
+    private val _byHand = MutableStateFlow<Float?>(null)
+
+    /** Kol elle tutuluyorsa yeri, değilse null. */
+    val byHand: StateFlow<Float?> = _byHand
     @Volatile private var playing = false
     private var opened = false
     private var finished = false
@@ -109,6 +126,20 @@ class Engine(private val out: SoundOut, private val clock: Clock, private val me
         next = track
         ahead?.stream?.close()
         ahead = null
+    }
+
+    /**
+     * Geçiş kolunu [to]'ya iter (0-1). İlk itişte sıradaki şarkı baştan başlar ve altına girer; sona dayanınca çalan o
+     * olur, başa dönünce susar. Sırada şarkı yoksa ya da hazır karışım sürüyorsa hiçbir şey yapmaz.
+     */
+    fun slide(to: Float) = lock.withLock {
+        fader = to.coerceIn(0f, 1f)
+        if (hand == null && fader > 0f && deck != null) {
+            val track = next ?: return@withLock
+            hand = Hand(ahead?.takeIf { it.track == track && it.at == 0L }?.let { deck(track, it.stream) } ?: deck(track, open(track, 0)))
+            ahead = null
+        }
+        if (hand != null) _byHand.value = fader
     }
 
     fun setMix(ready: ReadyMix?) = lock.withLock { mix = ready }
@@ -183,6 +214,10 @@ class Engine(private val out: SoundOut, private val clock: Clock, private val me
         deck?.stream?.close()
         ahead?.stream?.close()
         blend?.coming?.stream?.close()
+        hand?.coming?.stream?.close()
+        hand = null
+        fader = 0f
+        _byHand.value = null
         deck = null
         ahead = null
         blend = null
@@ -284,6 +319,7 @@ class Engine(private val out: SoundOut, private val clock: Clock, private val me
 
     private fun plain(): Int {
         val now = deck ?: return 0
+        hand?.let { return both(now, it) }
         prepareNext(now)
         val ready = mix?.takeIf { it.from == now.track.item.toString() && it.to == next?.item.toString() && now.at <= it.mix.from }
         val most = if (ready != null) minOf(BLOCK.toLong(), ready.mix.from - now.at).toInt() else BLOCK
@@ -300,6 +336,56 @@ class Engine(private val out: SoundOut, private val clock: Clock, private val me
         }
         if (frames < 0) advance(now)
         return 0
+    }
+
+    /** İki şarkı birden; güçleri kolun yerinden. */
+    private fun both(now: Deck, hand: Hand): Int {
+        if (hand.coming.stream.ready < BLOCK && hand.coming.stream.problem == null && hand.coming.at == 0L) {
+            // Sıradaki daha açılmadı: çalan tek başına sürer.
+            val alone = now.stream.read(block, 0, BLOCK).coerceAtLeast(0)
+            if (alone > 0) {
+                level(now.track.item, alone)
+                mark(now.track.item, now.at)
+                now.at += alone
+            } else finishHand(now, hand, toComing = true)
+            return alone
+        }
+        val going = now.stream.read(block, 0, BLOCK)
+        if (going > 0) level(now.track.item, going)
+        val from = going.coerceAtLeast(0)
+        for (i in from * 2 until BLOCK * 2) block[i] = 0f
+        val got = hand.coming.stream.read(spare, 0, BLOCK).coerceAtLeast(0)
+        val factor = 10.0.pow((gains[hand.coming.track.item] ?: 0.0) / 20).toFloat()
+        // Çalan bittiyse kol kendiliğinden sona gider.
+        val wanted = if (going < 0) 1f else fader
+        for (n in 0 until BLOCK) {
+            hand.place += (wanted - hand.place) * 0.0009f
+            val angle = hand.place * (Math.PI / 2).toFloat()
+            val out = cos(angle)
+            val into = sin(angle) * factor
+            for (c in 0..1) block[2 * n + c] = block[2 * n + c] * out + if (n < got) spare[2 * n + c] * into else 0f
+        }
+        val half = hand.place >= 0.5f
+        mark(if (half) hand.coming.track.item else now.track.item, if (half) hand.coming.at else now.at)
+        now.at += from
+        hand.coming.at += got
+        if (hand.place > 0.985f) finishHand(now, hand, toComing = true)
+        else if (hand.place < 0.015f && fader == 0f) finishHand(now, hand, toComing = false)
+        return BLOCK
+    }
+
+    private fun finishHand(now: Deck, hand: Hand, toComing: Boolean) {
+        if (toComing) {
+            now.stream.close()
+            deck = hand.coming
+            next = null
+            mix = null
+            gainOf = hand.coming.track.item
+            gain = gains[hand.coming.track.item] ?: 0.0
+        } else hand.coming.stream.close()
+        this.hand = null
+        fader = 0f
+        _byHand.value = null
     }
 
     private fun startBlend(now: Deck, ready: ReadyMix) {

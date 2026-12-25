@@ -13,7 +13,7 @@ plugins {
  * ötekinde de düzelir. Buradaki bir dosyaya Android'e bağlı bir şey girerse bilgisayar uygulaması derlenmez.
  */
 val sharedFiles = listOf(
-    "core/**", "catalog/**", "net/**", "tags/**", "transfer/**", "radio/**", "backup/Backup.kt", "backup/BackupRepo.kt", "settings/SettingsStore.kt", "share/ShareCard.kt", "share/ShareTalk.kt", "update/Release.kt",
+    "core/**", "catalog/**", "net/**", "tags/**", "transfer/**", "radio/**", "backup/Backup.kt", "backup/BackupRepo.kt", "settings/SettingsStore.kt", "share/ShareCard.kt", "share/ShareTalk.kt", "link/LinkWire.kt", "link/LinkMessage.kt", "link/LinkFinder.kt", "link/PcLink.kt", "update/Release.kt",
     "data/**",
     "mix/**",
     "dj/Dj.kt", "dj/DjBrain.kt", "dj/DjLibrary.kt", "dj/DjLines.kt",

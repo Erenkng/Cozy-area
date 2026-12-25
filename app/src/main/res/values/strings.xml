@@ -1243,4 +1243,30 @@
     <string name="error_bozuk">İnen dosya eksik çıktı, yeniden dene</string>
     <string name="error_motor_yok">İndirme motoru hazırlanamadı. İnterneti kontrol edip yeniden dene</string>
     <string name="error_bilinmeyen">İndirilemedi. Günlüğü paylaş</string>
+
+    <!-- Bilgisayar -->
+    <string name="pc_title">Bilgisayar</string>
+    <string name="pc_part">Eşleş, listelerini gönder, uzaktan kumanda et</string>
+    <string name="pc_intro">Bilgisayarındaki Müzik ile eşleş: beğenilerin, listelerin ve dinleme geçmişin oraya gider, bu telefon da onun kumandası olur. Her şey ev ağında kalır, internete çıkmaz.</string>
+    <string name="pc_step_same">Telefon ve bilgisayar aynı Wi-Fi’de olsun.</string>
+    <string name="pc_step_open">Bilgisayarda Müzik’i aç, soldan Telefon’a gir ve “Eşleş”e bas.</string>
+    <string name="pc_step_code">Orada çıkan kodu buraya yaz.</string>
+    <string name="pc_code">Bilgisayardaki kod</string>
+    <string name="pc_pair">Eşleş</string>
+    <string name="pc_pairing">Bilgisayar aranıyor</string>
+    <string name="pc_not_found">Bilgisayar bulunamadı. İkisi aynı Wi-Fi’de mi, bilgisayarda kod ekranda mı? Windows izin sorduysa “Özel ağlar”a izin ver.</string>
+    <string name="pc_wrong_code">Kod tutmadı. Bilgisayardaki kodu yeniden yaz.</string>
+    <string name="pc_no_network">Telefon bir Wi-Fi ağına bağlı değil.</string>
+    <string name="pc_failed">Eşleşme tamamlanamadı, yeniden dene.</string>
+    <string name="pc_on">%1$s bağlı</string>
+    <string name="pc_off">%1$s aranıyor</string>
+    <string name="pc_off_note">Bilgisayarda Müzik açıksa ve ikisi aynı Wi-Fi’deyse kendiliğinden bağlanır.</string>
+    <string name="pc_nothing">Bilgisayarda bir şey çalmıyor</string>
+    <string name="pc_sound_level">Bilgisayarın sesi</string>
+    <string name="pc_next">Sıradakiler</string>
+    <string name="pc_sync">Listelerimi yeniden gönder</string>
+    <string name="pc_syncing">Gönderiliyor</string>
+    <string name="pc_synced">%1$d şarkı ve %2$d liste gitti. Müzik dosyaları gitmez; bilgisayarda olmayanlar internetten çalar.</string>
+    <string name="pc_forget">Eşleşmeyi kaldır</string>
+    <string name="pc_forget_ask">Bilgisayara giden listeler ve beğeniler orada kalır.</string>
 </resources>

@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import java.io.File
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 /** Yalnız bilgisayara özgü ayarlar; ortak olanlar telefondaki SettingsStore'dadır. */
@@ -45,7 +46,20 @@ class PcSettings(private val store: DataStore<Preferences>) {
         store.edit { it[PHONE] = value }
     }
 
+    val phoneName: Flow<String?> = store.data.map { it[PHONE_NAME] }
+    suspend fun setPhoneName(name: String?) {
+        store.edit { if (name == null) it.remove(PHONE_NAME) else it[PHONE_NAME] = name }
+    }
+
+    /** Bu bilgisayarın kendi kimliği; ilk soruluşta üretilir. */
+    suspend fun id(): String {
+        store.edit { if (it[ID] == null) it[ID] = java.util.UUID.randomUUID().toString() }
+        return store.data.first()[ID]!!
+    }
+
     companion object {
+        private val PHONE_NAME = stringPreferencesKey("phone_name")
+        private val ID = stringPreferencesKey("id")
         private val FOLDERS = stringPreferencesKey("folders")
         private val VOLUME = floatPreferencesKey("volume")
         private val TRAY = booleanPreferencesKey("close_to_tray")

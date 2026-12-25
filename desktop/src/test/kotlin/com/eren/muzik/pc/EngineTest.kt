@@ -128,4 +128,31 @@ class EngineTest {
         until { "bitti" in events }
         assertEquals(0.1f * 0.5f * 0.5f, left()[100_000], 1e-4f)
     }
+
+    @Test fun `kol elle itilince siradaki sarki devralir`() {
+        engine.load(Track(1, "a"), 0, play = true)
+        engine.setNext(Track(2, "b"))
+        until { engine.position() > 200 }
+        engine.slide(0.5f)
+        // Ortada ikisi de duyulur: 0,1 ve 0,2'nin eşit güçlü toplamı.
+        until { left().takeLast(1).firstOrNull()?.let { it > 0.2f } == true }
+        assertEquals(0.5f, engine.byHand.value)
+        engine.slide(1f)
+        until { "geçti 2" in events && engine.byHand.value == null }
+        until { "bitti" in events }
+        assertEquals(0.2f, left().last(), 1e-3f)
+    }
+
+    @Test fun `kol geri cekilince calan surer`() {
+        engine.load(Track(1, "a"), 0, play = true)
+        engine.setNext(Track(2, "b"))
+        until { engine.position() > 100 }
+        engine.slide(0.3f)
+        until { left().last() > 0.13f }
+        engine.slide(0f)
+        until { engine.byHand.value == null }
+        assertEquals(1L, engine.heard.value.item)
+        until { "bitti" in events }
+        assertEquals(listOf("geçti 2", "bitti"), events.toList())
+    }
 }

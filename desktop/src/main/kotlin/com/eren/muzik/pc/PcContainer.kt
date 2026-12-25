@@ -5,6 +5,8 @@ import android.util.Log
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.room.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import com.eren.muzik.link.LinkFinder
+import com.eren.muzik.pc.link.PhoneDoor
 import com.eren.muzik.youtube.YouTubeRepo
 import com.eren.muzik.youtube.YouTubeApi
 import com.eren.muzik.youtube.QuotaTracker
@@ -109,7 +111,7 @@ import kotlinx.coroutines.withContext
  * Bilgisayar uygulamasının parçaları; telefondaki AppContainer'ın karşılığı. Aynı veritabanı, aynı kurallar; yalnız
  * dosyalar, ses ve motor bilgisayarınkidir. [ui] arayüzün iş parçacığıdır.
  */
-class PcContainer(val dir: File, val tools: Tools, ui: kotlinx.coroutines.CoroutineDispatcher = Dispatchers.Main.immediate, out: SoundOut = SpeakerOut()) {
+class PcContainer(val dir: File, val tools: Tools, ui: kotlinx.coroutines.CoroutineDispatcher = Dispatchers.Main.immediate, out: SoundOut = SpeakerOut(), finderPort: Int = LinkFinder.PORT) {
     val clock = PcClock
     val scope = CoroutineScope(SupervisorJob() + ui + CoroutineExceptionHandler { _, error -> Log.e("Uygulama", "Beklenmeyen hata", error) })
     private val cacheDir = File(dir, "onbellek").apply { mkdirs() }
@@ -174,7 +176,7 @@ class PcContainer(val dir: File, val tools: Tools, ui: kotlinx.coroutines.Corout
     val youTubeRepo = YouTubeRepo(YouTubeApi(http, apiKeys, quota), database.youTubeDao(), http, clock)
     val search = OnlineSearch(catalog, youTube, youTubeRepo, scope)
 
-    private val sound = PcSound(tools, onlineFiles)
+    val sound = PcSound(tools, onlineFiles)
     val soundScan = SoundScan(songDao, sound, scope)
     val queueRepo = QueueRepo(database.playbackDao(), clock)
     val queue = PlaybackQueue(queueRepo, scope)
@@ -235,6 +237,8 @@ class PcContainer(val dir: File, val tools: Tools, ui: kotlinx.coroutines.Corout
 
     val backup = BackupRepo(database.careDao(), library, collections, follows, settings, clock::wallMs)
 
+    val phone = PhoneDoor(this, PcSecrets(dir, "telefon"), scope, finderPort)
+
     private val scanner = LibraryScanner(FolderSource(tools, { pc.folders.first() }, { songDao.known() }), library, coverStore)
     private val _scan = MutableStateFlow<ScanProgress?>(null)
 
@@ -263,6 +267,7 @@ class PcContainer(val dir: File, val tools: Tools, ui: kotlinx.coroutines.Corout
     /** Uygulama açık olduğu sürece süren işler. */
     fun start() {
         onlineFiles.clean()
+        phone.start()
         scope.launch { player.restore() }
         rescan()
         scope.launch { combine(settings.sound, player.playing) { tuning, _ -> tuning }.distinctUntilChanged().collect { player.engine.tuning = it } }
@@ -320,6 +325,7 @@ class PcContainer(val dir: File, val tools: Tools, ui: kotlinx.coroutines.Corout
     suspend fun missingCovers(): List<SongRef> = library.withoutCover()
 
     suspend fun close() {
+        phone.close()
         player.close()
         runner.close()
         speaker.close()

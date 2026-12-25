@@ -1,5 +1,6 @@
 package com.eren.muzik.pc.ui
 
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -24,6 +25,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -186,19 +188,19 @@ private fun Line(
                 Text(artist, color = Quiet, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
-        Text(album.orEmpty(), Modifier.weight(0.75f), color = Quiet, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Row(Modifier.width(120.dp), Arrangement.End, Alignment.CenterVertically) { tools(hovered) }
+        if (album != null) Text(album, Modifier.weight(0.75f), color = Quiet, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Row(Modifier.widthIn(min = 40.dp), Arrangement.End, Alignment.CenterVertically) { tools(hovered) }
         Text(durationMs?.takeIf { it > 0 }?.let(::time).orEmpty(), Modifier.width(50.dp), color = Quiet, style = MaterialTheme.typography.labelMedium, textAlign = androidx.compose.ui.text.style.TextAlign.End)
     }
 }
 
 @Composable
-fun SongLine(song: SongListItem, number: Int, extra: List<Choice> = emptyList(), onPlay: () -> Unit) {
+fun SongLine(song: SongListItem, number: Int, extra: List<Choice> = emptyList(), /** Dar yerde albüm yazılmaz. */ compact: Boolean = false, onPlay: () -> Unit) {
     val shell = LocalShell.current
     val now = LocalPlaying.current
     WithMenu({ shell.choices(song, extra) }) { menu ->
         Line(
-            number, song.title, song.artist ?: stringResource(R.string.unknown_artist), song.album, song.durationMs, song.id == now.songId, now.on, song.missing,
+            number, song.title, song.artist ?: stringResource(R.string.unknown_artist), if (compact) null else song.album.orEmpty(), song.durationMs, song.id == now.songId, now.on, song.missing,
             { Cover(song.coverKey, song.coverColor, it) }, { if (song.online) CloudMark() },
             { hovered ->
                 if (hovered || song.liked) IconAction(if (song.liked) R.drawable.ic_heart_filled else R.drawable.ic_heart, stringResource(if (song.liked) R.string.unlike else R.string.like), { shell.like(song.id) }, size = 36.dp, iconSize = 18.dp)
@@ -216,7 +218,7 @@ fun VideoLine(video: YouTubeVideo, number: Int, onPlay: () -> Unit) {
     val now = LocalPlaying.current
     WithMenu({ shell.choices(video) }) { menu ->
         Line(
-            number, video.title, video.channel.orEmpty(), video.album, video.durationMs, video.id == now.key, now.on, !video.available,
+            number, video.title, video.channel.orEmpty(), video.album.orEmpty(), video.durationMs, video.id == now.key, now.on, !video.available,
             { Remote(video.thumbnail, it.clip(RoundedCornerShape(10.dp))) }, {},
             { hovered ->
                 if (hovered) {
@@ -245,10 +247,11 @@ fun Remote(url: String?, modifier: Modifier = Modifier) {
 
 /** Raftaki kart: üstüne gelince büyür ve çal düğmesi belirir. */
 @Composable
-fun Card(title: String, subtitle: String?, width: Dp = 164.dp, round: Boolean = false, onPlay: (() -> Unit)? = null, onOpen: () -> Unit, picture: @Composable (Modifier) -> Unit) {
+fun Card(title: String, subtitle: String?, width: Dp = 164.dp, round: Boolean = false, onPlay: (() -> Unit)? = null, onOpen: () -> Unit, onHover: () -> Unit = {}, picture: @Composable (Modifier) -> Unit) {
     val source = remember { MutableInteractionSource() }
     val hovered by source.collectIsHoveredAsState()
     val lift by animateFloatAsState(if (hovered) 1f else 0f, Motion.defaultSpatial(), label = "kart")
+    LaunchedEffect(hovered) { if (hovered) onHover() }
     val shape: Shape = if (round) CircleShape else RoundedCornerShape(18.dp)
     Column(Modifier.width(width).hoverable(source).clickable(source, null, role = Role.Button, onClick = onOpen), Arrangement.spacedBy(9.dp), if (round) Alignment.CenterHorizontally else Alignment.Start) {
         Box(Modifier.aspectRatio(1f).graphicsLayer { scaleX = 1f + 0.03f * lift; scaleY = scaleX }) {

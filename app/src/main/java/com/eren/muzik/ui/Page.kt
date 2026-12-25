@@ -57,6 +57,11 @@ sealed interface Page {
         override fun save() = "n:"
     }
 
+    /** Ev ağındaki bilgisayar: eşleşme ve kumanda. */
+    data object Pc : Page {
+        override fun save() = "pc"
+    }
+
     /** Başka müzik uygulamasından liste. [text] paylaşılan bağlantı; elle girilecekse boş. */
     data class Transfer(val text: String) : Page {
         override fun save() = "t:$text"
@@ -96,6 +101,7 @@ sealed interface Page {
             text.startsWith("k:") -> CoverDesign(text.drop(2).toLong())
             text.startsWith("t:") -> Transfer(text.drop(2))
             text == "n:" -> Share
+            text == "pc" -> Pc
             text.startsWith("s:") -> SettingsPart.entries.find { it.name == text.drop(2) }?.let(::Setting) ?: Settings
             text == "dj" -> Dj
             text == "sound" -> Sound
