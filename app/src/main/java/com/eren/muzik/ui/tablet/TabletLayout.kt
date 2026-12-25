@@ -1,5 +1,8 @@
 package com.eren.muzik.ui.tablet
 
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.unit.DpOffset
 import kotlinx.coroutines.flow.Flow
 import com.eren.muzik.ui.player.secondLineUp
 import com.eren.muzik.ui.player.rememberFlowingColor
@@ -163,44 +166,44 @@ private fun rememberBook(): Boolean = mediaQuery { windowPosture.folds.any { it.
  * ötekinde kadran. Yukarısı yalnız bakılacak şeyler içindir. Tablette ve açık katlanabilirde yan yana iki eşit sayfa
  * (sekmeler tablette yanda, katlanabilirde altta), dar tablette oynatıcı altta bant.
  * Katlanabilirde hiçbir düğme kıvrımın üstüne gelmez. [left] solak: iki köşe yer değiştirir. [touched] dokunulan yan.
- * [unfold] katlanabilir açılırken geçiş, [light] kıvrımdaki ışığın rengi.
+ * [unfold] katlanabilir açılırken geçiş.
  */
 @Composable
-internal fun TabletFrame(shape: TabletShape, left: Boolean, unfold: Unfold, light: Color, touched: (Fold.Side) -> Unit, tabs: @Composable (wide: Boolean) -> Unit, player: @Composable (Modifier) -> Unit, content: @Composable () -> Unit) {
+internal fun TabletFrame(shape: TabletShape, left: Boolean, unfold: Unfold, touched: (Fold.Side) -> Unit, tabs: @Composable (wide: Boolean) -> Unit, player: @Composable (Modifier) -> Unit, content: @Composable () -> Unit) {
     when (shape) {
         TabletShape.WIDE -> Row(Modifier.fillMaxSize()) {
-            val side = @Composable { Box(Modifier.width(TabsWidth).fillMaxHeight().then(unfold.landing()), Alignment.BottomCenter) { tabs(false) } }
-            val now = @Composable { player(Modifier.weight(1f).then(unfold.turning(if (left) Unfold.Edge.RIGHT else Unfold.Edge.LEFT)).padding(Gap).fillMaxHeight()) }
+            val side = @Composable { Box(Modifier.width(TabsWidth).fillMaxHeight().landingTabs(unfold), Alignment.BottomCenter) { tabs(false) } }
+            val now = @Composable { player(Modifier.weight(1f).padding(Gap).fillMaxHeight()) }
             if (left) now() else side()
-            Box(Modifier.weight(1f).fillMaxHeight().then(unfold.settling(if (left) -1 else 1)).clipToBounds()) { content() }
+            Box(Modifier.weight(1f).fillMaxHeight().settling(unfold, if (left) -1 else 1).clipToBounds()) { content() }
             if (left) side() else now()
         }
         TabletShape.BOOK -> Row(
-            Modifier.fillMaxSize().then(unfold.light(light, tall = true)).pointerInput(Unit) {
+            Modifier.fillMaxSize().pointerInput(Unit) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
                     touched(if (down.position.x < size.width / 2) Fold.Side.LEFT else Fold.Side.RIGHT)
                 }
             },
         ) {
-            val now = @Composable { player(Modifier.weight(1f).then(unfold.turning(if (left) Unfold.Edge.RIGHT else Unfold.Edge.LEFT)).padding(Gap).fillMaxHeight()) }
+            val now = @Composable { player(Modifier.weight(1f).padding(Gap).fillMaxHeight()) }
             if (left) now()
-            Box(Modifier.weight(1f).fillMaxHeight().then(unfold.settling(if (left) -1 else 1)).clipToBounds()) {
+            Box(Modifier.weight(1f).fillMaxHeight().settling(unfold, if (left) -1 else 1).clipToBounds()) {
                 content()
                 // Dış kenara yaslı: kıvrıma yakın düğmeye uzanmak zordur.
-                Box(Modifier.align(if (left) Alignment.BottomEnd else Alignment.BottomStart).then(unfold.landing()).padding(horizontal = Gap)) { tabs(true) }
+                Box(Modifier.align(if (left) Alignment.BottomEnd else Alignment.BottomStart).landingTabs(unfold).padding(horizontal = Gap)) { tabs(true) }
             }
             if (!left) now()
         }
-        TabletShape.PORTRAIT, TabletShape.TABLETOP -> Column(Modifier.fillMaxSize().then(unfold.light(light, tall = false))) {
-            Box(Modifier.weight(1f).fillMaxWidth().then(unfold.settling(0)).clipToBounds()) { content() }
+        TabletShape.PORTRAIT, TabletShape.TABLETOP -> Column(Modifier.fillMaxSize()) {
+            Box(Modifier.weight(1f).fillMaxWidth().settling(unfold, 0).clipToBounds()) { content() }
             Row(
-                Modifier.fillMaxWidth().then(unfold.turning(Unfold.Edge.TOP)).then(if (shape == TabletShape.TABLETOP) Modifier.weight(1f) else Modifier.height(DialSize + Gap * 2 + bottomInset())),
+                Modifier.fillMaxWidth().then(if (shape == TabletShape.TABLETOP) Modifier.weight(1f) else Modifier.height(DialSize + Gap * 2 + bottomInset())),
                 verticalAlignment = Alignment.Bottom,
             ) {
-                if (!left) Box(Modifier.width(TabsWidth), Alignment.BottomCenter) { tabs(false) }
+                if (!left) Box(Modifier.width(TabsWidth).landingTabs(unfold), Alignment.BottomCenter) { tabs(false) }
                 player(Modifier.weight(1f).padding(Gap).fillMaxHeight())
-                if (left) Box(Modifier.width(TabsWidth), Alignment.BottomCenter) { tabs(false) }
+                if (left) Box(Modifier.width(TabsWidth).landingTabs(unfold), Alignment.BottomCenter) { tabs(false) }
             }
         }
     }
@@ -261,6 +264,8 @@ internal fun TabletPlayer(
     saying: DjSaying?,
     /** Şarkı yoksa null. */
     actions: PlayerActions?,
+    /** Katlanabilir açılırken kapağın geldiği yer buradan okunur. */
+    unfold: Unfold,
     modifier: Modifier,
 ) {
     val plain = MaterialTheme.colorScheme.surfaceContainerLow
@@ -272,7 +277,7 @@ internal fun TabletPlayer(
         cover.mix, (queue.currentIndex + 1).takeIf { it in queue.items.indices } ?: -1, song?.durationMs ?: 0, now.isPlaying,
         allowed = song != null && now.repeat != RepeatMode.ONE && !sleepAtEnd, liveMs,
     )
-    BoxWithConstraints(modifier.clip(RoundedCornerShape(PanelCorner)).drawBehind { drawRect(background.value) }) {
+    BoxWithConstraints(modifier.revealing(unfold).clip(RoundedCornerShape(PanelCorner)).drawBehind { drawRect(background.value) }) {
         if (song == null || actions == null) {
             Column(Modifier.fillMaxSize().padding(24.dp), Arrangement.spacedBy(20.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
                 Canvas(Modifier.size(140.dp)) { drawRecord(center, size.minDimension / 2, plain) }
@@ -290,6 +295,15 @@ internal fun TabletPlayer(
             val width = if (tall) panel else panel - DialSize
             val side = minOf(width, if (tall) maxHeight - DialSize - lift - MeltTop - MeltHeight - 52.dp else maxHeight - MeltHeight - 74.dp).coerceAtLeast(72.dp)
             val above = if (tall) 0.dp else MeltTop
+            val spot = CoverSpot(DpOffset(if (!tall && left) panel - width / 2 else width / 2, MeltTop - above + side / 2), side)
+            val density = LocalDensity.current
+            Spacer(
+                Modifier.fillMaxSize().onGloballyPositioned {
+                    val at = it.positionInRoot()
+                    unfold.inPanel = spot
+                    unfold.placed = with(density) { spot.copy(center = spot.center + DpOffset(at.x.toDp(), at.y.toDp())) }
+                },
+            )
             val words = @Composable { wide: Modifier ->
                 Row(wide, verticalAlignment = Alignment.CenterVertically) {
                     SongTitle(song, now, queue.currentIndex, actions.openArtist, Modifier.weight(1f).secondLineUp())

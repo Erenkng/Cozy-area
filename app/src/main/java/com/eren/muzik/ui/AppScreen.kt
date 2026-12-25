@@ -1,7 +1,13 @@
 package com.eren.muzik.ui
 
+import com.eren.muzik.ui.components.MeltTop
+import com.eren.muzik.ui.tablet.FlyingRecord
+import com.eren.muzik.ui.tablet.CoverSpot
+import com.eren.muzik.ui.tablet.closing
+import androidx.compose.ui.unit.DpOffset
+import androidx.compose.ui.unit.toSize
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.graphics.Color
-import com.eren.muzik.ui.theme.ReadableColor
 import com.eren.muzik.ui.tablet.rememberUnfold
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.movableContentOf
@@ -238,6 +244,16 @@ fun AppScreen(
     val tablet = rememberTabletShape()
     val leftHanded by library.leftHanded.collectAsStateWithLifecycle()
     val fold = remember { Fold() }
+    val density = LocalDensity.current
+    val screen = with(density) { LocalWindowInfo.current.containerSize.toSize().toDpSize() }
+    // Sözler açıkken kapanan ekranda sözler sürer; kapağın ineceği yer görünmez.
+    val unfold = rememberUnfold(tablet, screen, carry = now.song != null && !(tablet == null && lyricsOpen)) {
+        with(density) {
+            // Tam ekran oynatıcı açıksa oradan, değilse mini oynatıcıdan kalkar.
+            if (sheet.progress > 0.5f) CoverSpot(DpOffset(screen.width / 2, MeltTop + screen.width / 2), screen.width)
+            else sheet.miniTopPx.floatValue.takeIf { it > 1f }?.let { top -> CoverSpot(DpOffset(MiniCoverLeft + MiniCoverSize / 2, (top + sheet.miniHeightPx.floatValue / 2).toDp()), MiniCoverSize) }
+        }
+    }
     var wasTablet by remember { mutableStateOf(tablet != null) }
     LaunchedEffect(tablet) {
         if (tablet != TabletShape.BOOK) fold.side = null else if (fold.side == null) fold.side = Fold.Side.LEFT
@@ -475,7 +491,7 @@ fun AppScreen(
                 CompositionLocalProvider(LocalBottomSpace provides bottomSpace) {
                     // Ana ve Kütüphane'nin renkli zemini durum çubuğunun altına da uzanır; ötekiler altından başlar.
                     // Oynatıcı her yeri kaplayınca altındaki çizilmez.
-                    Box(Modifier.fillMaxSize().drawWithContent { if (sheet.progress < 1f) drawContent() }) {
+                    Box(Modifier.fillMaxSize().drawWithContent { if (sheet.progress < 1f || tablet != null) drawContent() }) {
                         PageStack(
                             pages,
                             backEnabled = pages.isNotEmpty() && !sheet.expanded && !selection.active,
@@ -611,7 +627,7 @@ fun AppScreen(
                         val song = now.song ?: return@AnimatedVisibility
                         MiniPlayer(
                             song, now, { position },
-                            coverHidden = { sheet.visible },
+                            coverHidden = { sheet.visible || unfold.landing },
                             arrivals = arrivals,
                             mesh = mesh,
                             clock = meshClock,
@@ -643,7 +659,7 @@ fun AppScreen(
                 }
                 val song = now.song
                 // Kapalıyken çizilmez; parmak kaldırmaya başlayınca mini oynatıcıdan büyür.
-                if (song != null && sheet.visible) {
+                if (song != null && sheet.visible && tablet == null) {
                     FullPlayer(
                         song, now, queueState, player::song, listName, { position }, sheet, haptics,
                         rememberSleepMinutes(player.sleepTimer, sleepPlan), sleepPlan != null,
@@ -664,13 +680,12 @@ fun AppScreen(
             // Katlanabilir açılıp kapanınca sayfa yeni yerine taşınır, baştan kurulmaz: liste kaldığı yerde kalır.
             val mainNow by rememberUpdatedState(main)
             val page = remember { movableContentOf { mainNow() } }
-            val unfold = rememberUnfold(tablet)
-            if (tablet == null) Box(Modifier.fillMaxSize().then(unfold.closing())) { page() } else TabletFrame(
-                tablet, leftHanded, unfold, now.song?.coverColor?.let { Color(ReadableColor.vivid(it)) } ?: Brand, { fold.side = it },
+            if (tablet == null) Box(Modifier.fillMaxSize().closing(unfold, leftHanded)) { page() } else TabletFrame(
+                tablet, leftHanded, unfold, { fold.side = it },
                 tabs = { wide -> ThumbTabs(tab, accent, if (lyricsOpen) ({ lyricsOpen = false }) else if (pages.isNotEmpty()) ::goBack else null, wide, ::select) },
                 player = { place ->
                     val song = now.song
-                    TabletPlayer(song, now, queueState, player::song, { position }, { connection.positionMs }, leftHanded, lyricsOpen, sleepPlan != null, sleepPlan == SleepPlan.EndOfSong, haptics, saying, song?.let(::playerActions), place)
+                    TabletPlayer(song, now, queueState, player::song, { position }, { connection.positionMs }, leftHanded, lyricsOpen, sleepPlan != null, sleepPlan == SleepPlan.EndOfSong, haptics, saying, song?.let(::playerActions), unfold, place)
                 },
             ) {
                 page()
@@ -680,6 +695,7 @@ fun AppScreen(
                     }
                 }
             }
+            FlyingRecord(unfold, now.song)
         }
     } }
     // Bitince son hali solarak kaybolur.

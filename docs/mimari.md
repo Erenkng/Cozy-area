@@ -527,3 +527,13 @@ Eren'in isteği: katlanabilirdeki gibi yan yana iki eşit sayfa, ama sekmeler ya
 ## Yayın (25.12.2026)
 
 `.github/workflows/yayin.yml`: `main`e giren sürüm numarasının GitHub'da APK'sı yoksa testleri çalıştırır, derler, imzalar ve yayınlar. İmza anahtarı deponun `MUZIK_ANAHTAR` gizli değerindedir, git'e girmez. Anahtar yoksa ya da imza telefondakiyle aynı değilse yayın durur. Yeni sürümde `versionCode`, `versionName` ve `docs/surum-notlari.md` değişir.
+
+## Katlanabilir geçişi (0.27.0, 25.12.2026)
+
+Eren beş seçenekten "Plak"ı seçti. `ui/tablet/Unfold.kt`: düzen değişince (`TabletShape`) çalan kapak eski yerinden yenisine iki tam tur dönerek uçar, 1 saniye.
+
+- Yerler `CoverSpot` olarak dp tutulur, çünkü iki ekranın yoğunluğu farklı olabilir. Telefonda mini oynatıcının ya da tam ekranın kapağı, büyük ekranda paneldeki kapak.
+- Açılınca panel kapağın çevresinden daire olarak açılır, kapanınca kapak mini oynatıcıya iner; oradaki kapak o ana kadar gizlidir.
+- Sayfa `movableContentOf` ile taşınır: kaydırma yeri korunur.
+- Sözler açıkken kapanırsa ya da şarkı yoksa kapak uçmaz. Sistem animasyonları kapalıysa geçiş yoktur.
+- `configChanges` içine `density`, `touchscreen` ve `colorMode` eklendi; iki ekran arasında etkinlik yeniden kurulmaz.

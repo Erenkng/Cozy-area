@@ -187,3 +187,8 @@ Ekran görüntüsüyle: iki satırlık ad, açık ve masada katlanabilirde şark
 - **Bulunup düzeltilen:** 44,1 kHz şarkının sonunda sonsuza dek ses verilmesi; geçişten sonra sürenin yanlış sayılması; tekrar eden şarkının susması.
 
 **Denenmedi:** telefonda kulakla, telefonun çözücüsüyle hazırlama süresi, Bluetooth kulaklıkta geçiş anı.
+
+## 0.27.0: katlanabilir geçişi (25.12.2026)
+
+- Geçti (bilgisayarda, ekran 384×832 ile 750×832 arasında değiştirilip kare kare): mini oynatıcıdan açılış, tam ekrandan açılış, kapanış, kaydırma yerinin korunması, açıkken döndürünce geçişin oynamaması.
+- Denenmedi: gerçek katlanabilir. Akıcılık ve ekran değişirken geçişin başından ne kadarının göründüğü yalnız telefonda anlaşılır.
