@@ -2,6 +2,11 @@
 
 - **Windows uygulaması:** kitaplık yan yana sütunlarda, ana sayfa sinema gibi, albümler kapak akışında, sözler duvar boyu. DJ sayfasında kolu elle iterek şarkıdan şarkıya geçilen bir masa, bütün şarkıların bir haritası, `Ctrl + F` ile her yerden açılan arama ve telefon boyunda yan pencere var. YouTube, mix, DJ ve indirme de içinde.
 - **Telefonla eşleşme:** beğenilerin, listelerin ve geçmişin ev ağından, şifreli olarak bilgisayara geçer; telefon bilgisayarın kumandası olur. Ayarlar, Bilgisayar.
+- **Sanatçıyı doğru bilir:** etikette videoyu yükleyen kanal yazsa bile gerçek sanatçı, ad, albüm ve kapak kendiliğinden bulunur. Emin olamadığına dokunmaz.
+- **DJ artık radyo sunucusu:** 1000’den çok sözü var, hepsini söylemeden aynısına dönmez.
+- **Geçiş motoru yenilendi:** vuruşu ve ölçünün başını çok daha doğru bulur. İki yeni efekt: gittikçe sıklaşan döngü ve elle durdurulan plak.
+- **Mixler her yerde:** aramada, ana sayfada, kitaplıkta ve sanatçı sayfalarında, yeni kapaklarıyla. Son yaptıkların hatırlanır. Mix hazırlanırken oynatıcıda küçük ışıyan bir yazı durur.
+- **Çeviri kaybolmaz:** bir kez çevrilen satır, söz yenilense ya da şarkı sonradan inse de yeniden çevrilmez.
 - **Tablet:** sözler ve oynatıcı artık saatin ve görev çubuğunun altında kalmıyor, sekmelerle aynı çizgide duruyor. Kapak büyüdü, şarkının adı kadranın yanına indi. Ayarlar da soldaki çubukta.
 - **Düzeltme:** uzun şarkı adı söz satırının üstüne binmiyor; tek satırda kayarak okunuyor.
 - **Açılış:** uygulama artık hep Ana sayfada açılıyor.

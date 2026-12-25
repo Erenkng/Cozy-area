@@ -246,6 +246,16 @@ Ekran görüntüsüyle: iki satırlık ad, açık ve masada katlanabilirde şark
 | Kurulum dosyası Windows'ta kurulur, araçları ve kasası çalışır | Kurulum, ffmpeg, yt-dlp, kasa, tarama, çalma ve ekranlar geçti; pencere açılıp kapanıyor, kaldırınca kitaplık duruyor (GitHub'ın Windows makinesi, her değişiklikte yeniden) |
 | Telefonda "Bilgisayar" sayfası | Geçti (ekran görüntüsü) |
 | Uygulama telefonda ve tablette Ana sayfada açılır | Geçti (ekran görüntüsü) |
+| Uzun şarkı adı söz satırına binmez, kayar | Geçti (ekran görüntüsü) |
+| Gerçek sanatçı ve ad bulunur | Geçti: gerçek katalogdan 512 şarkının 22 biçimde bozulmuş adlarıyla, hiç görülmemiş 480 örnekte %98,8 doğru, %0 yanlış, %1,2 emin değil. 430 tuzakta (olmayan şarkı, cover, iki parçalı ad) %0 yanlış. Örnekler aynı katalogdan üretildi; gerçek dosyalarda oran daha düşük olabilir |
+| DJ'in en az 1000 sözü var, kümesi bitmeden yinelenmez | Geçti (birim test) |
+| Bir kez çevrilen satır yeniden çevrilmez | Geçti (birim test) |
+| Vuruş bulma | Elle işaretli 500 parçada (çapraz doğrulama): dans, pop, rock, rap, reggae, country, metal türlerinde parçaların %79'unda %95,8 doğrulukla karar verir. Klasik, caz ve blues çoğunlukla güvensiz sayılır |
+| Ölçü başı | Aynı parçalarda, motorun emin olduğu yerlerde %89 (önceki motor %36). Ağırlıklar da bu parçalardan bulundu; ayrı tutulan dört dörtlük parçalarda %96 |
+| Ton | Uzmanların işaretlediği 93 parçada emin olduğu %79'da uyumlu olma %81 (önceki motor %69) |
+| Üç kesimli efekt, gelen tam ölçü başında girer, çıt yok | Geçti (birim test, üretilmiş ses) |
+| Mixler aramada, ana sayfada, kitaplıkta, sanatçı sayfasında; hazırlanırken ışıyan yazı | Geçti (derleme ve bilgisayarda ekran görüntüsü) |
 | Tablette sekmeler, söz ve oynatıcı görev çubuğunun üstünde aynı çizgide, saatin altında; düğmeler kenardan eşit uzak | Geçti (ekran görüntüsü: 1280 x 800, 800 x 1280, 816 x 616) |
 
+- Denenmedi: yeni geçişlerin kulağa gelişi, telefonda; YouTube'dan gerçek mix.
 - Denenmedi: gerçek telefon ile gerçek bilgisayar aynı modemde; Windows'ta sesin kulağa gelişi, medya tuşları, saat yanı simgesi; YouTube'dan çalma ve indirme (bu makinelerden YouTube'a ulaşılamıyor); ekran kartıyla akıcılık.

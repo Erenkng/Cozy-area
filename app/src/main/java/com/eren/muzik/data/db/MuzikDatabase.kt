@@ -5,9 +5,9 @@ import androidx.room.Database
 import androidx.room.RoomDatabase
 
 @Database(
-    version = 8,
-    // 2: artist_info, 3: lyrics, 4: lyrics.translation ve songs.tagged_at, 5: lyrics.translation_edited, 6: lyrics.translation_source, 7: followed_artists ve playlists.cover_key, cover_color, cover_design, 8: song_shapes eklendi; var olan satırlara dokunulmaz.
-    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4), AutoMigration(from = 4, to = 5), AutoMigration(from = 5, to = 6), AutoMigration(from = 6, to = 7), AutoMigration(from = 7, to = 8)],
+    version = 9,
+    // 2: artist_info, 3: lyrics, 4: lyrics.translation ve songs.tagged_at, 5: lyrics.translation_edited, 6: lyrics.translation_source, 7: followed_artists ve playlists.cover_key, cover_color, cover_design, 8: song_shapes, 9: onun ölçü başı güveni ve yöntemi eklendi; var olan satırlara dokunulmaz.
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4), AutoMigration(from = 4, to = 5), AutoMigration(from = 5, to = 6), AutoMigration(from = 6, to = 7), AutoMigration(from = 7, to = 8), AutoMigration(from = 8, to = 9)],
     entities = [
         ArtistEntity::class,
         AlbumEntity::class,

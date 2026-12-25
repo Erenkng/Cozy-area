@@ -424,7 +424,7 @@ internal const val SONG_LIST_COLUMNS = """SELECT s.id, s.title, ar.name AS artis
 
 /** Telefonda dosyası olan şarkılar; çevrimiçi çalınanlar kütüphanede görünmez. */
 /** Sesi ya da vuruşları daha ölçülmemiş. */
-internal const val UNMEASURED = "(lufs IS NULL OR NOT EXISTS (SELECT 1 FROM song_shapes WHERE song_id = s.id))"
+internal const val UNMEASURED = "(lufs IS NULL OR NOT EXISTS (SELECT 1 FROM song_shapes WHERE song_id = s.id AND method >= ${SongShapeEntity.METHOD}))"
 
 internal const val LOCAL = "s.media_uri NOT LIKE 'youtube:%'"
 

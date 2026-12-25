@@ -607,6 +607,16 @@ Eren yirmi seçenekten on ikisini seçti (1, 2, 3, 4, 5, 7, 12, 13, 15, 16, 17, 
 - **Sayfalar sekme başına tutulur** (`PageStacks`); aynı sekmeye yeniden basmak yığını boşaltır.
 - **Sayfa geçişi:** yeni sayfa kurulduktan iki kare sonra kayar; kayan sayfa `CompositingStrategy.Offscreen` ile tek resimdir, alttaki sayfanın bulanıklığı bir kez alınan küçük resimdir. Sayfa renkleri (`rememberListColors`) saklanır ve ilk gelişte akmadan yerine oturur. `rememberCoverShade` ve gezinmenin rengi çizerken okunur; şarkı değişince ekran yeniden kurulmaz.
 
+## 0.31.0: tanıma, DJ, geçiş, mix (25.12.2026)
+
+- **Şarkı kimliği** (`tags/SongIdentity`): etiketteki sanatçıya körü körüne inanılmaz; videodan inen dosyada orada kanal yazar. Ad bütün olası biçimlerde okunur (tire, ters sıra, tırnak, "by", alt çizgi, albüm araya girmiş), her okuma Deezer araması ile sınanır. Kazanan, yazının en çoğunu açıklayan ve süresi 35 saniye içinde tutan şarkıdır; emin olunamazsa dokunulmaz. Cover, karaoke ve benzeri adlar değiştirilmez. Albüm ve kapak ancak süre 5 saniye içinde tutuyorsa alınır. Elle düzenlenen şarkıya dokunulmaz, dosya değişmez.
+- `identity_version` ayarı değişince herkes bir kez daha sorulur. İnternetsizken kütüphanede en az iki şarkısı olan sanatçı adı adın içinde aranır (`NameCleaner`).
+- **Çeviri kaybolmaz:** söz yenilenirken (`LyricsTranslation.carry`) aynı kalan satırlar çevirisini korur; kalan satır varsa kaynak `yarim` olur ve yalnız onlar çevrilir. Aynı söz başka kayıtta çevrilmişse oradan alınır.
+- **DJ'in sözleri** 1000'i aşkındır (`dj_*`). `SaidLines` söylenenlerin yerini `dj-soylenen.txt` içinde tutar; küme bitmeden hiçbiri yinelenmez.
+- **Vuruş ve ölçü** (`mix/BeatFinder`): tempo 50 saniyeden, vuruşların yeri karışımın geçeceği 16 saniyeden okunur; vuruşlar tek tek izlenir, "bir"in yeri 16 özellikle (davul, bas, akor ve tını değişimi) bulunur. `trust` ve `bar` artık 0-1 arası ihtimaldir, ağırlıklar elle işaretli 500 parçadan (GTZAN-Rhythm). Eski ölçümler (`method` 0) kullanılmaz, yeniden ölçülür; veritabanı 9.
+- **Efektler** (`MixStyle`): `BLEND` iki taraf da kesinse; `SOFT` ölçü başı kesin değilse, kısa ve gelenin davulu geç; tempolar uymuyorsa ya da tonlar çatışıyorsa sırayla `ROLL` (sıklaşan döngü), `ECHO`, `BRAKE` (duran plak); hiçbiri olmuyorsa `FADE`.
+- **Mix kapağı** (`components/MixArt`) iki uygulamada ortaktır. Son mixler ayarlarda durur (`PastMixes`). Mix hazırlanırken `LocalMaking` doludur; oynatıcıdaki ses biçimi hapının yerine `GlowPill` gelir.
+
 ## Bilgisayar uygulaması (25.12.2026)
 
 Eren'in kararı: Windows için yerel uygulama, Electron değil. **Compose Desktop**; sesi çözmek için **ffmpeg**, Windows'un kilidi ve medya tuşları için **JNA** (onaylandı). Bölüm 2'deki "tek Gradle modülü" kuralından sapma: ikinci modül `:desktop`.

@@ -11,8 +11,11 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
 
-/** Eşit aralıklı vuruşlar. Süreler saniye; [first] dörtlük ölçünün ilk vuruşlarından biri. */
-data class BeatGrid(val first: Double, val period: Double, val trust: Double) {
+/**
+ * Eşit aralıklı vuruşlar. Süreler saniye; [first] dörtlük ölçünün ilk vuruşlarından biri. [trust] vuruşların, [bar]
+ * ölçü başının doğru olma ihtimali (0-1); ikisi de elle işaretlenmiş 500 parçayla ayarlandı.
+ */
+data class BeatGrid(val first: Double, val period: Double, val trust: Double, val bar: Double = 1.0) {
     val bpm get() = 60 / period
 }
 
@@ -72,20 +75,28 @@ class RhythmMeter(private val rate: Int) {
 
     /** Yarım oktavlık bantların sınırları, dilim olarak. */
     private val edges = generateSequence(40.0) { it * sqrt(2.0) }.takeWhile { it < minOf(16_000.0, rate * 0.48) }.map { (it * SIZE / rate).roundToInt() }.distinct().toList().toIntArray()
-    private var before = DoubleArray(edges.size - 1)
-    private val flux = Track()
-    private val low = Track()
     private val power = Track()
 
     // Ton için dörtte bir hız ve üçte bir saniyelik pencere: pes seslerde yarım ses ancak böyle ayrılır.
     private val slow = Fft(LONG)
     private val slowRe = DoubleArray(LONG)
     private val slowIm = DoubleArray(LONG)
+    private val slowRing = DoubleArray(LONG)
+    private val slowWindow = DoubleArray(LONG) { 0.5 - 0.5 * cos(2 * PI * it / LONG) }
     private var slowAt = 0
+    private val slowHop = rate / 4 / NOTES
+    private var slowWaiting = LONG
     private var quarter = 0
     private var held = 0.0
-    private val chroma = DoubleArray(12)
+
+    /** Bütün şarkının sesleri: on iki ezgi, on iki bas. Gürültülü yerler ötekileri bastırmasın diye karekökleri toplanır. */
+    private val chroma = DoubleArray(24)
     private val pitch = IntArray(LONG / 2) { k -> (k * rate / 4.0 / LONG).let { hz -> if (hz in 110.0..1_800.0) ((12 * log2(hz / 440)).roundToInt() + 9).mod(12) else -1 } }
+    private val deep = IntArray(LONG / 2) { k -> (k * rate / 4.0 / LONG).let { hz -> if (hz in 38.0..200.0) ((12 * log2(hz / 440)).roundToInt() + 9).mod(12) else -1 } }
+
+    /** Saniyede yüz kez bütün bantların yüksekliği; saniyede on kez on iki ses ve on iki bas sesi. */
+    private val bands = Track()
+    private val notes = Track()
 
     private class Track {
         var values = FloatArray(16_384)
@@ -101,10 +112,11 @@ class RhythmMeter(private val rate: Int) {
     fun add(x: Double) {
         held += x
         if (++quarter == 4) {
-            slowRe[slowAt] = held * (0.5 - 0.5 * cos(2 * PI * slowAt / LONG))
+            slowRing[slowAt] = held
+            slowAt = (slowAt + 1) % LONG
             held = 0.0
             quarter = 0
-            if (++slowAt == LONG) tones()
+            if (--slowWaiting == 0) tones()
         }
         ring[at] = x
         at = (at + 1) % SIZE
@@ -124,27 +136,31 @@ class RhythmMeter(private val rate: Int) {
         for (i in SIZE - hop until SIZE) ring[(at + i) % SIZE].let { sum += it * it }
         power.add(sum / hop)
         fft.run(re, im)
-        var rise = 0.0
-        var bass = 0.0
         val now = DoubleArray(edges.size - 1)
         for (band in now.indices) {
             var energy = 0.0
             for (k in edges[band] until maxOf(edges[band + 1], edges[band] + 1)) energy += re[k] * re[k] + im[k] * im[k]
             now[band] = ln(1 + 30 * sqrt(energy) / SIZE * 64)
-            val up = (now[band] - before[band]).coerceAtLeast(0.0)
-            rise += up
-            if (edges[band] * rate / SIZE < 160) bass += up
         }
-        before = now
-        flux.add(rise)
-        low.add(bass)
+        now.forEach(bands::add)
     }
 
     private fun tones() {
-        slowAt = 0
-        slowIm.fill(0.0)
+        slowWaiting = slowHop
+        for (i in 0 until LONG) {
+            slowRe[i] = slowRing[(slowAt + i) % LONG] * slowWindow[i]
+            slowIm[i] = 0.0
+        }
         slow.run(slowRe, slowIm)
-        for (k in 1 until LONG / 2) if (pitch[k] >= 0) chroma[pitch[k]] += sqrt(slowRe[k] * slowRe[k] + slowIm[k] * slowIm[k])
+        val now = DoubleArray(24)
+        for (k in 1 until LONG / 2) {
+            if (pitch[k] < 0 && deep[k] < 0) continue
+            val size = sqrt(slowRe[k] * slowRe[k] + slowIm[k] * slowIm[k])
+            if (pitch[k] >= 0) now[pitch[k]] += size
+            if (deep[k] >= 0) now[12 + deep[k]] += size
+        }
+        for (i in now.indices) chroma[i] += sqrt(now[i])
+        now.forEach(notes::add)
     }
 
     fun result(): SongShape? {
@@ -160,14 +176,14 @@ class RhythmMeter(private val rate: Int) {
         // İki saniyelik pencere dolu bölümü bulur, kısa pencere onun tam yerini.
         val bodyStart = (start until end step 10).firstOrNull { db(it, it + 200) > whole - 6 }?.let { near -> (near..near + 200 step 5).firstOrNull { db(it, it + 40) > whole - 6 } } ?: start
         val bodyEnd = (end downTo start + 200 step 10).firstOrNull { db(it - 200, it) > whole - 6 }?.let { near -> (near downTo near - 200 step 5).firstOrNull { db(it - 40, it) > whole - 6 } } ?: end
-        fun grid(from: Int, to: Int) = grid(flux.cut(from, to), low.cut(from, to))?.let { found ->
-            val first = found.first + from / FPS.toDouble()
-            // İlk vuruş negatif kalmasın; ölçü başı korunur.
-            found.copy(first = if (first < 0) first + 4 * found.period else first)
-        }
+        val wide = edges.size - 1
+        // Tempo ve ölçü bölümün tamamından, vuruşların yeri karışımın geçeceği yerden okunur: canlı çalan grubun temposu oynar.
+        fun grid(from: Int, to: Int, near: IntRange) = BeatFinder(bands.cut(from * wide, to * wide), wide, notes.values, notes.size / 24, from).find(near.first - from, near.last - from)
+        val headTo = minOf(start + SPAN, end)
+        val tailFrom = maxOf(bodyEnd - SPAN, 0)
         return SongShape(
             start / 100.0, end / 100.0, bodyStart / 100.0, bodyEnd / 100.0,
-            grid(start, minOf(start + SPAN, end)), grid(maxOf(bodyEnd - SPAN, 0), bodyEnd), key(chroma),
+            grid(start, headTo, (bodyStart - NEAR / 3).coerceIn(start, maxOf(start, headTo - NEAR)).let { it..minOf(it + NEAR, headTo) }), grid(tailFrom, bodyEnd, maxOf(bodyEnd - NEAR, tailFrom)..bodyEnd), key(chroma),
         )
     }
 
@@ -176,97 +192,29 @@ class RhythmMeter(private val rate: Int) {
         private const val LONG = 4_096
         private const val FPS = 100
 
+        /** Seslerin saniyede kaç kez yazıldığı. */
+        private const val NOTES = 10
+
         /** Vuruşların arandığı bölüm: 50 saniye. */
         private const val SPAN = 5_000
 
+        /** Yerin arandığı kısa bölüm: 16 saniye, en uzun karışım kadar. */
+        private const val NEAR = 1_600
+
         /**
-         * Sabit tempolu ızgara. Önce ses yükselişlerinin kendini tekrar ettiği aralıklar bulunur, sonra her aday
-         * için aralık ve yer ince ince denenir; ızgaraya en çok yükseliş düşen kazanır.
+         * Dans müziğinden çıkarılmış ton profilleri (Faraldo): hangi seslerin ne kadar geçtiği hangi tona benziyor?
+         * Uzmanların işaretlediği 93 parçada tonu %52 tam, %76 uyumlu buldu; önceki profiller %34 ve %61.
          */
-        internal fun grid(flux: FloatArray, low: FloatArray): BeatGrid? {
-            val n = flux.size
-            if (n < 1_500) return null
-            val env = prepare(flux)
-            val bass = prepare(low)
-            val spread = sqrt(env.sumOf { (it * it).toDouble() } / n)
-            if (spread < 1e-6) return null
-            val acf = DoubleArray(MOST * 4 + 2)
-            for (lag in LEAST until acf.size) for (i in lag until n) acf[lag] += env[i].toDouble() * env[i - lag] / (n - lag)
-            fun wish(period: Double) = exp(-0.5 * (log2(period / 50) / 0.8).let { it * it })
-            fun comb(lag: Int) = (acf[lag] + 0.6 * acf[2 * lag] + 0.4 * maxOf(acf[4 * lag - 1], acf[4 * lag], acf[4 * lag + 1])) * wish(lag.toDouble())
-            val peaks = (LEAST + 1 until MOST).filter { comb(it) >= comb(it - 1) && comb(it) >= comb(it + 1) }.sortedByDescending(::comb).take(4)
-            var best: BeatGrid? = null
-            var bestScore = 0.0
-            for (lag in peaks) {
-                var period = lag - 1.2
-                val step = 0.25 / (n / lag)
-                while (period <= lag + 1.2) {
-                    var phase = 0.0
-                    while (phase < period) {
-                        val score = sample(env, phase, period) * wish(period)
-                        if (score > bestScore) {
-                            bestScore = score
-                            best = BeatGrid(phase, period, 0.0)
-                        }
-                        phase += 1.0
-                    }
-                    period += step
-                }
-            }
-            val found = best ?: return null
-            // Yer onda bir kareye dek inceltilir.
-            val phase = (-10..10).map { found.first + it / 10.0 }.maxBy { sample(env, it, found.period) }
-            // İki yarı aynı yeri göstermeli; tempo kayıyorsa ızgara güvenilmezdir.
-            fun drift(from: Int, to: Int): Double = (-12..12).map { it / 2.0 }.maxBy { shift -> sample(env, phase + shift, found.period, from, to) }
-            val apart = abs(drift(0, n / 2) - drift(n / 2, n))
-            val trust = if (apart > 3) 0.0 else sample(env, phase, found.period) / spread
-            // Ölçü başı: bas vuruşlarının en çok düştüğü dörtte bir.
-            val bar = (0 until 4).maxBy { sample(bass, phase + it * found.period, 4 * found.period) }
-            return BeatGrid((phase + bar * found.period) / FPS, found.period / FPS, trust)
-        }
+        private val MAJOR = doubleArrayOf(1.0, 0.0, 0.42, 0.0, 0.53, 0.37, 0.0, 0.77, 0.0, 0.38, 0.21, 0.30)
+        private val MINOR = doubleArrayOf(1.0, 0.0, 0.36, 0.39, 0.0, 0.38, 0.0, 0.74, 0.27, 0.0, 0.42, 0.23)
 
-        /** Çevresinin ortalamasından yüksek kısmı kalır, sonra hafifçe yumuşatılır ki on milisaniyelik kaymalar bağışlansın. */
-        private fun prepare(raw: FloatArray): FloatArray {
-            val n = raw.size
-            val sums = DoubleArray(n + 1)
-            for (i in 0 until n) sums[i + 1] = sums[i] + raw[i]
-            val sharp = FloatArray(n) { i ->
-                val from = maxOf(0, i - 40)
-                val to = minOf(n, i + 40)
-                (raw[i] - (sums[to] - sums[from]) / (to - from)).coerceAtLeast(0.0).toFloat()
-            }
-            val soft = FloatArray(n) { i -> 0.4f * sharp[i] + 0.24f * (sharp.getOrElse(i - 1) { 0f } + sharp.getOrElse(i + 1) { 0f }) + 0.06f * (sharp.getOrElse(i - 2) { 0f } + sharp.getOrElse(i + 2) { 0f }) }
-            // Tek tük çok güçlü vuruşlar ızgarayı kendine çekmesin.
-            val limit = 4 * sqrt(soft.sumOf { (it * it).toDouble() } / n).toFloat()
-            val mean = soft.sumOf { minOf(it, limit).toDouble() }.toFloat() / n
-            return FloatArray(n) { minOf(soft[it], limit) - mean }
-        }
+        /** Basın payı: kök sesi çoğu kez o söyler. */
+        private const val DEEP = 0.3
 
-        private fun sample(env: FloatArray, phase: Double, period: Double, from: Int = 0, to: Int = env.size): Double {
-            var sum = 0.0
-            var count = 0
-            var t = phase
-            if (t < from) t += kotlin.math.ceil((from - t) / period) * period
-            while (t < to - 1) {
-                val i = t.toInt()
-                if (i >= 0) {
-                    val part = t - i
-                    sum += env[i] * (1 - part) + env[i + 1] * part
-                    count++
-                }
-                t += period
-            }
-            return if (count == 0) 0.0 else sum / count
-        }
-
-        private const val LEAST = 33
-        private const val MOST = 86
-
-        /** Krumhansl'ın ton profilleri: hangi seslerin ne kadar geçtiği hangi tona benziyor? */
-        private val MAJOR = doubleArrayOf(6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88)
-        private val MINOR = doubleArrayOf(6.33, 2.68, 3.52, 5.38, 2.60, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17)
-
-        internal fun key(chroma: DoubleArray): Int? {
+        internal fun key(heard: DoubleArray): Int? {
+            val tune = (0 until 12).sumOf { heard[it] } + 1e-9
+            val bass = (12 until 24).sumOf { heard[it] } + 1e-9
+            val chroma = DoubleArray(12) { heard[it] / tune + DEEP * heard[12 + it] / bass }
             fun match(profile: DoubleArray, root: Int): Double {
                 val a = chroma.average()
                 val b = profile.average()

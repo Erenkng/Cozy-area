@@ -22,7 +22,7 @@ class MixDirector(private val songs: SongDao, private val sound: SongSound) {
     /** Bu iki şarkının karışımı; olmuyorsa null. [gains] eşit sesin kazançları, desibel. */
     suspend fun prepare(pair: MixPair, gains: (String) -> Double): ReadyMix? {
         val shapes = songs.shapes(listOf(pair.fromSong, pair.toSong)).first().associate { it.songId to it.shape() }
-        val plan = MixPlan.of(shapes[pair.fromSong] ?: return null, shapes[pair.toSong] ?: return null) ?: return null
+        val plan = MixPlan.of(shapes[pair.fromSong] ?: return null, shapes[pair.toSong] ?: return null, turn = (pair.fromSong * 31 + pair.toSong).mod(6L).toInt()) ?: return null
         val files = songs.files(listOf(pair.fromSong, pair.toSong)).associate { it.id to it.mediaUri }
         return try {
             val a = sound.read(files[pair.fromSong] ?: return null, plan.from - LEAD, plan.from + (if (plan.beats == 0) plan.fade else plan.beats * plan.periodA) + SPARE) ?: return null

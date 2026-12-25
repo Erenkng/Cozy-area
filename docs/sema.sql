@@ -188,9 +188,12 @@ CREATE TABLE song_shapes (                 -- şarkıların birbirine karışmas
   body_end_s REAL NOT NULL,
   head_first_s REAL,                       -- ilk 50 saniyede bir ölçü başı
   head_period_s REAL,                      -- iki vuruşun arası
-  head_trust REAL,                         -- 1'in altındaysa vuruşlara güvenilmez
+  head_trust REAL,                         -- vuruşların doğru olma ihtimali, 0-1
   tail_first_s REAL,                       -- son 50 saniye için aynısı
   tail_period_s REAL,
   tail_trust REAL,
-  music_key INTEGER                        -- 0-11 majör, 12-23 minör
+  music_key INTEGER,                       -- 0-11 majör, 12-23 minör
+  head_bar REAL,                           -- ölçü başının doğru olma ihtimali, 0-1
+  tail_bar REAL,
+  method INTEGER NOT NULL DEFAULT 0        -- ölçen yöntem; eskisi yeniden ölçülür
 );

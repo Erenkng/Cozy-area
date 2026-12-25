@@ -127,14 +127,14 @@ object MixRender {
         val thin = Sweep()
         val open = Sweep()
         // Yankı: gidenin son vuruşu yarım vuruş arayla söner.
-        val line = if (plan.echo) DoubleArray(2 * (plan.periodA / 2 * rate).roundToInt()) else null
+        val line = if (plan.style.cuts) DoubleArray(2 * (plan.periodA / 2 * rate).roundToInt()) else null
         val cut = length / 2
         // Bas süzgeci otursun diye biraz önceden başlanır; o kısım yazılmaz.
         for (n in -WARM until total) {
             val t = n / rate
             val beat = if (n < 0) 0.0 else plan.beatAt(t)
             val x = if (plan.beats == 0) t / plan.fade else beat / plan.beats
-            val placeA = if (plan.beats == 0 || n < 0) from + n.toDouble() else from + beat * plan.periodA * rate
+            val placeA = if (plan.style.cuts && n >= 0) from + played(plan, n, cut, rate) else if (plan.beats == 0 || n < 0) from + n.toDouble() else from + beat * plan.periodA * rate
             // Sonu tam [join]'e denk gelir: gelen, kendi hızında, örneği örneğine canlı sese bağlanır.
             val placeB = if (n >= length) (join + (n - length)).toDouble() else if (plan.beats == 0) join - length + n.toDouble() else if (n < 0) join - plan.beats * plan.periodB * rate + n else join - (plan.beats - beat) * plan.periodB * rate
             going.read(placeA)
@@ -149,9 +149,13 @@ object MixRender {
             val lowB = sin(swap)
             if (line != null) {
                 // Kesime doğru gidenin altı boşalır, kesimde susar; gelen aynı örnekte bütün gücüyle girer.
-                thin.tune(30 * 14.0.pow(smooth(x * 2)))
-                val send = if (n in cut - (plan.periodA * rate).toInt() until cut) 1.0 else 0.0
-                val dry = 1 - smooth((n - cut + EDGE / 2) / EDGE)
+                val roll = plan.style == MixStyle.ROLL
+                val brake = plan.style == MixStyle.BRAKE
+                thin.tune(30 * (if (roll) 34.0 else if (brake) 1.0 else 14.0).pow(smooth(x * 2)))
+                // Döngüde yalnız son çeyrekler, duran plakta hiçbir şey yankılanmaz.
+                val send = if (brake) 0.0 else if (n in cut - (plan.periodA * (if (roll) 0.5 else 1.0) * rate).toInt() until cut) (if (roll) 0.5 else 1.0) else 0.0
+                // Duran plağın son sesi kesilmeden söner.
+                val dry = (1 - smooth((n - cut + EDGE / 2) / EDGE)) * (if (brake) 1 - smooth(((n - cut) / rate / plan.periodA + 0.45) / 0.45) else if (roll) seam(plan, n, cut, rate) else 1.0)
                 val drop = smooth((n - cut + EDGE) / EDGE)
                 val tail = if (n < cut) 0.0 else 0.85 * (1 - smooth((x - 0.5) * 2))
                 for (c in 0..1) {
@@ -167,9 +171,10 @@ object MixRender {
             }
             // Giden, ikinci yarıda incelerek uzaklaşır; gelen, başta perdenin arkasından gelir gibi boğuk açılır.
             val away = smooth((x - 0.45) / 0.15)
-            val near = smooth((x - 0.25) / 0.2)
+            // Ölçü başı kesin değilken gelen, davulu duyulmadan süzgeç arkasında bekler.
+            val near = if (plan.style == MixStyle.SOFT) smooth((x - 0.5) / 0.2) else smooth((x - 0.25) / 0.2)
             thin.tune(30 * 30.0.pow(smooth((x - 0.45) / 0.55)))
-            open.tune(500 * 30.0.pow((x / 0.45).coerceIn(0.0, 1.0)))
+            if (plan.style == MixStyle.SOFT) open.tune(320 * 40.0.pow(((x - 0.3) / 0.4).coerceIn(0.0, 1.0))) else open.tune(500 * 30.0.pow((x / 0.45).coerceIn(0.0, 1.0)))
             for (c in 0..1) {
                 val a = (going.out[c] - going.bass[c]) * highA + going.bass[c] * lowA
                 val b = if (n >= length) coming.out[c] else (coming.out[c] - coming.bass[c]) * highB + coming.bass[c] * lowB
@@ -180,6 +185,40 @@ object MixRender {
         }
         limit(sound)
         return Mix(ShortArray(total * 2) { (sound[it] * 32_768).roundToInt().coerceIn(-32_768, 32_767).toShort() }, from, length, join, mark(a, from), mark(b, join))
+    }
+
+    /**
+     * Kesimli geçişte gidenin [n]'inci karede okunan yeri, [MixPlan.from]'dan. Döngü: ilk vuruş olduğu gibi, ikinci onun
+     * yinelenmesi, üçüncü ilk yarının iki kez, dördüncü ilk çeyreğin dört kez çalınması. Plak: son iki vuruşta hız sıfıra iner.
+     */
+    private fun played(plan: MixPlan, n: Int, cut: Int, rate: Double): Double {
+        val beat = plan.periodA * rate
+        if (n >= cut) return n.toDouble()
+        return when (plan.style) {
+            MixStyle.ROLL -> {
+                val b = n / beat
+                when {
+                    b < 1 -> n.toDouble()
+                    b < 2 -> (b - 1) * beat
+                    b < 3 -> (b - 2).mod(0.5) * beat
+                    else -> (b - 3).mod(0.25) * beat
+                }
+            }
+            MixStyle.BRAKE -> {
+                val start = cut - 2 * beat
+                if (n < start) n.toDouble() else ((n - start) / (2 * beat)).let { t -> start + 2 * beat * (t - t.pow(2.4) / 2.4) }
+            }
+            else -> n.toDouble()
+        }
+    }
+
+    /** Döngünün ek yerleri üç milisaniyede kısılıp açılır; çıtlamaz. */
+    private fun seam(plan: MixPlan, n: Int, cut: Int, rate: Double): Double {
+        val b = n / (plan.periodA * rate)
+        if (b < 0.9 || n >= cut) return 1.0
+        val piece = if (b < 2) 1.0 else if (b < 3) 0.5 else 0.25
+        val away = minOf(b.mod(piece), piece - b.mod(piece)) * plan.periodA
+        return smooth(away / 0.003)
     }
 
     private fun mark(pcm: Pcm, at: Long) = ((at - Mix.MARK_LEAD - pcm.start) * 2).toInt().let { i -> ShortArray(Mix.MARK * 2) { pcm.samples.getOrElse(i + it) { 0 } } }
