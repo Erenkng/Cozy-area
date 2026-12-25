@@ -1,5 +1,6 @@
 package com.eren.muzik.pc
 
+import com.eren.muzik.catalog.Suggester
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.Job
 import java.util.concurrent.atomic.AtomicInteger
@@ -217,6 +218,7 @@ class PcContainer(val dir: File, val tools: Tools, ui: kotlinx.coroutines.Corout
     )
 
     val fresh = FreshFinder(library, { queueRepo.plays().first() }, catalog, follows, clock)
+    val suggester = Suggester(library, database.playbackDao(), catalog, follows, clock)
     val downloads = DownloadRepo(database.downloadDao(), clock)
     val ownSources = OwnSources(http, { settings.ownSources.first() }) { PcSecrets(dir, "kaynak-$it").get() }
     val downloader = DownloadEngine(

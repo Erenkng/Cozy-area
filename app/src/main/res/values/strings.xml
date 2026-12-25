@@ -189,6 +189,8 @@
     <string name="news_glass_text">Altından geçen kapaklar süzülür. Şarkıya basılı tut, gerisi bulanıklaşsın.</string>
     <string name="news_dj">DJ’in yeni hali.</string>
     <string name="news_dj_text">Neyi ne zaman dinlediğine bakıp çalar, arada iki laf eder. Ana ekrandaki kartından başlat.</string>
+    <string name="news_for_you">Her gün senin için.</string>
+    <string name="news_for_you_text">Ana sayfa, dinlediklerine göre hiç duymadığın şarkılar seçer. Karışımlarının kapakları da artık yaşıyor.</string>
     <string name="news_pc">Bilgisayarda da Müzik.</string>
     <string name="news_pc_text">Windows için ayrı bir uygulama. Beğenilerin ve listelerin ev ağından geçer, telefonun da kumanda olur. Ayarlar, Bilgisayar’dan eşleş.</string>
     <string name="news_car">Arabada da Müzik.</string>

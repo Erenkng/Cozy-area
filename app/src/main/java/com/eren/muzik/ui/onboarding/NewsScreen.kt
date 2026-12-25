@@ -1,5 +1,7 @@
 package com.eren.muzik.ui.onboarding
 
+import com.eren.muzik.ui.components.LiveCover
+import com.eren.muzik.ui.components.CoverStyle
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.ui.draw.clip
@@ -116,6 +118,7 @@ import kotlin.math.sin
 
 /** Güncellemeyle gelen özellik. [since] geldiği sürüm kodu; o sürümden önce son kez bakan görür. */
 enum class News(val since: Int, @param:StringRes val title: Int, @param:StringRes val text: Int) {
+    FOR_YOU(46, R.string.news_for_you, R.string.news_for_you_text),
     PC(44, R.string.news_pc, R.string.news_pc_text),
     TOUCH(42, R.string.news_touch, R.string.news_touch_text),
     CAR(42, R.string.news_car, R.string.news_car_text),
@@ -152,6 +155,7 @@ fun NewsScreen(news: List<News>, covers: List<SongListItem>, onDone: () -> Unit)
             Box(Modifier.fillMaxSize()) {
                 Box(Modifier.fillMaxSize().clearAndSetSemantics { }) {
                     when (item) {
+                        News.FOR_YOU -> ForYouShow()
                         News.PC -> PcShow(covers)
                         News.TOUCH -> TouchShow(covers)
                         News.CAR -> CarShow(covers)
@@ -194,6 +198,28 @@ private val COLORS = listOf(0xFFFF8A1F, 0xFF1F7FB5, 0xFFD6246E, 0xFF2F9E7A, 0xFF
 private fun Art(covers: List<SongListItem>, index: Int, modifier: Modifier, corner: Int = 24) {
     val song = covers.getOrNull(index)
     Cover(song?.coverKey, song?.coverColor ?: COLORS[index % COLORS.size], modifier, large = true, shape = RoundedCornerShape(corner.dp))
+}
+
+/** Hareketli kapaklar üç sütunda, ters yönlere süzülür. */
+@Composable
+private fun ForYouShow() = BoxWithConstraints(Modifier.fillMaxSize()) {
+    val names = listOf(
+        R.string.mix_daily to CoverStyle.SUNRISE, R.string.mix_energy to CoverStyle.RAYS, R.string.discovery to CoverStyle.CONTOUR, R.string.mix_repeat to CoverStyle.RINGS, R.string.mix_chill to CoverStyle.SILK, R.string.mix_long to CoverStyle.ROAD,
+    )
+    val time = clock(36)
+    val tile = maxWidth * 0.46f
+    val ground = MaterialTheme.colorScheme.background
+    Row(
+        Modifier.fillMaxWidth().height(maxHeight * 0.6f).clipToBounds().drawWithContent { drawContent(); drawRect(Brush.verticalGradient(0.55f to Color.Transparent, 1f to ground)) }.padding(horizontal = maxWidth * 0.025f),
+        Arrangement.spacedBy(maxWidth * 0.03f),
+    ) {
+        repeat(2) { column ->
+            // Üç kapak bir tur; ikinci üç birincinin aynısıdır, başa dönüş görünmez.
+            Column(Modifier.wrapContentHeight(Alignment.Top, unbounded = true).graphicsLayer { val way = time.value / 36f; translationY = -(if (column == 0) way else 1f - way) * 3 * (tile + 12.dp).toPx() }, Arrangement.spacedBy(12.dp)) {
+                repeat(6) { i -> names[(i % 3) * 2 + column].let { (name, style) -> LiveCover(stringResource(name), style, Modifier.size(tile)) } }
+            }
+        }
+    }
 }
 
 /** Bilgisayar penceresi ve önünde kumanda olan telefon; şarkı ikisinde birlikte değişir. */

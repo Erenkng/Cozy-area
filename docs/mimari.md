@@ -607,6 +607,15 @@ Eren yirmi seçenekten on ikisini seçti (1, 2, 3, 4, 5, 7, 12, 13, 15, 16, 17, 
 - **Sayfalar sekme başına tutulur** (`PageStacks`); aynı sekmeye yeniden basmak yığını boşaltır.
 - **Sayfa geçişi:** yeni sayfa kurulduktan iki kare sonra kayar; kayan sayfa `CompositingStrategy.Offscreen` ile tek resimdir, alttaki sayfanın bulanıklığı bir kez alınan küçük resimdir. Sayfa renkleri (`rememberListColors`) saklanır ve ilk gelişte akmadan yerine oturur. `rememberCoverShade` ve gezinmenin rengi çizerken okunur; şarkı değişince ekran yeniden kurulmaz.
 
+## 0.33.0: öneriler, hareketli kapaklar, karşılama (25.12.2026)
+
+- **Öneriler** (`catalog/Suggester`, `TasteRank`): dinleme geçmişinden sanatçı başına puan çıkar (30 günde yarılanır; bitirilen artırır, yarım dakikadan önce geçilen düşürür, beğeni ve takip kalıcı). En sevilen yedi sanatçının ve her gün değişen bir başkasının çevresi Deezer'ın sanatçı radyosundan alınır. Birden çok sevilenin çevresinde çıkan şarkı öne geçer; kitaplıktakiler, dinlenmişler ve sevilmeyen sanatçılar elenir; bir sanatçıdan en çok iki şarkı. Zar günden gelir: aynı gün aynı liste. Hesap telefondadır, dışarı yalnız sanatçı adı gider. İnternet yoksa raf görünmez, ana sayfanın geri kalanı beklemez.
+- **Sakin ve hareketli karışım** (`Mood`): ölçülmüş yükseklik ve güvenilen tempo, kitaplığın kendi ortalamasına göre. En az 24 ölçülmüş şarkı gerekir.
+- **Yeni çıkanlar karışımı:** katalog listesi `yeni-<albümler>`; sevilen sanatçıların son dört aydaki albümlerinden üçer şarkı.
+- **Hareketli kapak** (`ui/components/LiveCover`): on beş desen tek gölgelendiricide, 48 saniyelik döngüde; bütün hızlar döngünün tam katıdır, ek yeri görünmez. Bilgisayarda da aynı dosya.
+- **Karşılama** (`ui/onboarding/WelcomeShow`): plak gerçek bir disk gibi hesaplanır (ışın ile yatık diskin kesişimi, oluklara dik yansıma). Saat yalnız çizimde okunur. Animasyonlar kapalıysa her sahne tek karedir ve bekleme yoktur.
+- **İndirme satırının kapağı** kitaplıktan gelir (`DownloadRow`): katalogdan listeye girmiş şarkının resim adresi yoktur.
+
 ## 0.31.0: tanıma, DJ, geçiş, mix (25.12.2026)
 
 - **Şarkı kimliği** (`tags/SongIdentity`): etiketteki sanatçıya körü körüne inanılmaz; videodan inen dosyada orada kanal yazar. Ad bütün olası biçimlerde okunur (tire, ters sıra, tırnak, "by", alt çizgi, albüm araya girmiş), her okuma Deezer araması ile sınanır. Kazanan, yazının en çoğunu açıklayan ve süresi 35 saniye içinde tutan şarkıdır; emin olunamazsa dokunulmaz. Cover, karaoke ve benzeri adlar değiştirilmez. Albüm ve kapak ancak süre 5 saniye içinde tutuyorsa alınır. Elle düzenlenen şarkıya dokunulmaz, dosya değişmez.

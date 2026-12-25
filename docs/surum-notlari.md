@@ -1,5 +1,9 @@
 **Telefon:** Android 16 ya da yenisi, 64 bit ARM (`.apk`). **Bilgisayar:** Windows 10 ya da 11, 64 bit (`.msi`).
 
+- **Senin için seçtiklerimiz:** ana sayfa her gün, dinlediklerine, bitirdiklerine, beğendiklerine ve geçtiklerine bakıp kitaplığında olmayan şarkılar önerir. Hangi sanatçı için önerildiği altında yazar. Hesap telefonunda yapılır.
+- **Hareketli kapaklar:** “Sana özel” karışımların her birinin kendi canlı kapağı var; karışımı açınca başlıkta da hareket eder. Yeni karışımlar: Sakin karışım, Haydi, kalk!, Yeni çıkanlar karışımı.
+- **Karşılama baştan çekildi:** karanlıkta gerçek bir plak, çevresinde dolaşan kamera ve senin kapakların.
+- **Düzeltme:** listeden indirilen şarkıların kapağı indirme sayfasında görünüyor.
 - **Sekiz yeni geçiş efekti:** reverb içinde eriyen bitiş, reverb ile kesim, su altına batma, jet sesi, bitişi döngüye alıp köprü yapma, yükseliş, kesik kesik ve plağı geri sarma. Hangisinin geleceğini şarkıların temposu ve ölçüsü belirler.
 - **Windows uygulaması:** kitaplık yan yana sütunlarda, ana sayfa sinema gibi, albümler kapak akışında, sözler duvar boyu. DJ sayfasında kolu elle iterek şarkıdan şarkıya geçilen bir masa, bütün şarkıların bir haritası, `Ctrl + F` ile her yerden açılan arama ve telefon boyunda yan pencere var. YouTube, mix, DJ ve indirme de içinde.
 - **Telefonla eşleşme:** beğenilerin, listelerin ve geçmişin ev ağından, şifreli olarak bilgisayara geçer; telefon bilgisayarın kumandası olur. Ayarlar, Bilgisayar.

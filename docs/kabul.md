@@ -260,3 +260,15 @@ Ekran görüntüsüyle: iki satırlık ad, açık ve masada katlanabilirde şark
 
 - Denenmedi: yeni geçişlerin kulağa gelişi, telefonda; YouTube'dan gerçek mix.
 - Denenmedi: gerçek telefon ile gerçek bilgisayar aynı modemde; Windows'ta sesin kulağa gelişi, medya tuşları, saat yanı simgesi; YouTube'dan çalma ve indirme (bu makinelerden YouTube'a ulaşılamıyor); ekran kartıyla akıcılık.
+
+## 0.33.0 (25.12.2026)
+
+| Ölçüt | Sonuç |
+| --- | --- |
+| Öneri bilinen, dinlenmiş ya da sevilmeyen sanatçının şarkısını vermez; aynı gün değişmez; sanatçı başına en çok iki şarkı | Geçti (birim test) |
+| Sakin ve hareketli karışım ayrılır, yarım tempo aldatmaz | Geçti (birim test) |
+| On beş kapağın her biri ayrı desende hareket eder | Geçti (gerçek gölgelendiriciyle, bilgisayarda video) |
+| Karşılamanın altı sahnesi, dokunma, son çekim | Geçti (gerçek gölgelendiriciyle, bilgisayarda video) |
+| Öneri rafları ana sayfada | Geçti (ekran görüntüsü, örnek verilerle) |
+
+- Denenmedi: gerçek dinleme geçmişiyle önerilerin isabeti; kapakların ve karşılamanın telefondaki akıcılığı; indirme sayfasında kapak, telefonda.
