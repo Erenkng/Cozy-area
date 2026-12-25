@@ -1,0 +1,183 @@
+package com.eren.muzik.ui.dj
+
+import android.graphics.RuntimeShader
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameMillis
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ShaderBrush
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.eren.muzik.ui.components.SHADE
+import com.eren.muzik.ui.motion.Motion
+import com.eren.muzik.ui.player.BeatFlow
+import com.eren.muzik.ui.player.eye
+import com.eren.muzik.ui.player.rememberMeshColors
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlin.math.exp
+
+/**
+ * DJ'in kendisi bir nesne değil, ışıktır: ekranın üstü kapağın renkleriyle aydınlanır, aşağı doğru geceye karışır.
+ * Konuşurken her sözcük ufku dalga gibi yükseltir; müzik çalarken vuruşla kabarır. [mood] değişince renkler hızla akıp
+ * yeni düzene girer. [word] söylenen sözcük sayısı. [edge] ışığın indiği yer; 2 ise bütün alan aydınlıktır.
+ */
+@Composable
+internal fun DjHorizon(coverKey: String?, coverColor: Int?, playing: Boolean, talking: Boolean, working: Boolean, word: Int, mood: String?, beat: BeatFlow, modifier: Modifier, edge: Float = 0.52f) {
+    val running = playing || talking || working
+    var time by remember { mutableFloatStateOf(4f) }
+    val said = remember { FloatArray(WORDS) { -10f } }
+    val voice by animateFloatAsState(if (talking) 1f else 0f, tween(if (talking) 260 else 800), label = "ses")
+    val alive by animateFloatAsState(if (running) 1f else 0f, tween(800), label = "canlı")
+    val busy by animateFloatAsState(if (working) 1f else 0f, tween(500), label = "hazırlanıyor")
+    val spin = remember { Animatable(0f) }
+    LaunchedEffect(running) {
+        if (!Motion.enabled) return@LaunchedEffect
+        var last = withFrameMillis { it }
+        while (running || alive > 0.01f || voice > 0.01f) withFrameMillis { at ->
+            // Hazırlanırken hızlı akar: beklendiği anlaşılır.
+            time += (at - last).coerceIn(0, 50) / 1000f * (0.35f + 0.65f * alive + 2.5f * busy)
+            last = at
+        }
+    }
+    LaunchedEffect(word, talking) {
+        while (talking && Motion.enabled) {
+            said[said.indices.minBy { said[it] }] = time
+            // Ses motoru sözcükleri bildirmiyorsa ışık yine de oynasın.
+            delay(430)
+        }
+    }
+    var known by remember { mutableStateOf(mood) }
+    LaunchedEffect(mood) {
+        if (mood == null || mood == known || !Motion.enabled) return@LaunchedEffect
+        known = mood
+        launch { spin.animateTo(spin.value + 5f, tween(1_600, easing = FastOutSlowInEasing)) }
+    }
+
+    /** Sözcüklerin itkisi: hızla yükselir, yavaş iner. */
+    fun push(): Float {
+        var sum = 0f
+        for (at in said) {
+            val age = time - at
+            if (age in 0f..1.6f) sum += (age / 0.08f).coerceAtMost(1f) * exp(-age / 0.34f)
+        }
+        return (0.3f + 0.7f * sum.coerceAtMost(1f)) * voice
+    }
+    val colors = rememberMeshColors(coverKey, coverColor ?: IDLE, exact = true)
+    val night = MaterialTheme.colorScheme.background
+    val shader = remember { RuntimeShader(HORIZON) }
+    val brush = remember(shader) { ShaderBrush(shader) }
+    Spacer(
+        modifier.drawBehind {
+            shader.setFloatUniform("size", size.width, size.height)
+            shader.setFloatUniform("time", time + spin.value)
+            shader.setFloatUniform("talk", push())
+            shader.setFloatUniform("beat", beat.pulse.floatValue)
+            shader.setFloatUniform("edge", edge)
+            for (i in 0..3) eye(colors[i].value).let { shader.setFloatUniform("c$i", it[0], it[1], it[2]) }
+            eye(night).let { shader.setFloatUniform("night", it[0], it[1], it[2]) }
+            drawRect(brush)
+        },
+    )
+}
+
+/** Oynatıcıda DJ'in söylediği. */
+data class DjSaying(val line: String, val word: Int)
+
+/** Söylenen sözcükler parlak, sırası gelmeyenler soluk. Ses motoru sözcükleri bildirmiyorsa hepsi parlak. */
+@Composable
+internal fun SpokenLine(line: String, word: Int, talking: Boolean, style: TextStyle, modifier: Modifier = Modifier) {
+    val text = remember(line, word, talking) {
+        if (!talking || word <= 0) buildAnnotatedString { append(line) }
+        else buildAnnotatedString {
+            line.split(' ').forEachIndexed { i, part ->
+                if (i > 0) append(' ')
+                withStyle(SpanStyle(Color.White.copy(alpha = if (i < word) 1f else 0.45f))) { append(part) }
+            }
+        }
+    }
+    Text(text, modifier, Color.White, style = style)
+}
+
+/** Sözün boyu uzunluğuna göre: kısa söz ekranı doldurur, uzunu sığar. */
+@Composable
+internal fun stageStyle(line: String): TextStyle {
+    val size = if (line.length > 90) 26 else if (line.length > 52) 31 else 37
+    return MaterialTheme.typography.headlineLarge.copy(fontSize = size.sp, lineHeight = (size * 1.13f).sp, letterSpacing = (-0.7).sp)
+}
+
+/** Tam ekran oynatıcıda, konuşma sürerken kapağın yerinde: ışığın üstünde büyük söz. [shown] 0-1. */
+@Composable
+internal fun DjStage(saying: DjSaying, talking: Boolean, shown: State<Float>, modifier: Modifier) = Box(
+    modifier.graphicsLayer {
+        alpha = shown.value
+        translationY = (1f - shown.value) * 24.dp.toPx()
+    }.padding(horizontal = 24.dp),
+    Alignment.CenterStart,
+) { SpokenLine(saying.line, saying.word, talking, stageStyle(saying.line)) }
+
+private const val WORDS = 6
+
+/** Hiç şarkı yokken: sıcak kehribar. */
+private val IDLE = 0xFFFF7A1F.toInt()
+
+private const val HORIZON = SHADE + """
+uniform float2 size;
+uniform float time;
+uniform float talk;
+uniform float beat;
+uniform float edge;
+uniform float3 c0;
+uniform float3 c1;
+uniform float3 c2;
+uniform float3 c3;
+uniform float3 night;
+
+half4 main(float2 at) {
+    float x = at.x / size.x;
+    float y = at.y / size.y;
+    float t = time * 0.45;
+    float2 p = at / size.x * 1.35 + 3.0;
+    // Renkler birbirinin içine kıvrılır.
+    for (int i = 0; i < 4; i++) {
+        float f = float(i) + 1.0;
+        p += float2(0.55 / f * sin(f * 1.5 * p.y + t + f * 1.7), 0.50 / f * cos(f * 1.4 * p.x - t * 0.85 + f * 2.3));
+    }
+    float a = 0.5 + 0.5 * sin(p.x * 1.6 + p.y * 0.8);
+    float b = 0.5 + 0.5 * cos(p.y * 1.7 - p.x * 0.5 + 1.0);
+    float c = 0.5 + 0.5 * sin(p.x * 1.1 - p.y * 1.3 + 2.0);
+    // İki ana renk alanı kaplar; ötekiler yalnız dokunur, yoksa karışıp çamurlaşır. Tepede ana rengin aydınlığı parlar.
+    float3 glow = mix(c0, c1, smoothstep(0.15, 0.85, a));
+    glow = mix(glow, mix(c2, c3, smoothstep(0.3, 0.7, c)), smoothstep(0.70, 1.0, b) * 0.45);
+    glow = mix(glow, c0 * 1.13, smoothstep(0.60, 1.0, 1.0 - b) * 0.8);
+    glow *= 1.0 + 0.05 * talk + 0.035 * beat;
+    // Ufuk çizgisi ağır ağır salınır; söz ve vuruş onu yukarıdan aşağı doğru genişletir.
+    float line = edge + 0.030 * sin(x * 3.0 + time * 0.7) + 0.020 * sin(x * 5.0 - time * 0.4) + 0.020 * beat;
+    float lift = 0.07 * talk + talk * 0.09 * (sin(x * 4.2 + time * 4.6) + 0.6 * sin(x * 7.4 - time * 6.1 + 1.0));
+    float m = smoothstep(line + 0.24, line - 0.36, y - lift);
+    return half4(fromEye(mix(night, glow, m * m)) + half3(grain(at)), 1.0);
+}
+"""

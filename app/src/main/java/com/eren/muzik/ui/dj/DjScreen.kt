@@ -1,9 +1,5 @@
 package com.eren.muzik.ui.dj
 
-import com.eren.muzik.ui.theme.ReadableColor
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.ui.unit.sp
-import androidx.compose.foundation.layout.requiredSize
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -17,8 +13,6 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.material3.Icon
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.width
@@ -46,7 +40,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -152,8 +145,8 @@ class DjViewModel(app: Application) : AndroidViewModel(app) {
 }
 
 /**
- * DJ'in sahnesi: ekranın tamamı onundur. Ortada kendisi, altında ne çaldığı ve neden, bölümün şarkıları ve başparmağın
- * altında üç büyük düğme. İstek ve ayarlar kendi panellerinde açılır, sahneyi kalabalıklaştırmaz.
+ * DJ'in sahnesi: ekranın üstü kapağın ışığıdır, üstünde DJ'in sözü büyük yazıyla durur. Altta bölümün şarkıları ve
+ * başparmağın altında üç büyük düğme. İstek ve ayarlar kendi panellerinde açılır, sahneyi kalabalıklaştırmaz.
  */
 @Composable
 fun DjScreen(onBack: () -> Unit, viewModel: DjViewModel = viewModel()) {
@@ -167,30 +160,25 @@ fun DjScreen(onBack: () -> Unit, viewModel: DjViewModel = viewModel()) {
     var asking by rememberSaveable { mutableStateOf(false) }
     var settings by rememberSaveable { mutableStateOf(false) }
     val beat = rememberBeatFlow(viewModel.beat, BEAT, now.isPlaying && active)
-    val night = MaterialTheme.colorScheme.background
-    val ground by animateColorAsState(now.song?.coverColor?.let { Color(ReadableColor.ambient(it)) } ?: MaterialTheme.colorScheme.surfaceContainerHigh, Motion.colorFlow(), label = "zemin")
-    BoxWithConstraints(
-        // Misketin koyu camı belli olsun diye zemin kapağın renginde ama sakin.
-        Modifier.fillMaxSize().drawBehind { drawRect(Brush.verticalGradient(0f to ground, 0.62f to night, 1f to night)) }.statusBarsPadding().padding(bottom = LocalBottomSpace.current),
-    ) {
-        // Kısa ekranda küre küçülür, yine sığmazsa sayfa kayar.
-        val orb = ((maxHeight - (if (active) 468.dp else 388.dp)) / HALO).coerceIn(170.dp, minOf(maxWidth * 0.94f, 430.dp))
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = maxHeight), Arrangement.SpaceBetween, Alignment.CenterHorizontally) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        DjHorizon(now.song?.coverKey, now.song?.coverColor, active && now.isPlaying, talking, state.working, word, state.line, beat, Modifier.matchParentSize())
+        val tall = maxHeight
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = tall).statusBarsPadding().padding(bottom = LocalBottomSpace.current), Arrangement.SpaceBetween, Alignment.CenterHorizontally) {
             Row(Modifier.fillMaxWidth().padding(6.dp, 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconAction(R.drawable.ic_back, stringResource(R.string.back), onBack)
-                Text(stringResource(R.string.dj), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
-                IconAction(R.drawable.ic_settings, stringResource(R.string.dj_settings), { settings = true })
+                IconAction(R.drawable.ic_back, stringResource(R.string.back), onBack, tint = Color.White)
+                Text(stringResource(R.string.dj), Modifier.weight(1f), Color.White, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+                IconAction(R.drawable.ic_settings, stringResource(R.string.dj_settings), { settings = true }, tint = Color.White)
             }
-            // Dıştaki soluk ışık, başlığın ve adın arkasına taşar.
-            Box(Modifier.fillMaxWidth().height(orb * HALO), Alignment.Center) { Box(Modifier.requiredSize(orb)) { DjOrb(now.song?.coverColor, active && now.isPlaying, talking, state.working, word, state.line, beat, orb) } }
             AnimatedContent(
-                Triple(active, state.title, state.line), transitionSpec = { (fadeIn(Motion.colorFlow()) + slideInVertically(Motion.slowSpatial()) { it / 3 }) togetherWith fadeOut(Motion.fade()) }, label = "söz",
+                Triple(active, state.title, state.line), transitionSpec = { (fadeIn(Motion.colorFlow()) + slideInVertically(Motion.slowSpatial()) { it / 4 }) togetherWith fadeOut(Motion.fade()) }, label = "söz",
                 // Konuşma sesle duyuluyorsa ekran okuyucu üstüne konuşmasın; sessizken okusun.
-                modifier = Modifier.padding(horizontal = 24.dp).semantics { if (!talking) liveRegion = LiveRegionMode.Polite },
+                modifier = Modifier.padding(24.dp, 20.dp).semantics { if (!talking) liveRegion = LiveRegionMode.Polite },
             ) { (playing, title, line) ->
-                Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) {
-                    Text((if (playing) title else null) ?: stringResource(R.string.dj_hello), style = MaterialTheme.typography.headlineLarge.copy(fontSize = 28.sp, lineHeight = 34.sp), textAlign = TextAlign.Center)
-                    SpokenLine((if (playing) line else null) ?: stringResource(R.string.dj_intro), word, playing && talking, MaterialTheme.typography.bodyLarge)
+                Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
+                    if (playing && title != null) Text(title, color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.titleMedium)
+                    val big = (if (playing) line ?: title else null) ?: stringResource(R.string.dj_hello)
+                    SpokenLine(big, word, playing && talking, stageStyle(big))
+                    if (!playing) Text(stringResource(R.string.dj_intro), color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.bodyLarge)
                 }
             }
             state.problem?.let { problem ->
@@ -287,9 +275,6 @@ private fun DjSettings(viewModel: DjViewModel) = Column(Modifier.navigationBarsP
 }
 
 private const val BEAT = 60
-
-/** Kürenin yerleşimde kapladığı pay. */
-private const val HALO = 0.86f
 private val RESTS = listOf(1, 3, 7, 14)
 
 private val DjTaste.label: Int
@@ -347,19 +332,17 @@ fun DjCard(onOpen: () -> Unit, viewModel: DjViewModel = viewModel()) {
     val now by viewModel.now.collectAsStateWithLifecycle()
     val word by viewModel.word.collectAsStateWithLifecycle()
     val source = remember { MutableInteractionSource() }
-    Row(
-        Modifier.padding(16.dp, 12.dp, 16.dp, 0.dp).fillMaxWidth().pressScale(source, 0.98f).clip(RoundedCornerShape(32.dp)).background(Color.White.copy(alpha = 0.08f))
-            .clickable(source, null, role = Role.Button, onClick = onOpen).padding(4.dp, 4.dp, 14.dp, 4.dp),
-        Arrangement.spacedBy(6.dp), Alignment.CenterVertically,
-    ) {
-        DjOrb(now.song?.coverColor, active && now.isPlaying, talking, state.working, word, state.line, remember { BeatFlow() }, 104.dp)
-        Column(Modifier.weight(1f)) {
-            Text(state.title.takeIf { active } ?: stringResource(R.string.dj), style = MaterialTheme.typography.titleLarge, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(
-                (if (active) state.line else null) ?: stringResource(if (state.problem == DjProblem.EMPTY) R.string.dj_empty else R.string.dj_card),
-                style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.86f), maxLines = 2, overflow = TextOverflow.Ellipsis,
-            )
+    Box(Modifier.padding(16.dp, 12.dp, 16.dp, 0.dp).fillMaxWidth().pressScale(source, 0.98f).clip(RoundedCornerShape(32.dp)).clickable(source, null, role = Role.Button, onClick = onOpen)) {
+        DjHorizon(now.song?.coverKey, now.song?.coverColor, active && now.isPlaying, talking, state.working, word, state.line, remember { BeatFlow() }, Modifier.matchParentSize(), edge = 2f)
+        Row(Modifier.fillMaxWidth().padding(22.dp, 20.dp, 16.dp, 20.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+            Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
+                Text(state.title.takeIf { active } ?: stringResource(R.string.dj), style = MaterialTheme.typography.headlineSmall, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    (if (active) state.line else null) ?: stringResource(if (state.problem == DjProblem.EMPTY) R.string.dj_empty else R.string.dj_card),
+                    style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.9f), maxLines = 2, overflow = TextOverflow.Ellipsis,
+                )
+            }
+            PlayButton(active && now.isPlaying, Color.White, BrandInk, 56.dp, { if (active) viewModel.toggle() else viewModel.start() }, connecting = state.working)
         }
-        PlayButton(active && now.isPlaying, Color.White, BrandInk, 56.dp, { if (active) viewModel.toggle() else viewModel.start() }, connecting = state.working)
     }
 }

@@ -9,7 +9,7 @@ Reklam yok, hesap yok, izleme yok.
 
 [**İndir**](https://github.com/erenkng/cozy-area/releases) · [Sorular](#sorular) · [Kendin derle](#nasıl-derlerim)
 
-<img src="docs/readme/ana.webp" width="24%" alt="Ana ekran: kaldığın şarkı, DJ ve sana özel karışımlar"> <img src="docs/readme/oynatici.webp" width="24%" alt="Tam ekran oynatıcı: kapak ekranın kenarlarına kadar"> <img src="docs/readme/sozler.webp" width="24%" alt="Şarkıyla birlikte akan sözler"> <img src="docs/readme/dj.webp" width="24%" alt="DJ ekranı: konuşurken halkaları açılan küre">
+<img src="docs/readme/ana.webp" width="24%" alt="Ana ekran: kaldığın şarkı, DJ ve sana özel karışımlar"> <img src="docs/readme/oynatici.webp" width="24%" alt="Tam ekran oynatıcı: kapak ekranın kenarlarına kadar"> <img src="docs/readme/sozler.webp" width="24%" alt="Şarkıyla birlikte akan sözler"> <img src="docs/readme/dj.webp" width="24%" alt="DJ ekranı: kapağın renkleriyle aydınlanan zeminde DJ’in sözü">
 
 </div>
 
@@ -50,7 +50,7 @@ Evet. Telefondaki müzik internet istemez, her yerel ekran açılır ve çalar. 
 
 ### DJ ne yapıyor?
 
-<img align="right" src="docs/readme/dj2.webp" width="30%" alt="DJ konuşurken kapağın yerini alan küre ve söylediği söz">
+<img align="right" src="docs/readme/dj2.webp" width="30%" alt="DJ konuşurken oynatıcı: kapağın yerinde ışık ve büyük yazıyla söylediği söz">
 
 Neyi ne zaman dinlediğine ve neyi atladığına bakar, dörder şarkılık bölümler hazırlar: son günlerde elinden düşmeyenler, aylardır açmadıkların, tek bir sanatçı, bir on yıl ya da hiç duymadığın şarkılar.
 

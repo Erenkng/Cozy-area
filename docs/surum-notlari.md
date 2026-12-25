@@ -1,6 +1,6 @@
 **Android 17** ve 64 bit ARM telefon ister.
 
-- **DJ baştan çizildi:** koyu camdan bir misket. İçinde kapağın renginde mermer damarları döner, konuşurken içinden renkli bir ses dalgası geçer. Bütün ekran onun sahnesi.
+- **DJ baştan çizildi:** ekranın üstü kapağın renkleriyle aydınlanır, DJ’in sözü büyük yazıyla üstünde akar, konuştukça ışık alçalıp yükselir. 160 söz bilir, aynısını hemen tekrar etmez.
 - **Şarkı geçişleri** artık her listede ve çevrimiçi şarkılarda da var. Hızları uyanlar 16 saniyeye kadar üst üste çalar; uymayanlarda biten yankıyla kesilir, sıradaki tam ölçü başında girer.
 - **Canlı söz satırı:** söylenen satır kapağın altında akar. Ayarlardan kapanır.
 - **Çeviri** yalnız düğmesine bastığın şarkıda yapılır, hakkın boşa gitmez.

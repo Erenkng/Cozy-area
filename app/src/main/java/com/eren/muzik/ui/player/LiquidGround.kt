@@ -112,7 +112,7 @@ half4 main(float2 at) {
 """
 
 /** Gölgelendiricideki toEye'ın aynısı. */
-private fun eye(color: Color): FloatArray {
+internal fun eye(color: Color): FloatArray {
     val r = color.red * color.red
     val g = color.green * color.green
     val b = color.blue * color.blue

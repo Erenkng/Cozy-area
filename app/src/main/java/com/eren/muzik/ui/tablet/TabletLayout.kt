@@ -1,5 +1,7 @@
 package com.eren.muzik.ui.tablet
 
+import com.eren.muzik.ui.player.BeatFlow
+import com.eren.muzik.ui.dj.DjHorizon
 import com.eren.muzik.ui.player.LyricBleed
 import com.eren.muzik.ui.player.LiveLyric
 import androidx.compose.ui.layout.positionInRoot
@@ -317,6 +319,10 @@ internal fun TabletPlayer(
             val speaking = animateFloatAsState(if (saying != null) 1f else 0f, Motion.colorFlow(), label = "dj")
             var last by remember { mutableStateOf(saying) }
             LaunchedEffect(saying) { if (saying != null) last = saying }
+            if (speaking.value > 0f) DjHorizon(
+                song.coverKey, song.coverColor, now.isPlaying, saying != null, working = false, (saying ?: last)?.word ?: 0, (saying ?: last)?.line, remember { BeatFlow() },
+                Modifier.fillMaxSize().graphicsLayer { alpha = speaking.value },
+            )
             Box(Modifier.align(if (!tall && left) Alignment.TopEnd else Alignment.TopStart).width(width).height(MeltTop + side + MeltHeight + 60.dp - above)) {
                 Box(
                     Modifier.offset(y = -above).requiredHeight(MeltTop + side + MeltHeight).align(Alignment.TopCenter).graphicsLayer {
@@ -334,7 +340,7 @@ internal fun TabletPlayer(
                     }
                 }
                 (saying ?: last)?.takeIf { speaking.value > 0f }?.let {
-                    DjStage(it, saying != null, song.coverColor, side * 0.62f, speaking, Modifier.fillMaxWidth().height(MeltTop + side + MeltHeight - above))
+                    DjStage(it, saying != null, speaking, Modifier.fillMaxWidth().height(MeltTop + side + MeltHeight - above))
                 }
                 if (lyricLine != null && !lyricsOpen && saying == null) LiveLyric(
                     lyricLine.first, lyricLine.second, liveMs, now.isPlaying, actions.toggleLyrics,

@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.player
 
+import com.eren.muzik.ui.dj.DjHorizon
 import kotlin.math.roundToInt
 import androidx.compose.ui.layout.layout
 import com.eren.muzik.ui.tablet.rememberTabletop
@@ -271,7 +272,11 @@ fun FullPlayer(
                     }.drawBehind { drawRect(background.value) },
                 ) {
                     Ambient(cover, { page -> items.getOrNull(page)?.let { pageCovers[it.id] } }, song.coverKey, Modifier.driftingAmbient(clock, ambientLife))
-                    if (lyricsOpen || reading > 0f || stage) LiquidGround(rememberMeshColors(song.coverKey, song.coverColor, exact = true), clock, rememberBeatFlow(beat, beatPercent, lyricsOpen && now.isPlaying)) { maxOf(reading, speaking.value) }
+                    if (stage) DjHorizon(
+                        song.coverKey, song.coverColor, now.isPlaying, saying != null, working = false, (saying ?: lastSaying)?.word ?: 0, (saying ?: lastSaying)?.line, remember { BeatFlow() },
+                        Modifier.fillMaxSize().graphicsLayer { alpha = speaking.value },
+                    )
+                    if (lyricsOpen || reading > 0f) LiquidGround(rememberMeshColors(song.coverKey, song.coverColor, exact = true), clock, rememberBeatFlow(beat, beatPercent, lyricsOpen && now.isPlaying)) { reading }
                 }
                 Box(Modifier.graphicsLayer { alpha = 1f - maxOf(reading, speaking.value) }) {
                     CoverArea(song, queue, songOf, side, width, sheet, cover, Modifier.livingCover(clock, coverLife), positionMs, haptics, actions) { itemId, shown ->
@@ -281,7 +286,7 @@ fun FullPlayer(
                 }
                 (saying ?: lastSaying)?.takeIf { stage }?.let {
                     DjStage(
-                        it, saying != null, song.coverColor, (side * 0.78f).coerceAtMost(320.dp), speaking,
+                        it, saying != null, speaking,
                         Modifier.fillMaxWidth().padding(top = 60.dp).height(MeltTop + side + MeltHeight - 60.dp).graphicsLayer { alpha = segment(sheet.progress, 0.6f, 1f) },
                     )
                 }
