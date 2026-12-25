@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.home
 
+import com.eren.muzik.ui.components.snowyCard
 import com.eren.muzik.ui.components.ChristmasTree
 import com.eren.muzik.ui.components.LocalSnow
 import com.eren.muzik.youtube.YouTubeVideo
@@ -235,6 +236,7 @@ private fun Tile(song: SongListItem, isCurrent: Boolean, modifier: Modifier, onM
     Row(
         modifier
             .pressScale(source)
+            .snowyCard(song.title, 10.dp, 5.dp)
             .clip(MaterialTheme.shapes.small)
             .background(color)
             .songClicks(source, onMenu, onPlay)
@@ -300,7 +302,7 @@ private fun AlbumCard(album: RecentAlbum, modifier: Modifier, onOpen: () -> Unit
     Column(modifier.pressScale(source).clickable(source, null, role = Role.Button, onClick = onOpen)) {
         Box(Modifier.fillMaxWidth().aspectRatio(1f)) {
             Box(Modifier.fillMaxSize().padding(start = 12.dp, end = 12.dp, bottom = 12.dp).background(behind, MaterialTheme.shapes.medium))
-            Cover(album.coverKey, album.coverColor, Modifier.fillMaxSize().padding(top = 7.dp), large = true, shape = MaterialTheme.shapes.medium)
+            Cover(album.coverKey, album.coverColor, Modifier.fillMaxSize().padding(top = 7.dp).snowyCard(album.title, 14.dp, 6.dp), large = true, shape = MaterialTheme.shapes.medium)
         }
         Text(album.title, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(

@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.home
 
+import com.eren.muzik.ui.components.snowyCard
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.foundation.layout.aspectRatio
@@ -133,7 +134,7 @@ private fun mixColors(mix: Mix?): List<Color> {
 private fun LiveCard(name: String, about: String, style: CoverStyle, colors: List<Color>, picture: (@Composable (Modifier) -> Unit)?, onOpen: () -> Unit) {
     val source = remember { MutableInteractionSource() }
     Column(Modifier.width(212.dp).pressScale(source).clickable(source, null, role = Role.Button, onClick = onOpen), Arrangement.spacedBy(9.dp)) {
-        LiveCover(name, style, Modifier.fillMaxWidth().aspectRatio(1f), colors, picture = picture)
+        LiveCover(name, style, Modifier.fillMaxWidth().snowyCard(name, 26.dp, 9.dp).aspectRatio(1f), colors, picture = picture)
         Text(about, Modifier.padding(horizontal = 2.dp), MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
@@ -188,7 +189,7 @@ fun PicksShelf(picks: List<Suggestion>, load: suspend (String) -> File?, onPlay:
 private fun PickRow(pick: Suggestion, load: suspend (String) -> File?, onMore: () -> Unit, onPlay: () -> Unit) = Row(
     Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable(role = Role.Button, onClick = onPlay).padding(start = 6.dp, top = 6.dp, bottom = 6.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
 ) {
-    RemoteImage(pick.track.coverUrl, load, Modifier.size(56.dp).clip(RoundedCornerShape(10.dp)))
+    RemoteImage(pick.track.coverUrl, load, Modifier.size(56.dp).snowyCard(pick.track.title, 10.dp, 4.dp).clip(RoundedCornerShape(10.dp)))
     Column(Modifier.weight(1f)) {
         Text(pick.track.title, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(pick.track.artist, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -220,7 +221,7 @@ fun SummaryCard(summary: ListeningSummary, onOpen: () -> Unit) {
     val source = remember { MutableInteractionSource() }
     val shape = RoundedCornerShape(28.dp)
     Column(
-        Modifier.padding(horizontal = 16.dp).fillMaxWidth().pressScale(source, 0.98f).clip(shape).background(Color.White.copy(alpha = 0.06f)).border(1.dp, Color.White.copy(alpha = 0.09f), shape)
+        Modifier.padding(horizontal = 16.dp).fillMaxWidth().pressScale(source, 0.98f).snowyCard("özet", 28.dp, 9.dp).clip(shape).background(Color.White.copy(alpha = 0.06f)).border(1.dp, Color.White.copy(alpha = 0.09f), shape)
             .clickable(source, null, role = Role.Button, onClick = onOpen).padding(20.dp),
         Arrangement.spacedBy(16.dp),
     ) {

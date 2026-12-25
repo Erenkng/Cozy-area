@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.search
 
+import com.eren.muzik.ui.components.snowyCard
 import com.eren.muzik.ui.radio.PastMixes
 import com.eren.muzik.ui.radio.GenreMixes
 import com.eren.muzik.ui.components.MeshColors
@@ -128,7 +129,7 @@ private fun TrendingTile(rank: Int, song: YouTubeVideo, load: suspend (String) -
     val source = remember { MutableInteractionSource() }
     Column(Modifier.width(136.dp).pressScale(source, 0.96f).clickable(source, null, role = Role.Button, onClick = onClick)) {
         Box(Modifier.padding(bottom = 10.dp)) {
-            Thumbnail(song, load, Modifier.fillMaxWidth())
+            Thumbnail(song, load, Modifier.fillMaxWidth().snowyCard(song.title, 10.dp, 6.dp))
             Text(
                 "$rank",
                 Modifier.align(Alignment.BottomStart).offset(x = 6.dp, y = 14.dp),
@@ -155,6 +156,7 @@ private fun GenreTile(genre: CatalogList, load: suspend (String) -> File?, modif
     Box(
         modifier
             .height(104.dp)
+            .snowyCard(title, 20.dp, 7.dp)
             .pressScale(source, 0.96f)
             .clip(MaterialTheme.shapes.large)
             .background(color)

@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.update
 
+import com.eren.muzik.ui.components.snowyCard
 import android.app.Application
 import android.content.Context
 import android.content.Intent
@@ -105,7 +106,7 @@ fun UpdateCard(viewModel: UpdateViewModel = viewModel()) {
     if (release == null && !(asked && loading != null)) return
     var asking by remember { mutableStateOf(false) }
     Row(
-        Modifier.fillMaxWidth().padding(16.dp, 0.dp, 16.dp, 12.dp).clip(RoundedCornerShape(22.dp)).background(Color.White.copy(alpha = 0.1f)).padding(16.dp, 10.dp, 10.dp, 10.dp),
+        Modifier.fillMaxWidth().padding(16.dp, 0.dp, 16.dp, 12.dp).snowyCard("güncelleme", 22.dp, 8.dp).clip(RoundedCornerShape(22.dp)).background(Color.White.copy(alpha = 0.1f)).padding(16.dp, 10.dp, 10.dp, 10.dp),
         Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {

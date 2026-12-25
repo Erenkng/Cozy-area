@@ -1,5 +1,13 @@
 package com.eren.muzik.ui.components
 
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import kotlin.random.Random
 import java.time.LocalDate
@@ -53,7 +61,7 @@ enum class SnowMode {
 }
 
 /** Üstünde kar biriken bir kenar. */
-private class Ledge(val born: Float) {
+private class Ledge {
     var at = Rect.Zero
     var shaken = -9f
     var hidden = false
@@ -83,12 +91,28 @@ class Snow internal constructor() {
     private var from = Rect.Zero
 
     internal fun ledge(seed: Int, at: Rect) {
-        val own = ledges.getOrPut(seed) { Ledge(time) }
+        val own = ledges.getOrPut(seed) { Ledge() }
         // Ekran dışına kayan öğenin üstüne kar konmaz.
         own.at = at
     }
 
-    internal fun leave(seed: Int) { ledges[seed]?.at = Rect.Zero }
+    /** Sayfadan giden öğe; sabit yerlerin (100'den küçük) karı saklanır. */
+    internal fun leave(seed: Int) { if (seed >= CARDS) ledges.remove(seed) else ledges[seed]?.at = Rect.Zero }
+
+    private var cards = CARDS
+    internal fun next() = cards++
+
+    /** Tam ekran oynatıcı açık: altında kalan öğelere tane konmaz. */
+    var covered = false
+    private fun open(seed: Int, own: Ledge) = !own.hidden && own.at.width > 0 && (!covered || seed == PLAYER)
+
+    /** Örtü ağır büyür: yeni tane konmuş ya da silkelenmişse her karede, yoksa saniyede altı kez çizilir. */
+    internal fun beat(seed: Int): Int {
+        val now = time
+        val own = ledges[seed] ?: return 0
+        val moving = now - own.shaken < 0.6f || own.hits.lastOrNull()?.let { now - it.y < 0.5f } == true
+        return (now * (if (moving) 60 else 6)).toInt()
+    }
 
     /** Dokunuldu: üstündeki kar dökülür. */
     fun shake(seed: Int) {
@@ -108,7 +132,7 @@ class Snow internal constructor() {
     }
 
     /** Görünmeyen öğenin üstüne tane konmaz. */
-    fun hide(seed: Int, hidden: Boolean) { ledges.getOrPut(seed) { Ledge(time) }.hidden = hidden }
+    fun hide(seed: Int, hidden: Boolean) { ledges.getOrPut(seed) { Ledge() }.hidden = hidden }
 
     /** Öğe yerinden kalkıyor: üstündeki kar bundan sonra [carry] ile savrulur. */
     fun lift(seed: Int) {
@@ -144,7 +168,7 @@ class Snow internal constructor() {
             val before = bit.y
             bit.x += bit.vx * seconds
             bit.y += bit.vy * seconds
-            val rest = if (bit.vy <= 0) null else ledges.values.firstOrNull { !it.hidden && it.at.width > 0 && bit.x > it.at.left + 8 * dp && bit.x < it.at.right - 8 * dp && before <= it.at.top && bit.y > it.at.top }
+            val rest = if (bit.vy <= 0) null else ledges.entries.firstOrNull { (seed, own) -> open(seed, own) && bit.x > own.at.left + 8 * dp && bit.x < own.at.right - 8 * dp && before <= own.at.top && bit.y > own.at.top }?.value
             if (rest != null) {
                 rest.hits += Offset(bit.x - rest.at.left, time)
                 if (rest.hits.size > 14) rest.hits.removeAt(0)
@@ -153,11 +177,11 @@ class Snow internal constructor() {
         }
     }
 
-    /** 0 çıplak, 1 kalın. Açılışta ince bir örtü vardır, üç dakikada dolar. */
+    /** 0 çıplak, 1 kalın. Açılışta ince bir örtü vardır, üç dakikada dolar; sonradan açılan sayfada da o kadardır. */
     private fun thick(own: Ledge): Float {
-        val since = time - maxOf(own.born, own.shaken)
+        val since = time - maxOf(0f, own.shaken)
         val grown = 1 - exp(-since / 75)
-        return if (own.shaken > own.born) lerpTo(0f, 1f, grown) else 0.20f + 0.80f * grown
+        return if (own.shaken > 0f) lerpTo(0f, 1f, grown) else 0.20f + 0.80f * grown
     }
 
     internal fun DrawScope.fall(alpha: Float) {
@@ -178,9 +202,9 @@ class Snow internal constructor() {
             val drift = hash(i * 11 + lap * 7) * size.width + time * wind * 0.45f + sin(time * (0.35f + 0.5f * hash(i + 40)) + i) * 13 * dp
             val x = drift - floor(drift / size.width) * size.width
             // Yakın taneler kenara konar; uzaktakiler arkadan geçer.
-            if (near > 0.45f) for (own in ledges.values) {
+            if (near > 0.45f) for ((seed, own) in ledges) {
                 val at = own.at
-                if (!own.hidden && at.width > 0 && x > at.left + 10 * dp && x < at.right - 10 * dp && y >= at.top && y - speed * 0.06f < at.top) {
+                if (open(seed, own) && x > at.left + 10 * dp && x < at.right - 10 * dp && y >= at.top && y - speed * 0.06f < at.top) {
                     landed[i] = true
                     own.hits += Offset(x - at.left, time)
                     if (own.hits.size > 10) own.hits.removeAt(0)
@@ -211,7 +235,7 @@ class Snow internal constructor() {
     }
 
     /** Kenarın üstündeki örtü. [at] öğenin yeri, [corner] köşesi, [most] en kalın hali. */
-    internal fun DrawScope.cap(seed: Int, at: Rect, corner: Float, most: Float) {
+    internal fun DrawScope.cap(seed: Int, shape: Int, at: Rect, corner: Float, most: Float) {
         val own = ledges[seed] ?: return
         if (!on) return
         val dp = 1.dp.toPx()
@@ -229,8 +253,8 @@ class Snow internal constructor() {
         val high = FloatArray(steps + 1) { i ->
             val x = start + (end - start) * i / steps
             val far = (x - start) / dp
-            val mound = smooth((noise(far / 62f + seed * 3.7f) - 0.42f) / 0.5f)
-            val rough = noise(far / 17f + seed * 9.1f)
+            val mound = smooth((noise(far / 62f + shape * 3.7f) - 0.42f) / 0.5f)
+            val rough = noise(far / 17f + shape * 9.1f)
             var h = most * (0.20f + 0.16f * rough + 0.78f * mound * mound) * thick
             // İnceyken yer yer açık kalır.
             h -= most * 0.16f * (1 - thick) * (1 - mound)
@@ -253,7 +277,7 @@ class Snow internal constructor() {
         for (i in steps downTo 0) {
             val x = start + (end - start) * i / steps
             // Alt kenarı da dümdüz değil: örtü öğeye biraz taşar.
-            val hang = if (high[i] < 0.6f * dp) 0f else (0.5f + 1.7f * noise((x - start) / dp / 23f + seed)) * dp * thick
+            val hang = if (high[i] < 0.6f * dp) 0f else (0.5f + 1.7f * noise((x - start) / dp / 23f + shape)) * dp * thick
             body.lineTo(x, ground(x) + hang)
         }
         body.close()
@@ -261,16 +285,18 @@ class Snow internal constructor() {
         // Tepeden vuran ışık ve ufak pütürler.
         drawPath(line, Color.White.copy(alpha = 0.75f), style = Stroke(0.9f * dp))
         for (i in 0 until steps / 2) {
-            val k = (hash(i * 23 + seed) * steps).toInt()
+            val k = (hash(i * 23 + shape) * steps).toInt()
             if (high[k] < 3 * dp) continue
             val x = start + (end - start) * k / steps
-            drawCircle(Color(0xFF9FAFC9).copy(alpha = 0.34f), 0.45f * dp, Offset(x, ground(x) - high[k] * (0.12f + 0.62f * hash(i * 29 + seed))))
+            drawCircle(Color(0xFF9FAFC9).copy(alpha = 0.34f), 0.45f * dp, Offset(x, ground(x) - high[k] * (0.12f + 0.62f * hash(i * 29 + shape))))
         }
     }
 
     private companion object {
         const val FLAKES = 84
         const val MOST = 170
+        const val CARDS = 100
+        const val PLAYER = 14
         fun hash(i: Int) = sin(i * 127.1f + 3.1f).let { (it * 43758.547f).let { v -> v - floor(v) } }
         fun smooth(x: Float) = x.coerceIn(0f, 1f).let { it * it * (3 - 2 * it) }
         fun lerpTo(a: Float, b: Float, k: Float) = a + (b - a) * k
@@ -311,11 +337,33 @@ fun Snowfall(snow: Snow, modifier: Modifier, alpha: () -> Float = { 1f }) = Spac
 
 /** Öğenin üst kenarında kar birikir. [seed] öğeye özgüdür: biçimi ondan çıkar. [aside] öğenin kendi iç kenar boşluğu. */
 fun Modifier.snowy(seed: Int, corner: Dp, most: Dp = 10.dp, aside: Dp = 0.dp): Modifier = composed {
-    val snow = LocalSnow.current ?: return@composed this
-    androidx.compose.runtime.DisposableEffect(seed) { onDispose { snow.leave(seed) } }
-    onGloballyPositioned { place -> snow.ledge(seed, place.boundsInRoot().let { Rect(it.left, it.top, it.right, it.bottom) }) }
-        .graphicsLayer().drawWithContent {
-            drawContent()
-            if (snow.time >= 0f) with(snow) { cap(seed, Rect(aside.toPx(), 0f, size.width - aside.toPx(), size.height), corner.toPx(), most.toPx()) }
+    val snow = LocalSnow.current
+    if (snow == null || !snow.on) this else holdsSnow(snow, seed, seed, corner, most, aside)
+}
+
+/** Kart, kapak, ayar kutusu: aynı kar, biçimi [name]'den. Dokununca (kaydırınca değil) silkelenir. */
+fun Modifier.snowyCard(name: Any?, corner: Dp, most: Dp = 6.dp): Modifier = composed {
+    val snow = LocalSnow.current
+    if (snow == null || !snow.on) return@composed this
+    val seed = remember(snow) { snow.next() }
+    holdsSnow(snow, seed, 100 + name.hashCode().mod(800), corner, most, 0.dp).pointerInput(seed) {
+        awaitEachGesture {
+            awaitFirstDown(requireUnconsumed = false, PointerEventPass.Initial)
+            if (waitForUpOrCancellation(PointerEventPass.Initial) != null) snow.shake(seed)
         }
+    }
+}
+
+@Composable
+private fun Modifier.holdsSnow(snow: Snow, seed: Int, shape: Int, corner: Dp, most: Dp, aside: Dp): Modifier {
+    DisposableEffect(seed) { onDispose { snow.leave(seed) } }
+    val beat by remember(snow, seed) { derivedStateOf { snow.beat(seed) } }
+    return onGloballyPositioned { place ->
+        val at = place.boundsInRoot()
+        // Üstü kesilmişse (listede yukarı kaymış) gerçek kenarı görünmüyordur; tane konmaz.
+        snow.ledge(seed, if (at.top > place.positionInRoot().y + 1f) Rect.Zero else at)
+    }.graphicsLayer().drawWithContent {
+        drawContent()
+        if (beat >= 0) with(snow) { cap(seed, shape, Rect(aside.toPx(), 0f, size.width - aside.toPx(), size.height), corner.toPx(), most.toPx()) }
+    }
 }

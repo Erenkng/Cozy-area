@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.chart
 
+import com.eren.muzik.ui.components.snowyCard
 import com.eren.muzik.ui.components.CoverStyle
 import com.eren.muzik.ui.radio.ArtistMix
 import androidx.compose.foundation.shape.CircleShape
@@ -187,7 +188,7 @@ private class Loaded(val loading: Boolean, val chart: Pair<CatalogList, List<You
 fun ChartTile(chart: CatalogList, load: suspend (String) -> File?, onClick: () -> Unit) = Column(
     Modifier.width(150.dp).clip(MaterialTheme.shapes.medium).clickable(role = Role.Button, onClick = onClick),
 ) {
-    ChartCover(chart.coverUrl, load, Modifier.fillMaxWidth())
+    ChartCover(chart.coverUrl, load, Modifier.fillMaxWidth().snowyCard(chart.id, 14.dp, 6.dp))
     Text(chart.shownTitle(), Modifier.padding(top = 8.dp), style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
     Text(chart.source(), Modifier.padding(bottom = 8.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }

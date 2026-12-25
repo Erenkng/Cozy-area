@@ -72,7 +72,7 @@ fun mixIndex(name: String): Int = abs(TextKey.norm(name).hashCode() % 997)
 fun MixCard(name: String, note: String?, index: Int, modifier: Modifier, working: Boolean = false, picture: (@Composable (Modifier) -> Unit)? = null, onClick: () -> Unit) {
     val source = remember { MutableInteractionSource() }
     val turn = spin(working)
-    BoxWithConstraints(modifier.pressScale(source, 0.96f).clip(RoundedCornerShape(26.dp)).drawBehind { ground(index) }.clickable(source, null, role = Role.Button, onClick = onClick)) {
+    BoxWithConstraints(modifier.pressScale(source, 0.96f).snowyCard(name, 26.dp, 9.dp).clip(RoundedCornerShape(26.dp)).drawBehind { ground(index) }.clickable(source, null, role = Role.Button, onClick = onClick)) {
         val wide = maxWidth > maxHeight * 1.25f
         val text = if (wide) maxWidth * 0.62f else maxWidth
         // Plak kartın dışına taşar; yazıya yer kalır.

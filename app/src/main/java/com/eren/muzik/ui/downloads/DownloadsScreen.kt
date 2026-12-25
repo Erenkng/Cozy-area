@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.downloads
 
+import com.eren.muzik.ui.components.snowyCard
 import com.eren.muzik.ui.components.EmptyState
 import com.eren.muzik.ui.components.LocalBottomSpace
 import android.content.Intent
@@ -116,7 +117,7 @@ private fun LazyListScope.section(
 
 @Composable
 private fun ActiveCard(item: DownloadItem, now: ActiveDownload, viewModel: YouTubeViewModel, modifier: Modifier) = Surface(
-    modifier.fillMaxWidth().padding(16.dp, 5.dp),
+    modifier.fillMaxWidth().padding(16.dp, 5.dp).snowyCard("inen", 20.dp, 8.dp),
     shape = MaterialTheme.shapes.large,
     color = MaterialTheme.colorScheme.surfaceVariant,
     contentColor = MaterialTheme.colorScheme.onSurface,

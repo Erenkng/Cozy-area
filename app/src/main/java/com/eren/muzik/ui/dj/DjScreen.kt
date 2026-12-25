@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.dj
 
+import com.eren.muzik.ui.components.snowyCard
 import com.eren.muzik.ui.settings.SettingsFind
 import kotlinx.coroutines.delay
 import androidx.compose.animation.core.spring
@@ -239,10 +240,10 @@ fun DjScreen(onBack: () -> Unit, viewModel: DjViewModel = viewModel()) {
                     PlayButton(now.isPlaying, Color.White, BrandInk, 88.dp, { haptics.click(); viewModel.toggle() }, connecting = state.working)
                     StageButton(R.drawable.ic_refresh, R.string.dj_change, !state.working, turning = changing && state.working) { haptics.click(); changing = true; viewModel.change() }
                 } else Button(
-                    { haptics.click(); viewModel.start() }, Modifier.fillMaxWidth().heightIn(min = 68.dp), !state.working, CircleShape, ButtonDefaults.buttonColors(Color.White, BrandInk, Color.White.copy(alpha = 0.5f), BrandInk),
+                    { haptics.click(); viewModel.start() }, Modifier.fillMaxWidth().snowyCard("başlat", 34.dp, 9.dp).heightIn(min = 68.dp), !state.working, CircleShape, ButtonDefaults.buttonColors(Color.White, BrandInk, Color.White.copy(alpha = 0.5f), BrandInk),
                 ) { Text(stringResource(if (state.working) R.string.dj_working else R.string.dj_start), style = MaterialTheme.typography.titleLarge) }
                 Row(
-                    Modifier.fillMaxWidth().clip(CircleShape).background(Color.White.copy(alpha = 0.12f)).clickable(!state.working, role = Role.Button) { asking = true }.heightIn(min = 58.dp).padding(horizontal = 22.dp),
+                    Modifier.fillMaxWidth().snowyCard("istek", 29.dp, 7.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.12f)).clickable(!state.working, role = Role.Button) { asking = true }.heightIn(min = 58.dp).padding(horizontal = 22.dp),
                     Arrangement.spacedBy(14.dp), Alignment.CenterVertically,
                 ) {
                     Icon(painterResource(R.drawable.ic_search), null, Modifier.size(22.dp), tint = Color.White)

@@ -770,6 +770,7 @@ fun AppScreen(
                     var last = 0f
                     var at = System.nanoTime()
                     snapshotFlow { sheet.progress }.collect { now ->
+                        snow.covered = now > 0.5f
                         val passed = ((System.nanoTime() - at) / 1e9f).coerceIn(0.004f, 0.1f)
                         at = System.nanoTime()
                         if (now > 0f && last == 0f) { snow.lift(12); snow.hide(12, true); snow.hide(14, false) }

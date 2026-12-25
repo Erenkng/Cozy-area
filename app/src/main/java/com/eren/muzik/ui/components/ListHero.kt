@@ -173,7 +173,7 @@ fun HeroButtons(colors: ListColors, enabled: Boolean, onPlay: () -> Unit, onShuf
     Row(modifier.padding(top = 18.dp, bottom = 20.dp), Arrangement.spacedBy(18.dp), Alignment.CenterVertically) {
         RoundAction(R.drawable.ic_shuffle, stringResource(R.string.shuffle_play), enabled, onShuffle)
         Button(
-            onPlay, Modifier.size(176.dp, 54.dp), enabled, CircleShape,
+            onPlay, Modifier.snowyCard("çal", 27.dp, 8.dp).size(176.dp, 54.dp), enabled, CircleShape,
             ButtonDefaults.buttonColors(Color.White, colors.ground, Color.White.copy(alpha = 0.3f), colors.ground),
         ) {
             Icon(painterResource(R.drawable.ic_play), null, Modifier.size(20.dp))

@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.settings
 
+import com.eren.muzik.ui.components.snowyCard
 import kotlinx.coroutines.delay
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.animation.core.tween
@@ -112,7 +113,7 @@ enum class SettingsPart(val title: Int, val detail: Int, val icon: Int) {
 fun SettingsScreen(library: LibraryViewModel, onPart: (SettingsPart) -> Unit, onDj: () -> Unit, onSound: () -> Unit, onBack: () -> Unit) = PageColumn(stringResource(R.string.settings), onBack) {
     var query by rememberSaveable { mutableStateOf("") }
     TextField(
-        query, { query = it.take(60) }, Modifier.fillMaxWidth().padding(16.dp, 0.dp, 16.dp, 6.dp), placeholder = { Text(stringResource(R.string.settings_search)) },
+        query, { query = it.take(60) }, Modifier.fillMaxWidth().padding(16.dp, 0.dp, 16.dp, 6.dp).snowyCard("ayar ara", 28.dp, 8.dp), placeholder = { Text(stringResource(R.string.settings_search)) },
         leadingIcon = { Icon(painterResource(R.drawable.ic_search), null, Modifier.padding(start = 6.dp)) },
         trailingIcon = { if (query.isNotEmpty()) IconAction(R.drawable.ic_close, stringResource(R.string.clear_search), { query = "" }) },
         singleLine = true, shape = CircleShape, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
@@ -484,7 +485,7 @@ internal fun Section(title: String?, icon: Int = 0, content: @Composable ColumnS
         Icon(painterResource(icon), null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(title, style = MaterialTheme.typography.titleMedium)
     }
-    Column(Modifier.clip(RoundedCornerShape(24.dp)), Arrangement.spacedBy(2.dp), content = content)
+    Column(Modifier.snowyCard(title ?: "bölüm", 24.dp, 9.dp).clip(RoundedCornerShape(24.dp)), Arrangement.spacedBy(2.dp), content = content)
 }
 
 private val Tile = Color.White.copy(alpha = 0.06f)

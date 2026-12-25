@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.radio
 
+import com.eren.muzik.ui.components.snowyCard
 import kotlinx.coroutines.flow.map
 import com.eren.muzik.radio.GenreTaste
 import kotlinx.coroutines.flow.SharingStarted
@@ -354,7 +355,7 @@ fun RadioShelf(onAll: () -> Unit, viewModel: RadioViewModel = viewModel()) {
             item("all") {
                 val source = remember { MutableInteractionSource() }
                 Column(
-                    Modifier.size(124.dp, 184.dp).pressScale(source, 0.96f).clip(RoundedCornerShape(26.dp)).background(Color.White).clickable(source, null, role = Role.Button, onClick = onAll).padding(16.dp, 14.dp),
+                    Modifier.size(124.dp, 184.dp).pressScale(source, 0.96f).snowyCard("şarkı seç", 26.dp, 9.dp).clip(RoundedCornerShape(26.dp)).background(Color.White).clickable(source, null, role = Role.Button, onClick = onAll).padding(16.dp, 14.dp),
                     Arrangement.SpaceBetween,
                 ) {
                     Text(stringResource(R.string.radio_any), style = MaterialTheme.typography.titleMedium, color = BrandInk)
