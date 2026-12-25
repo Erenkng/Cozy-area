@@ -1,0 +1,79 @@
+# main'deki sürüm numarası için GitHub'da APK yoksa derler, imzalar ve yayınlar. Varsa hiçbir şey yapmaz.
+# Sürüm notları docs/surum-notlari.md içindedir.
+name: Yayın
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: yayin
+
+jobs:
+  yayin:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      GH_TOKEN: ${{ github.token }}
+      # İmzanın parmak izi; gizli değildir. Başka anahtarla imzalanan APK telefondakinin üstüne kurulmaz.
+      IMZA: 30d511172cb0a6ec29b6fcf870a0fd80b1b8a09759eadebf4db762d9e406adf9
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Sürüme bak
+        id: surum
+        run: |
+          surum=$(sed -n 's/^ *versionName = "\([0-9.]*\)"$/\1/p' app/build.gradle.kts)
+          test -n "$surum"
+          echo "surum=$surum" >> "$GITHUB_OUTPUT"
+          if gh release view "v$surum" --json assets --jq '.assets[].name' 2>/dev/null | grep -q '\.apk$'; then
+            echo "v$surum zaten yayında."
+          else
+            echo "gerek=evet" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Anahtarı yerleştir
+        if: steps.surum.outputs.gerek
+        env:
+          ANAHTAR: ${{ secrets.MUZIK_ANAHTAR }}
+        run: |
+          if [ -z "$ANAHTAR" ]; then
+            echo "::error::MUZIK_ANAHTAR eklenmemiş: Settings > Secrets and variables > Actions"
+            exit 1
+          fi
+          mkdir -p ~/.android
+          printf '%s' "$ANAHTAR" | base64 --decode --ignore-garbage > ~/.android/debug.keystore
+
+      - uses: actions/setup-java@v4
+        if: steps.surum.outputs.gerek
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Dene ve derle
+        if: steps.surum.outputs.gerek
+        run: ./gradlew --console=plain testDebugUnitTest assembleRelease
+
+      - name: İmzayı denetle
+        if: steps.surum.outputs.gerek
+        env:
+          SURUM: ${{ steps.surum.outputs.surum }}
+        run: |
+          arac=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner
+          mv app/build/outputs/apk/release/*.apk "muzik-$SURUM.apk"
+          "$arac" verify --print-certs "muzik-$SURUM.apk" | grep -q "SHA-256 digest: $IMZA" || { echo "::error::APK beklenen anahtarla imzalanmamış, yayınlanmadı."; exit 1; }
+
+      - name: Yayınla
+        if: steps.surum.outputs.gerek
+        env:
+          SURUM: ${{ steps.surum.outputs.surum }}
+        run: |
+          if gh release view "v$SURUM" > /dev/null 2>&1; then
+            gh release upload "v$SURUM" "muzik-$SURUM.apk"
+          else
+            gh release create "v$SURUM" "muzik-$SURUM.apk" --target "$GITHUB_SHA" --title "Müzik $SURUM" --notes-file docs/surum-notlari.md
+          fi

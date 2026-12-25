@@ -523,3 +523,7 @@ Biten şarkı sıradakine karışır (`mix/`, `player/MixProcessor`). Ayar: Kapa
 ## Tablet (0.26.0)
 
 Eren'in isteği: katlanabilirdeki gibi yan yana iki eşit sayfa, ama sekmeler yanda (`TabletShape.WIDE`, 780 dp ve üstü; yatay da dik de). Daha dar dik tablette iki sayfa sığmaz, oynatıcı altta bant kalır.
+
+## Yayın (25.12.2026)
+
+`.github/workflows/yayin.yml`: `main`e giren sürüm numarasının GitHub'da APK'sı yoksa testleri çalıştırır, derler, imzalar ve yayınlar. İmza anahtarı deponun `MUZIK_ANAHTAR` gizli değerindedir, git'e girmez. Anahtar yoksa ya da imza telefondakiyle aynı değilse yayın durur. Yeni sürümde `versionCode`, `versionName` ve `docs/surum-notlari.md` değişir.
