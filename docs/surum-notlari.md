@@ -1,5 +1,13 @@
 **Telefon:** Android 16 ya da yenisi, 64 bit ARM (`.apk`). **Bilgisayar:** Windows 10 ya da 11, 64 bit (`.msi`).
 
+- **Kar ve yılbaşı:** uygulamada kar yağar, düğmelerin ve kartların üstünde birikir. Mini oynatıcıyı yukarı çekince üstündeki kar savrulup oynatıcının içine yağar. Ana sayfada süslü bir ağaç, aramada ve kitaplıkta ışıklar var. Kapatmak için: Ayarlar, Görünüm, Kar yağsın.
+- **DJ’in yeni sesi, Jessica:** telefonunda üretilen, doğal bir Türkçe ses. DJ sayfasındaki ayarlardan bir kez iner (yaklaşık 178 MB, Wi-Fi ile), sonra internet istemez. Ses yüksekliği ayrı ayarlanır.
+- **DJ’in huyu:** saate, uğramadığın günlere ve geçtiğin şarkılara göre konuşur. Havayı değiştirince ve söze girince bütün ekran plak gibi döner.
+- **Sana göre ana sayfa:** türler, mixler ve hazır listeler artık indirdiklerine ve dinlediklerine göre sıralanır; yabancı dinliyorsan yabancı türler önce gelir. Yeni türler: Phonk, Hyperpop, Indie, Synthwave.
+- **Sözlerin arkasında yeni geçiş:** şarkı değişince yeni renkler patlayıp girdap gibi eskisini yutar.
+- **Mini oynatıcı:** solda kapağın renkleri, sağda bulanık cam.
+- **Ayarlarda arama:** yaz, dokun, ayarın yanına git.
+- **Kitaplık:** sanatçılar yalnız üstteki “Sanatçılar”a dokununca görünür.
 - **Senin için seçtiklerimiz:** ana sayfa her gün, dinlediklerine, bitirdiklerine, beğendiklerine ve geçtiklerine bakıp kitaplığında olmayan şarkılar önerir. Hangi sanatçı için önerildiği altında yazar. Hesap telefonunda yapılır.
 - **Hareketli kapaklar:** “Sana özel” karışımların her birinin kendi canlı kapağı var; karışımı açınca başlıkta da hareket eder. Yeni karışımlar: Sakin karışım, Haydi, kalk!, Yeni çıkanlar karışımı.
 - **Karşılama baştan çekildi:** karanlıkta gerçek bir plak, çevresinde dolaşan kamera ve senin kapakların.

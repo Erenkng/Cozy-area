@@ -2,6 +2,9 @@ package com.eren.muzik.ui.components
 
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -36,8 +39,15 @@ private val LAMPS = listOf(Color(0xFFFFC65C), Color(0xFFFF5B5B), Color(0xFF6FD6F
 @Composable
 fun ChristmasTree(snow: Snow, modifier: Modifier, shift: () -> Float = { 0f }) {
     val mesh = remember { TreeMesh() }
-    Spacer(modifier.graphicsLayer { translationY = shift() }.drawBehind { if (snow.on && snow.time >= 0f) with(mesh) { draw(snow.time) } })
+    val tick by rememberTick(snow)
+    Spacer(modifier.graphicsLayer { translationY = shift() }.drawBehind { if (snow.on) with(mesh) { draw(tick / RATE) } })
 }
+
+/** Ağır dönen ağaçla sönüp yanan ışıklara saniyede yirmi kare yeter; arada çizilmezler. */
+private const val RATE = 20f
+
+@Composable
+private fun rememberTick(snow: Snow): State<Int> = remember(snow) { derivedStateOf { (snow.time * RATE).toInt() } }
 
 private class TreeMesh {
     private class Point(val x: Float, val y: Float, val z: Float)
@@ -171,10 +181,11 @@ private class TreeMesh {
 
 /** Sayfanın üstünde boydan boya sarkan ışık dizisi. Dokunuşu almaz. */
 @Composable
-fun FairyLights(snow: Snow, modifier: Modifier) = Spacer(
-    modifier.graphicsLayer().drawBehind {
+fun FairyLights(snow: Snow, modifier: Modifier) {
+    val tick by rememberTick(snow)
+    Spacer(modifier.graphicsLayer().drawBehind {
         if (!snow.on) return@drawBehind
-        val time = snow.time
+        val time = tick / RATE
         val dp = 1.dp.toPx()
         val spans = (size.width / (150 * dp)).toInt().coerceAtLeast(2)
         val step = size.width / spans
@@ -193,5 +204,5 @@ fun FairyLights(snow: Snow, modifier: Modifier) = Spacer(
             drawCircle(Brush.radialGradient(0f to ink.copy(alpha = 0.42f * lit), 1f to Color.Transparent, center = at, radius = 17 * dp), 17 * dp, at)
             drawOval(lerp(ink, Color.White, 0.45f * lit), Offset(at.x - 2.2f * dp, at.y - 2.6f * dp), androidx.compose.ui.geometry.Size(4.4f * dp, 6.2f * dp))
         }
-    },
-)
+    })
+}

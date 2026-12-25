@@ -270,5 +270,13 @@ Ekran görüntüsüyle: iki satırlık ad, açık ve masada katlanabilirde şark
 | On beş kapağın her biri ayrı desende hareket eder | Geçti (gerçek gölgelendiriciyle, bilgisayarda video) |
 | Karşılamanın altı sahnesi, dokunma, son çekim | Geçti (gerçek gölgelendiriciyle, bilgisayarda video) |
 | Öneri rafları ana sayfada | Geçti (ekran görüntüsü, örnek verilerle) |
+| Jessica'nın Türkçesi anlaşılır | Geçti (bilgisayarda: üretilen beş cümle sesten yazıya geri çevrildi, neredeyse sözcüğü sözcüğüne aynı) |
+| "S" sesleri patlamaz | Geçti (ölçüm: ünlülere göre +6,2 dB'den -8,0 dB'ye) |
+| DJ günün saatine, araya ve geçilen şarkılara göre konuşur | Geçti (birim test) |
+| Yabancı dinleyene yabancı türler, Türkçe dinleyene Türkçeler önce gelir | Geçti (birim test) |
+| Ayarlarda arama Türkçe harf ayırmaz, adında geçeni öne alır | Geçti (birim test) |
+| Kar "Hiç" iken ağaç ve ışıklar da yok; ağaç 7 ocaktan sonra gider | Geçti (birim test) |
+| Kar, ağaç, savrulan kar, söz zemininde renk geçişi, mini oynatıcının yarısı cam | Geçti (gerçek çizimle, bilgisayarda video) |
 
+- Denenmedi: Jessica'nın telefonda indirilmesi, üretim hızı ve sesi; karın ve söz geçişinin telefondaki akıcılığı; gerçek kitaplıkla tür sırası.
 - Denenmedi: gerçek dinleme geçmişiyle önerilerin isabeti; kapakların ve karşılamanın telefondaki akıcılığı; indirme sayfasında kapak, telefonda.

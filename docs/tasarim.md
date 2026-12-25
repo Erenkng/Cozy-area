@@ -14,7 +14,8 @@ Eren'in seçimi, 24.12.2026 (25 seçenekli sayfadan, 2 numara). `ui/theme` ve bi
 | Süre satırı | Solda geçen, sağda kalan süre; ortada dosyanın gerçek biçimi: "FLAC Hi-Res", "FLAC Kayıpsız", "MP3 320 kbps" (`QualityLabel`) |
 | Alt haplar | Ses çıkışı (Android'in kendi penceresini açar); uyku zamanlayıcı ve sıra. Örnekteki söz ve mikrofon düğmeleri özellikleri gelince eklenecek; iş yapmayan düğme konmaz |
 | Liste | Kapaklı satır, 64 dp; çalan şarkı vurgu renginde |
-| Mini oynatıcı | Gezinmenin üstünde yüzen hap (aşağıda) |
+| Mini oynatıcı | Gezinmenin üstünde yüzen hap (aşağıda). Solda kapağın akan renkleri, ortada eriyip sağda bulanık cama döner |
+| Kar ve yılbaşı | Seyrek, küçük taneler; öğelerin üstünde ince, dalgalı birikinti. Ana sayfada selamın sağında, kartların arkasında ağaç. Kardan adam yok (Eren’in kararı) |
 | Ana | Saate göre selam; zeminde çalan şarkının renginde ışık; son döndürdüklerin iki sütun renkli kısa yol; ötekiler büyük kapak rafı. Hiç geçmiş yokken son eklenenler iki sütun büyük kapak |
 | Kütüphane | Tepede çalan kapağın renginde ışık. Başlık, altında sayı ve süre, sağda yeniden tara; aşağı kaydırınca başlık kapanır, bölümler kalır. Şarkılar: tek satırda sıralama, karıştır, çal; 40 şarkıdan sonra sağda Türkçe harf çubuğu. Listeler: "Beğendiklerim" bandı ve iki sütun kapak. Albümler iki sütun, sanatçılar üç sütun yuvarlak, klasörler satır |
 | Küme sayfası | Liste, albüm, sanatçı, klasör: ortada kapak (dört farklı kapak varsa ikişerli), ad, şarkı sayısı ve süre, Çal ve Karışık çal. Çalma listesinde Düzenle: sürükle ya da çıkar |
@@ -24,7 +25,7 @@ Eren'in seçimi, 24.12.2026 (25 seçenekli sayfadan, 2 numara). `ui/theme` ve bi
 | Sanatçı sayfası | Tepeden başlayıp zemine eriyen fotoğraf, büyük ad, yer ve yıllar, türler. Çal ve Karışık çal; en çok dinlediklerin; Hakkında (5 satır, açılır); kütüphanendeki albümler; şarkılar; diskografi (sende olan albümde tik) |
 | Logo | Yarım plak: gece zemin `#1D1D1F`, tek parça krem daire `#F6F1E7`, olukları yalnız sağ yarıda. Düz renk; geçiş, parlama, gölge yok. Eren 17 çizim ve 6 renk arasından seçti |
 | Karşılama | Altı adım, tek çekim: karanlıkta duran plağın çevresinde dolaşan kamera (`WelcomeShow`). İlk üç saniye yalnız plak, sonra yazılar. Çocuksu öğe yok: yüz, konfeti, zıplama kullanılmaz (Eren’in kararı, 25.12.2026); his ışıktan, derinlikten ve ağır kamera hareketinden gelir. |
-| Hareketli kapak | Sana özel karışımların her birinin kendi deseni ve dört rengi (`CoverStyle`). Ad kapağın içinde sol üstte, 25 sp; altta logonun küçük plağı. Listenin sayfasında aynı desen başlığın arkasını doldurur. |
+| Hareketli kapak | Sana özel karışımların her birinin kendi deseni ve dört rengi (`CoverStyle`). Ad kapağın içinde sol üstte, 25 sp; logo yok. Listenin sayfasında aynı desen başlığın arkasını doldurur. |
 | Ara | Kutu boşken: son aramalar, iri sıra numaralı "Şu an Türkiye bunu dinliyor", kendi renginde tür kartları. Yazınca: kapağının ışığında "En iyi sonuç" kartı, yuvarlak sanatçılar, telefondaki şarkılar, çevrimiçi şarkılar (katalog ve YouTube tek listede), albümler. Kutuda sanatçı adları sırayla önerilir. Bağlantı yapıştırınca video alt sayfası ya da liste ekranı |
 | Sözler | Oynatıcının altındaki söz düğmesi kapağı sözlere çevirir; kapak bulanık zeminde kalır. Outfit ExtraBold, 33 sp; söylenen beyaz, ötekiler uzaklaştıkça solar ve bulanıklaşır. Satıra dokununca oradan çalar. Sağ altta zaman ayarı ve başka sürüm |
 | Söz çevirisi | Sözlerin sağ altında çeviri düğmesi; Türkçesi her satırın altında küçük. Dil inmemişse düğmede nokta |

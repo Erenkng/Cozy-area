@@ -120,7 +120,7 @@ fun HomeScreen(
     // Yılbaşı ağacı kartların arkasında durur; listeden biraz yavaş kayar ki uzakta olduğu anlaşılsın.
     if (festive && snow != null) {
         val away by remember { derivedStateOf { list.firstVisibleItemIndex > 1 } }
-        if (!away) ChristmasTree(snow, Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(end = 2.dp).size(236.dp, 300.dp)) { if (list.firstVisibleItemIndex > 0) -2_000f else -list.firstVisibleItemScrollOffset * 0.86f }
+        if (!away) ChristmasTree(snow, Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(end = 2.dp).size(224.dp, 280.dp)) { if (list.firstVisibleItemIndex > 0) -2_000f else -list.firstVisibleItemScrollOffset * 0.86f }
     }
     LazyColumn(
         state = list,

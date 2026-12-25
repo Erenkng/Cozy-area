@@ -1,5 +1,6 @@
 package com.eren.muzik.ui
 
+import androidx.compose.foundation.layout.offset
 import androidx.compose.runtime.snapshotFlow
 import com.eren.muzik.ui.components.FairyLights
 import com.eren.muzik.ui.player.MiniMargin
@@ -787,7 +788,7 @@ fun AppScreen(
                     )
                 }
                 val festive = snowMode.festive(java.time.LocalDate.now())
-                if (festive && !sheet.expanded && pages.isEmpty() && tablet == null && (tab == Tab.SEARCH || tab == Tab.LIBRARY)) FairyLights(snow, Modifier.fillMaxWidth().statusBarsPadding().height(34.dp))
+                if (festive && !sheet.expanded && pages.isEmpty() && tablet == null && (tab == Tab.SEARCH || tab == Tab.LIBRARY)) FairyLights(snow, Modifier.fillMaxWidth().statusBarsPadding().offset(y = (-12).dp).height(26.dp))
                 // Sözler okunurken yağış durur.
                 Snowfall(snow, Modifier.fillMaxSize()) { if (lyricsOpen) 1f - sheet.progress else 1f - 0.45f * sheet.progress }
             } }
