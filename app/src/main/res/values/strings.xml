@@ -1513,7 +1513,7 @@
     <string name="mix_title">DJ geçişi</string>
     <string name="mix_dj">DJ’de</string>
     <string name="mix_always">Her zaman</string>
-    <string name="mix_note">Biten şarkı sıradakine vuruşu vuruşuna karışır. Tempoları uzaksa biten yankıyla kesilir, sıradaki tam ölçü başında girer. Çevrimiçi şarkılar da karışır, sıradaki biraz önceden iner. Sırayla çalan albüme ve yüksek çözünürlüklü dosyaya dokunmaz.</string>
+    <string name="mix_note">Biten şarkı sıradakine vuruşu vuruşuna karışır; reverb, su altı, jet ya da döngüyle uzaklaşır. Tempoları uzaksa yükseliş, geri sarma ya da yankı gibi bir efektle kesilir, sıradaki tam ölçü başında girer. Çevrimiçi şarkılar da karışır, sıradaki biraz önceden iner. Sırayla çalan albüme ve yüksek çözünürlüklü dosyaya dokunmaz.</string>
     <string name="speed_title">Çalma hızı</string>
     <string name="speed_note">Sesin tonu değişmez. Uygulama kapanınca normale döner.</string>
     <string name="care_title">Yedek ve bakım</string>

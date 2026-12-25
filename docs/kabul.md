@@ -254,7 +254,7 @@ Ekran görüntüsüyle: iki satırlık ad, açık ve masada katlanabilirde şark
 | Vuruş bulma | Elle işaretli 500 parçada (çapraz doğrulama): dans, pop, rock, rap, reggae, country, metal türlerinde parçaların %79'unda %95,8 doğrulukla karar verir. Klasik, caz ve blues çoğunlukla güvensiz sayılır |
 | Ölçü başı | Aynı parçalarda, motorun emin olduğu yerlerde %89 (önceki motor %36). Ağırlıklar da bu parçalardan bulundu; ayrı tutulan dört dörtlük parçalarda %96 |
 | Ton | Uzmanların işaretlediği 93 parçada emin olduğu %79'da uyumlu olma %81 (önceki motor %69) |
-| Üç kesimli efekt, gelen tam ölçü başında girer, çıt yok | Geçti (birim test, üretilmiş ses) |
+| On iki geçiş efekti: başı giden, sonu gelen, çıt ve taşma yok, kesimlilerde gelen tam ölçü başında | Geçti (birim test, üretilmiş ses; her birinin tayfına bakıldı) |
 | Mixler aramada, ana sayfada, kitaplıkta, sanatçı sayfasında; hazırlanırken ışıyan yazı | Geçti (derleme ve bilgisayarda ekran görüntüsü) |
 | Tablette sekmeler, söz ve oynatıcı görev çubuğunun üstünde aynı çizgide, saatin altında; düğmeler kenardan eşit uzak | Geçti (ekran görüntüsü: 1280 x 800, 800 x 1280, 816 x 616) |
 
