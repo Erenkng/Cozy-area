@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.collection
 
+import com.eren.muzik.ui.components.snowyCard
 import com.eren.muzik.ui.components.EmptyState
 import com.eren.muzik.ui.components.LocalBottomSpace
 import androidx.compose.foundation.background
@@ -42,7 +43,7 @@ import com.eren.muzik.ui.components.pressScale
 private fun Tile(cover: @Composable (Modifier) -> Unit, title: String, subtitle: String?, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val source = remember { MutableInteractionSource() }
     Column(modifier.pressScale(source).clickable(source, null, onClick = onClick)) {
-        cover(Modifier.fillMaxWidth().aspectRatio(1f))
+        cover(Modifier.fillMaxWidth().snowyCard(title, 14.dp, 6.dp).aspectRatio(1f))
         Text(title, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (subtitle != null) {
             Text(

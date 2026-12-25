@@ -1,5 +1,7 @@
 package com.eren.muzik.ui.home
 
+import com.eren.muzik.ui.components.snowy
+import com.eren.muzik.ui.components.LocalSnow
 import com.eren.muzik.ui.theme.BrandInk
 import com.eren.muzik.ui.components.Backdrop
 import com.eren.muzik.ui.NavWidth
@@ -68,6 +70,7 @@ import com.eren.muzik.ui.motion.Motion
 internal fun QuickActions(visible: Boolean, backdrop: Backdrop?, lines: List<SheetLine>) {
     var open by remember { mutableStateOf(false) }
     val haptics = rememberHaptics()
+    val snow = LocalSnow.current
     if (!visible && open) open = false
     // Başka bir panel açıkken arkada kalan düğme bulanık ekranın üstünde net durmasın.
     val shown = visible && (open || LocalDepth.current.open == 0)
@@ -102,8 +105,8 @@ internal fun QuickActions(visible: Boolean, backdrop: Backdrop?, lines: List<She
             val label = stringResource(if (open) R.string.dismiss else R.string.quick_actions)
             val source = remember { MutableInteractionSource() }
             Box(
-                Modifier.pressScale(source, 0.92f).size(NavHeight).clip(CircleShape).glass(NavHeight / 2, backdrop = backdrop).drawBehind { drawRect(ground) }
-                    .clickable(source, null, role = Role.Button) { haptics.click(); open = !open }.semantics { contentDescription = label },
+                Modifier.pressScale(source, 0.92f).snowy(13, NavHeight / 2, 7.dp).size(NavHeight).clip(CircleShape).glass(NavHeight / 2, backdrop = backdrop).drawBehind { drawRect(ground) }
+                    .clickable(source, null, role = Role.Button) { haptics.click(); snow?.shake(13); open = !open }.semantics { contentDescription = label },
                 Alignment.Center,
             ) { Icon(painterResource(R.drawable.ic_add), null, Modifier.size(28.dp).graphicsLayer { rotationZ = turn }, tint = ink) }
         }

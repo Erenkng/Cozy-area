@@ -1,5 +1,18 @@
 package com.eren.muzik.ui.dj
 
+import com.eren.muzik.ui.components.snowyCard
+import com.eren.muzik.ui.settings.SettingsFind
+import kotlinx.coroutines.delay
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.Animatable
+import androidx.compose.runtime.key
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.material3.LinearProgressIndicator
+import com.eren.muzik.ui.components.snowy
+import com.eren.muzik.ui.components.LocalSnow
+import com.eren.muzik.ui.components.PercentSlider
+import com.eren.muzik.dj.VoiceState
+import com.eren.muzik.dj.VoicePack
 import com.eren.muzik.ui.components.spins
 import com.eren.muzik.ui.components.raised
 import androidx.compose.ui.graphics.graphicsLayer
@@ -139,6 +152,14 @@ class DjViewModel(app: Application) : AndroidViewModel(app) {
         container.playerConnection.queueState.value.items.findLast { it.songId == songId }?.let { container.playerConnection.jumpTo(it.id) }
     }
     fun toggle() = container.playerConnection.togglePlay()
+    val volume: StateFlow<Int> = container.settings.djVolume.shared(100)
+    val pack: StateFlow<VoiceState> = container.voicePack.state
+    fun setVolume(percent: Int) = run { container.settings.setDjVolume(percent) }
+
+    /** [asked]: kullanıcı istedi; ölçülü bağlantıda da iner. */
+    fun fetchVoice(asked: Boolean) = if (asked) container.voicePack.fetch() else container.fetchVoice()
+    fun removeVoice() = container.voicePack.remove()
+    fun sample(line: String) = run { container.djVoice.say(line) }
     fun setVoice(on: Boolean) = run { container.settings.setDjVoice(on) }
     fun setTaste(taste: DjTaste) = run { container.settings.setDjTaste(taste) }
     fun setRest(days: Int) = run { container.settings.setDjRest(days) }
@@ -167,7 +188,10 @@ fun DjScreen(onBack: () -> Unit, viewModel: DjViewModel = viewModel()) {
     val mixing = LocalMixing.current
     val mixed = animateFloatAsState(if (mixing.on && active) 1f else 0f, Motion.colorFlow(), label = "karışım")
     var asking by rememberSaveable { mutableStateOf(false) }
-    var settings by rememberSaveable { mutableStateOf(false) }
+    // Ayarlardaki aramadan gelindiyse paneli açık gelir.
+    var settings by rememberSaveable { mutableStateOf(SettingsFind.wanted != null) }
+    LaunchedEffect(Unit) { SettingsFind.wanted = null }
+    LaunchedEffect(Unit) { viewModel.fetchVoice(asked = false) }
     val beat = rememberBeatFlow(viewModel.beat, BEAT, now.isPlaying && active)
     BoxWithConstraints(Modifier.fillMaxSize()) {
         DjHorizon(now.song?.coverKey, now.song?.coverColor, active && now.isPlaying, talking, state.working, word, state.line, beat, Modifier.matchParentSize())
@@ -206,7 +230,7 @@ fun DjScreen(onBack: () -> Unit, viewModel: DjViewModel = viewModel()) {
                 )
             }
             if (active) Row(Modifier.padding(16.dp, 14.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
-                songs.forEach { song -> SetCover(song, song.id == now.song?.id) { haptics.click(); viewModel.play(song.id) } }
+                songs.forEachIndexed { i, song -> key(song.id) { SetCover(song, song.id == now.song?.id, Modifier.dealt(i)) { haptics.click(); viewModel.play(song.id) } } }
             }
             Column(Modifier.fillMaxWidth().padding(16.dp, 6.dp, 16.dp, 16.dp), Arrangement.spacedBy(16.dp)) {
                 // Yandaki düğmelerin ortası çalma düğmesininkiyle aynı hizada; yazıları altta.
@@ -216,10 +240,10 @@ fun DjScreen(onBack: () -> Unit, viewModel: DjViewModel = viewModel()) {
                     PlayButton(now.isPlaying, Color.White, BrandInk, 88.dp, { haptics.click(); viewModel.toggle() }, connecting = state.working)
                     StageButton(R.drawable.ic_refresh, R.string.dj_change, !state.working, turning = changing && state.working) { haptics.click(); changing = true; viewModel.change() }
                 } else Button(
-                    { haptics.click(); viewModel.start() }, Modifier.fillMaxWidth().heightIn(min = 68.dp), !state.working, CircleShape, ButtonDefaults.buttonColors(Color.White, BrandInk, Color.White.copy(alpha = 0.5f), BrandInk),
+                    { haptics.click(); viewModel.start() }, Modifier.fillMaxWidth().snowyCard("başlat", 34.dp, 9.dp).heightIn(min = 68.dp), !state.working, CircleShape, ButtonDefaults.buttonColors(Color.White, BrandInk, Color.White.copy(alpha = 0.5f), BrandInk),
                 ) { Text(stringResource(if (state.working) R.string.dj_working else R.string.dj_start), style = MaterialTheme.typography.titleLarge) }
                 Row(
-                    Modifier.fillMaxWidth().clip(CircleShape).background(Color.White.copy(alpha = 0.12f)).clickable(!state.working, role = Role.Button) { asking = true }.heightIn(min = 58.dp).padding(horizontal = 22.dp),
+                    Modifier.fillMaxWidth().snowyCard("istek", 29.dp, 7.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.12f)).clickable(!state.working, role = Role.Button) { asking = true }.heightIn(min = 58.dp).padding(horizontal = 22.dp),
                     Arrangement.spacedBy(14.dp), Alignment.CenterVertically,
                 ) {
                     Icon(painterResource(R.drawable.ic_search), null, Modifier.size(22.dp), tint = Color.White)
@@ -235,12 +259,31 @@ fun DjScreen(onBack: () -> Unit, viewModel: DjViewModel = viewModel()) {
     if (settings) SongSheet({ settings = false }) { DjSettings(viewModel) }
 }
 
+/** Yeni bölümün kapakları masaya sırayla dağıtılır. */
+@Composable
+private fun Modifier.dealt(index: Int): Modifier {
+    val out = remember { Animatable(if (Motion.enabled) 0f else 1f) }
+    LaunchedEffect(Unit) {
+        delay(120L + index * 95L)
+        out.animateTo(1f, spring(dampingRatio = 0.66f, stiffness = 170f))
+    }
+    return graphicsLayer {
+        val away = 1f - out.value
+        translationX = (1.5f - index) * 60.dp.toPx() * away
+        translationY = 120.dp.toPx() * away
+        rotationZ = (if (index % 2 == 0) -26f else 22f) * away
+        scaleX = 0.6f + 0.4f * out.value
+        scaleY = scaleX
+        alpha = (out.value * 2.5f).coerceIn(0f, 1f)
+    }
+}
+
 /** Bölümün şarkısı: çalan büyür ve çevresi parlar. */
 @Composable
-private fun SetCover(song: PlayableSong, playing: Boolean, onClick: () -> Unit) {
+private fun SetCover(song: PlayableSong, playing: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val size by animateDpAsState(if (playing) 72.dp else 54.dp, Motion.defaultSpatial(), label = "çalan")
     val corner by animateDpAsState(if (playing) 24.dp else 16.dp, Motion.defaultSpatial(), label = "köşe")
-    Box(Modifier.size(72.dp), Alignment.Center) {
+    Box(modifier.size(72.dp), Alignment.Center) {
         Cover(
             song.coverKey, song.coverColor,
             Modifier.size(size).then(if (playing) Modifier.border(3.dp, Color.White, RoundedCornerShape(corner)) else Modifier).clip(RoundedCornerShape(corner))
@@ -272,7 +315,31 @@ private fun DjSettings(viewModel: DjViewModel) = Column(Modifier.navigationBarsP
     val voice by viewModel.voice.collectAsStateWithLifecycle()
     val canTalk by viewModel.canTalk.collectAsStateWithLifecycle()
     Column(Modifier.clip(RoundedCornerShape(24.dp))) { SwitchItem(stringResource(R.string.dj_voice), stringResource(R.string.dj_voice_note), voice, viewModel::setVoice) }
-    if (voice && !canTalk) Column {
+    val pack by viewModel.pack.collectAsStateWithLifecycle()
+    if (voice) Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Color.White.copy(alpha = 0.06f)).padding(18.dp), Arrangement.spacedBy(14.dp)) {
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+            Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
+                Text(stringResource(R.string.dj_jessica), style = MaterialTheme.typography.titleMedium)
+                val part = pack.part
+                Text(
+                    if (pack.ready) stringResource(R.string.dj_jessica_ready) else if (part != null) stringResource(R.string.dj_jessica_loading, (part * 100).toInt())
+                    else if (pack.failed) stringResource(R.string.dj_jessica_failed) else stringResource(R.string.dj_jessica_note, VoicePack.MEGABYTES),
+                    style = MaterialTheme.typography.bodySmall, color = quiet,
+                )
+            }
+            if (!pack.ready && pack.part == null) IconAction(R.drawable.ic_download, stringResource(R.string.download), { haptics.click(); viewModel.fetchVoice(asked = true) }, Modifier.background(Color.White.copy(alpha = 0.12f), CircleShape), tint = Color.White)
+        }
+        pack.part?.let { part -> LinearProgressIndicator({ part }, Modifier.fillMaxWidth()) }
+        val volume by viewModel.volume.collectAsStateWithLifecycle()
+        key(volume) { PercentSlider(stringResource(R.string.dj_volume), volume, viewModel::setVolume) }
+        Text(stringResource(R.string.dj_volume_note), style = MaterialTheme.typography.bodySmall, color = quiet)
+        val sample = stringResource(R.string.dj_sample_line)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TextButton({ haptics.click(); viewModel.sample(sample) }) { Text(stringResource(R.string.dj_sample)) }
+            if (pack.ready) TextButton({ haptics.click(); viewModel.removeVoice() }) { Text(stringResource(R.string.dj_jessica_remove)) }
+        }
+    }
+    if (voice && !canTalk && !pack.ready) Column {
         val context = LocalContext.current
         Text(stringResource(R.string.dj_voice_missing), style = MaterialTheme.typography.bodySmall, color = quiet)
         TextButton({
@@ -346,7 +413,8 @@ fun DjCard(onOpen: () -> Unit, viewModel: DjViewModel = viewModel()) {
     val now by viewModel.now.collectAsStateWithLifecycle()
     val word by viewModel.word.collectAsStateWithLifecycle()
     val source = remember { MutableInteractionSource() }
-    Box(Modifier.padding(16.dp, 12.dp, 16.dp, 0.dp).fillMaxWidth().pressScale(source, 0.98f).clip(RoundedCornerShape(32.dp)).clickable(source, null, role = Role.Button, onClick = onOpen)) {
+    val snow = LocalSnow.current
+    Box(Modifier.padding(16.dp, 12.dp, 16.dp, 0.dp).fillMaxWidth().pressScale(source, 0.98f).snowy(41, 32.dp, 13.dp).clip(RoundedCornerShape(32.dp)).clickable(source, null, role = Role.Button) { snow?.shake(41); onOpen() }) {
         DjHorizon(now.song?.coverKey, now.song?.coverColor, active && now.isPlaying, talking, state.working, word, state.line, remember { BeatFlow() }, Modifier.matchParentSize(), edge = 2f)
         Row(Modifier.fillMaxWidth().padding(22.dp, 20.dp, 16.dp, 20.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {

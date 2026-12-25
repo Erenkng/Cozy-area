@@ -11,6 +11,8 @@ fun Mix.title(resources: Resources): String = when (kind) {
     MixKind.ARTIST -> resources.getString(R.string.mix_artist, name.orEmpty())
     MixKind.REPEAT -> resources.getString(R.string.mix_repeat)
     MixKind.LIKED -> resources.getString(R.string.mix_liked)
+    MixKind.CHILL -> resources.getString(R.string.mix_chill)
+    MixKind.ENERGY -> resources.getString(R.string.mix_energy)
     MixKind.CAPSULE -> resources.getString(R.string.mix_capsule)
     MixKind.ADDED -> resources.getString(R.string.mix_added)
     MixKind.DECADE -> decadeName(name.orEmpty(), resources)
@@ -32,6 +34,8 @@ fun Mix.about(resources: Resources): String = resources.getString(
         MixKind.ARTIST -> R.string.mix_artist_about
         MixKind.REPEAT -> R.string.mix_repeat_about
         MixKind.LIKED -> R.string.mix_liked_about
+        MixKind.CHILL -> R.string.mix_chill_about
+        MixKind.ENERGY -> R.string.mix_energy_about
         MixKind.CAPSULE -> R.string.mix_capsule_about
         MixKind.ADDED -> R.string.mix_added_about
         MixKind.DECADE -> R.string.mix_decade_about

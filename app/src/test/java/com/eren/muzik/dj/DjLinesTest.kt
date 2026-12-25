@@ -20,8 +20,9 @@ class DjLinesTest {
         val args = mapOf(
             "dj_now" to arrayOf<Any>("Mavi Kedi"), "dj_repeat" to arrayOf<Any>("Gece Treni", 7), "dj_throwback" to arrayOf<Any>("Mavi Kedi", 3), "dj_artist" to arrayOf<Any>("Mavi Kedi"), "dj_decade" to arrayOf<Any>(1990),
             "dj_discover" to arrayOf<Any>("Mavi Kedi"), "dj_release" to arrayOf<Any>("Mavi Kedi"), "dj_request" to arrayOf<Any>("Mavi Kedi"), "dj_about_place" to arrayOf<Any>("Mavi Kedi", 1994, "İzmir"), "dj_about_year" to arrayOf<Any>("Mavi Kedi", 1994),
+            "dj_back" to arrayOf<Any>(5), "dj_restless" to arrayOf<Any>(4), "dj_streak" to arrayOf<Any>(8),
         )
-        assertEquals(22, arrays.size)
+        assertEquals(30, arrays.size)
         assertTrue("toplam ${arrays.values.sumOf { it.size }}", arrays.values.sumOf { it.size } >= 1_000)
         assertEquals("başka kümede yinelenen", emptyList<String>(), arrays.values.flatten().groupBy { it }.filterValues { it.size > 1 }.keys.toList())
         for ((name, lines) in arrays) {

@@ -33,8 +33,14 @@ data class ArtistInfoEntity(
     @ColumnInfo(name = "fetched_at") val fetchedAt: Long,
 )
 
+/** Sanatçının zevke bakarken gerekenleri. */
+data class ArtistTraits(val name: String, val place: String?, val genres: String?)
+
 @Dao
 interface ArtistInfoDao {
+    @Query("SELECT a.name, i.place, i.genres FROM artist_info i JOIN artists a ON a.id = i.artist_id WHERE i.place IS NOT NULL OR i.genres IS NOT NULL")
+    suspend fun traits(): List<ArtistTraits>
+
     @Query("SELECT * FROM artist_info WHERE artist_id = :artistId")
     fun observe(artistId: Long): Flow<ArtistInfoEntity?>
 

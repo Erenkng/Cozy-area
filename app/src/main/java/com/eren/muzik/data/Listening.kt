@@ -76,6 +76,9 @@ data class ListeningSummary(
 enum class MixKind {
     DAILY, HOURS, REPEAT, ARTIST, LIKED,
 
+    /** Temposu ve yüksekliği düşük olanlar, yüksek olanlar. */
+    CHILL, ENERGY,
+
     /** Buradan sonrakiler dinlediğinden çok kitaplığından: ayrı rafta durur. */
     CAPSULE, UNHEARD, ADDED, DECADE, SHORT, LONG;
 
@@ -85,12 +88,33 @@ enum class MixKind {
 /** Telefondaki şarkılardan o güne özel karışım. [name] sanatçı karışımında sanatçının adı, on yıl karışımında "1990". */
 data class Mix(val id: String, val kind: MixKind, val name: String?, val songs: List<SongListItem>)
 
+/** Şarkının ölçümlerinden ne kadar hareketli olduğu. [bpm] güvenilmiyorsa null. */
+data class SongMood(val id: Long, val lufs: Double, val bpm: Double?)
+
+object Mood {
+    /** Kitaplığın kendi ortalamasına göre; büyük olan hareketli. Yükseklik ve tempo birlikte, yükseklik biraz önde: yavaş ama sert şarkı sakin değildir. */
+    fun of(rows: List<SongMood>): Map<Long, Double> {
+        if (rows.isEmpty()) return emptyMap()
+        fun scale(values: List<Double>): (Double) -> Double {
+            val mean = values.average()
+            val wide = kotlin.math.sqrt(values.sumOf { (it - mean) * (it - mean) } / values.size).coerceAtLeast(1e-3)
+            return { ((it - mean) / wide).coerceIn(-2.5, 2.5) }
+        }
+        // 75 ile 150 aynı nabız sayılabilir; ikisi de 70-140 arasına getirilir.
+        fun fold(bpm: Double): Double { var b = bpm; while (b < 70) b *= 2; while (b >= 140) b /= 2; return b }
+        val loud = scale(rows.map { it.lufs })
+        val beats = rows.mapNotNull { it.bpm }.map(::fold)
+        val fast = if (beats.size < 8) null else scale(beats)
+        return rows.associate { row -> row.id to 0.65 * loud(row.lufs) + 0.45 * (row.bpm?.let { fast?.invoke(fold(it)) } ?: 0.0) }
+    }
+}
+
 object DailyMixes {
     private const val DAY_MS = 24 * 60 * 60 * 1000L
     private const val LEAST = 8
 
-    /** Aynı gün hep aynı karışımlar, ertesi gün yenileri. [plays] son dört ayın dinlemeleri, [years] şarkının albümünün yılı. */
-    fun of(songs: List<SongListItem>, plays: List<PlayRow>, now: Long, zone: ZoneId, years: Map<Long, Int> = emptyMap()): List<Mix> {
+    /** Aynı gün hep aynı karışımlar, ertesi gün yenileri. [plays] son dört ayın dinlemeleri, [years] şarkının albümünün yılı, [moods] ne kadar hareketli olduğu ([Mood]). */
+    fun of(songs: List<SongListItem>, plays: List<PlayRow>, now: Long, zone: ZoneId, years: Map<Long, Int> = emptyMap(), moods: Map<Long, Double> = emptyMap()): List<Mix> {
         val today = Instant.ofEpochMilli(now).atZone(zone)
         val seed = today.toLocalDate().toEpochDay()
         val local = songs.filter { !it.online && !it.missing && it.durationMs in 60_000..900_000 }
@@ -154,11 +178,19 @@ object DailyMixes {
         fun decades() = local.filter { it.id in years }.groupBy { years.getValue(it.id) / 10 * 10 }.filterValues { it.size >= 12 }
             .entries.sortedByDescending { it.value.size }.take(4).mapNotNull { (from, songs) -> simple("yil-$from", MixKind.DECADE, songs, 30, "$from") }
 
+        // Kitaplığın üçte biri: hep aynı eşiği aşan olmayabilir ama her kitaplığın sakini ve hareketlisi vardır.
+        val measured = local.filter { it.id in moods }.sortedBy { moods.getValue(it.id) }
+        val third = if (measured.size < 24) emptyList() else measured
+        fun mood(id: String, kind: MixKind, some: List<SongListItem>) = simple(id, kind, some.sortedByDescending { (if (it.liked) 4 else 0) + minOf(it.playCount, 6) }.take(60), 30)
+
         val yours = listOfNotNull(
             Mix("gun", MixKind.DAILY, null, apart(daily())),
             hours().takeIf { it.size >= LEAST }?.let { Mix("saat", MixKind.HOURS, null, apart(it)) },
             simple("tekrar", MixKind.REPEAT, repeat, 25),
-        ) + artists().map { it.copy(songs = apart(it.songs)) } + listOfNotNull(simple("begeni", MixKind.LIKED, local.filter { it.liked }, 40))
+        ) + artists().map { it.copy(songs = apart(it.songs)) } + listOfNotNull(simple("begeni", MixKind.LIKED, local.filter { it.liked }, 40),
+            mood("sakin", MixKind.CHILL, third.take(measured.size / 3)),
+            mood("hareketli", MixKind.ENERGY, third.takeLast(measured.size / 3)),
+        )
         val library = listOfNotNull(
             simple("kapsul", MixKind.CAPSULE, capsule, 30),
             simple("yeni", MixKind.UNHEARD, local.filter { it.playCount == 0 }, 30),

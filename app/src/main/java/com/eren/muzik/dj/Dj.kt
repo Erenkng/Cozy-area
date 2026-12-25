@@ -1,5 +1,6 @@
 package com.eren.muzik.dj
 
+import kotlinx.coroutines.flow.flowOf
 import com.eren.muzik.player.QueueState
 import kotlinx.coroutines.withTimeoutOrNull
 import com.eren.muzik.core.Clock
@@ -28,6 +29,12 @@ interface DjSpeaker {
     /** Söylenen sözcük sayısı; ekrandaki plak bununla kıpırdar. */
     val word: StateFlow<Int>
 
+    /** Söz birazdan söylenecek: üretilmesi zaman alan ses şimdiden hazırlanır. */
+    fun ahead(text: String) = Unit
+
+    /** [ahead] ile başlayan hazırlık bitince döner. */
+    suspend fun prepare(text: String) = Unit
+
     /** Cümle bitince ya da iptal edilince döner. */
     suspend fun say(text: String)
 }
@@ -50,6 +57,10 @@ interface DjPrefs {
     val djRest: Flow<Int>
     val djMemory: Flow<DjMemory>
     suspend fun setDjMemory(memory: DjMemory)
+
+    /** Son oturumun saati; hiç olmadıysa 0. */
+    val djSeen: Flow<Long> get() = flowOf(0)
+    suspend fun setDjSeen(at: Long) = Unit
 }
 
 enum class DjProblem {
@@ -75,8 +86,8 @@ class Dj(
     private val settings: DjPrefs,
     private val deck: DjDeck,
     private val voice: DjSpeaker,
-    /** Söz ve başlık: bölüm, ilk bölümse saat, özür, sanatçının kuruluş yılı ve yeri. */
-    private val lines: (DjBlock, Int?, Boolean, Pair<Int, String?>?) -> Pair<String, String>,
+    /** Söz ve başlık. */
+    private val lines: (DjBlock, DjCue) -> Pair<String, String>,
     private val playing: StateFlow<Boolean>,
     private val clock: Clock,
     /** Şarkılar karışıyorsa bitmesini bekler; DJ geçişin üstüne konuşmaz. */
@@ -104,6 +115,7 @@ class Dj(
     private var wish: DjWish? = null
     private var wishLeft = 0
     private var skips = 0
+    private val mind = DjMind()
 
     suspend fun start() = turn.withLock {
         planned.clear()
@@ -113,12 +125,15 @@ class Dj(
         current = null
         wish = null
         skips = 0
+        mind.open(settings.djSeen.first(), clock.wallMs(), ZoneId.systemDefault())
+        settings.setDjSeen(clock.wallMs())
         begin(first = true)
     }
 
     /** "Havayı değiştir": bekleyenler atılır, başka türden bir bölüm hemen başlar. */
     suspend fun change() = turn.withLock {
         wish = null
+        mind.changed()
         current?.let { remember(it.block.kind, good = false, weight = 0.5) }
         jump(apology = false)
     }
@@ -126,6 +141,7 @@ class Dj(
     /** Bu türden daha az. */
     suspend fun less() = turn.withLock {
         wish = null
+        mind.refused()
         current?.let { remember(it.block.kind, good = false, weight = 4.0) }
         jump(apology = false)
     }
@@ -206,7 +222,8 @@ class Dj(
         usedKeys += brain.keysOf(block.songs)
         kinds += block.kind
         val about = block.facts.name?.takeIf { block.kind == DjKind.ARTIST }?.let { library.about(it) }
-        val (line, title) = lines(block, hour, apology, about)
+        val (line, title) = lines(block, DjCue(hour, apology, about, mind.remark(opening = hour != null, apology)))
+        if (settings.djVoice.first()) voice.ahead(line)
         return Planned(block, line, title)
     }
 
@@ -256,6 +273,7 @@ class Dj(
         if (planned.firstOrNull()?.block?.songs?.firstOrNull() == deck.queue.value.current?.songId && songId != block.songs.last()) return@withLock
         val good = playedMs >= SKIP_MS
         skips = if (good) 0 else skips + 1
+        mind.heard(good)
         remember(block.kind, good)
         if (skips >= 2 && deck.queue.value.context == DJ) {
             wish = null
@@ -287,6 +305,8 @@ class Dj(
         if (!settings.djVoice.first() || !voice.ready()) return
         // Çevrimiçi şarkı gecikebilir; müzik başlasın, sonra konuşsun.
         playing.first { it }
+        // Ses hazır olmadan müzik kısılıp beklenmez.
+        voice.prepare(next.line)
         mixed()
         delay(INTRO_MS)
         _talking.value = true

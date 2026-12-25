@@ -1,5 +1,9 @@
 package com.eren.muzik.dj
 
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.CoroutineScope
+import android.os.Bundle
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -16,15 +20,19 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
-/** Telefonun kendi seslendirmesi. Yalnız internetsiz çalışan Türkçe ses: söylenen hiçbir şey dışarı gitmez. */
-class DjVoice(private val context: Context) : DjSpeaker {
+/**
+ * DJ'in sesi. Paketi indiyse Jessica ([NaturalVoice]), inmediyse telefonun kendi internetsiz Türkçe seslendirmesi:
+ * söylenen hiçbir şey dışarı gitmez. [volume] DJ'in ses ayarı, yüzde.
+ */
+class DjVoice(private val context: Context, pack: VoicePack, private val volume: Flow<Int>, scope: CoroutineScope) : DjSpeaker {
     private val turn = Mutex()
     private var engine: TextToSpeech? = null
     private var voice: Voice? = null
     private val _word = MutableStateFlow(0)
     override val word: StateFlow<Int> = _word
+    private val natural = NaturalVoice(pack, volume, _word, scope)
 
-    override suspend fun ready(): Boolean = turn.withLock { withContext(Dispatchers.Main) { voice() != null } }
+    override suspend fun ready(): Boolean = natural.ready || turn.withLock { withContext(Dispatchers.Main) { voice() != null } }
 
     private suspend fun voice(): Voice? {
         voice?.let { return it }
@@ -46,9 +54,20 @@ class DjVoice(private val context: Context) : DjSpeaker {
         }
     }
 
+    override fun ahead(text: String) {
+        if (natural.ready) natural.ahead(text)
+    }
+
+    override suspend fun prepare(text: String) {
+        if (natural.ready) natural.ahead(text).await()
+    }
+
     override suspend fun say(text: String) = turn.withLock {
+        if (natural.ready && natural.say(text)) return@withLock
         withContext(Dispatchers.Main) {
             if (voice() == null) return@withContext
+            _word.value = 0
+            val loud = Bundle().apply { putFloat(Engine.KEY_PARAM_VOLUME, voiceGain(volume.first())) }
             val tts = engine ?: return@withContext
             val done = CompletableDeferred<Unit>()
             tts.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
@@ -61,7 +80,7 @@ class DjVoice(private val context: Context) : DjSpeaker {
                 override fun onError(id: String?, code: Int) { done.complete(Unit) }
             })
             try {
-                if (tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "dj") == TextToSpeech.SUCCESS) withTimeoutOrNull(LONGEST_MS) { done.await() }
+                if (tts.speak(text, TextToSpeech.QUEUE_FLUSH, loud, "dj") == TextToSpeech.SUCCESS) withTimeoutOrNull(LONGEST_MS) { done.await() }
             } finally {
                 tts.stop()
             }

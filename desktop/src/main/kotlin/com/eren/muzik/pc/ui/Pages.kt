@@ -1,5 +1,10 @@
 package com.eren.muzik.pc.ui
 
+import com.eren.muzik.catalog.DeezerCatalog
+import com.eren.muzik.data.MixKind
+import com.eren.muzik.ui.components.cover
+import com.eren.muzik.ui.components.LiveCover
+import com.eren.muzik.ui.components.CoverStyle
 import androidx.compose.ui.unit.em
 import com.eren.muzik.ui.player.rememberLife
 import com.eren.muzik.ui.player.rememberCoverClock
@@ -106,7 +111,7 @@ private val resources = Resources()
 
 /** Günün karışımları; gün içinde değişmez. */
 fun PcContainer.mixes(): Flow<List<Mix>> = library.songs("").distinctUntilChangedBy { it.size }
-    .map { DailyMixes.of(it, queueRepo.plays().first(), clock.wallMs(), ZoneId.systemDefault(), library.years()) }.flowOn(Dispatchers.Default)
+    .map { DailyMixes.of(it, queueRepo.plays().first(), clock.wallMs(), ZoneId.systemDefault(), library.years(), library.moods()) }.flowOn(Dispatchers.Default)
 
 private fun greeting(): Int = when (Instant.now().atZone(ZoneId.systemDefault()).hour) {
     in 5..10 -> R.string.good_morning
@@ -129,6 +134,8 @@ fun HomePage() {
     val online by app.online.collectAsState()
     val charts by produceState(emptyList<CatalogList>(), online) { value = app.catalog.lists(online = false); if (online) value = app.catalog.lists(online = true).ifEmpty { value } }
     LaunchedEffect(online) { if (online) app.fresh.find() }
+    LaunchedEffect(online) { if (online) app.suggester.find() }
+    val suggestions by app.suggester.found.collectAsState()
     // Afiş: günün karışımı, yoksa son dinlenen. Üstüne gelinen karışım afişe geçer.
     var pointed by remember { mutableStateOf<Mix?>(null) }
     val mix = pointed ?: mixes.firstOrNull()
@@ -173,8 +180,15 @@ fun HomePage() {
                 item("mixes") {
                     Shelf(stringResource(R.string.for_you), mixes, { it.id }) { one ->
                         Card(one.title(resources), one.about(resources), 188.dp, onPlay = { app.player.playInOrder(one.songs.map { it.id }, PlayContext("mix", one.id)) }, onOpen = { shell.open(Place.Mix(one.id)) }, onHover = { pointed = one }) { place ->
-                            Collage(one.songs.filter { it.coverKey != null }.distinctBy { it.coverKey }.map { it.coverKey!! to it.coverColor }, place)
+                            MixCover(one, place)
                         }
+                    }
+                }
+                if (suggestions.picks.isNotEmpty()) item("picks") {
+                    val videos = remember(suggestions) { suggestions.picks.map { it.track.toVideo() } }
+                    Shelf(stringResource(R.string.picks), suggestions.picks.indices.toList(), { suggestions.picks[it].track.key }) { i ->
+                        val pick = suggestions.picks[i]
+                        Card(pick.track.title, pick.track.artist + " · " + stringResource(R.string.picks_because, pick.because), onOpen = { shell.playOnline(videos, videos[i], null) }) { Remote(pick.track.coverUrl, it) }
                     }
                 }
                 item("tiles") { Row(Modifier.fillMaxWidth().padding(28.dp, 26.dp, 28.dp, 0.dp).height(150.dp), Arrangement.spacedBy(16.dp)) { DjTile(Modifier.weight(1.5f)); RadioTile(Modifier.weight(1f)) } }
@@ -189,6 +203,12 @@ fun HomePage() {
                         }
                     }
                 }
+                suggestions.near.forEachIndexed { n, (artist, tracks) ->
+                    item("near$n") {
+                        val videos = remember(tracks) { tracks.map { it.toVideo() } }
+                        Shelf(stringResource(R.string.picks_because, artist), tracks.indices.toList(), { tracks[it].key }) { i -> Card(tracks[i].title, tracks[i].artist, onOpen = { shell.playOnline(videos, videos[i], null) }) { Remote(tracks[i].coverUrl, it) } }
+                    }
+                }
                 freshShelves(shell, fresh)
                 item("charts") { Shelf(stringResource(R.string.charts), charts, { it.id }) { list -> Card(list.title, list.subtitle, onOpen = { shell.open(Place.Chart(list.id)) }) { Remote(list.coverUrl, it) } } }
             }
@@ -196,11 +216,22 @@ fun HomePage() {
     }
 }
 
+/** Katalogdan kurulan kendi karışımlarımızın kapağı ve adı; başka listeyse null. */
+private fun ownMix(id: String): Pair<CoverStyle, Int>? = when {
+    "/${DeezerCatalog.DISCOVERY}" in id -> CoverStyle.CONTOUR to R.string.discovery
+    "/${DeezerCatalog.NEWS}" in id -> CoverStyle.GLASS to R.string.news_mix_title
+    else -> null
+}
+
 private fun LazyListScope.freshShelves(shell: Shell, fresh: FreshShelves) {
     item("following") { Shelf(stringResource(R.string.following), fresh.following, { it.id }) { artist -> Card(artist.title, null, 140.dp, round = true, onOpen = { shell.open(Place.Chart(artist.id)) }) { Remote(artist.coverUrl, it) } } }
     item("discoveries") {
         Shelf(stringResource(R.string.discover_new), fresh.discoveries, { it.id }) { found ->
-            Card(found.artist?.let { stringResource(R.string.artist_radio, it) } ?: stringResource(R.string.discovery), stringResource(if (found.artist == null) R.string.discovery_about else R.string.artist_radio_about), onOpen = { shell.open(Place.Chart(found.id)) }) { Remote(found.covers.firstOrNull(), it) }
+            val own = ownMix(found.id)
+            Card(
+                found.artist?.let { stringResource(R.string.artist_radio, it) } ?: stringResource(if (found.news) R.string.news_mix_title else R.string.discovery),
+                stringResource(if (found.artist != null) R.string.artist_radio_about else if (found.news) R.string.news_mix_about else R.string.discovery_about), onOpen = { shell.open(Place.Chart(found.id)) },
+            ) { place -> if (own != null) LiveCover(stringResource(own.second), own.first, place) else Remote(found.covers.firstOrNull(), place) }
         }
     }
     item("releases") { Shelf(stringResource(R.string.fresh_releases), fresh.releases, { it.release.id }) { new -> Card(new.release.title, new.artist, onOpen = { shell.open(Place.Chart(new.release.id)) }) { Remote(new.release.coverUrl, it) } } }
@@ -300,21 +331,37 @@ private fun LazyListScope.artistShelves(shell: Shell, shelf: ArtistShelf) {
 
 fun length(ms: Long): String = (ms / 60_000).let { minutes -> if (minutes >= 60) "${minutes / 60} sa ${minutes % 60} dk" else "$minutes dk" }
 
+/** Sanatçı karışımı onun kapağının renklerinde akar, ötekilerin renkleri kendinindir. */
+@Composable
+private fun mixColors(mix: Mix): List<Color> {
+    if (mix.kind != MixKind.ARTIST) return mix.kind.cover.colors
+    val covers = LocalCovers.current
+    val list = rememberListColors(remember(mix) { mix.songs.filter { it.artist == mix.name }.mapNotNull { it.coverKey }.distinct().take(1).map(covers.small) })
+    return remember(list) { listOf(list.ground, list.mesh[0], list.mesh[1], list.mesh[2]) }
+}
+
+@Composable
+private fun MixCover(mix: Mix, modifier: Modifier) {
+    val face = remember(mix) { mix.songs.takeIf { mix.kind == MixKind.ARTIST }?.firstOrNull { it.artist == mix.name && it.coverKey != null } }
+    LiveCover(mix.title(resources), mix.kind.cover, modifier, mixColors(mix), picture = face?.let { song -> { place -> Cover(song.coverKey, song.coverColor, place) } })
+}
+
 /** Günün karışımlarından biri. */
 @Composable
 fun MixPage(id: String) {
     val shell = LocalShell.current
     val app = shell.app
-    val covers = LocalCovers.current
     val mixes by remember { app.mixes() }.collectAsState(null)
     val mix = mixes?.find { it.id == id } ?: return
-    val colors = rememberListColors(remember(mix) { mix.songs.mapNotNull { it.coverKey }.distinct().take(4).map(covers.small) })
+    val own = mixColors(mix)
+    val style = mix.kind.cover
+    val colors = remember(own) { if (style == CoverStyle.ARTIST) ListColors(listOf(own[1], own[2], own[3], own[0]), own[0]) else style.listColors() }
     val from = PlayContext("mix", id)
     val title = mix.title(resources)
     ListTheme(colors) {
         LazyColumn(Modifier.fillMaxSize().background(colors.ground), contentPadding = PaddingValues(bottom = Bottom)) {
             item("hero") {
-                Hero(title, mix.about(resources), colors, true, { Collage(mix.songs.filter { it.coverKey != null }.distinctBy { it.coverKey }.map { it.coverKey!! to it.coverColor }, it) }, { app.player.playInOrder(mix.songs.map { it.id }, from) }, { app.player.shuffleAll(mix.songs.map { it.id }, from) }) {
+                Hero(title, mix.about(resources), colors, true, { MixCover(mix, it) }, { app.player.playInOrder(mix.songs.map { it.id }, from) }, { app.player.shuffleAll(mix.songs.map { it.id }, from) }) {
                     IconAction(R.drawable.ic_playlist_add, stringResource(R.string.mix_keep), { app.scope.launch { app.collections.add(app.collections.create(title), mix.songs.map { it.id }); shell.tell(shell.text(R.string.added_to_playlist, title)) } })
                 }
             }
@@ -340,15 +387,16 @@ fun OnlineListPage(id: String, youTubeTitle: String? = null) {
     val shelf by produceState<ArtistShelf?>(null, id) { value = if (artist) app.catalog.artistShelf(id) else null }
     val (list, songs) = loaded ?: return Box(Modifier.fillMaxSize(), Alignment.Center) { WaitingRing(Modifier.size(44.dp), Color.White, 3.dp) }
     val files by produceState(emptyList<File>(), songs) { value = listOfNotNull(list.coverUrl.takeIf { artist || "/album-" in id }).ifEmpty { songs.mapNotNull { it.thumbnail }.distinct().take(4) }.mapNotNull { app.thumbnails.file(it) } }
-    val colors = rememberListColors(files)
+    val own = ownMix(id)
+    val colors = own?.let { (style, _) -> remember(style) { style.listColors() } } ?: rememberListColors(files)
     val followed by remember { app.follows.observe() }.collectAsState(emptyList())
     val key = TextKey.norm(list.title)
     ListTheme(colors) {
         LazyColumn(Modifier.fillMaxSize().background(colors.ground), contentPadding = PaddingValues(bottom = Bottom)) {
             item("hero") {
                 Hero(
-                    list.title, listOfNotNull(list.subtitle, pluralStringResource(R.plurals.song_count, songs.size, songs.size)).joinToString(" · "), colors, songs.isNotEmpty(),
-                    { Remote(list.coverUrl ?: songs.firstOrNull()?.thumbnail, it.clip(if (artist) androidx.compose.foundation.shape.CircleShape else RoundedCornerShape(22.dp))) },
+                    own?.let { stringResource(it.second) } ?: if ("/${DeezerCatalog.RADIO}" in id) stringResource(R.string.artist_radio, list.title) else list.title, listOfNotNull(list.subtitle, pluralStringResource(R.plurals.song_count, songs.size, songs.size)).joinToString(" · "), colors, songs.isNotEmpty(),
+                    { if (own != null) LiveCover(stringResource(own.second), own.first, it) else Remote(list.coverUrl ?: songs.firstOrNull()?.thumbnail, it.clip(if (artist) androidx.compose.foundation.shape.CircleShape else RoundedCornerShape(22.dp))) },
                     { shell.playOnline(songs, songs.first(), id) }, { shell.shuffleOnline(songs, id) },
                 ) {
                     if (artist) {

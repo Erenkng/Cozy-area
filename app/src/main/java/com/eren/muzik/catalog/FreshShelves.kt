@@ -20,8 +20,8 @@ import com.eren.muzik.data.db.FollowedArtistDao
 
 data class FreshRelease(val artist: String, val release: CatalogRelease)
 
-/** İnternetten gelen karışım: haftanın keşfi ([artist] null) ya da bir sanatçının radyosu. [id] katalog listesi. */
-data class Discovery(val id: String, val artist: String?, val covers: List<String>)
+/** İnternetten gelen karışım: haftanın keşfi, yeni çıkanlar ([news]) ya da bir sanatçının radyosu ([artist]). [id] katalog listesi. */
+data class Discovery(val id: String, val artist: String?, val covers: List<String>, val news: Boolean = false)
 
 data class FreshShelves(val releases: List<FreshRelease> = emptyList(), val artists: List<CatalogList> = emptyList(), val following: List<CatalogList> = emptyList(), val discoveries: List<Discovery> = emptyList(), val done: Boolean = false)
 
@@ -67,9 +67,10 @@ class FreshFinder(private val library: LibraryRepo, private val plays: suspend (
             listOf(Discovery("deezer/${DeezerCatalog.DISCOVERY}$week-${numbers.take(5).joinToString("_") { it.second }}", null, artists.mapNotNull { it.coverUrl }.take(3))) +
                 numbers.take(6).map { (name, number, covers) -> Discovery("deezer/${DeezerCatalog.RADIO}$number", name, covers.take(3)) }
         }
+        val news = releases.map { it.release.id.substringAfterLast('-') }.take(12).takeIf { it.size >= 4 }?.let { Discovery("deezer/${DeezerCatalog.NEWS}${it.joinToString("_")}", null, emptyList(), news = true) }
         // Raftaki fotoğraf yok; en bilinen şarkısının kapağı durur.
         val following = own.map { (name, shelf) -> CatalogList(shelf.id, name, shelf.popular.firstOrNull()?.coverUrl) }
-        _fresh.value = FreshShelves(releases, artists, following, discoveries, done = shelves.isNotEmpty())
+        _fresh.value = FreshShelves(releases, artists, following, listOfNotNull(news) + discoveries, done = shelves.isNotEmpty())
     }
 
     private companion object {

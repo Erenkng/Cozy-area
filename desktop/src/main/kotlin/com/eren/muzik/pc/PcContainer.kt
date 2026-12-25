@@ -1,5 +1,7 @@
 package com.eren.muzik.pc
 
+import com.eren.muzik.catalog.genreTaste
+import com.eren.muzik.catalog.Suggester
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.Job
 import java.util.concurrent.atomic.AtomicInteger
@@ -201,7 +203,7 @@ class PcContainer(val dir: File, val tools: Tools, ui: kotlinx.coroutines.Corout
             override fun start(songs: List<Long>) = player.startDj(songs)
             override fun extend(songs: List<Long>, now: Boolean) = player.extendDj(songs, now)
         },
-        speaker, { block, hour, apology, from -> lines.of(block, hour, apology, from) to lines.title(block) }, player.playing, clock,
+        speaker, { block, cue -> lines.of(block, cue) to lines.title(block) }, player.playing, clock,
         mixed = { player.engine.mixing.first { it == null } }, settled = {},
     )
     val radio = Radio(
@@ -217,6 +219,8 @@ class PcContainer(val dir: File, val tools: Tools, ui: kotlinx.coroutines.Corout
     )
 
     val fresh = FreshFinder(library, { queueRepo.plays().first() }, catalog, follows, clock)
+    suspend fun weighGenres() = genreTaste(library, database.playbackDao(), database.artistInfoDao(), follows, clock.wallMs())
+    val suggester = Suggester(library, database.playbackDao(), catalog, follows, clock)
     val downloads = DownloadRepo(database.downloadDao(), clock)
     val ownSources = OwnSources(http, { settings.ownSources.first() }) { PcSecrets(dir, "kaynak-$it").get() }
     val downloader = DownloadEngine(

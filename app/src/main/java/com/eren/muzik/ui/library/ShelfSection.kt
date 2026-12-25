@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.library
 
+import com.eren.muzik.ui.components.snowyCard
 import androidx.compose.ui.layout.layout
 import com.eren.muzik.ui.radio.PastMixes
 import com.eren.muzik.ui.components.EmptyState
@@ -105,8 +106,8 @@ internal fun ShelfSection(
     )
     val shown = remember(shelf, type, byName) {
         shelf.orEmpty()
-            // Karışık rafta tek şarkılık albüm ve sanatçılar kalabalık eder; kendi süzgeçlerinde görünürler.
-            .filter { if (type == null) it.type == CollectionType.PLAYLIST || it.count > 1 else it.type == type }
+            // Karışık rafta sanatçılar hiç durmaz, tek şarkılık albümler de kalabalık eder; kendi süzgeçlerinde görünürler.
+            .filter { if (type == null) it.type == CollectionType.PLAYLIST || it.type == CollectionType.ALBUM && it.count > 1 else it.type == type }
             .let { list -> if (byName) list.sortedBy { TextKey.norm(it.title) } else list }
     }
     val own = fixed + shown.map { entry ->
@@ -200,7 +201,7 @@ private fun Line(item: ShelfItem, modifier: Modifier) = Row(
     Arrangement.spacedBy(14.dp),
     Alignment.CenterVertically,
 ) {
-    Art(item, Modifier.size(64.dp), large = false)
+    Art(item, if (item.entry?.type == CollectionType.ARTIST) Modifier.size(64.dp) else Modifier.size(64.dp).snowyCard(item.title, 10.dp, 4.dp), large = false)
     Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
         Text(item.title, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -215,7 +216,7 @@ private fun Tile(item: ShelfItem, modifier: Modifier) {
     val source = remember { MutableInteractionSource() }
     val round = item.entry?.type == CollectionType.ARTIST
     Column(modifier.pressScale(source).clickable(source, null, onClick = item.open), horizontalAlignment = if (round) Alignment.CenterHorizontally else Alignment.Start) {
-        Art(item, Modifier.fillMaxWidth().aspectRatio(1f), large = true)
+        Art(item, Modifier.fillMaxWidth().aspectRatio(1f).snowyCard(item.title, if (round) 200.dp else 10.dp, 5.dp), large = true)
         Text(
             item.title, Modifier.padding(top = 7.dp), style = MaterialTheme.typography.labelLarge.copy(fontSize = MaterialTheme.typography.labelMedium.fontSize),
             maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = if (round) TextAlign.Center else TextAlign.Start,

@@ -260,3 +260,25 @@ Ekran görüntüsüyle: iki satırlık ad, açık ve masada katlanabilirde şark
 
 - Denenmedi: yeni geçişlerin kulağa gelişi, telefonda; YouTube'dan gerçek mix.
 - Denenmedi: gerçek telefon ile gerçek bilgisayar aynı modemde; Windows'ta sesin kulağa gelişi, medya tuşları, saat yanı simgesi; YouTube'dan çalma ve indirme (bu makinelerden YouTube'a ulaşılamıyor); ekran kartıyla akıcılık.
+
+## 0.33.0 (25.12.2026)
+
+| Ölçüt | Sonuç |
+| --- | --- |
+| Öneri bilinen, dinlenmiş ya da sevilmeyen sanatçının şarkısını vermez; aynı gün değişmez; sanatçı başına en çok iki şarkı | Geçti (birim test) |
+| Sakin ve hareketli karışım ayrılır, yarım tempo aldatmaz | Geçti (birim test) |
+| On beş kapağın her biri ayrı desende hareket eder | Geçti (gerçek gölgelendiriciyle, bilgisayarda video) |
+| Karşılamanın altı sahnesi, dokunma, son çekim | Geçti (gerçek gölgelendiriciyle, bilgisayarda video) |
+| Öneri rafları ana sayfada | Geçti (ekran görüntüsü, örnek verilerle) |
+| Jessica'nın Türkçesi anlaşılır | Geçti (bilgisayarda: üretilen beş cümle sesten yazıya geri çevrildi, neredeyse sözcüğü sözcüğüne aynı) |
+| "S" sesleri patlamaz | Geçti (ölçüm: ünlülere göre +6,2 dB'den -8,0 dB'ye) |
+| DJ günün saatine, araya ve geçilen şarkılara göre konuşur | Geçti (birim test) |
+| Yabancı dinleyene yabancı türler, Türkçe dinleyene Türkçeler önce gelir | Geçti (birim test) |
+| Ayarlarda arama Türkçe harf ayırmaz, adında geçeni öne alır | Geçti (birim test) |
+| Kar "Hiç" iken ağaç ve ışıklar da yok; ağaç 7 ocaktan sonra gider | Geçti (birim test) |
+| Kar ayarlarda, kitaplıkta, aramada ve ana sayfadaki kartlarda birikir | Geçti (ekran görüntüsü) |
+| Süsler kaydırınca ve dokununca savrulur, sonra durur; ip uzamaz, sert sarsıntıda dağılmaz | Geçti (birim test ve gerçek çizimle, bilgisayarda) |
+| Kar, ağaç, savrulan kar, söz zemininde renk geçişi, mini oynatıcının yarısı cam | Geçti (gerçek çizimle, bilgisayarda video) |
+
+- Denenmedi: Jessica'nın telefonda indirilmesi, üretim hızı ve sesi; karın ve söz geçişinin telefondaki akıcılığı; gerçek kitaplıkla tür sırası.
+- Denenmedi: gerçek dinleme geçmişiyle önerilerin isabeti; kapakların ve karşılamanın telefondaki akıcılığı; indirme sayfasında kapak, telefonda.

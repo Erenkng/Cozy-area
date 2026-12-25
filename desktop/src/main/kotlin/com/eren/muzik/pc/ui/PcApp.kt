@@ -1,5 +1,11 @@
 package com.eren.muzik.pc.ui
 
+import com.eren.muzik.ui.dj.djTurn
+import com.eren.muzik.ui.components.snowy
+import com.eren.muzik.ui.components.rememberSnow
+import com.eren.muzik.ui.components.Snowfall
+import com.eren.muzik.ui.components.SnowMode
+import com.eren.muzik.ui.components.LocalSnow
 import androidx.compose.ui.graphics.asComposeRenderEffect
 import com.eren.muzik.ui.components.bottomHaze
 import androidx.compose.ui.geometry.Offset
@@ -108,18 +114,23 @@ fun PcApp(shell: Shell) {
     val mixing by app.player.engine.mixing.collectAsState()
     val look = rememberMixingLook(mixing, state.current?.id, on, { id -> state.items.find { it.id == id }?.let { app.library.song(it.songId) } }) { app.player.positionMs }
     val words = remember { Lyrics(app) }
+    val snowMode by app.settings.snow.collectAsState(SnowMode.NEVER)
+    val snow = rememberSnow(snowMode.falls(java.time.LocalDate.now().month))
+    val talking by app.dj.talking.collectAsState()
+    val djState by app.dj.state.collectAsState()
     LaunchedEffect(Unit) { app.player.problems.collect(shell::explain) }
     val undo by app.player.undo.collectAsState()
     LaunchedEffect(undo) { if (undo != null) shell.tell(shell.text(R.string.queue_replaced), shell.text(R.string.undo)) { app.player.undoListChange() } }
     MuzikTheme {
         SongAccent(song?.coverColor) {
             CompositionLocalProvider(
-                LocalShell provides shell, LocalContentColor provides Color.White, LocalMixing provides look,
+                LocalShell provides shell, LocalSnow provides snow, LocalContentColor provides Color.White, LocalMixing provides look,
                 LocalCovers provides remember { CoverFiles(app.coverStore::small, app.coverStore::large) },
                 LocalPlaying provides Playing(song?.id, on, song?.let { OnlineUri.key(it.mediaUri) }),
             ) {
-                BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+                BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).djTurn(djState.working, talking, shown = shell.stage || shell.place == Place.Dj, Color(song?.coverColor ?: 0xFFF6F1E7.toInt()), center = 0.45f)) {
                     if (maxWidth < 560.dp) Mini(song, clock, beat, words) else Large(song, clock, beat, words, maxWidth >= 1500.dp)
+                    Snowfall(snow, Modifier.fillMaxSize()) { if (shell.stage) 0f else 1f }
                     Notices(Modifier.align(Alignment.BottomCenter).padding(bottom = if (maxWidth < 560.dp) 20.dp else HazeHeight + 6.dp))
                 }
                 if (shell.finding) FindBox()
@@ -160,7 +171,7 @@ private fun Large(song: PlayableSong?, clock: State<Float>, beat: BeatFlow, word
                         if (shell.canBack && place !in ROOTS) IconAction(R.drawable.ic_back, stringResource(R.string.back), shell::back, Modifier.padding(18.dp, 14.dp).background(Color.Black.copy(alpha = 0.42f), CircleShape), size = 42.dp)
                     }
                 }
-                PlayerBar(song, clock, beat, Modifier.align(Alignment.BottomCenter).padding(14.dp))
+                PlayerBar(song, clock, beat, Modifier.align(Alignment.BottomCenter).padding(14.dp).snowy(12, 26.dp))
             }
             AnimatedVisibility(shell.queueOpen, enter = expandHorizontally(Motion.defaultSpatial()) + fadeIn(), exit = shrinkHorizontally(Motion.defaultSpatial()) + fadeOut()) {
                 SongColumn(song, clock, beat, Modifier.width(if (wide) 380.dp else 330.dp).padding(end = 14.dp, top = 14.dp, bottom = 14.dp))

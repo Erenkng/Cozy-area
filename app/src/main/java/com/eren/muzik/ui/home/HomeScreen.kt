@@ -1,5 +1,9 @@
 package com.eren.muzik.ui.home
 
+import com.eren.muzik.ui.components.snowyCard
+import com.eren.muzik.ui.components.ChristmasTree
+import com.eren.muzik.ui.components.LocalSnow
+import com.eren.muzik.youtube.YouTubeVideo
 import com.eren.muzik.ui.radio.PastMixes
 import androidx.compose.runtime.State
 import com.eren.muzik.ui.radio.RadioShelf
@@ -88,12 +92,19 @@ fun HomeScreen(
     onDj: () -> Unit,
     onRadio: () -> Unit,
     onAlbum: (Long) -> Unit,
+    /** Önerilen şarkılar kitaplıkta yoktur; çalınca bulunur. */
+    onOnline: (List<YouTubeVideo>, YouTubeVideo) -> Unit,
+    onOnlineMore: (YouTubeVideo) -> Unit,
     viewModel: HomeViewModel,
+    /** Yılbaşı zamanı: arkada ağaç durur. */
+    festive: Boolean = false,
 ) {
     val summary by viewModel.summary.collectAsStateWithLifecycle()
     val mixes by viewModel.mixes.collectAsStateWithLifecycle()
     val fresh by viewModel.fresh.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { viewModel.findFresh() }
+    LaunchedEffect(Unit) { viewModel.findSuggestions() }
+    val suggestions by viewModel.suggestions.collectAsStateWithLifecycle()
     val shelves by viewModel.shelves.collectAsStateWithLifecycle()
     val charts by viewModel.charts.collectAsStateWithLifecycle()
     val hour = remember { viewModel.hour() }
@@ -101,20 +112,29 @@ fun HomeScreen(
     val past by remember { derivedStateOf { list.firstVisibleItemIndex > 0 || list.firstVisibleItemScrollOffset > 130 } }
     val under = rememberBackdrop()
     val veil by animateFloatAsState(if (past) 1f else 0f, Motion.defaultEffects(), label = "üst başlık")
+    val snow = LocalSnow.current
+    val day = remember { java.time.LocalDate.now() }
     Box(Modifier.fillMaxSize()) {
+    Box(Modifier.fillMaxSize().feeds(under)) {
+    // Işık listeyle birlikte yukarı kayar.
+    Spacer(Modifier.fillMaxSize().coverGlow(glow, MaterialTheme.colorScheme.background) { if (list.firstVisibleItemIndex > 0) null else -list.firstVisibleItemScrollOffset.toFloat() })
+    // Yılbaşı ağacı kartların arkasında durur; listeden biraz yavaş kayar ki uzakta olduğu anlaşılsın.
+    if (festive && snow != null) {
+        val away by remember { derivedStateOf { list.firstVisibleItemIndex > 1 } }
+        if (!away) ChristmasTree(snow, Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(end = 2.dp).size(224.dp, 280.dp)) { if (list.firstVisibleItemIndex > 0) -2_000f else -list.firstVisibleItemScrollOffset * 0.86f }
+    }
     LazyColumn(
         state = list,
-        // Işık listeyle birlikte yukarı kayar.
-        modifier = Modifier.fillMaxSize().feeds(under).coverGlow(glow, MaterialTheme.colorScheme.background) {
-            if (list.firstVisibleItemIndex > 0) null else -list.firstVisibleItemScrollOffset.toFloat()
-        },
+        modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = 28.dp + LocalBottomSpace.current),
     ) {
         item {
             Row(Modifier.statusBarsPadding().padding(16.dp, 14.dp, 6.dp, 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(greeting(hour)), Modifier.weight(1f), style = MaterialTheme.typography.headlineLarge)
+                Text(stringResource(if (festive) newYear(day, hour) ?: greeting(hour) else greeting(hour)), Modifier.weight(1f), style = MaterialTheme.typography.headlineLarge)
                 IconAction(R.drawable.ic_settings, stringResource(R.string.settings), onSettings)
             }
+            // Ağacın görünmesi için yer.
+            if (festive) Spacer(Modifier.height(128.dp))
         }
         item("update") { UpdateCard() }
         item("dj") { DjCard(onDj) }
@@ -130,6 +150,9 @@ fun HomeScreen(
                 MixShelf(yours, onMix)
             }
         }
+        if (suggestions.picks.isNotEmpty()) {
+            item("picks") { PicksShelf(suggestions.picks, viewModel::thumbnail, onOnline, onOnlineMore) }
+        }
         if (fresh.discoveries.isNotEmpty()) {
             item("discoveries") {
                 ShelfTitle(R.string.discover_new)
@@ -139,6 +162,9 @@ fun HomeScreen(
         if (shelves.played.isNotEmpty()) {
             item { ShelfTitle(R.string.context_played) }
             tiles(shelves.played.take(6), shelves.played, songs, PlayContext("played"))
+        }
+        suggestions.near.forEachIndexed { i, (artist, tracks) ->
+            item("near$i") { NearShelf(artist, tracks, viewModel::thumbnail, onOnline, onOnlineMore) }
         }
         if (fresh.following.isNotEmpty()) {
             item("following") {
@@ -184,6 +210,7 @@ fun HomeScreen(
             item { EmptyState(R.drawable.ic_note, stringResource(R.string.home_empty)) }
         }
     }
+    }
         // Kaydırınca başlık küçülüp burada durur, altından geçen kapaklar yukarı doğru erir.
         if (veil > 0f) Row(Modifier.fillMaxWidth().hazeBar(MaterialTheme.colorScheme.background, under) { veil }.statusBarsPadding().padding(16.dp, 2.dp, 6.dp, 2.dp).graphicsLayer { alpha = veil }, verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(greeting(hour)), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
@@ -209,6 +236,7 @@ private fun Tile(song: SongListItem, isCurrent: Boolean, modifier: Modifier, onM
     Row(
         modifier
             .pressScale(source)
+            .snowyCard(song.title, 10.dp, 5.dp)
             .clip(MaterialTheme.shapes.small)
             .background(color)
             .songClicks(source, onMenu, onPlay)
@@ -274,7 +302,7 @@ private fun AlbumCard(album: RecentAlbum, modifier: Modifier, onOpen: () -> Unit
     Column(modifier.pressScale(source).clickable(source, null, role = Role.Button, onClick = onOpen)) {
         Box(Modifier.fillMaxWidth().aspectRatio(1f)) {
             Box(Modifier.fillMaxSize().padding(start = 12.dp, end = 12.dp, bottom = 12.dp).background(behind, MaterialTheme.shapes.medium))
-            Cover(album.coverKey, album.coverColor, Modifier.fillMaxSize().padding(top = 7.dp), large = true, shape = MaterialTheme.shapes.medium)
+            Cover(album.coverKey, album.coverColor, Modifier.fillMaxSize().padding(top = 7.dp).snowyCard(album.title, 14.dp, 6.dp), large = true, shape = MaterialTheme.shapes.medium)
         }
         Text(album.title, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(

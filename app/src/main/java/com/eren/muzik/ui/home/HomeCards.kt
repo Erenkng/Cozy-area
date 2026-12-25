@@ -1,5 +1,19 @@
 package com.eren.muzik.ui.home
 
+import com.eren.muzik.ui.components.snowyCard
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.combinedClickable
+import com.eren.muzik.ui.components.cover
+import com.eren.muzik.ui.components.ListColors
+import com.eren.muzik.ui.components.LiveCover
+import com.eren.muzik.ui.components.CoverStyle
+import com.eren.muzik.youtube.YouTubeVideo
+import com.eren.muzik.stream.toVideo
+import com.eren.muzik.data.CatalogTrack
+import com.eren.muzik.catalog.Suggestion
 import com.eren.muzik.catalog.Discovery
 import com.eren.muzik.catalog.FreshRelease
 import com.eren.muzik.data.title
@@ -14,7 +28,6 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.layout.heightIn
-import com.eren.muzik.ui.components.cardShade
 import androidx.compose.runtime.produceState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
@@ -84,7 +97,6 @@ import com.eren.muzik.ui.components.onMesh
 import com.eren.muzik.ui.components.pressScale
 import com.eren.muzik.ui.components.rememberListColors
 import com.eren.muzik.ui.motion.Motion
-import com.eren.muzik.ui.theme.ReadableColor
 import java.io.File
 import java.time.format.TextStyle
 import java.util.Locale
@@ -97,66 +109,107 @@ fun Mix.title(): String = title(LocalResources.current)
 @Composable
 private fun Mix.about(): String = about(LocalResources.current)
 
-/** Sana özel karışımlar: her biri kendi kapaklarının renklerinde büyük kart. Köşe 28, boşluk 14, kapakların köşesi 14. */
+/** Sana özel karışımlar: her birinin kendi hareketli kapağı var. */
 @Composable
-fun MixShelf(mixes: List<Mix>, onOpen: (String) -> Unit) = LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+fun MixShelf(mixes: List<Mix>, onOpen: (String) -> Unit) = LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
     items(mixes, key = { it.id }) { mix ->
-        val covers = LocalCovers.current
-        val pictured = remember(mix) { mix.songs.filter { it.coverKey != null }.distinctBy { it.coverKey }.take(3) }
-        val colors = rememberListColors(remember(pictured) { pictured.mapNotNull { it.coverKey }.map(covers.small) })
-        val source = remember { MutableInteractionSource() }
-        Column(
-            Modifier.size(212.dp, 236.dp).pressScale(source).clip(RoundedCornerShape(28.dp))
-                .cardShade(colors)
-                .clickable(source, null, role = Role.Button) { onOpen(mix.id) }.padding(14.dp),
-            Arrangement.SpaceBetween,
-        ) {
-            Box(Modifier.fillMaxWidth().height(112.dp)) {
-                // Üst üste binen üç kapak.
-                pictured.reversed().forEachIndexed { i, song ->
-                    val place = pictured.size - 1 - i
-                    Cover(song.coverKey, song.coverColor, Modifier.padding(start = 34.dp * place, top = 8.dp * place).size(112.dp - 16.dp * place), shape = RoundedCornerShape(14.dp))
-                }
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(mix.title(), color = Color.White, style = MaterialTheme.typography.titleMedium.copy(fontSize = 20.sp, lineHeight = 23.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(
-                    if (mix.kind == MixKind.ARTIST) pluralStringResource(R.plurals.song_count, mix.songs.size, mix.songs.size) else mix.about(),
-                    color = Color.White.copy(alpha = ReadableColor.SECONDARY_ALPHA), style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
+        val face = remember(mix) { mix.songs.takeIf { mix.kind == MixKind.ARTIST }?.firstOrNull { it.artist == mix.name && it.coverKey != null } }
+        LiveCard(
+            mix.title(), if (mix.kind == MixKind.ARTIST) pluralStringResource(R.plurals.song_count, mix.songs.size, mix.songs.size) else mix.about(), mix.kind.cover, mixColors(mix),
+            face?.let { song -> { place -> Cover(song.coverKey, song.coverColor, place, shape = CircleShape) } },
+        ) { onOpen(mix.id) }
+    }
+}
+
+/** Sanatçı karışımı onun kapaklarının renklerinde akar, ötekilerin renkleri kendinindir. */
+@Composable
+private fun mixColors(mix: Mix?): List<Color> {
+    if (mix == null || mix.kind != MixKind.ARTIST) return (mix?.kind?.cover ?: CoverStyle.ARTIST).colors
+    val covers = LocalCovers.current
+    val list = rememberListColors(remember(mix) { mix.songs.filter { it.artist == mix.name }.mapNotNull { it.coverKey }.distinct().take(1).map(covers.small) })
+    return remember(list) { listOf(list.ground, list.mesh[0], list.mesh[1], list.mesh[2]) }
+}
+
+@Composable
+private fun LiveCard(name: String, about: String, style: CoverStyle, colors: List<Color>, picture: (@Composable (Modifier) -> Unit)?, onOpen: () -> Unit) {
+    val source = remember { MutableInteractionSource() }
+    Column(Modifier.width(212.dp).pressScale(source).clickable(source, null, role = Role.Button, onClick = onOpen), Arrangement.spacedBy(9.dp)) {
+        LiveCover(name, style, Modifier.fillMaxWidth().snowyCard(name, 26.dp, 9.dp).aspectRatio(1f), colors, picture = picture)
+        Text(about, Modifier.padding(horizontal = 2.dp), MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 
 /** İnternetten gelen karışımlar; [MixShelf] ile aynı kart. Şarkılar kitaplıkta yoktur, çalınca bulunur. */
 @Composable
-fun DiscoveryShelf(discoveries: List<Discovery>, load: suspend (String) -> File?, onOpen: (String) -> Unit) = LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+fun DiscoveryShelf(discoveries: List<Discovery>, load: suspend (String) -> File?, onOpen: (String) -> Unit) = LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
     items(discoveries, key = { it.id }) { item ->
-        val files by produceState(emptyList<File>(), item) { value = item.covers.mapNotNull { load(it) } }
-        val colors = rememberListColors(files)
-        val source = remember { MutableInteractionSource() }
-        Column(
-            Modifier.size(212.dp, 236.dp).pressScale(source).clip(RoundedCornerShape(28.dp))
-                .cardShade(colors)
-                .clickable(source, null, role = Role.Button) { onOpen(item.id) }.padding(14.dp),
-            Arrangement.SpaceBetween,
-        ) {
-            Box(Modifier.fillMaxWidth().height(112.dp)) {
-                item.covers.reversed().forEachIndexed { i, url ->
-                    val place = item.covers.size - 1 - i
-                    RemoteImage(url, load, Modifier.padding(start = 34.dp * place, top = 8.dp * place).size(112.dp - 16.dp * place).clip(RoundedCornerShape(14.dp)))
+        val artist = item.artist
+        if (artist == null) {
+            LiveCard(
+                stringResource(if (item.news) R.string.news_mix_title else R.string.discovery), stringResource(if (item.news) R.string.news_mix_about else R.string.discovery_about),
+                if (item.news) CoverStyle.GLASS else CoverStyle.CONTOUR, (if (item.news) CoverStyle.GLASS else CoverStyle.CONTOUR).colors, null,
+            ) { onOpen(item.id) }
+        } else {
+            val files by produceState(emptyList<File>(), item) { value = item.covers.take(1).mapNotNull { load(it) } }
+            val list = rememberListColors(files)
+            val url = item.covers.firstOrNull()
+            LiveCard(
+                stringResource(R.string.artist_radio, artist), stringResource(R.string.artist_radio_about), CoverStyle.ARTIST, remember(list) { listOf(list.ground, list.mesh[0], list.mesh[1], list.mesh[2]) },
+                { place -> RemoteImage(url, load, place) },
+            ) { onOpen(item.id) }
+        }
+    }
+}
+
+/** Günün önerileri: dörderli sütunlar yana kayar. Dokunulan şarkı çalar, arkası öteki önerilerle sürer. */
+@Composable
+fun PicksShelf(picks: List<Suggestion>, load: suspend (String) -> File?, onPlay: (List<YouTubeVideo>, YouTubeVideo) -> Unit, onMore: (YouTubeVideo) -> Unit) = Column {
+    val videos = remember(picks) { picks.map { it.track.toVideo() } }
+    Row(Modifier.padding(16.dp, 26.dp, 16.dp, 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+        Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
+            Text(stringResource(R.string.picks), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium.copy(fontSize = 20.sp))
+            Text(stringResource(R.string.picks_about), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+        }
+        IconAction(R.drawable.ic_play, stringResource(R.string.picks_play), { onPlay(videos, videos.first()) }, Modifier.background(Color.White, CircleShape), size = 48.dp, iconSize = 20.dp, tint = BrandInk)
+    }
+    BoxWithConstraints {
+        // Bir sonraki sütunun ucu görünür: yana kaydığı belli olsun.
+        val wide = minOf(maxWidth - 52.dp, 420.dp)
+        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            items(picks.indices.chunked(4), key = { it.first() }) { column ->
+                Column(Modifier.width(wide), Arrangement.spacedBy(4.dp)) {
+                    column.forEach { i -> PickRow(picks[i], load, { onMore(videos[i]) }) { onPlay(videos, videos[i]) } }
                 }
             }
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    item.artist?.let { stringResource(R.string.artist_radio, it) } ?: stringResource(R.string.discovery),
-                    color = Color.White, style = MaterialTheme.typography.titleMedium.copy(fontSize = 20.sp, lineHeight = 23.sp), maxLines = 2, overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    stringResource(if (item.artist == null) R.string.discovery_about else R.string.artist_radio_about),
-                    color = Color.White.copy(alpha = ReadableColor.SECONDARY_ALPHA), style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                )
+        }
+    }
+}
+
+@Composable
+private fun PickRow(pick: Suggestion, load: suspend (String) -> File?, onMore: () -> Unit, onPlay: () -> Unit) = Row(
+    Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable(role = Role.Button, onClick = onPlay).padding(start = 6.dp, top = 6.dp, bottom = 6.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
+) {
+    RemoteImage(pick.track.coverUrl, load, Modifier.size(56.dp).snowyCard(pick.track.title, 10.dp, 4.dp).clip(RoundedCornerShape(10.dp)))
+    Column(Modifier.weight(1f)) {
+        Text(pick.track.title, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(pick.track.artist, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(stringResource(R.string.picks_because, pick.because), color = MaterialTheme.colorScheme.primary.copy(alpha = 0.85f), style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+    IconAction(R.drawable.ic_more, stringResource(R.string.song_menu), onMore, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+/** "… dinlediğin için": onu dinleyenlerin de dinlediği başka sanatçılardan birer şarkı. */
+@Composable
+fun NearShelf(artist: String, tracks: List<CatalogTrack>, load: suspend (String) -> File?, onPlay: (List<YouTubeVideo>, YouTubeVideo) -> Unit, onMore: (YouTubeVideo) -> Unit) = Column {
+    val videos = remember(tracks) { tracks.map { it.toVideo() } }
+    Text(stringResource(R.string.picks_because, artist), Modifier.padding(16.dp, 26.dp, 16.dp, 10.dp).semantics { heading() }, style = MaterialTheme.typography.titleMedium.copy(fontSize = 20.sp))
+    LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        items(tracks.size, key = { tracks[it].key }) { i ->
+            val source = remember { MutableInteractionSource() }
+            Column(Modifier.width(148.dp).pressScale(source).combinedClickable(source, null, role = Role.Button, onLongClickLabel = stringResource(R.string.song_menu), onLongClick = { onMore(videos[i]) }) { onPlay(videos, videos[i]) }) {
+                RemoteImage(tracks[i].coverUrl, load, Modifier.size(148.dp).clip(MaterialTheme.shapes.medium))
+                Text(tracks[i].title, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(tracks[i].artist, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }
@@ -168,7 +221,7 @@ fun SummaryCard(summary: ListeningSummary, onOpen: () -> Unit) {
     val source = remember { MutableInteractionSource() }
     val shape = RoundedCornerShape(28.dp)
     Column(
-        Modifier.padding(horizontal = 16.dp).fillMaxWidth().pressScale(source, 0.98f).clip(shape).background(Color.White.copy(alpha = 0.06f)).border(1.dp, Color.White.copy(alpha = 0.09f), shape)
+        Modifier.padding(horizontal = 16.dp).fillMaxWidth().pressScale(source, 0.98f).snowyCard("özet", 28.dp, 9.dp).clip(shape).background(Color.White.copy(alpha = 0.06f)).border(1.dp, Color.White.copy(alpha = 0.09f), shape)
             .clickable(source, null, role = Role.Button, onClick = onOpen).padding(20.dp),
         Arrangement.spacedBy(16.dp),
     ) {
@@ -261,8 +314,9 @@ fun NewArtists(artists: List<CatalogList>, load: suspend (String) -> File?, onOp
 fun MixScreen(id: String, viewModel: HomeViewModel, songs: SongActions, onBack: () -> Unit, onKeep: (String, List<Long>) -> Unit) {
     val mixes by viewModel.mixes.collectAsStateWithLifecycle()
     val mix = mixes.find { it.id == id }
-    val covers = LocalCovers.current
-    val colors = rememberListColors(remember(mix) { mix?.songs.orEmpty().mapNotNull { it.coverKey }.distinct().take(4).map(covers.small) })
+    val style = mix?.kind?.cover ?: CoverStyle.ARTIST
+    val own = mixColors(mix)
+    val colors = remember(own) { if (style == CoverStyle.ARTIST) ListColors(listOf(own[1], own[2], own[3], own[0]), own[0]) else style.listColors() }
     val list = mix?.songs.orEmpty()
     val title = mix?.title().orEmpty()
     ListTheme(colors) {
@@ -273,7 +327,7 @@ fun MixScreen(id: String, viewModel: HomeViewModel, songs: SongActions, onBack: 
                     title,
                     line = pluralStringResource(R.plurals.song_count, list.size, list.size) + " · " + durationText(list.sumOf { it.durationMs }),
                     detail = mix?.about(), colors, list.isNotEmpty(), onBack,
-                    onPlay = { songs.playInOrder(list, from) }, onShuffle = { songs.shuffle(list, from) },
+                    onPlay = { songs.playInOrder(list, from) }, onShuffle = { songs.shuffle(list, from) }, cover = style, coverColors = own,
                     extra = { RoundAction(R.drawable.ic_playlist_add, stringResource(R.string.mix_keep), list.isNotEmpty()) { onKeep(title, list.map { it.id }) } },
                 ) {}
             }

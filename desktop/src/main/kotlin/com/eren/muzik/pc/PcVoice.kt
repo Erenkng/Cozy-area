@@ -44,6 +44,7 @@ class PcVoice : DjSpeaker {
 
     override suspend fun say(text: String): Unit = turn.withLock {
         val voice = open() ?: return@withLock
+        _word.value = 0
         val done = withTimeoutOrNull(LONGEST_MS) {
             runInterruptible(Dispatchers.IO) {
                 voice.outputStream.write((Base64.getEncoder().encodeToString(text.encodeToByteArray()) + "\n").encodeToByteArray())

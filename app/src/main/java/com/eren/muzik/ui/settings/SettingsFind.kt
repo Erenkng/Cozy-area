@@ -1,0 +1,57 @@
+package com.eren.muzik.ui.settings
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.eren.muzik.R
+import com.eren.muzik.core.TextKey
+
+/** Aranabilen bir ayar: adı, açıklaması, bulunduğu bölüm. [part] null ise DJ'in ya da sesin kendi sayfasındadır. */
+internal data class SettingEntry(val title: Int, val note: Int, val part: SettingsPart?, val page: Extra? = null) {
+    enum class Extra { DJ, SOUND }
+}
+
+/** Metne çevrilmiş ayar; arama bununla yapılır. */
+internal data class SettingText(val entry: SettingEntry, val title: String, val note: String, val place: String)
+
+internal object SettingsFind {
+    /** Açılan sayfada parlayıp görünür yere kayacak ayarın adı. */
+    var wanted by mutableStateOf<String?>(null)
+
+    val all: List<SettingEntry> = listOf(
+        SettingEntry(R.string.swipe_rows, R.string.swipe_rows_note, SettingsPart.LOOK), SettingEntry(R.string.swipe_mini, R.string.swipe_mini_note, SettingsPart.LOOK),
+        SettingEntry(R.string.snow, R.string.snow_note, SettingsPart.LOOK), SettingEntry(R.string.show_news, R.string.part_look, SettingsPart.LOOK), SettingEntry(R.string.show_welcome, R.string.part_look, SettingsPart.LOOK),
+        SettingEntry(R.string.living_cover, R.string.living_cover_note, SettingsPart.PLAYER), SettingEntry(R.string.sound_title, R.string.sound_note, SettingsPart.PLAYER),
+        SettingEntry(R.string.lyric_line, R.string.lyric_line_note, SettingsPart.LYRICS), SettingEntry(R.string.find_lyrics, R.string.find_lyrics_note, SettingsPart.LYRICS),
+        SettingEntry(R.string.lyrics_files, R.string.lyrics_files_note, SettingsPart.LYRICS), SettingEntry(R.string.main_translator, R.string.part_lyrics, SettingsPart.LYRICS),
+        SettingEntry(R.string.deepl_title, R.string.deepl_off, SettingsPart.LYRICS), SettingEntry(R.string.languages_installed, R.string.part_lyrics, SettingsPart.LYRICS),
+        SettingEntry(R.string.quality_wifi, R.string.quality_note, SettingsPart.ONLINE), SettingEntry(R.string.quality_mobile, R.string.quality_note, SettingsPart.ONLINE),
+        SettingEntry(R.string.download_quality, R.string.settings_download, SettingsPart.ONLINE), SettingEntry(R.string.download_wifi, R.string.download_wifi_detail, SettingsPart.ONLINE),
+        SettingEntry(R.string.sources_title, R.string.sources_note, SettingsPart.ONLINE), SettingEntry(R.string.complete_tags, R.string.complete_tags_note, SettingsPart.LIBRARY),
+        SettingEntry(R.string.covers_refresh, R.string.covers_note, SettingsPart.LIBRARY), SettingEntry(R.string.backup_save, R.string.care_title, SettingsPart.LIBRARY),
+        SettingEntry(R.string.share_setting, R.string.share_setting_note, SettingsPart.SHARE), SettingEntry(R.string.pc_title, R.string.pc_part, SettingsPart.PC),
+        SettingEntry(R.string.settings_update, R.string.part_update, SettingsPart.UPDATE), SettingEntry(R.string.car_title, R.string.car_note, SettingsPart.OTHER),
+        SettingEntry(R.string.engine_test_title, R.string.engine_test_about, SettingsPart.OTHER), SettingEntry(R.string.key_title, R.string.part_other, SettingsPart.OTHER),
+        SettingEntry(R.string.dj_volume, R.string.dj_volume_note, null, SettingEntry.Extra.DJ), SettingEntry(R.string.dj_jessica, R.string.dj_jessica_ready, null, SettingEntry.Extra.DJ),
+        SettingEntry(R.string.dj_voice, R.string.dj_voice_note, null, SettingEntry.Extra.DJ), SettingEntry(R.string.dj_taste, R.string.dj_settings, null, SettingEntry.Extra.DJ),
+        SettingEntry(R.string.mix_title, R.string.mix_note, null, SettingEntry.Extra.SOUND), SettingEntry(R.string.speed_title, R.string.speed_note, null, SettingEntry.Extra.SOUND),
+        SettingEntry(R.string.level_now, R.string.sound_note, null, SettingEntry.Extra.SOUND),
+    )
+
+    /** Yazılan her sözcük geçmeli; adında geçen, yalnız açıklamasında geçenden önce gelir. */
+    fun search(query: String, texts: List<SettingText>): List<SettingText> {
+        val words = TextKey.norm(query).split(' ').filter { it.isNotBlank() }
+        if (words.isEmpty()) return emptyList()
+        return texts.mapNotNull { one ->
+            val title = TextKey.norm(one.title)
+            val whole = title + " " + TextKey.norm(one.note) + " " + TextKey.norm(one.place)
+            if (!words.all { it in whole }) return@mapNotNull null
+            one to when {
+                title.startsWith(words.first()) -> 0
+                words.all { it in title } -> 1
+                words.any { it in title } -> 2
+                else -> 3
+            }
+        }.sortedBy { it.second }.map { it.first }
+    }
+}

@@ -69,6 +69,7 @@ class DeezerCatalog(private val http: Http, private val base: String = "https://
             id.startsWith("artist-") -> artist(number)
             id.startsWith(RADIO) -> """{"list":${get("artist/$number")},"tracks":${slim(radio(number), withCover = true)}}"""
             id.startsWith(DISCOVERY) -> discovery(number.substringBefore('-'), number.substringAfter('-').split('_'))
+            id.startsWith(NEWS) -> news(number.split('_'))
             id.startsWith("album-") -> get("album/$number").let { """{"list":$it}""" }
             id.startsWith("chart-") -> """{"tracks":${get("chart/$number/tracks?limit=100")}}"""
             else -> get("playlist/$id").let { """{"list":$it}""" }
@@ -93,6 +94,23 @@ class DeezerCatalog(private val http: Http, private val base: String = "https://
         val counts = HashMap<Long?, Int>()
         val some = found.filter { counts.merge(it.obj("artist")?.long("id"), 1, Int::plus)!! <= 2 }.take(40)
         return """{"list":{"title":"","picture_big":${quote(some.first().obj("album")?.text("cover_big"))}},"tracks":${slim(some, withCover = true)}}"""
+    }
+
+    /** Yeni albümlerin her birinden ilk şarkılar, sırayla karışık: hepsinin birincisi, sonra ikincileri. */
+    private suspend fun news(albums: List<String>): String {
+        val each = albums.mapNotNull { number ->
+            try {
+                Json.parse(get("album/$number")).let { album -> album.obj("tracks")?.objects("data").orEmpty().take(3).map { it to album } }.ifEmpty { null }
+            } catch (_: IOException) {
+                null
+            }
+        }
+        if (each.isEmpty()) throw IOException("Yeni çıkan yok")
+        val some = (0..2).flatMap { place -> each.mapNotNull { it.getOrNull(place) } }
+        val tracks = some.joinToString(",", """{"data":[""", "]}") { (track, album) ->
+            """{"id":${track.long("id")},"title":${quote(track.text("title"))},"duration":${track.long("duration") ?: 0},"artist":{"name":${quote(track.obj("artist")?.text("name"))}},"album":{"title":${quote(album.text("title"))},"cover_medium":${quote(album.text("cover_medium"))}}}"""
+        }
+        return """{"list":{"title":"","picture_big":${quote(each.first().first().second.text("cover_big"))}},"tracks":$tracks}"""
     }
 
     /** Herkese açık listenin adı ve bütün şarkıları. */
@@ -152,6 +170,7 @@ class DeezerCatalog(private val http: Http, private val base: String = "https://
         private const val MAX_LIST = 3_000
         const val RADIO = "radio-"
         const val DISCOVERY = "kesif-"
+        const val NEWS = "yeni-"
 
         /** Cevabın yalnız okunan alanları; yüzlerce şarkının tam cevabı veritabanının satır sınırını aşar. */
         private fun slim(tracks: List<JsonObject>, withCover: Boolean): String = tracks.joinToString(",", """{"data":[""", "]}") { track ->

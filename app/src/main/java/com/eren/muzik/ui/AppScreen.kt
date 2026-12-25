@@ -1,5 +1,15 @@
 package com.eren.muzik.ui
 
+import com.eren.muzik.ui.components.stirs
+import androidx.compose.foundation.layout.offset
+import androidx.compose.runtime.snapshotFlow
+import com.eren.muzik.ui.components.FairyLights
+import com.eren.muzik.ui.player.MiniMargin
+import com.eren.muzik.ui.dj.djTurn
+import com.eren.muzik.ui.components.snowy
+import com.eren.muzik.ui.components.rememberSnow
+import com.eren.muzik.ui.components.Snowfall
+import com.eren.muzik.ui.components.LocalSnow
 import com.eren.muzik.ui.components.LocalMaking
 import com.eren.muzik.ui.pc.PcScreen
 import com.eren.muzik.ui.settings.SettingsPart
@@ -532,7 +542,12 @@ fun AppScreen(
     val mixing by player.mixing.collectAsStateWithLifecycle()
     val mixingLook = rememberMixingLook(mixing, queueState.current?.id, now.isPlaying, { id -> queueState.items.find { it.id == id }?.let { player.song(it.songId) } }) { connection.positionMs }
     val making by player.making.collectAsStateWithLifecycle()
-    CompositionLocalProvider(LocalMaking provides making, LocalSongColor provides now.song?.coverColor, LocalFold provides fold, LocalDepth provides depth, LocalMixing provides mixingLook) { SongAccent(now.song?.coverColor) {
+    val snowMode by library.snow.collectAsStateWithLifecycle()
+    val saving = remember { context.getSystemService(android.os.PowerManager::class.java) }
+    val snow = rememberSnow(snowMode.falls(java.time.LocalDate.now().month) && !saving.isPowerSaveMode)
+    val djState by player.dj.collectAsStateWithLifecycle()
+    val djTalks by player.djTalking.collectAsStateWithLifecycle()
+    CompositionLocalProvider(LocalSnow provides snow, LocalMaking provides making, LocalSongColor provides now.song?.coverColor, LocalFold provides fold, LocalDepth provides depth, LocalMixing provides mixingLook) { SongAccent(now.song?.coverColor) {
         // Telefonlar değince açık paneller kapanır; dalga onların altında kalmasın.
         LaunchedEffect(meeting?.invite) {
             if (meeting == null) return@LaunchedEffect
@@ -542,7 +557,7 @@ fun AppScreen(
             sleepOpen = false
             queueOpen = false
         }
-        Surface(Modifier.fillMaxSize().sinks(depth).meetingWave(meeting?.invite, discColors(now.song?.coverColor, Brand)[0], discColors(meeting?.peer?.color, Brand)[0])) {
+        Surface(Modifier.fillMaxSize().stirs(snow).sinks(depth).meetingWave(meeting?.invite, discColors(now.song?.coverColor, Brand)[0], discColors(meeting?.peer?.color, Brand)[0]).djTurn(djState.working, djTalks, shown = sheet.expanded || stacks[tab].lastOrNull() == Page.Dj.save(), discColors(now.song?.coverColor, Brand)[0]) { if (it) haptics.confirm() else haptics.click() }) {
             val mesh = rememberMeshColors(now.song?.coverKey, now.song?.coverColor)
             val glow = rememberCoverShade(now.song?.coverKey, now.song?.coverColor)
             val idle = MaterialTheme.colorScheme.surfaceContainerHighest
@@ -578,7 +593,7 @@ fun AppScreen(
                                     under = {
                                         Box(if (shown == Tab.HOME || shown == Tab.LIBRARY) Modifier.fillMaxSize() else Modifier.fillMaxSize().statusBarsPadding()) {
                                             when (shown) {
-                                                Tab.HOME -> HomeScreen(glow, songs, onSettings = { open(Page.Settings) }, onChart = { open(Page.Chart(it)) }, onMix = { open(Page.Mix(it)) }, onSummary = { open(Page.Summary) }, onDj = { open(Page.Dj) }, onRadio = { open(Page.Radio) }, onAlbum = { open(Page.Collection(CollectionRef(CollectionType.ALBUM, it.toString()))) }, home)
+                                                Tab.HOME -> HomeScreen(glow, songs, onSettings = { open(Page.Settings) }, onChart = { open(Page.Chart(it)) }, onMix = { open(Page.Mix(it)) }, onSummary = { open(Page.Summary) }, onDj = { open(Page.Dj) }, onRadio = { open(Page.Radio) }, onAlbum = { open(Page.Collection(CollectionRef(CollectionType.ALBUM, it.toString()))) }, onOnline = { list, video -> youTube.play(list, video, null) }, onOnlineMore = { openVideo = OpenVideo(it.id, it, null) }, home, festive = tablet == null && snowMode.festive(java.time.LocalDate.now()))
                                                 Tab.SEARCH -> SearchScreen(
                                                     library, youTube, songs,
                                                     onLink = ::openLink,
@@ -652,7 +667,7 @@ fun AppScreen(
                                                 collections.create(title, ids) { tell(resources.getString(R.string.added_to_playlist, title)) }
                                             }
                                             Page.Summary -> SummaryScreen(home, ::goBack)
-                                            Page.Settings -> SettingsScreen(library, onPart = { open(if (it == SettingsPart.PC) Page.Pc else Page.Setting(it)) }, ::goBack)
+                                            Page.Settings -> SettingsScreen(library, onPart = { open(if (it == SettingsPart.PC) Page.Pc else Page.Setting(it)) }, onDj = { open(Page.Dj) }, onSound = { open(Page.Sound) }, ::goBack)
                                             is Page.Setting -> SettingsPartScreen(
                                                 page.part, library, youTube,
                                                 onKey = { open(Page.ApiKey) },
@@ -706,7 +721,7 @@ fun AppScreen(
                                         song, now, { position },
                                         coverHidden = { sheet.visible || unfold.landing },
                                         arrivals = arrivals,
-                                        onOpen = sheet::expand,
+                                        onOpen = { snow.shake(12); sheet.expand() },
                                         onToggle = { haptics.click(); connection.togglePlay() },
                                         onNext = { haptics.click(); connection.next() },
                                         before = if (swipeMini) queueState.items.getOrNull(queueState.currentIndex - 1) else null,
@@ -717,7 +732,7 @@ fun AppScreen(
                                         modifier = place.onGloballyPositioned {
                                             sheet.miniTopPx.floatValue = it.positionInRoot().y.coerceAtLeast(1f)
                                             sheet.miniHeightPx.floatValue = it.size.height.toFloat()
-                                        }.dragsPlayer(sheet),
+                                        }.snowy(12, MiniHeight / 2, 8.dp, aside = MiniMargin).dragsPlayer(sheet),
                                     )
                                 }
                             },
@@ -751,6 +766,20 @@ fun AppScreen(
                         playerActions(song),
                     )
                 }
+                // Kar en üstte: mini oynatıcı çekilince üstündeki kar onun hızıyla savrulur, oynatıcının içine yağar.
+                LaunchedEffect(snow, sheet) {
+                    var last = 0f
+                    var at = System.nanoTime()
+                    snapshotFlow { sheet.progress }.collect { now ->
+                        snow.covered = now > 0.5f
+                        val passed = ((System.nanoTime() - at) / 1e9f).coerceIn(0.004f, 0.1f)
+                        at = System.nanoTime()
+                        if (now > 0f && last == 0f) { snow.lift(12); snow.hide(12, true); snow.hide(14, false) }
+                        if (now == 0f) { snow.hide(12, false); snow.hide(14, true) }
+                        if (now > last) snow.carry(sheet.miniTopPx.floatValue * (1 - now), (now - last) * sheet.miniTopPx.floatValue / passed, passed)
+                        last = now
+                    }
+                }
                 val gap = with(LocalDensity.current) { MiniCoverLeft.toPx() }
                 val above = with(LocalDensity.current) { ((MiniHeight - MiniCoverSize) / 2).toPx() }
                 flight?.let { current ->
@@ -760,6 +789,10 @@ fun AppScreen(
                         onLanded = { arrivals++; if (flight == current) flight = null },
                     )
                 }
+                val festive = snowMode.festive(java.time.LocalDate.now())
+                if (festive && !sheet.expanded && pages.isEmpty() && tablet == null && (tab == Tab.SEARCH || tab == Tab.LIBRARY)) FairyLights(snow, Modifier.fillMaxWidth().statusBarsPadding().offset(y = (-12).dp).height(26.dp))
+                // Sözler okunurken yağış durur.
+                Snowfall(snow, Modifier.fillMaxSize()) { if (lyricsOpen) 1f - sheet.progress else 1f - 0.45f * sheet.progress }
             } }
             // Katlanabilir açılıp kapanınca sayfa yeni yerine taşınır, baştan kurulmaz: liste kaldığı yerde kalır.
             val mainNow by rememberUpdatedState(main)

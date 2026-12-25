@@ -1,5 +1,16 @@
 package com.eren.muzik.ui.settings
 
+import com.eren.muzik.ui.components.snowyCard
+import kotlinx.coroutines.delay
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.material3.TextField
+import com.eren.muzik.ui.components.SnowMode
 import androidx.compose.ui.platform.LocalContext
 import android.provider.Settings
 import android.net.Uri
@@ -97,8 +108,31 @@ enum class SettingsPart(val title: Int, val detail: Int, val icon: Int) {
     OTHER(R.string.settings_other, R.string.part_other, R.drawable.ic_settings),
 }
 
+/** [onExtra] DJ'in ya da sesin sayfasını açar: o ayarlar orada durur. */
 @Composable
-fun SettingsScreen(library: LibraryViewModel, onPart: (SettingsPart) -> Unit, onBack: () -> Unit) = PageColumn(stringResource(R.string.settings), onBack) {
+fun SettingsScreen(library: LibraryViewModel, onPart: (SettingsPart) -> Unit, onDj: () -> Unit, onSound: () -> Unit, onBack: () -> Unit) = PageColumn(stringResource(R.string.settings), onBack) {
+    var query by rememberSaveable { mutableStateOf("") }
+    TextField(
+        query, { query = it.take(60) }, Modifier.fillMaxWidth().padding(16.dp, 0.dp, 16.dp, 6.dp).snowyCard("ayar ara", 28.dp, 8.dp), placeholder = { Text(stringResource(R.string.settings_search)) },
+        leadingIcon = { Icon(painterResource(R.drawable.ic_search), null, Modifier.padding(start = 6.dp)) },
+        trailingIcon = { if (query.isNotEmpty()) IconAction(R.drawable.ic_close, stringResource(R.string.clear_search), { query = "" }) },
+        singleLine = true, shape = CircleShape, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        colors = TextFieldDefaults.colors(focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent, focusedContainerColor = Color.White.copy(alpha = 0.12f), unfocusedContainerColor = Color.White.copy(alpha = 0.08f)),
+    )
+    if (query.isNotBlank()) {
+        val texts = SettingsFind.all.map { one -> SettingText(one, stringResource(one.title), stringResource(one.note), stringResource(one.part?.title ?: if (one.page == SettingEntry.Extra.DJ) R.string.dj else R.string.sound_title)) }
+        val found = remember(query, texts) { SettingsFind.search(query, texts) }
+        if (found.isEmpty()) Text(stringResource(R.string.settings_nothing, query.trim()), Modifier.padding(22.dp, 18.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        else Section(null) {
+            found.forEach { hit ->
+                Item(hit.title, hit.place) {
+                    SettingsFind.wanted = hit.title
+                    hit.entry.part?.let(onPart) ?: if (hit.entry.page == SettingEntry.Extra.DJ) onDj() else onSound()
+                }
+            }
+        }
+        return@PageColumn
+    }
     LibraryCard(library)
     Section(null) {
         SettingsPart.entries.forEach { part ->
@@ -146,6 +180,8 @@ fun SettingsPartScreen(
                     val left by library.leftHanded.collectAsStateWithLifecycle()
                     SwitchItem(stringResource(R.string.left_handed), stringResource(R.string.left_handed_note), left, library::setLeftHanded)
                 }
+                val snow by library.snow.collectAsStateWithLifecycle()
+                ChoiceItem(stringResource(R.string.snow), SnowMode.entries, snow, { when (it) { SnowMode.WINTER -> R.string.snow_winter; SnowMode.ALWAYS -> R.string.snow_always; SnowMode.NEVER -> R.string.snow_never } }, { R.string.snow_note }, library::setSnow)
                 Item(stringResource(R.string.show_news), null, onNews)
                 Item(stringResource(R.string.show_welcome), null, onWelcome)
             }
@@ -322,7 +358,7 @@ private val OnlineQuality.detail
 
 @Composable
 internal fun SwitchItem(title: String, detail: String, checked: Boolean, onChange: (Boolean) -> Unit) = Row(
-    Modifier.fillMaxWidth().background(Tile).toggleable(checked, role = Role.Switch, onValueChange = onChange).heightIn(min = 64.dp).padding(18.dp, 10.dp),
+    Modifier.fillMaxWidth().shownWhenFound(title).background(Tile).toggleable(checked, role = Role.Switch, onValueChange = onChange).heightIn(min = 64.dp).padding(18.dp, 10.dp),
     Arrangement.spacedBy(16.dp),
     Alignment.CenterVertically,
 ) {
@@ -449,10 +485,25 @@ internal fun Section(title: String?, icon: Int = 0, content: @Composable ColumnS
         Icon(painterResource(icon), null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(title, style = MaterialTheme.typography.titleMedium)
     }
-    Column(Modifier.clip(RoundedCornerShape(24.dp)), Arrangement.spacedBy(2.dp), content = content)
+    Column(Modifier.snowyCard(title ?: "bölüm", 24.dp, 9.dp).clip(RoundedCornerShape(24.dp)), Arrangement.spacedBy(2.dp), content = content)
 }
 
 private val Tile = Color.White.copy(alpha = 0.06f)
+
+/** Aramadan gelinen ayar görünür yere kayar ve iki kez parlar. */
+@Composable
+internal fun Modifier.shownWhenFound(title: String): Modifier {
+    val place = remember { BringIntoViewRequester() }
+    val light = remember { Animatable(0f) }
+    LaunchedEffect(title) {
+        if (SettingsFind.wanted != title) return@LaunchedEffect
+        SettingsFind.wanted = null
+        delay(320)
+        place.bringIntoView()
+        repeat(2) { light.animateTo(1f, tween(260)); light.animateTo(0f, tween(620)) }
+    }
+    return bringIntoViewRequester(place).drawBehind { if (light.value > 0f) drawRect(Color.White.copy(alpha = 0.22f * light.value)) }
+}
 
 @Composable
 private fun Note(text: String) =
@@ -489,7 +540,7 @@ private fun LibraryCard(library: LibraryViewModel) {
 
 @Composable
 internal fun Item(title: String, detail: String?, onClick: () -> Unit) = Row(
-    Modifier.fillMaxWidth().background(Tile).clickable(onClick = onClick).heightIn(min = 64.dp).padding(horizontal = 18.dp, vertical = 10.dp),
+    Modifier.fillMaxWidth().shownWhenFound(title).background(Tile).clickable(onClick = onClick).heightIn(min = 64.dp).padding(horizontal = 18.dp, vertical = 10.dp),
     verticalAlignment = Alignment.CenterVertically,
 ) {
     Column(Modifier.weight(1f)) {

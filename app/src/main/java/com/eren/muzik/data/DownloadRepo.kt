@@ -38,6 +38,9 @@ data class DownloadItem(
     val log: String?,
     val retryAt: Long?,
     val songId: Long?,
+    /** Kitaplıktaki kapağı; listeden indirilen katalog şarkısının [thumbnail] adresi yoktur. */
+    val coverKey: String? = null,
+    val coverColor: Int? = null,
 )
 
 /** Sıradaki iş. [url] boşsa katalog şarkısıdır, videosu önce bulunur. [attempt]: ağ yüzünden kaç kez kesildi. */
@@ -64,11 +67,11 @@ interface DownloadStore {
 /** İndirme kuyruğu. */
 class DownloadRepo(private val dao: DownloadDao, private val clock: Clock) : DownloadStore {
     val items: Flow<List<DownloadItem>> = dao.observe().map { rows ->
-        rows.map { row ->
+        rows.map { (row, coverKey, coverColor) ->
             DownloadItem(
                 row.id, row.videoId, row.title, row.channelTitle, row.thumbUrl,
                 DownloadState.entries.find { it.name == row.state } ?: DownloadState.QUEUED,
-                row.errorCode, row.errorLog, row.retryAt, row.songId,
+                row.errorCode, row.errorLog, row.retryAt, row.songId, coverKey, coverColor,
             )
         }
     }

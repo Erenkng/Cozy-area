@@ -164,6 +164,21 @@
     <string name="welcome_youtube">YouTube listelerini açmak için</string>
     <string name="welcome_online_title">Aklına gelen şarkı.</string>
     <string name="welcome_online_text">Ara, hemen dinle, beğendiğini telefonuna indir. Hesap da anahtar da gerekmez.</string>
+    <!-- Yabancı kelime | Türkçesi; karşılamadaki konuşma balonları. -->
+    <string-array name="welcome_words">
+        <item>Hello|Merhaba</item>
+        <item>Amour|Aşk</item>
+        <item>Luna|Ay</item>
+        <item>Dream|Rüya</item>
+        <item>Corazón|Kalp</item>
+        <item>Tonight|Bu gece</item>
+    </string-array>
+    <string-array name="welcome_searches">
+        <item>yağmurlu gece</item>
+        <item>90’lar Türkçe pop</item>
+        <item>yol şarkıları</item>
+        <item>o meşhur nakarat</item>
+    </string-array>
     <string name="welcome_finish">Dinlemeye başla</string>
     <string name="dismiss">Vazgeç</string>
     <string name="not_now">Şimdi değil</string>
@@ -174,6 +189,8 @@
     <string name="news_glass_text">Altından geçen kapaklar süzülür. Şarkıya basılı tut, gerisi bulanıklaşsın.</string>
     <string name="news_dj">DJ’in yeni hali.</string>
     <string name="news_dj_text">Neyi ne zaman dinlediğine bakıp çalar, arada iki laf eder. Ana ekrandaki kartından başlat.</string>
+    <string name="news_for_you">Her gün senin için.</string>
+    <string name="news_for_you_text">Ana sayfa, dinlediklerine göre hiç duymadığın şarkılar seçer. Karışımlarının kapakları da artık yaşıyor.</string>
     <string name="news_pc">Bilgisayarda da Müzik.</string>
     <string name="news_pc_text">Windows için ayrı bir uygulama. Beğenilerin ve listelerin ev ağından geçer, telefonun da kumanda olur. Ayarlar, Bilgisayar’dan eşleş.</string>
     <string name="news_car">Arabada da Müzik.</string>
@@ -368,6 +385,10 @@
         <item>Caz</item>
         <item>K-pop</item>
         <item>Akustik</item>
+        <item>Phonk</item>
+        <item>Hyperpop</item>
+        <item>Indie</item>
+        <item>Synthwave</item>
     </string-array>
     <!-- Aynı sırayla, YouTube'da aranacak söz -->
     <string-array name="radio_genre_searches">
@@ -389,6 +410,10 @@
         <item>jazz classics</item>
         <item>kpop hits</item>
         <item>akustik şarkılar</item>
+        <item>phonk</item>
+        <item>hyperpop</item>
+        <item>indie pop hits</item>
+        <item>synthwave</item>
     </string-array>
     <string name="dj">DJ</string>
     <string name="mixing">Karıştırılıyor</string>
@@ -419,7 +444,25 @@
         <item quantity="other">%1$d gün</item>
     </plurals>
     <string name="dj_voice">Konuşsun</string>
-    <string name="dj_voice_note">Bölüm başında kısa bir söz. Telefonun kendi sesiyle, internetsiz.</string>
+    <string name="dj_volume">DJ’in ses yüksekliği</string>
+    <string name="dj_volume_note">Yalnız konuşmasını kısar, müziğe dokunmaz.</string>
+    <string name="dj_sample">Dinle</string>
+    <string name="dj_sample_line">Selam, ben Cesika. Böyle duyuluyorum. Fazla gelirsem kıs, alınmam.</string>
+    <string name="dj_jessica">Jessica’nın sesi</string>
+    <string name="dj_jessica_note">Doğal ses. Bir kez iner (%1$d MB), sonra internetsiz çalışır.</string>
+    <string name="dj_jessica_ready">Hazır. Telefonunda üretiliyor, internetsiz çalışır.</string>
+    <string name="dj_jessica_loading">İniyor, yüzde %1$d</string>
+    <string name="dj_jessica_failed">İnemedi. Yeniden denemek için dokun.</string>
+    <string name="dj_jessica_remove">Sesi sil</string>
+    <string name="happy_new_year">Mutlu yıllar</string>
+    <string name="settings_search">Ayarlarda ara</string>
+    <string name="settings_nothing">“%1$s” diye bir ayar yok.</string>
+    <string name="snow">Kar yağsın</string>
+    <string name="snow_note">Taneler yavaşça düşer, çubuğun ve kartların üstünde birikir. Dokununca silkelenir. Yılbaşında ağaç ve ışıklar da gelir.</string>
+    <string name="snow_winter">Kışın</string>
+    <string name="snow_always">Hep</string>
+    <string name="snow_never">Hiç</string>
+    <string name="dj_voice_note">Bölüm başında kısa bir söz söyler. İnternetsiz çalışır.</string>
     <string name="dj_voice_missing">Telefonda internetsiz Türkçe ses yok, sözler yalnız yazıyla görünür. Android ayarlarında metin okuma bölümünden Türkçeyi indirebilirsin.</string>
     <string name="dj_voice_settings">Metin okuma ayarları</string>
     <string name="dj_empty">DJ için yeterli şarkı yok. Telefona en az üç şarkı ekle.</string>
@@ -1321,6 +1364,158 @@
         <item>Emrin olur dedim, açtım: %1$s.</item>
         <item>Bir istek, bir bölüm. %1$s.</item>
     </string-array>
+    <!-- DJ'in fark ettikleri ve kendi fikirleri (DjMind). -->
+    <string-array name="dj_back">
+        <item>%1$d gün olmuş, nerelerdeydin?</item>
+        <item>%1$d gündür sessizdi buralar.</item>
+        <item>Tam %1$d gün. Yerini kimseye vermedim.</item>
+        <item>%1$d gün ara verdin, ben hiçbir şeyi unutmadım.</item>
+        <item>Bak kim gelmiş. En son %1$d gün önce konuşmuştuk.</item>
+        <item>%1$d gün sonra yine buradayız. Kaldığımız yerden.</item>
+        <item>Hoş geldin. %1$d günde epey şarkı biriktirdim.</item>
+        <item>%1$d gün uzun süre. Hadi arayı kapatalım.</item>
+        <item>Seni %1$d gündür bekliyorum, plaklar tozlanmadı.</item>
+        <item>%1$d gün önce yarım kalan bir sohbetimiz vardı.</item>
+        <item>Dönmüşsün. %1$d gün, saydım.</item>
+        <item>%1$d gün dinlendik, şimdi iş başına.</item>
+        <item>Özlemedim desem yalan olur, %1$d gün geçmiş.</item>
+        <item>%1$d gün müziksiz mi geçti, yoksa beni mi aldattın?</item>
+        <item>Kapı %1$d gündür açıktı. Gel, otur.</item>
+    </string-array>
+    <string-array name="dj_weekend">
+        <item>Hafta bitti, sıra bizde.</item>
+        <item>Alarm yok, acele yok. Hafta sonu modundayız.</item>
+        <item>Bugün kimse seni erken kaldırmıyor.</item>
+        <item>Hafta sonunun hakkını verelim.</item>
+        <item>Takvim izin verdi, ses biraz açılabilir.</item>
+        <item>Beş gün dayandın, bunu hak ettin.</item>
+        <item>Hafta sonu geldi, listeyi ona göre dizdim.</item>
+        <item>Bugünün tek planı bu olsun.</item>
+        <item>İşler pazartesiye kalsın, şarkılar kalmasın.</item>
+        <item>Hafta sonuna yakışır bir giriş yapalım.</item>
+        <item>Kravatı çözdüysen başlıyorum.</item>
+        <item>Şehir gevşedi, biz de gevşeyelim.</item>
+        <item>Bugün saate bakmak yok.</item>
+        <item>Haftanın en sevdiğim kısmı burası.</item>
+        <item>Hafta sonu kuralı basit. Önce müzik, sonra yine müzik.</item>
+    </string-array>
+    <string-array name="dj_late">
+        <item>Bu saatte ayakta olan iki kişiyiz.</item>
+        <item>Uyku tutmadıysa doğru yerdesin.</item>
+        <item>Şehir uyudu, biz kısık sesle sürüyoruz.</item>
+        <item>Saat kaç diye sormuyorum, sen de sorma.</item>
+        <item>Gecenin bu vakti şarkılar başka duyulur.</item>
+        <item>Komşular uyuyor, ben fısıldıyorum.</item>
+        <item>Yarın yorgun olacaksın ama bu gece güzel olacak.</item>
+        <item>Bu saatin müziği ayrıdır, onu açtım.</item>
+        <item>Işık yanan tek pencere seninki olabilir.</item>
+        <item>Gece uzun, benim de acelem yok.</item>
+        <item>Uyumadan önce birkaç şarkı. İkimiz de birkaç olmayacağını biliyoruz.</item>
+        <item>Bu saatte gelen istek geri çevrilmez.</item>
+        <item>Sokak boş, frekans bizim.</item>
+        <item>Gece vardiyası başladı.</item>
+        <item>Herkes gittiyse asıl kısım başlıyor.</item>
+    </string-array>
+    <string-array name="dj_change_said">
+        <item>Tamam, sardım. Başka yerden giriyorum.</item>
+        <item>Anlaştık, havayı değiştirdim.</item>
+        <item>Hemen. Plağı kaldırdım bile.</item>
+        <item>Söylemen yeter, yön değişti.</item>
+        <item>Bunu bekliyordum, elimde başka bir şey vardı.</item>
+        <item>Sen iste, ben çevireyim.</item>
+        <item>Pencereyi açtım, hava değişti.</item>
+        <item>Tamamdır, bambaşka bir köşeye geçiyoruz.</item>
+        <item>Geri sardım, şimdi şuradan alalım.</item>
+        <item>Peki. Bu sefer daha iyi bildim sanırım.</item>
+        <item>Haklısın, sıkılmaya başlamıştım ben de.</item>
+        <item>Sahne değişiyor, ışıklar başka renk.</item>
+        <item>Kes ve yapıştır. Yeni kuşak burada.</item>
+        <item>Duydum. Öbür kasadan çıkarıyorum.</item>
+        <item>İbreyi kaldırdım, yeni yerine koydum.</item>
+    </string-array>
+    <string-array name="dj_restless">
+        <item>Bugün %1$d kez değiştirdin. Seni okumak zor ama pes etmem.</item>
+        <item>%1$d oldu. Aradığın şeyi bulacağız, söz.</item>
+        <item>%1$d kez çevirdik. Belki de bugün hiçbir şey olmuyordur, olur öyle.</item>
+        <item>Sayıyorum, %1$d. Kararsızlık da bir ruh hali.</item>
+        <item>%1$d deneme. Radyoculukta buna ısınma turu derler.</item>
+        <item>%1$d kez geri sardık, kolum yoruldu ama değer.</item>
+        <item>Tamam, %1$d. Bu sefer içimden geleni çalıyorum.</item>
+        <item>%1$d kez hayır dedin. Bir evet alacağım, göreceksin.</item>
+        <item>Zor beğeniyorsun, %1$d oldu. Bunu severim.</item>
+        <item>%1$d kez değişti hava. Şemsiyen var mı?</item>
+        <item>Bak bu %1$d etti. Kendime meydan okuma sayıyorum.</item>
+        <item>%1$d çeviri sonra hâlâ buradayım. Alıştır kendini.</item>
+        <item>%1$d. Bir dahakine sen bana ne istediğini yaz, anlaşalım.</item>
+        <item>Bugün %1$d kez vazgeçtin. Şimdi bırak, gerisini bana ver.</item>
+        <item>%1$d kez oldu, inadına güzel bir şey açıyorum.</item>
+    </string-array>
+    <string-array name="dj_refused">
+        <item>Not aldım, bundan az duyacaksın.</item>
+        <item>Anlaşıldı, o rafı arkaya ittim.</item>
+        <item>Tamam, bunu bir süre açmam.</item>
+        <item>Yazdım bir kenara. Bundan az.</item>
+        <item>Zevkini öğreniyorum, bu da işe yaradı.</item>
+        <item>Peki, onunla vedalaştık.</item>
+        <item>Kırılmadım. Belki biraz.</item>
+        <item>Olmadı demek. Listeden bir çizik attım.</item>
+        <item>Bunu senden duymam iyi oldu, tahmin etmek yoruyor.</item>
+        <item>O defteri kapattım, anahtarı da attım.</item>
+        <item>Tamam, bir daha ısrar etmem.</item>
+        <item>Bunu sevmediğini unutmayacağım.</item>
+        <item>Bir şey öğrendim, teşekkürler.</item>
+        <item>Kaldırdım. Yerine daha sana göre bir şey var.</item>
+        <item>Az dedin, az olacak.</item>
+    </string-array>
+    <string-array name="dj_streak">
+        <item>%1$d şarkıdır hiçbirini geçmedin. İyi gidiyoruz.</item>
+        <item>%1$d şarkı üst üste, tek itiraz yok. Dokunmuyorum.</item>
+        <item>Fark ettin mi, %1$d şarkıdır aynı kafadayız.</item>
+        <item>%1$d şarkı oldu, eline telefon almadın. Bunu övgü sayıyorum.</item>
+        <item>%1$d etti. Bu gidişle emekli olmam zor.</item>
+        <item>Sessiz sedasız %1$d şarkı. En iyi alkış budur.</item>
+        <item>%1$d şarkı, sıfır atlama. Çerçeveletip asacağım.</item>
+        <item>Bugün anlaşıyoruz. %1$d şarkıdır kimse kimseyi kırmadı.</item>
+        <item>%1$d şarkıdır tutturuyorum, nazar değmesin.</item>
+        <item>Bir dakika, %1$d şarkı mı oldu? Güzel şey zaman.</item>
+        <item>%1$d şarkı. Artık seni biraz tanıyorum galiba.</item>
+        <item>%1$d şarkıdır susuyorum, çünkü bozulmasını istemedim.</item>
+        <item>Böyle günler az olur. %1$d şarkı, hepsi yerinde.</item>
+        <item>%1$d şarkı sonra hâlâ buradaysan doğru yerdeyiz.</item>
+        <item>Seri sürüyor, %1$d. Şimdi baskı bende.</item>
+    </string-array>
+    <string-array name="dj_aside">
+        <item>Nakarata kadar sabret, sonra bana teşekkür edersin.</item>
+        <item>Bence bunun asıl güzel yeri ikinci yarısı.</item>
+        <item>Kulaklık takılıysa davula dikkat et.</item>
+        <item>Bunu ilk duyduğumda susup kalmıştım. Bende nadir olur.</item>
+        <item>İtiraf edeyim, bu kuşağı biraz da kendim için dizdim.</item>
+        <item>Bazı şarkılar yüksek sesle güzel. Bu onlardan.</item>
+        <item>Bir şarkı üç dakikada bir günü kurtarabilir, gördüm.</item>
+        <item>Sözleri açarsan orada küçük bir sürpriz var.</item>
+        <item>Benim favorim ikinci sıradaki, ama taraf tutmuyorum.</item>
+        <item>Kötü şarkı yoktur, yanlış saat vardır.</item>
+        <item>Dans etmek serbest. Kimseye söylemem.</item>
+        <item>Bunu mırıldanırken yakalanırsan suç bende.</item>
+        <item>Sessizlik de müziğe dahil, araları kaçırma.</item>
+        <item>Eski plakçılar bunu sessizce uzatırdı tezgâhtan.</item>
+        <item>Şu an yolda isen camı biraz arala.</item>
+        <item>Bas gitarı takip et, gerisi kendiliğinden gelir.</item>
+        <item>Bir işin varsa bitir gel, ben oyalarım.</item>
+        <item>Bu sırayı kurarken kendimle iki kez tartıştım.</item>
+        <item>Güzel bir geçiş planladım, kulağın orada olsun.</item>
+        <item>Kahven soğumadan ilk nakarat gelir.</item>
+        <item>Hüzünlü şarkı seveni üzgün sanırlar. Değildir.</item>
+        <item>Gözünü kapatırsan sahne daha net görünür.</item>
+        <item>Şimdi biri gelip değiştirmek isterse direnin.</item>
+        <item>Bunun canlısı da iyidir, bir ara bak.</item>
+        <item>Ben olsam bunu geri sarıp bir daha dinlerdim.</item>
+        <item>Şarkı seçmek biraz da insan tanımaktır.</item>
+        <item>Eşlik etmek için detone olmaktan korkmayacaksın.</item>
+        <item>Bir gün bu şarkı sana bugünü hatırlatacak.</item>
+        <item>Radyo zamanında buna telefonlar kilitlenirdi.</item>
+        <item>Fazla konuştum. Müzik benden iyi anlatır.</item>
+    </string-array>
     <string-array name="dj_changed">
         <item>Bu tutmadı, değiştiriyorum.</item>
         <item>Tamam, başka bir şey deneyelim.</item>
@@ -1694,6 +1889,10 @@
     <string name="mix_repeat_about">Son iki haftada en çok döndüklerin</string>
     <string name="mix_liked">Beğendiklerin, karışık</string>
     <string name="mix_liked_about">Kalp verdiklerinden her gün başka bir sıra</string>
+    <string name="mix_chill">Sakin karışım</string>
+    <string name="mix_chill_about">Kitaplığının en yavaş, en yumuşakları</string>
+    <string name="mix_energy">Haydi, kalk!</string>
+    <string name="mix_energy_about">Kitaplığının en hareketlileri</string>
     <string name="mix_capsule">Zaman kapsülü</string>
     <string name="mix_capsule_about">Bir zamanlar severdin, iki aydır açmadın</string>
     <string name="mix_added">Yeni gelenler</string>
@@ -1711,6 +1910,12 @@
     <string name="nothing_playing">Bir şarkı seç, burada çalsın.</string>
     <string name="from_library">Kitaplığından</string>
     <string name="discover_new">Keşfet</string>
+    <string name="picks">Senin için seçtiklerimiz</string>
+    <string name="picks_about">Dinlediklerine, beğendiklerine ve geçtiklerine göre. Her gün yenilenir, hepsi senin için yeni.</string>
+    <string name="picks_because">%1$s dinlediğin için</string>
+    <string name="picks_play">Hepsini çal</string>
+    <string name="news_mix_title">Yeni çıkanlar karışımı</string>
+    <string name="news_mix_about">Sevdiğin sanatçıların son dört ayda çıkardıkları</string>
     <string name="discovery">Haftanın keşfi</string>
     <string name="discovery_about">Zevkine yakın başka sanatçılar. Her hafta yenilenir.</string>
     <string name="artist_radio">%1$s radyosu</string>

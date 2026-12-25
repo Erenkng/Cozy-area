@@ -118,4 +118,5 @@
     <string name="pc_downloads_empty">Henüz bir şey indirmedin</string>
     <string name="pc_downloaded">Kitaplığında</string>
     <string name="pc_find_lyrics_note">lrclib.net’e yalnız şarkının ve sanatçının adı gider. Bulunan söz bu bilgisayarda kalır.</string>
+    <string name="pc_snow_note">Kışın pencerede kar yağar, alt çubuğun üstünde birikir.</string>
 </resources>

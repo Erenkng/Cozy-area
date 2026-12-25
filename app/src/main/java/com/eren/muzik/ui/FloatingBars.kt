@@ -1,5 +1,7 @@
 package com.eren.muzik.ui
 
+import com.eren.muzik.ui.components.snowy
+import com.eren.muzik.ui.components.LocalSnow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -71,6 +73,7 @@ internal fun FloatingBars(
     onTab: (Tab) -> Unit,
     mini: @Composable (Modifier) -> Unit,
 ) {
+    val snow = LocalSnow.current
     var miniHeight by remember { mutableFloatStateOf(0f) }
     val miniGlass = rememberGlass(backdrop = backdrop)
     val navGlass = rememberGlass(backdrop = backdrop)
@@ -92,8 +95,8 @@ internal fun FloatingBars(
             if (song != null && !sheet.visible && miniHeight > 0f) {
                 val at = Rect(MiniMargin.toPx(), 0f, size.width - MiniMargin.toPx(), miniHeight)
                 miniGlass.draw(this, at, miniHeight / 2, GlassInk.copy(alpha = 0.34f))
-                // Sıvı camın içindedir: altından geçen kapaklar hafifçe sezilir.
-                liquid.draw(this, at, miniHeight / 2, colors, clock.value, beat, alpha = 0.86f)
+                // Kapağın renkleri soldan akar, yarıda eriyip bulanık cama döner.
+                liquid.draw(this, at, miniHeight / 2, colors, clock.value, beat, alpha = 0.92f, melts = true)
             }
             // Oynatıcı yükselirken gezinme aşağı çekilir.
             val away = sheet.progress
@@ -110,8 +113,8 @@ internal fun FloatingBars(
             Modifier.padding(top = 8.dp).navigationBarsPadding().padding(bottom = NavLift).graphicsLayer {
                 translationY = sheet.progress * size.height
                 alpha = 1f - segment(sheet.progress, 0f, 0.4f)
-            },
-            onTab,
+            }.snowy(11, NavHeight / 2),
+            { snow?.shake(11); onTab(it) },
         )
     }
 }

@@ -19,3 +19,17 @@ half3 fromEye(float3 e) {
 }
 float grain(float2 p) { return (fract(sin(dot(p, float2(12.9898, 78.233))) * 43758.5453) - 0.5) / 170.0; }
 """
+
+/** Yıldız gibi yanıp sönen taneler: ortası nokta, kolları ince. [cell] tanelerin aralığı, [grow] boyu. */
+internal const val SPARK = """
+float chance(float2 p) { return fract(sin(dot(p, float2(41.31, 289.17))) * 45758.5453); }
+float spark(float2 p, float cell, float grow, float time) {
+    float2 id = floor(p / cell);
+    float seed = chance(id);
+    float2 spot = (float2(chance(id + 7.1), chance(id + 19.7)) - 0.5) * 0.6;
+    float2 d = abs((fract(p / cell) - 0.5 - spot) * cell) / grow;
+    float blink = pow(max(0.0, sin(time * (1.6 + 3.0 * seed) + seed * 40.0)), 6.0);
+    float star = exp(-dot(d, d) * 2.2) + 0.55 * exp(-d.x * 0.55 - d.y * 5.0) + 0.55 * exp(-d.y * 0.55 - d.x * 5.0);
+    return star * blink * step(0.42, seed);
+}
+"""

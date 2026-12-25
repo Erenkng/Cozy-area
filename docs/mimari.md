@@ -471,7 +471,7 @@ Mini oynatıcıdan tam ekrana geçiş parmağı izler, yarıda bırakılabilir v
 - **Şarkı seçimi:** 30 günde yarılanan puan, beğeni, sanatçının puanı ve biraz şans. Dinlenen şarkı 1, 3, 7 ya da 14 gün, atlanan 14 gün dinlenir. Aynı oturumda şarkı tekrar etmez.
 - **Canlı uyum:** iki şarkı üst üste atlanırsa bölüm değişir. Hiç açılamayan şarkı ve duraklatılan süre sayılmaz.
 - **Ağ:** yalnız keşif, yeni çıkanlar ve kitaplıkta olmayan istek internete çıkar. Bağlantı yoksa ya da 12 saniyede gelmezse yerel bölümle sürer; uçak modunda DJ çalışır.
-- **Söz:** yalnız bilinen gerçekler söylenir, dil modeli yoktur. Ses telefonun kendi seslendirmesidir ve yalnız internetsiz çalışan Türkçe ses kullanılır. Konuşurken müzik kısılır; uyku zamanlayıcının kısması bozulmaz.
+- **Söz:** yalnız bilinen gerçekler söylenir, dil modeli yoktur. Ses telefonda üretilir: istenirse indirilen doğal ses (0.33.0), yoksa telefonun internetsiz Türkçe sesi. Konuşurken müzik kısılır; uyku zamanlayıcının kısması bozulmaz.
 - Sıraya `QueueEngine.extend` ile eklenir: çalan ve elle eklenen şarkılar kalır. Dokunulan şarkı yine kendi listesini açar ve DJ biter.
 - Başka uygulamadan alınmış hazır öneri verisi yoktur; geçmiş telefondan çıkmaz. Katalog yalnız sevilen sanatçıların adını görür (ana ekran rafları gibi).
 
@@ -606,6 +606,26 @@ Eren yirmi seçenekten on ikisini seçti (1, 2, 3, 4, 5, 7, 12, 13, 15, 16, 17, 
 - Ayarlardaki dil adları ve sayımı arka planda hazırlanır.
 - **Sayfalar sekme başına tutulur** (`PageStacks`); aynı sekmeye yeniden basmak yığını boşaltır.
 - **Sayfa geçişi:** yeni sayfa kurulduktan iki kare sonra kayar; kayan sayfa `CompositingStrategy.Offscreen` ile tek resimdir, alttaki sayfanın bulanıklığı bir kez alınan küçük resimdir. Sayfa renkleri (`rememberListColors`) saklanır ve ilk gelişte akmadan yerine oturur. `rememberCoverShade` ve gezinmenin rengi çizerken okunur; şarkı değişince ekran yeniden kurulmaz.
+
+## 0.33.0: öneriler, hareketli kapaklar, karşılama (25.12.2026)
+
+- **Öneriler** (`catalog/Suggester`, `TasteRank`): dinleme geçmişinden sanatçı başına puan çıkar (30 günde yarılanır; bitirilen artırır, yarım dakikadan önce geçilen düşürür, beğeni ve takip kalıcı). En sevilen yedi sanatçının ve her gün değişen bir başkasının çevresi Deezer'ın sanatçı radyosundan alınır. Birden çok sevilenin çevresinde çıkan şarkı öne geçer; kitaplıktakiler, dinlenmişler ve sevilmeyen sanatçılar elenir; bir sanatçıdan en çok iki şarkı. Zar günden gelir: aynı gün aynı liste. Hesap telefondadır, dışarı yalnız sanatçı adı gider. İnternet yoksa raf görünmez, ana sayfanın geri kalanı beklemez.
+- **Sakin ve hareketli karışım** (`Mood`): ölçülmüş yükseklik ve güvenilen tempo, kitaplığın kendi ortalamasına göre. En az 24 ölçülmüş şarkı gerekir.
+- **Yeni çıkanlar karışımı:** katalog listesi `yeni-<albümler>`; sevilen sanatçıların son dört aydaki albümlerinden üçer şarkı.
+- **Hareketli kapak** (`ui/components/LiveCover`): on beş desen tek gölgelendiricide, 48 saniyelik döngüde; bütün hızlar döngünün tam katıdır, ek yeri görünmez. Bilgisayarda da aynı dosya.
+- **Karşılama** (`ui/onboarding/WelcomeShow`): plak gerçek bir disk gibi hesaplanır (ışın ile yatık diskin kesişimi, oluklara dik yansıma). Saat yalnız çizimde okunur. Animasyonlar kapalıysa her sahne tek karedir ve bekleme yoktur.
+- **İndirme satırının kapağı** kitaplıktan gelir (`DownloadRow`): katalogdan listeye girmiş şarkının resim adresi yoktur.
+- **Türlerin sırası** (`radio/GenreTaste`): her sanatçının ağırlığı telefondaki şarkı sayısı ile dinlenme puanından; dili yerinden, türünden ya da şarkı adlarından; türü kayıtlı sanatçı bilgisinden anlaşılır. Tür bilinmiyorsa yalnız dilin payı kullanılır. Ana sayfa, arama, mix sayfası ve araba aynı sırayı kullanır. Şarkıların beşte ikisinden azı Türkçeyse dünya listeleri Türkiye listelerinin önüne geçer. Hesap internetsizdir.
+- **DJ'in doğal sesi** (`dj/Supertonic`, `NaturalVoice`): Supertonic 3, "Jessica" (F3). Telefonda ONNX Runtime ile üretilir; yeni kütüphane sesi seçen Eren'in isteğiyle eklendi, istatistik göndermez. Model (OpenRAIL-M lisanslı, yaklaşık 178 MB) uygulamanın içinde değildir: ayardan istenince ve yalnız ölçüsüz ağda, sabit sürümden iner, her dosyanın SHA-256'sı denetlenir. İnmemişse ya da açılamazsa telefonun kendi sesi konuşur.
+  - Ses üreten son parça (vocoder) resmi, tam duyarlıklı dosyadır. Sekiz bitlik kopyası anlaşılmaz ses çıkarıyor (yazıya geri çevirerek ölçüldü); ötekilerin sekiz bitliği sorunsuz.
+  - Model "s" seslerini ünlülerden 6 dB yüksek üretir. `soften` sesi 4,2 kHz'ten ikiye ayırıp üst yarıyı yalnız taştığı anda kısar; ölçümde -8 dB'ye indi, ünlülerin parlaklığı değişmedi.
+- **DJ'in huyu** (`dj/DjMind`): günün saatini, araya giren günleri, art arda geçilenleri ve havayı kaç kez değiştirdiğini bilir; söz kümesini buna göre seçer. Söylediği her şey yine bilinen bir gerçektir.
+- **DJ'in ekran oyunu** (`ui/dj/DjTurn`): hava değişirken ve söze girerken ekranın kendisi plak gibi döner. Tek `RenderEffect`; oyun yokken efekt kaldırılır, bedeli yoktur.
+- **Kar** (`ui/components/Snow`): bütün uygulamada, DJ'den bağımsız. Taneler `snowy` verilen sabit çubukların ve `snowyCard` verilen kartların, kapakların, ayar kutularının üstünde birikir, dokununca silkelenir. Duran örtü saniyede altı kez çizilir; ekranda görünmeyen ya da oynatıcının altında kalan öğe sayılmaz. Mini oynatıcı yukarı çekilince üstündeki kar çekiş hızıyla savrulur, hava direnciyle yavaşlayıp oynatıcının içine düşer. Ayar: Kışın, Hep, Hiç. Pil tasarrufunda ve animasyonlar kapalıyken yağmaz, sözler açıkken durur.
+- **Yılbaşı** (`ui/components/Festive`): ana sayfada az çokgenli ağaç, Ara ve Kitaplık'ta ışık dizisi; aralık başından 7 ocağa kadar. Ağaç kare başına tek çağrıda çizilen birkaç yüz üçgendir, listede yukarı kayınca çizilmez. Fiziği `Hanging` hesaplar: toplar ve ampuller sarkaç, ışık dizisi aralıkları sabit noktalardan bir ip, gövde kökünden esneyen tek sarkaç. Onları kaymanın hızındaki değişim ve parmak savurur (`Modifier.stirs`, dokunuşu almaz). Adım 1/120 saniyedir; dururken saniyede yirmi kare çizilir.
+- **Sözlerin zemininde şarkı geçişi** (`LiquidShift`): yeni renkler bir noktadan patlar, girdapla eskisini yutar. 2,9 saniye; şarkılar karışıyorsa 5,6 saniye. Gölgelendiricide eksi sayının `pow`'u alınmaz: sonuç tanımsızdır, ekran beyazlar.
+- **Ayarlarda arama** (`ui/settings/SettingsFind`): dizin elle tutulur; yeni ayar eklenince buraya da satır eklenir. Sonuç, ayarın bölümünü açar, oraya kayar ve satırı parlatır.
+- **Kitaplığın karışık rafında sanatçı yoktur;** yalnız "Sanatçılar" süzgecinde görünür.
 
 ## 0.31.0: tanıma, DJ, geçiş, mix (25.12.2026)
 

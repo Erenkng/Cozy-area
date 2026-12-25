@@ -1,16 +1,26 @@
 package com.eren.muzik.data.db
 
+import androidx.room.Embedded
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import kotlinx.coroutines.flow.Flow
 
+/** Kuyruk satırı ve şarkının kitaplıktaki kapağı. */
+data class DownloadRow(@Embedded val download: DownloadEntity, @ColumnInfo(name = "cover_key") val coverKey: String?, @ColumnInfo(name = "cover_color") val coverColor: Int?)
+
 /** Durum adları: DownloadState. */
 @Dao
 interface DownloadDao {
-    @Query("SELECT * FROM downloads ORDER BY created_at, rowid")
-    fun observe(): Flow<List<DownloadEntity>>
+    /** İnmeden önce de çevrimiçi satırı vardır; inince [DownloadEntity.songId]. */
+    @Query(
+        """SELECT d.*, s.cover_key, s.cover_color FROM downloads d
+        LEFT JOIN songs s ON s.id = COALESCE(d.song_id, (SELECT id FROM songs WHERE media_uri = 'youtube:' || d.video_id))
+        ORDER BY d.created_at, d.rowid""",
+    )
+    fun observe(): Flow<List<DownloadRow>>
 
     /** Aynı video sırada varsa eklenmez, -1 döner. */
     @Insert(onConflict = OnConflictStrategy.IGNORE)
