@@ -7,12 +7,8 @@ import androidx.compose.runtime.DisposableEffect
 import com.eren.muzik.player.BeatMeter
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityManager
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.zIndex
@@ -179,6 +175,8 @@ fun FullPlayer(
     liveMs: () -> Long,
     beat: BeatMeter,
     beatPercent: Int,
+    /** Çekilen denetimler yukarı kaydırınca gelsin mi? */
+    swipe: Boolean,
     actions: PlayerActions,
     modifier: Modifier = Modifier,
 ) {
@@ -202,24 +200,22 @@ fun FullPlayer(
     )
     val growing = remember { GrowState() }
     val hasLyrics = lyrics.saved?.lyrics != null
-    // Sözler açıkken denetimler 5 saniye dokunulmazsa çekilir; bulundukları yere dokununca döner.
+    // Sözler açıkken denetimler 5 saniye dokunulmazsa çekilir; bulundukları yere ya da altta kalan ada dokununca, yukarı çekince döner.
     val touched = remember { longArrayOf(0L) }
-    var hidden by remember { mutableStateOf(false) }
+    val controls = rememberControlsState()
     val screenReader = LocalContext.current.getSystemService(AccessibilityManager::class.java).isTouchExplorationEnabled
-    LaunchedEffect(lyricsOpen, hasLyrics, hidden) {
+    LaunchedEffect(lyricsOpen, hasLyrics, controls.hidden) {
         if (!lyricsOpen || !hasLyrics || screenReader) {
-            hidden = false
+            controls.hidden = false
             return@LaunchedEffect
         }
         touched[0] = SystemClock.uptimeMillis()
-        while (!hidden) {
+        while (!controls.hidden) {
             delay(250)
             if (growing.open != null || sheet.progress < 1f) touched[0] = SystemClock.uptimeMillis()
-            if (SystemClock.uptimeMillis() - touched[0] > CONTROLS_MS) hidden = true
+            if (SystemClock.uptimeMillis() - touched[0] > CONTROLS_MS) controls.hidden = true
         }
     }
-    val hide = animateFloatAsState(if (hidden) 1f else 0f, if (Motion.enabled) spring(dampingRatio = 0.92f, stiffness = 130f) else tween(150), label = "denetimler")
-    val controlsPx = remember { mutableFloatStateOf(0f) }
     // İzin verilince çıkış yeniden okunur.
     var permissionTurn by remember { mutableIntStateOf(0) }
     val output = rememberOutput(permissionTurn)
@@ -269,17 +265,18 @@ fun FullPlayer(
                     val short = MeltTop + side + MeltHeight - 60.dp
                     val shortPx = with(LocalDensity.current) { short.toPx() }
                     // Uzun hali: altta yalnız şarkının adı kalana dek.
-                    val tall = with(LocalDensity.current) { controlsPx.floatValue.toDp() } + short
+                    val tall = with(LocalDensity.current) { controls.height.toDp() } + short
                     LyricsPanel(
                         lyrics, translation, liveMs, now.isPlaying, actions.seek, actions.lyrics,
                         above = short * 0.26f,
-                        bottomPx = { shortPx + controlsPx.floatValue * hide.value },
+                        bottomPx = { shortPx + controls.height * controls.amount },
                         Modifier.fillMaxWidth().padding(top = 60.dp).height(if (hasLyrics) tall else short)
                             .graphicsLayer { alpha = reading * segment(sheet.progress, 0.6f, 1f) },
                     )
                 }
                 Column(
-                    Modifier.fillMaxSize().navigationBarsPadding().padding(top = MeltTop + side + MeltHeight).graphicsLayer {
+                    // Alttaki bütün alan, kenarlar ve en alt da sayılır. Ad kayar ama bu kaymaz; parmak buna göre ölçülür.
+                    Modifier.fillMaxSize().padding(top = MeltTop + side + MeltHeight).bringsControls(controls, swipe).navigationBarsPadding().graphicsLayer {
                         val p = sheet.progress
                         alpha = segment(p, 0.45f, 0.95f)
                         translationY = (1 - p) * sheet.miniTopPx.floatValue * 0.4f
@@ -287,10 +284,14 @@ fun FullPlayer(
                 ) {
                     Row(
                         // Denetimler çekilince aşağı iner; dokunma katmanının üstünde kalır.
-                        Modifier.zIndex(1f).graphicsLayer { translationY = hide.value * controlsPx.floatValue }.catchesTaps(lyricsOpen),
+                        Modifier.zIndex(1f).graphicsLayer { translationY = controls.amount * controls.height }.catchesTaps(lyricsOpen && !controls.hidden),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        SongTitle(song, now, queue.currentIndex, actions.openArtist, Modifier.weight(1f))
+                        Box(Modifier.weight(1f)) {
+                            SongTitle(song, now, queue.currentIndex, actions.openArtist, Modifier.fillMaxWidth())
+                            // Denetimler çekiliyken ada dokunmak sanatçıyı değil onları açar.
+                            if (controls.hidden) Box(Modifier.matchParentSize().bringsControls(controls, swipe = false))
+                        }
                         AnimatedContent(
                             lyricsOpen && hasLyrics, Modifier.offset(x = 10.dp),
                             transitionSpec = { fadeIn(Motion.defaultEffects()) togetherWith fadeOut(Motion.fade()) }, label = "ad düğmeleri",
@@ -306,11 +307,11 @@ fun FullPlayer(
                             }
                         }
                     }
-                    Box(Modifier.weight(1f).onSizeChanged { controlsPx.floatValue = it.height.toFloat() }) {
+                    Box(Modifier.weight(1f).onSizeChanged { controls.height = it.height.toFloat() }) {
                         Column(
                             Modifier.fillMaxSize().graphicsLayer {
-                                alpha = 1f - segment(hide.value, 0f, 0.7f)
-                                translationY = hide.value * 48.dp.toPx()
+                                alpha = 1f - segment(controls.amount, 0f, 0.7f)
+                                translationY = controls.amount * 48.dp.toPx()
                             }.pointerInput(Unit) {
                                 awaitPointerEventScope {
                                     while (true) {
@@ -326,7 +327,7 @@ fun FullPlayer(
                             MainControls(now, background, haptics, actions)
                             BottomPills(output, growing, sleepMinutes, sleepOn, lyricsOpen, hasLyrics, actions)
                         }
-                        if (hidden) Box(Modifier.matchParentSize().clickable(null, null, onClickLabel = stringResource(R.string.show_controls)) { hidden = false })
+                        if (controls.hidden) Box(Modifier.matchParentSize().bringsControls(controls, swipe = false))
                     }
                 }
                 TopBar(

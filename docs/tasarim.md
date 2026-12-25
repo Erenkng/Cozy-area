@@ -38,7 +38,7 @@ Eren'in seçimi, 24.12.2026 (25 seçenekli sayfadan, 2 numara). `ui/theme` ve bi
 | Kitaplık | Tek raf: listeler, albümler, sanatçılar son dinlenene göre; üstte süzgeç hapları, liste ya da ızgara. "Beğendiklerim" ve "Bütün şarkılar" sabit |
 | Liste sayfası | Listenin kapaklarından geniş renk ağı, sol üstte büyük ad, altta bilgi, yuvarlak karıştır, beyaz Çal hapı, sıraya ekle; sayfa zemini aynı tonda |
 | Sanatçı sayfası | Ekranı enine kaplayan fotoğraf zemine erir; ortada büyük harfli, geniş aralıklı ad ve fotoğrafın zemine zıt en canlı renginde 80 dp çal dairesi; hemen altında son çıkan yayının kartı |
-| Söz ekranı | Çeviri ve söz ayarı şarkı adının sağında, liste ve kalbin yerinde. Denetimler 5 saniye dokunulmazsa çekilir, ad ve iki düğme altta kalır; oraya dokununca döner |
+| Söz ekranı | Çeviri ve söz ayarı şarkı adının sağında, liste ve kalbin yerinde. Denetimler 5 saniye dokunulmazsa çekilir, ad ve iki düğme altta kalır; o alana dokununca ya da yukarı çekince döner, çekerken parmağı izler |
 
 Açık tema ve saf siyah (mimari bölüm 8) ayarlar ekranıyla birlikte gelecek. `docs/ekranlar` içindeki görüntüler örnek verilerle bilgisayarda alındı.
 

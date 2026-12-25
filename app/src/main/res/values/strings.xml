@@ -233,8 +233,8 @@
     <string name="fact_times">%1$d kez</string>
     <string name="left_handed">Kadran solda</string>
     <string name="left_handed_note">Çalma kadranı sol köşeye, sekmeler sağa geçer.</string>
-    <string name="swipe_mini">Mini oynatıcıyı kaydırma</string>
-    <string name="swipe_mini_note">Sola çekince sonraki, sağa çekince önceki şarkı. Düğmeleri oynatıcıda da var.</string>
+    <string name="swipe_mini">Oynatıcıda kaydırma</string>
+    <string name="swipe_mini_note">Mini oynatıcıyı sola çekince sonraki, sağa çekince önceki şarkı. Sözlerde denetimler yukarı çekince gelir; dokunmak da yeter.</string>
     <string name="swipe_rows">Şarkıyı sağa sola çekme</string>
     <string name="swipe_rows_note">Sağa çekince sıraya ekler, sola çekince beğenir. İkisi üç nokta menüsünde de var.</string>
 
