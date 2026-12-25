@@ -61,8 +61,8 @@ import com.eren.muzik.ui.components.PlayPauseIcon
 import com.eren.muzik.ui.motion.Motion
 
 // Büyüyen kapak bu ölçülerden başlar; satırın yerleşimi de bunları kullanır.
-val MiniHeight = 64.dp
-val MiniCoverSize = 46.dp
+val MiniHeight = 54.dp
+val MiniCoverSize = 40.dp
 /** Hapın ekran kenarına uzaklığı. */
 val MiniMargin = 12.dp
 /** Kapağın ekranın solundan uzaklığı; hapın yuvarlağıyla eş merkezli dursun diye üstten boşluğu kadar içeride. */
@@ -144,9 +144,9 @@ fun MiniPlayer(
                 }
             }
             val label = stringResource(if (now.isPlaying || now.connecting) R.string.pause else R.string.play)
-            IconButton(onToggle, Modifier.size(48.dp).semantics { contentDescription = label }) {
+            IconButton(onToggle, Modifier.size(46.dp).semantics { contentDescription = label }) {
                 Box(
-                    Modifier.size(40.dp).drawBehind {
+                    Modifier.size(36.dp).drawBehind {
                         if (now.connecting) return@drawBehind
                         val line = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round)
                         val inset = Offset(line.width / 2, line.width / 2)
@@ -157,8 +157,8 @@ fun MiniPlayer(
                     },
                     contentAlignment = Alignment.Center,
                 ) {
-                    PlayPauseIcon(now.isPlaying || now.connecting, Color.White, 20.dp)
-                    if (now.connecting) CircularProgressIndicator(Modifier.size(40.dp), Color.White, 2.5.dp)
+                    PlayPauseIcon(now.isPlaying || now.connecting, Color.White, 18.dp)
+                    if (now.connecting) CircularProgressIndicator(Modifier.size(36.dp), Color.White, 2.5.dp)
                 }
             }
             IconAction(R.drawable.ic_next, stringResource(R.string.next), onNext)

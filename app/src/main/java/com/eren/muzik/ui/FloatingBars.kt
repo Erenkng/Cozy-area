@@ -1,5 +1,8 @@
 package com.eren.muzik.ui
 
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.layout.fillMaxHeight
 import com.eren.muzik.ui.player.BeatFlow
 import com.eren.muzik.ui.player.Liquid
 import androidx.compose.runtime.State
@@ -9,31 +12,24 @@ import com.eren.muzik.ui.components.Backdrop
 import com.eren.muzik.ui.player.MiniMargin
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Stable
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -41,51 +37,27 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.eren.muzik.R
 import com.eren.muzik.data.PlayableSong
-import com.eren.muzik.ui.components.Cover
 import com.eren.muzik.ui.components.GlassInk
 import com.eren.muzik.ui.components.rememberGlass
 import com.eren.muzik.ui.motion.Motion
 import com.eren.muzik.ui.motion.segment
-import com.eren.muzik.ui.player.MiniCoverLeft
 import com.eren.muzik.ui.player.PlayerSheetState
 
-/** Sayfa aşağı kaydırılınca alt çubuk küçülür, yukarı kaydırılınca geri gelir. */
-@Stable
-internal class BarScroll(private val shrinkPx: Float) : NestedScrollConnection {
-    var compact by mutableStateOf(false)
-    private var sum = 0f
-
-    override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
-        val moved = consumed.y
-        if (moved == 0f) return Offset.Zero
-        // Yön değişince sayaç baştan başlar; parmağın titremesi çubuğu oynatmasın.
-        if (moved * sum < 0) sum = 0f
-        sum += moved
-        if (sum < -shrinkPx) compact = true else if (sum > shrinkPx * 0.5f) compact = false
-        return Offset.Zero
-    }
-}
-
 /**
- * Alttaki mini oynatıcı ve gezinme. Kaydırınca ikisi de küçülür: gezinme solda yüzen cam bir hapa, mini oynatıcı sağda
- * yalnız kapağını gösteren bir düğmeye iner. Kapladıkları yer değişmez, liste zıplamaz.
+ * Alttaki mini oynatıcı ve gezinme. Mini oynatıcı ekranın enince ince bir hap; altında, ortada yüzen cam gezinme durur.
+ * Gezinmenin sağındaki ayrık artı düğmesini [com.eren.muzik.ui.home.QuickActions] çizer: açılınca bulanık ekranın üstünde kalmalı.
  */
 @Composable
 internal fun FloatingBars(
-    compact: Boolean,
     song: PlayableSong?,
     tab: Tab,
     accent: Color,
@@ -97,87 +69,82 @@ internal fun FloatingBars(
     /** Çubukların altından geçen sayfa. */
     backdrop: Backdrop?,
     onTab: (Tab) -> Unit,
-    onOpen: () -> Unit,
     mini: @Composable (Modifier) -> Unit,
-    navigation: @Composable () -> Unit,
 ) {
-    val amount = animateFloatAsState(if (compact) 1f else 0f, Motion.defaultSpatial(), label = "alt çubuk")
-    val whole by remember { derivedStateOf { amount.value < 0.98f } }
-    val small by remember { derivedStateOf { amount.value > 0.02f } }
     var miniHeight by remember { mutableFloatStateOf(0f) }
-    var height by remember { mutableStateOf(0.dp) }
-    val density = LocalDensity.current
     val miniGlass = rememberGlass(backdrop = backdrop)
     val navGlass = rememberGlass(backdrop = backdrop)
     val liquid = remember { Liquid() }
     val haze = rememberHaze(20.dp, toBottom = true, backdrop)
     val night = MaterialTheme.colorScheme.background
     val inset = WindowInsets.navigationBars
-    Box(
-        Modifier.fillMaxWidth().defaultMinSize(minHeight = height).onGloballyPositioned {
+    Column(
+        Modifier.fillMaxWidth().onGloballyPositioned {
             val at = it.positionInRoot()
             miniGlass.root = at
             navGlass.root = at
             haze.root = at
         }.drawBehind {
-            val t = amount.value.coerceIn(0f, 1f)
-            val rest = 1f - sheet.progress
-            // Gezinmenin arkası aşağı doğru aşama aşama erir; küçülünce geriye yalnız ince bir gölge kalır.
+            // Çubukların arkası aşağı doğru aşama aşama erir.
             val top = -44.dp.toPx()
-            haze.draw(this, Rect(0f, top, size.width, size.height), 1f - t)
-            val dark = 0.88f - 0.50f * t
-            drawRect(Brush.verticalGradient(0f to Color.Transparent, 0.45f to night.copy(alpha = 0.38f * dark), 1f to night.copy(alpha = dark), startY = top, endY = size.height), Offset(0f, top), Size(size.width, size.height - top))
-            val side = SMALL.toPx()
-            val y = size.height - inset.getBottom(this) - LIFT.toPx() - side
+            haze.draw(this, Rect(0f, top, size.width, size.height))
+            drawRect(Brush.verticalGradient(0f to Color.Transparent, 0.45f to night.copy(alpha = 0.30f), 1f to night.copy(alpha = 0.80f), startY = top, endY = size.height), Offset(0f, top), Size(size.width, size.height - top))
             if (song != null && !sheet.visible && miniHeight > 0f) {
-                val from = Rect(MiniMargin.toPx(), 0f, size.width - MiniMargin.toPx(), miniHeight)
-                val to = Rect(size.width - EDGE.toPx() - side, y, size.width - EDGE.toPx(), y + side)
-                fun mix(a: Float, b: Float) = a + (b - a) * amount.value
-                val at = Rect(mix(from.left, to.left), mix(from.top, to.top), mix(from.right, to.right), mix(from.bottom, to.bottom))
-                val corner = mix(from.height / 2, 22.dp.toPx())
-                miniGlass.draw(this, at, corner, GlassInk.copy(alpha = 0.34f))
+                val at = Rect(MiniMargin.toPx(), 0f, size.width - MiniMargin.toPx(), miniHeight)
+                miniGlass.draw(this, at, miniHeight / 2, GlassInk.copy(alpha = 0.34f))
                 // Sıvı camın içindedir: altından geçen kapaklar hafifçe sezilir.
-                liquid.draw(this, at, corner, colors, clock.value, beat, alpha = 0.86f)
+                liquid.draw(this, at, miniHeight / 2, colors, clock.value, beat, alpha = 0.86f)
             }
-            val wide = side * Tab.shown.size + 8.dp.toPx()
-            // Hap sol alttan, gezinmenin yerinden açılır.
-            navGlass.draw(this, Rect(EDGE.toPx(), y, EDGE.toPx() + wide * (0.7f + 0.3f * t), y + side), side / 2, GlassInk, segment(t, 0.25f, 0.9f) * rest)
+            // Oynatıcı yükselirken gezinme aşağı çekilir.
+            val away = sheet.progress
+            val high = NavHeight.toPx()
+            val left = (size.width - NavWidth.toPx()) / 2
+            val y = size.height - inset.getBottom(this) - NavLift.toPx() - high + away * high
+            navGlass.draw(this, Rect(left, y, left + NavWidth.toPx(), y + high), high / 2, GlassInk, 1f - segment(away, 0f, 0.4f))
         },
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        if (whole) Column(Modifier.fillMaxWidth().onGloballyPositioned { height = with(density) { it.size.height.toDp() } }.graphicsLayer { alpha = 1f - segment(amount.value, 0f, 0.45f) }) {
-            mini(Modifier.onGloballyPositioned { miniHeight = it.size.height.toFloat() })
-            navigation()
-        }
-        if (small) {
-            Row(Modifier.align(Alignment.BottomStart).navigationBarsPadding().padding(start = EDGE, bottom = LIFT).graphicsLayer { alpha = segment(amount.value, 0.45f, 1f) * (1f - sheet.progress) }.padding(horizontal = 4.dp)) {
-                Tab.shown.forEach { item ->
-                    val on = item == tab
-                    val ground by animateColorAsState(if (on) accent else Color.Transparent, Motion.defaultEffects(), label = "sekme zemini")
-                    val name = stringResource(item.label)
-                    Box(Modifier.size(SMALL).selectable(on, null, null, role = Role.Tab) { onTab(item) }.semantics { contentDescription = name }, Alignment.Center) {
-                        Box(Modifier.size(54.dp, 46.dp).clip(RoundedCornerShape(23.dp)).drawBehind { drawRect(ground) }, Alignment.Center) {
-                            Icon(painterResource(item.icon), null, tint = if (on) Color.White else Color.White.copy(alpha = 0.8f))
-                        }
-                    }
-                }
-            }
-            if (song != null) {
-                val label = stringResource(R.string.open_player)
-                Box(
-                    Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(end = EDGE, bottom = LIFT).size(SMALL).clip(RoundedCornerShape(22.dp))
-                        .onGloballyPositioned { sheet.smallCover = it.positionInRoot() + with(density) { Offset(8.dp.toPx(), 8.dp.toPx()) } }
-                        .graphicsLayer { alpha = if (sheet.visible) 0f else segment(amount.value, 0.45f, 1f) }
-                        .clickable(onClickLabel = label, role = Role.Button) {
-                            sheet.leaveFromSmall(with(density) { MiniCoverLeft.toPx() })
-                            onOpen()
-                        }.semantics { contentDescription = "${song.title}, ${song.artist.orEmpty()}" },
-                    Alignment.Center,
-                ) { Cover(song.coverKey, song.coverColor, Modifier.size(46.dp), shape = RoundedCornerShape(15.dp)) }
+        mini(Modifier.onGloballyPositioned { miniHeight = it.size.height.toFloat() })
+        NavigationPill(
+            tab, accent,
+            Modifier.padding(top = 8.dp).navigationBarsPadding().padding(bottom = NavLift).graphicsLayer {
+                translationY = sheet.progress * size.height
+                alpha = 1f - segment(sheet.progress, 0f, 0.4f)
+            },
+            onTab,
+        )
+    }
+}
+
+/** Üç sekme, yalnız simge. Seçilenin arkasındaki hap sekmeden sekmeye kayar ve çalan şarkının rengini alır. */
+@Composable
+private fun NavigationPill(selected: Tab, accent: Color, modifier: Modifier, onSelect: (Tab) -> Unit) {
+    val place by animateFloatAsState(Tab.shown.indexOf(selected).coerceAtLeast(0).toFloat(), Motion.defaultSpatial(), label = "seçili sekme")
+    Row(
+        modifier.size(NavWidth, NavHeight).padding(horizontal = NavEdge).drawBehind {
+            val cell = size.width / Tab.shown.size
+            // Çubuğun yuvarlağıyla eş merkezli: her yandan aynı boşluk.
+            val pill = Size(cell, size.height - 2 * NavEdge.toPx())
+            val at = Offset(cell * place, NavEdge.toPx())
+            drawRoundRect(accent, at, pill, CornerRadius(pill.height / 2))
+            drawRoundRect(Color.White.copy(alpha = 0.10f), at, pill, CornerRadius(pill.height / 2))
+        }.selectableGroup(),
+    ) {
+        Tab.shown.forEach { tab ->
+            val on = tab == selected
+            val tint by animateColorAsState(if (on) Color.White else Color.White.copy(alpha = 0.78f), Motion.defaultEffects(), label = "sekme rengi")
+            val scale by animateFloatAsState(if (on) 1.06f else 1f, Motion.fastSpatial(), label = "sekme boyu")
+            val name = stringResource(tab.label)
+            Box(Modifier.weight(1f).fillMaxHeight().selectable(on, null, null, role = Role.Tab) { onSelect(tab) }.semantics { contentDescription = name }, Alignment.Center) {
+                Icon(painterResource(tab.icon), null, Modifier.graphicsLayer { scaleX = scale; scaleY = scale }, tint = tint)
             }
         }
     }
 }
 
-private val SMALL = 62.dp
-private val EDGE = 18.dp
-private val LIFT = 12.dp
+private val NavEdge = 6.dp
+internal val NavWidth = 204.dp
+internal val NavHeight = 58.dp
+
+/** Gezinmenin ekranın altındaki çizgiden yüksekliği. */
+internal val NavLift = 8.dp

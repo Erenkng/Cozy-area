@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.share
 
+import androidx.compose.runtime.derivedStateOf
 import kotlin.math.pow
 import kotlin.math.cos
 import com.eren.muzik.ui.components.SHADE
@@ -69,10 +70,10 @@ fun Modifier.meetingWave(meeting: Any?, mine: Color, theirs: Color): Modifier {
     }
 }
 
-const val WAVE_MS = 1_900
+const val WAVE_MS = 3_800
 
 /** Çekilen ekranın bırakıldığı an; titreşim de o andadır. */
-const val RELEASE_MS = 270L
+const val RELEASE_MS = 530L
 
 /** Yıldız gibi yanıp sönen taneler: ortası nokta, kolları ince. [cell] tanelerin aralığı, [grow] boyu. */
 private const val SPARK = """
@@ -164,8 +165,8 @@ fun Modifier.meetingAura(mine: Color, theirs: Color, ground: Color, cheer: Any?,
     val burst = remember { Animatable(0f) }
     LaunchedEffect(cheer) {
         if (cheer == null || !Motion.enabled) return@LaunchedEffect
-        burst.animateTo(1f, tween(180))
-        burst.animateTo(0f, tween(1_500))
+        burst.animateTo(1f, tween(320))
+        burst.animateTo(0f, tween(2_600))
     }
     return drawBehind {
         shader.setFloatUniform("size", size.width, size.height)
@@ -224,14 +225,17 @@ class DiscLook(val mine: List<Color>, val theirs: List<Color>, val ground: Color
 @Composable
 fun MeetingDiscs(look: DiscLook, modifier: Modifier) {
     val enter = remember { Animatable(if (Motion.enabled) 0f else 1f) }
-    LaunchedEffect(Unit) { enter.animateTo(1f, spring(dampingRatio = 0.72f, stiffness = 26f)) }
-    val close by animateFloatAsState(if (look.linked) 1f else 0f, spring(dampingRatio = 0.48f, stiffness = 120f), label = "kenetlenme")
+    LaunchedEffect(Unit) { enter.animateTo(1f, spring(dampingRatio = 0.78f, stiffness = 11f)) }
+    // Bağlantı çabuk kurulsa da plaklar önce yan yana gelir, sonra kenetlenir.
+    val met by remember { derivedStateOf { enter.value > 0.93f } }
+    val linked = look.linked && met
+    val close by animateFloatAsState(if (linked) 1f else 0f, spring(dampingRatio = 0.5f, stiffness = 60f), label = "kenetlenme")
     val filled by animateFloatAsState(look.progress, tween(300), label = "dolma")
     val kick = remember { Animatable(0f) }
-    LaunchedEffect(look.linked) {
-        if (!look.linked || !Motion.enabled) return@LaunchedEffect
+    LaunchedEffect(linked) {
+        if (!linked || !Motion.enabled) return@LaunchedEffect
         kick.snapTo(1f)
-        kick.animateTo(0f, tween(1_100))
+        kick.animateTo(0f, tween(2_200))
     }
     val clock = if (!Motion.enabled) null else rememberInfiniteTransition(label = "plaklar").animateFloat(0f, 1f, infiniteRepeatable(tween(9_000, easing = LinearEasing)), label = "tur")
     val shader = remember { RuntimeShader(LIQUID_PAIR) }
@@ -243,7 +247,7 @@ fun MeetingDiscs(look: DiscLook, modifier: Modifier) {
         val left = (1f - come).coerceIn(0f, 1f)
         // Üstten sağa doğru çeyrek turdan biraz fazla; yay hafif aşınca plaklar da salınıp yerine oturur.
         val angle = -PI.toFloat() / 2 * 1.25f * (1f - come)
-        val breath = if (look.linked) 0f else sin(time * 2 * PI.toFloat() * 4) * 0.03f
+        val breath = if (linked) 0f else sin(time * 2 * PI.toFloat() * 4) * 0.03f
         val away = radius * (lerp(1.12f, 0.8f, close) + breath) + size.height * 1.1f * left.pow(2.2f)
         val arm = Offset(cos(angle), sin(angle)) * away
         val theirs = center + arm

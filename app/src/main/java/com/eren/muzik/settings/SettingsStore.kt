@@ -18,7 +18,6 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.eren.muzik.data.DownloadQuality
 import com.eren.muzik.data.OnlineQuality
-import com.eren.muzik.data.NavLabels
 import com.eren.muzik.data.ShuffleMode
 import com.eren.muzik.data.SongSort
 import kotlinx.coroutines.flow.Flow
@@ -78,13 +77,6 @@ class SettingsStore(private val context: Context) : DjPrefs {
 
     suspend fun setSwipeRows(value: Boolean) {
         context.settings.edit { it[SWIPE_ROWS] = value }
-    }
-
-    /** Alt çubukta sekme adları. */
-    val navLabels: Flow<NavLabels> = read(NAV_LABELS) { name -> NavLabels.entries.find { it.name == name } ?: NavLabels.ALWAYS }
-
-    suspend fun setNavLabels(value: NavLabels) {
-        context.settings.edit { it[NAV_LABELS] = value.name }
     }
 
     /** Tablette kadran sol köşede. */
@@ -211,13 +203,6 @@ class SettingsStore(private val context: Context) : DjPrefs {
     }
 
     /** Sözleri internetten bulma; kapalıyken yalnız kayıtlı ve dosyaya gömülü sözler. */
-    /** Sayfa kaydırılınca alt çubuk küçülsün mü? */
-    val floatingBar: Flow<Boolean> = read(FLOATING_BAR) { it != false }
-
-    suspend fun setFloatingBar(value: Boolean) {
-        context.settings.edit { it[FLOATING_BAR] = value }
-    }
-
     /** Oynatıcıda söylenen satır görünsün mü? */
     val lyricLine: Flow<Boolean> = read(LYRIC_LINE) { it != false }
 
@@ -336,7 +321,6 @@ class SettingsStore(private val context: Context) : DjPrefs {
         val MOBILE_QUALITY = stringPreferencesKey("mobile_quality")
         val SHUFFLE_MODE = stringPreferencesKey("shuffle_mode")
         val SWIPE_ROWS = booleanPreferencesKey("swipe_rows")
-        val NAV_LABELS = stringPreferencesKey("nav_labels")
         val LIBRARY_GRID = booleanPreferencesKey("library_grid")
         val LIBRARY_BY_NAME = booleanPreferencesKey("library_by_name")
         val TRANSLATION_METHOD = intPreferencesKey("translation_method")
@@ -361,15 +345,14 @@ class SettingsStore(private val context: Context) : DjPrefs {
         val COMPAT_DAY = stringPreferencesKey("compat_day")
         val FIND_LYRICS = booleanPreferencesKey("find_lyrics")
         val LYRIC_LINE = booleanPreferencesKey("lyric_line")
-        val FLOATING_BAR = booleanPreferencesKey("floating_bar")
         val SOUND = stringPreferencesKey("sound")
 
         /** Yedeklenen ayarlar ve türleri. */
         val PORTABLE = mapOf(
             "song_sort" to String::class, "wifi_quality" to String::class, "mobile_quality" to String::class, "shuffle_mode" to String::class, "swipe_rows" to Boolean::class,
-            "nav_labels" to String::class, "library_grid" to Boolean::class, "library_by_name" to Boolean::class, "complete_tags" to Boolean::class, "living_cover" to Boolean::class,
+            "library_grid" to Boolean::class, "library_by_name" to Boolean::class, "complete_tags" to Boolean::class, "living_cover" to Boolean::class,
             "beat_percent_2" to Int::class, "translation_first" to Boolean::class, "translate_lyrics" to Boolean::class, "download_quality" to String::class, "download_wifi_only" to Boolean::class,
-            "translation_model" to String::class, "left_handed" to Boolean::class, "find_lyrics" to Boolean::class, "lyric_line" to Boolean::class, "floating_bar" to Boolean::class, "auto_update" to Boolean::class, "near_share" to Boolean::class,
+            "translation_model" to String::class, "left_handed" to Boolean::class, "find_lyrics" to Boolean::class, "lyric_line" to Boolean::class, "auto_update" to Boolean::class, "near_share" to Boolean::class,
             "swipe_mini" to Boolean::class, "lyrics_files" to Boolean::class, "mix" to String::class, "level" to String::class, "treble" to Boolean::class, "dj_voice" to Boolean::class, "dj_taste" to String::class, "dj_rest" to Int::class, "dj_memory" to String::class, "sound" to String::class,
         )
         val LYRICS_FILES = booleanPreferencesKey("lyrics_files")

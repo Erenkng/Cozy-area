@@ -1,8 +1,17 @@
 package com.eren.muzik.ui.home
 
+import com.eren.muzik.ui.theme.BrandInk
+import com.eren.muzik.ui.components.Backdrop
+import com.eren.muzik.ui.NavWidth
+import com.eren.muzik.ui.NavLift
+import com.eren.muzik.ui.NavHeight
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -41,7 +50,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.eren.muzik.R
 import com.eren.muzik.ui.components.LocalDepth
@@ -53,11 +61,11 @@ import com.eren.muzik.ui.gesture.rememberHaptics
 import com.eren.muzik.ui.motion.Motion
 
 /**
- * Ana ekranın hızlı düğmesi: dokununca arkası bulanıklaşır, seçenekler yukarı doğru saçılır, düğme çarpıya döner.
- * [bottom] alt çubukların boyu; [visible] değilse yerinde küçülüp kaybolur.
+ * Hızlı düğme: gezinmenin sağında, ondan ayrık, aynı boyda ve aynı camdan. Dokununca arkası bulanıklaşır, seçenekler
+ * yukarı doğru saçılır, düğme beyazlaşıp çarpıya döner. [visible] değilse yerinde küçülüp kaybolur.
  */
 @Composable
-internal fun QuickActions(visible: Boolean, bottom: Dp, lines: List<SheetLine>) {
+internal fun QuickActions(visible: Boolean, backdrop: Backdrop?, lines: List<SheetLine>) {
     var open by remember { mutableStateOf(false) }
     val haptics = rememberHaptics()
     if (!visible && open) open = false
@@ -68,8 +76,10 @@ internal fun QuickActions(visible: Boolean, bottom: Dp, lines: List<SheetLine>) 
         BackHandler { open = false }
         Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.22f)).pointerInput(Unit) { detectTapGestures { open = false } })
     }
-    Box(Modifier.fillMaxSize().padding(end = 16.dp, bottom = bottom + 14.dp), Alignment.BottomEnd) {
-        Column(Modifier.padding(bottom = 72.dp), Arrangement.spacedBy(8.dp), Alignment.End) {
+    BoxWithConstraints(Modifier.fillMaxSize().navigationBarsPadding().padding(bottom = NavLift), Alignment.BottomEnd) {
+        // Gezinme ortadadır; düğme onun sağ ucundan bir boşluk ötede.
+        val end = ((maxWidth - NavWidth) / 2 - Gap - NavHeight).coerceAtLeast(8.dp)
+        Column(Modifier.padding(end = end, bottom = NavHeight + 12.dp), Arrangement.spacedBy(8.dp), Alignment.End) {
             lines.forEachIndexed { i, line ->
                 AnimatedVisibility(
                     open, enter = fadeIn(Motion.defaultEffects()) + scaleIn(Motion.fastSpatial(), 0.3f, TransformOrigin(1f, 1f + (lines.lastIndex - i) * 0.9f)),
@@ -85,16 +95,19 @@ internal fun QuickActions(visible: Boolean, bottom: Dp, lines: List<SheetLine>) 
                 }
             }
         }
-        AnimatedVisibility(shown, enter = fadeIn(Motion.defaultEffects()) + scaleIn(Motion.fastSpatial(), 0.4f), exit = fadeOut(Motion.fade()) + scaleOut(Motion.defaultEffects(), 0.4f)) {
-            val corner by animateDpAsState(if (open) 30.dp else 20.dp, Motion.fastSpatial(), label = "köşe")
+        AnimatedVisibility(shown, Modifier.padding(end = end), enter = fadeIn(Motion.defaultEffects()) + scaleIn(Motion.fastSpatial(), 0.4f), exit = fadeOut(Motion.fade()) + scaleOut(Motion.defaultEffects(), 0.4f)) {
+            val ground by animateColorAsState(if (open) Color.White else Color.White.copy(alpha = 0f), Motion.defaultEffects(), label = "zemin")
+            val ink by animateColorAsState(if (open) BrandInk else Color.White, Motion.defaultEffects(), label = "artı")
             val turn by animateFloatAsState(if (open) 45f else 0f, Motion.fastSpatial(), label = "çarpı")
             val label = stringResource(if (open) R.string.dismiss else R.string.quick_actions)
             val source = remember { MutableInteractionSource() }
             Box(
-                Modifier.pressScale(source, 0.92f).size(60.dp).clip(RoundedCornerShape(corner)).background(MaterialTheme.colorScheme.primary)
+                Modifier.pressScale(source, 0.92f).size(NavHeight).clip(CircleShape).glass(NavHeight / 2, backdrop = backdrop).drawBehind { drawRect(ground) }
                     .clickable(source, null, role = Role.Button) { haptics.click(); open = !open }.semantics { contentDescription = label },
                 Alignment.Center,
-            ) { Icon(painterResource(R.drawable.ic_add), null, Modifier.size(28.dp).graphicsLayer { rotationZ = turn }, tint = MaterialTheme.colorScheme.onPrimary) }
+            ) { Icon(painterResource(R.drawable.ic_add), null, Modifier.size(28.dp).graphicsLayer { rotationZ = turn }, tint = ink) }
         }
     }
 }
+
+private val Gap = 10.dp

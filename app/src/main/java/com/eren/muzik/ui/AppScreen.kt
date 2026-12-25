@@ -31,7 +31,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.material3.SnackbarData
 import com.eren.muzik.ui.components.MeltTop
@@ -142,7 +141,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
@@ -178,7 +176,6 @@ import com.eren.muzik.ui.home.HomeScreen
 import com.eren.muzik.ui.library.LibraryScreen
 import com.eren.muzik.ui.library.LibraryViewModel
 import com.eren.muzik.ui.motion.Motion
-import com.eren.muzik.ui.motion.segment
 import com.eren.muzik.ui.player.FullPlayer
 import com.eren.muzik.ui.player.LyricsActions
 import com.eren.muzik.ui.player.MiniCoverLeft
@@ -255,7 +252,6 @@ fun AppScreen(
     if (tab !in Tab.shown) tab = Tab.LIBRARY
     val lyrics by player.lyrics.collectAsStateWithLifecycle()
     val translation by player.translation.collectAsStateWithLifecycle()
-    val navLabels by library.navLabels.collectAsStateWithLifecycle()
     val beatPercent by player.beatPercent.collectAsStateWithLifecycle()
     val livingCover by player.livingCover.collectAsStateWithLifecycle()
     var lyricsOpen by rememberSaveable { mutableStateOf(false) }
@@ -279,7 +275,6 @@ fun AppScreen(
     val tablet = rememberTabletShape()
     val leftHanded by library.leftHanded.collectAsStateWithLifecycle()
     val showLyricLine by library.lyricLine.collectAsStateWithLifecycle()
-    val floatingBar by library.floatingBar.collectAsStateWithLifecycle()
     val fold = remember { Fold() }
     val density = LocalDensity.current
     val screen = with(density) { LocalWindowInfo.current.containerSize.toSize().toDpSize() }
@@ -395,7 +390,6 @@ fun AppScreen(
     var held by remember { mutableStateOf<Held?>(null) }
     val depth = remember { Depth() }
     val backdrop = rememberBackdrop()
-    val barScroll = with(LocalDensity.current) { 36.dp.toPx() }.let { px -> remember(px) { BarScroll(px) } }
     var menu by remember { mutableStateOf<SongMenuTarget?>(null) }
     // Yalnız çalan şarkı değişince yenilenir; yoksa her durum değişiminde bütün satırlar yeniden kurulur.
     val songs = remember(now.song?.id, now.isPlaying, added, pending, swipeRows, tablet) {
@@ -547,7 +541,7 @@ fun AppScreen(
                 CompositionLocalProvider(LocalBottomSpace provides bottomSpace) {
                     // Ana ve Kütüphane'nin renkli zemini durum çubuğunun altına da uzanır; ötekiler altından başlar.
                     // Oynatıcı her yeri kaplayınca altındaki çizilmez.
-                    Box(Modifier.fillMaxSize().then(if (tablet == null && floatingBar) Modifier.nestedScroll(barScroll) else Modifier).feeds(backdrop).drawWithContent { if (sheet.progress < 1f || tablet != null) drawContent() }) {
+                    Box(Modifier.fillMaxSize().feeds(backdrop).drawWithContent { if (sheet.progress < 1f || tablet != null) drawContent() }) {
                         PageStack(
                             pages,
                             backEnabled = pages.isNotEmpty() && !sheet.expanded && !selection.active,
@@ -676,16 +670,13 @@ fun AppScreen(
                         )
                     }
                     if (tablet == null) {
-                        // Sayfa değişince, şarkı seçilirken ve oynatıcı açılınca çubuk tam boydadır.
-                        val whole = selection.active || sheet.visible || !floatingBar
                         // Mini oynatıcıda sözlerin zemini akar; büyük oynatıcı açıkken durur.
                         val flows = livingCover && now.isPlaying && !sheet.expanded
                         val liquid = rememberMeshColors(now.song?.coverKey, now.song?.coverColor, exact = true)
                         val liquidClock = rememberCoverClock(flows, restMs = 24)
                         val liquidBeat = rememberBeatFlow(player.beatMeter, beatPercent, flows, restMs = 24)
-                        LaunchedEffect(tab, pages, whole, now.song == null) { barScroll.compact = false }
                         FloatingBars(
-                            barScroll.compact && !whole, now.song, tab, accent, liquid, liquidClock, liquidBeat, sheet, backdrop, ::select, sheet::expand,
+                            now.song, tab, accent, liquid, liquidClock, liquidBeat, sheet, backdrop, ::select,
                             mini = { place ->
                                 AnimatedVisibility(now.song != null, enter = expandVertically(Motion.defaultSpatial()) + fadeIn(Motion.fade())) {
                                     val song = now.song ?: return@AnimatedVisibility
@@ -707,13 +698,6 @@ fun AppScreen(
                                         }.dragsPlayer(sheet),
                                     )
                                 }
-                            },
-                            navigation = {
-                                // Oynatıcı yükselirken gezinme aşağı çekilir.
-                                NavigationRow(tab, accent, navLabels, Modifier.padding(top = 6.dp).graphicsLayer {
-                                    translationY = sheet.progress * size.height
-                                    alpha = 1f - segment(sheet.progress, 0f, 0.4f)
-                                }, ::select)
                             },
                         )
                     } else if (tablet == TabletShape.WIDE) {
@@ -771,7 +755,7 @@ fun AppScreen(
         }
         val shareText = stringResource(R.string.share_title)
         QuickActions(
-            tablet == null && tab == Tab.HOME && pages.isEmpty() && !selection.active && !sheet.visible && !barScroll.compact, with(LocalDensity.current) { barHeight.toDp() },
+            tablet == null && !selection.active && !sheet.visible, backdrop,
             listOf(
                 SheetLine(R.drawable.ic_shuffle, stringResource(R.string.shuffle_everything), onClick = home::shuffleAll),
                 SheetLine(R.drawable.ic_headphones, stringResource(R.string.dj_start)) { home.startDj(); open(Page.Dj) },

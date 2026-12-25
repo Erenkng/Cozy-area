@@ -556,9 +556,9 @@ Eren yirmi seçenekten on ikisini seçti (1, 2, 3, 4, 5, 7, 12, 13, 15, 16, 17, 
 - **`Glass`:** altında çizilmiş olanı bulanıklaştırır. `RenderNode.setBackdropRenderEffect` yalnız **Android 17.2**'de var (`SDK_INT_FULL`); lint yakaladı. İlk Android 17'de sayfanın içeriği bir katmana da kaydedilir (`Backdrop`, `feeds`), cam o katmanın bulanık kopyasını çizer. `backdrop` verilmeyen cam ilk Android 17'de yalnız yarı saydamdır.
 - **`Haze`:** bir kenara doğru artan bulanıklık, iki geçişli AGSL. Alt gezinme, ana ekran başlığı ve sanatçı üst çubuğu. Sözlerin iki kenarı aynı gölgelendiriciyi içerik etkisi olarak kullanır (`edgeHaze`).
 - **`Depth` / `sinks`:** paneller ayrı penceredir ve arkadaki pencereyi okuyamaz; pencereler arası blur da her telefonda açık değildir. Bu yüzden panel açıkken uygulamanın kendi ekranı bulanıklaştırılır, panel yarı saydamdır.
-- **`FloatingBars`:** aşağı kaydırınca gezinme cam hapa, mini oynatıcı kapak düğmesine iner. Kapladığı yer değişmez. Oynatıcı bu düğmeden açılırsa kapak oradan kalkar (`coverShift`). Ayar: `floating_bar`. Yalnız telefonda.
+- **`FloatingBars`:** 0.29.1'de sadeleşti (Eren istedi). Kaydırınca küçülme ve sekme adları kalktı: gezinme hep ortada yüzen, yalnız simgeli cam hap; mini oynatıcı üstünde hep ekran enince, 54 dp. Yalnız telefonda.
 - **`HeldSong`:** şarkı satırına basılı tutunca satır net kalır, sık kullanılanlar altında açılır; "Bütün seçenekler" eski paneli açar. Aynı menüye üç noktadan da ulaşılır.
-- **`QuickActions`:** ana ekranda hepsini karıştır, DJ ve paylaş.
+- **`QuickActions`:** gezinmenin sağında ayrık artı düğmesi, bütün sayfalarda: hepsini karıştır, DJ, mix ve paylaş.
 - **Yenilikler (`News`, `NewsScreen`):** her yeniliğin geldiği sürüm kodu vardır; `news_seen` ayarından yenileri açılışta bir kez gösterilir. İlk kurulumda karşılamanın arkasından hepsi gelir. Yeni özellikte `News`'a bir satır ve canlı örneği eklenir. Ayarlar, Görünüm'den yeniden açılır.
 
 ## 0.28.1 (25.12.2026)
@@ -577,3 +577,8 @@ Eren yirmi seçenekten on ikisini seçti (1, 2, 3, 4, 5, 7, 12, 13, 15, 16, 17, 
 - **Akıcılık:** `FullPlayer` şarkı varsa uygulama açıldıktan 1,2 saniye sonra kurulur ama yerleştirilmez; kapalıyken saatleri durur. Panel açılınca arkası altıda bir boyda, sabit yarıçapla bulanıklaşır ve aslı çizilmez. Cam kopyaları dörtte bir boydadır. Mini oynatıcının sıvısı saniyede yaklaşık 30 kez çizilir. `src/main/baselineProfiles`: telefon uygulamanın kodunu önden derler (kurulumdan sonra, telefon boştayken).
 - **Ana ekrandan "Devam et / Şimdi çalıyor" kartı kaldırıldı** (Eren istedi): mini oynatıcı aynı şeyi gösteriyor.
 - **Dokundurma:** ışık üst kenarda birikir, ekran oraya çekilip bırakılınca dalga iner, zemin onun ardından açılır. Plaklar birbirinin çevresinde dönerek gelir, sıvıları birleşir.
+
+## 0.29.1 (25.12.2026)
+
+- **Alt çubuk:** bkz. `FloatingBars`. `nav_labels` ve `floating_bar` ayarları kalktı; eski yedekteki değerleri yok sayılır.
+- **Dokundurma ışığı** iki kat yavaşladı (3,8 saniye). İzin verilmişse bağlantı animasyonu beklemeden kurulur; plaklar yan yana gelmeden kenetlenmez.
