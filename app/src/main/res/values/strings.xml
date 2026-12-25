@@ -400,7 +400,7 @@
     <string name="dj_title_discover">Keşif</string>
     <string name="dj_title_release">Yeni çıkanlar</string>
     <string name="sound_title">Ses ve hız</string>
-    <string name="sound_note">Eşit ses, zenginleştirme, bas, tiz ve hız</string>
+    <string name="sound_note">Eşit ses, DJ geçişi, bas, tiz ve hız</string>
     <string name="eq_on">Ekolayzır</string>
     <string name="eq_note">Kapalıyken ses hiç değişmeden çalar. Noktaları yukarı aşağı çek.</string>
     <string name="eq_band">%1$s hertz</string>
@@ -424,6 +424,10 @@
     <string name="level_progress">%1$d / %2$d şarkı ölçüldü. Kalanlar şarjdayken ölçülür.</string>
     <string name="level_now">Şimdi ölç</string>
     <string name="level_stop">Durdur</string>
+    <string name="mix_title">DJ geçişi</string>
+    <string name="mix_dj">DJ’de</string>
+    <string name="mix_always">Her zaman</string>
+    <string name="mix_note">Biten şarkı sıradakine vuruşu vuruşuna karışır. Tempoları uzaksa yumuşak geçer. Sırayla çalan albüme, çevrimiçi ve yüksek çözünürlüklü şarkıya dokunmaz.</string>
     <string name="speed_title">Çalma hızı</string>
     <string name="speed_note">Sesin tonu değişmez. Uygulama kapanınca normale döner.</string>
     <string name="care_title">Yedek ve bakım</string>
@@ -468,6 +472,15 @@
     <string name="share_how">Uç uca değil, sırt sırta: NFC telefonun arkasında. Bulamazsa yavaşça kaydır, kılıf kalınsa çıkar.</string>
     <string name="share_how_wifi">Şarkılar iki telefonun kendi arasında kurduğu ağdan gider. İnternet harcanmaz.</string>
     <string name="share_looking">Telefon aranıyor</string>
+    <string name="share_silent">Bir telefona değdi ama Müzik cevap vermedi. Onda da Müzik açık ve ekranı açık olsun.</string>
+    <string name="share_needs">İki telefonda da bu uygulama kurulu olmalı. Android 17 ister; iPhone’da çalışmaz.</string>
+    <string name="share_friend">Arkadaşın</string>
+    <string name="share_code_title">Değdirmek olmuyorsa kodla</string>
+    <string name="share_code_show">Kod göster</string>
+    <string name="share_code_type">Karşıdaki kodu yaz</string>
+    <string name="share_code_go">Bağlan</string>
+    <string name="share_code_wait">Arkadaşın bu kodu Paylaş sayfasına yazsın</string>
+    <string name="share_problem_code">Bağlanamadı. Kod doğru mu, iki telefonda da Wi-Fi açık mı?</string>
     <string name="share_nfc_off">NFC kapalı</string>
     <string name="share_nfc_on">NFC’yi aç</string>
     <string name="share_no_nfc">Bu telefonda NFC yok.</string>

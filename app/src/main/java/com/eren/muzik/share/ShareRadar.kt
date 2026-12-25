@@ -1,5 +1,8 @@
 package com.eren.muzik.share
 
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.flow.first
+import android.os.SystemClock
 import android.app.Activity
 import android.app.PendingIntent
 import android.content.Context
@@ -35,6 +38,16 @@ class ShareRadar(context: Context, private val scope: CoroutineScope, private va
     private val _open = MutableStateFlow(false)
     private var job: Job? = null
 
+    /** Şu an bir telefonla konuşuluyor; okuma kapatılırsa konuşma yarıda kalır. */
+    private val talking = MutableStateFlow(false)
+
+    /** Karşıdaki telefon bizi en son ne zaman okudu? */
+    @Volatile private var readAt = 0L
+    private val _silent = MutableStateFlow(0)
+
+    /** Kaç kez bir telefona değildi ama Müzik cevap vermedi. */
+    val silent: StateFlow<Int> = _silent
+
     val supported: Boolean get() = nfc != null
     val nfcOn: Boolean get() = nfc?.isEnabled == true
 
@@ -62,9 +75,13 @@ class ShareRadar(context: Context, private val scope: CoroutineScope, private va
                 try {
                     while (true) {
                         quietly { nfc.enableReaderMode(activity, ::found, READER, Bundle().apply { putInt(NfcAdapter.EXTRA_READER_PRESENCE_CHECK_DELAY, 2_000) }) }
-                        delay(Random.nextLong(450, 950))
+                        delay(Random.nextLong(700, 1_200))
+                        // Konuşma sürerken kapatılırsa kopar.
+                        withTimeoutOrNull(TALK_MS) { talking.first { !it } }
                         quietly { nfc.disableReaderMode(activity) }
-                        delay(Random.nextLong(600, 1_200))
+                        delay(Random.nextLong(900, 1_600))
+                        // Tam bu sırada karşıdaki bizi okuyorsa kart kalınır.
+                        while (SystemClock.elapsedRealtime() - readAt < 1_500) delay(200)
                     }
                 } finally {
                     if (_open.value) quietly { nfc.disableReaderMode(activity) }
@@ -92,14 +109,17 @@ class ShareRadar(context: Context, private val scope: CoroutineScope, private va
 
     fun found(tag: Tag) {
         val card = IsoDep.get(tag) ?: return
+        if (!talking.compareAndSet(expect = false, update = true)) return
         scope.launch {
             val invite = Invite.random()
+            var answered = false
             val peer = try {
                 withContext(Dispatchers.IO) {
                     card.use {
                         it.connect()
                         it.timeout = 1_500
-                        if (ShareCard.isHello(it.transceive(ShareCard.select))) ShareCard.readAnswer(it.transceive(ShareCard.invite(invite, me()))) else null
+                        answered = ShareCard.isHello(it.transceive(ShareCard.select))
+                        if (answered) ShareCard.readAnswer(it.transceive(ShareCard.invite(invite, me()))) else null
                     }
                 }
             } catch (_: IOException) {
@@ -108,20 +128,24 @@ class ShareRadar(context: Context, private val scope: CoroutineScope, private va
             } catch (_: SecurityException) {
                 // Etiket okunurken uzaklaştı.
                 null
+            } finally {
+                talking.value = false
             }
-            if (peer != null) meeting.meet(invite, host = true, peer)
+            if (peer != null) meeting.meet(invite, host = true, peer) else if (!answered) _silent.value++
         }
     }
 
     /** Karşıdaki okuyor. */
     fun card(command: ByteArray): ByteArray {
         if (!_open.value) return ShareCard.UNKNOWN
+        readAt = SystemClock.elapsedRealtime()
         if (ShareCard.isSelect(command)) return ShareCard.hello
         val (invite, peer) = ShareCard.readInvite(command) ?: return ShareCard.UNKNOWN
         return if (meeting.meet(invite, host = false, peer)) ShareCard.answer(me()) else ShareCard.BUSY
     }
 
     private companion object {
+        const val TALK_MS = 4_000L
         const val READER = NfcAdapter.FLAG_READER_NFC_A or NfcAdapter.FLAG_READER_SKIP_NDEF_CHECK or NfcAdapter.FLAG_READER_NO_PLATFORM_SOUNDS
     }
 }

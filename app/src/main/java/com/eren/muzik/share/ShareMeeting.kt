@@ -23,9 +23,9 @@ interface Wire : Closeable {
     val output: OutputStream
 }
 
-/** İki telefonun arasındaki ağ. [host] kuran taraf. Kurulamazsa IOException. */
+/** İki telefonun arasındaki ağ. [host] kuran taraf; [patient] karşıdaki kodu yazana dek bekler. Kurulamazsa IOException. */
 fun interface ShareLink {
-    suspend fun open(invite: Invite, host: Boolean): Wire
+    suspend fun open(invite: Invite, host: Boolean, patient: Boolean): Wire
 }
 
 /** Gönderilecek liste; [songIds] listedeki sırasıyla. */
@@ -76,7 +76,10 @@ sealed interface ShareStep {
     data class Failed(val problem: ShareProblem) : ShareStep
 }
 
-data class Meeting(val invite: Invite, val host: Boolean, val peer: Peer, val linked: Boolean = false, val step: ShareStep = ShareStep.Choosing())
+/** [code] kodla buluşmada, gösteren telefonda dolu; [byCode] ikisinde de. */
+data class Meeting(
+    val invite: Invite, val host: Boolean, val peer: Peer, val linked: Boolean = false, val step: ShareStep = ShareStep.Choosing(), val byCode: Boolean = false, val code: String? = null,
+)
 
 /**
  * Yan yana gelen iki telefonun buluşması. İkisinde de aynı kod çalışır: bağlantı kurulurken kullanıcı seçimini yapar,
@@ -101,6 +104,22 @@ class ShareMeeting(private val scope: CoroutineScope, private val link: ShareLin
         return true
     }
 
+    /** Kod gösterir ve ağı kurar; öteki telefon kodu yazınca bağlanır. */
+    fun showCode(me: Peer, unknown: String) = byCode(Invite.newCode(), host = true, me, unknown)
+
+    fun enterCode(code: String, me: Peer, unknown: String) = byCode(code, host = false, me, unknown)
+
+    private fun byCode(code: String, host: Boolean, me: Peer, unknown: String) {
+        scope.launch {
+            val invite = withContext(Dispatchers.Default) { Invite.ofCode(code) }
+            if (!meet(invite, host, Peer(unknown, null))) return@launch
+            introduce = me
+            _state.update { it?.copy(byCode = true, code = code.takeIf { host }) }
+        }
+    }
+
+    private var introduce: Peer? = null
+
     /** İzinler verilince çağrılır; sürüyorsa bir şey yapmaz. */
     fun connect() {
         val now = _state.value ?: return
@@ -108,11 +127,12 @@ class ShareMeeting(private val scope: CoroutineScope, private val link: ShareLin
         if (now.step is ShareStep.Failed) step(ShareStep.Choosing())
         job = scope.launch {
             try {
-                val opened = link.open(now.invite, now.host).also { wire = it }
+                val opened = link.open(now.invite, now.host, patient = now.code != null).also { wire = it }
                 val talk = ShareTalk(opened.input, opened.output, now.invite.secret, now.host)
                 io { talk.greet() }
                 this@ShareMeeting.talk = talk
                 _state.update { it?.copy(linked = true) }
+                introduce?.let { say(ShareMessage.Me(it.name, it.color)) }
                 when (_state.value?.step) {
                     ShareStep.Waiting -> say(ShareMessage.Want)
                     is ShareStep.Asking -> offered?.let { say(ShareMessage.Offer(it.first)) }
@@ -181,6 +201,7 @@ class ShareMeeting(private val scope: CoroutineScope, private val link: ShareLin
             val message = io { talk.read() }
             val step = _state.value?.step ?: return
             when (message) {
+                is ShareMessage.Me -> _state.update { it?.copy(peer = Peer(message.name, message.color)) }
                 ShareMessage.Want -> when (step) {
                     ShareStep.Waiting -> step(ShareStep.Choosing(bothWant = true))
                     is ShareStep.Choosing, is ShareStep.Finished, is ShareStep.Failed -> step(ShareStep.Picking(asked = true))
@@ -312,6 +333,7 @@ class ShareMeeting(private val scope: CoroutineScope, private val link: ShareLin
         job = null
         incoming = null
         offered = null
+        introduce = null
         got = 0
     }
 

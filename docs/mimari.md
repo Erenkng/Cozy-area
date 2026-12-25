@@ -497,3 +497,29 @@ Mini oynatıcıdan tam ekrana geçiş parmağı izler, yarıda bırakılabilir v
 - **Albüm** karıştırmasız çalınıyorsa bütün şarkıları tek kazanç alır.
 - **Tam sınırda:** ses hoparlöre gitmeden yarım saniye önce işlendiği için ekrandaki şarkı değişimi beklenmez. `SongRenderer` akışın hangi şarkıya ait olduğunu, `SongSink` ilk örneğinin geldiğini bildirir. Çalan şarkının kazancı sonradan öğrenilirse saniyede 4 dB ile kayar.
 - Sesli zincir: eşit ses, zenginleştirme, ekolayzır.
+
+## 0.25.1 düzeltmeleri (25.12.2026)
+
+- **Son kullanılanlardan silinince** çalma durur ve servis kapanır (Eren istedi); kaldığı yer kaydedilir.
+- **Oynatıcı düğmeleri** her şarkıda aynı yerdedir: iki satırlık ad aşağı değil yukarı, kapağın eridiği yere taşar (`secondLineUp`).
+- **Büyük ekranın oynatıcı paneli** telefondakiyle aynı kapağı kullanır (`MixingCovers`): kapak panele erir, şarkı değişince biri ötekine karışır.
+- **Yaklaştırıp paylaşma** Eren'in denemesinde çalışmadı. Bulunan hatalar: Paylaş sayfasında okuma modu konuşmanın ortasında kapanabiliyordu; ağı kuran taraf adres gelmeden dinlemeye kalkıp vazgeçiyordu; katılan tarafın ilk başarısız denemesi Android'de iki dakika açık kalıp yenilerini engelliyordu. Karşıdaki telefon cevap vermezse artık sebebi yazılır.
+- **Kodla paylaşma:** NFC'nin düğme karşılığı. Biri 8 harfli kodu gösterir, öteki yazar; ağ adı, parola ve gizli değer koddan yavaş bir hesapla (PBKDF2, 150.000 tur) çıkar, kod gönderilmez. Telefonlar adlarını bağlanınca söyler (`ShareMessage.Me`).
+
+## DJ geçişi (0.26.0, 25.12.2026)
+
+Biten şarkı sıradakine karışır (`mix/`, `player/MixProcessor`). Ayar: Kapalı, DJ'de (varsayılan), Her zaman.
+
+- **Tek oynatıcı.** İkinci bir ExoPlayer yok; bildirim, sıra, sayaçlar ve kulaklık düğmeleri tek şarkı görür. Karışım önceden hazırlanır (`MixDirector`, `MixRender`), oynatıcının ses zincirinde gidenin örneklerinin yerine verilir. Hazır değilse ya da bir şey tutmazsa şarkılar her zamanki gibi art arda çalar.
+- **Ölçüm** (`RhythmMeter`): eşit sesle aynı okumada, saniyede yüz tayf. Baştaki ve sondaki 50 saniyenin temposu ve vuruşları sabit aralıklı ızgarayla, ölçü başı bas vuruşlarından, ton Krumhansl profilleriyle bulunur. Şarkının ses başlangıcı, sonu ve dolu bölümü de. Sonuç `song_shapes` tablosunda (şema 8).
+- **Plan** (`MixPlan`): 16 vuruş; tonlar çatışıyorsa ya da tempo çok yavaşsa 8. İki şarkı da ölçü başında başlar. Tempo farkı en çok %8; 75 ile 150 aynı nabız sayılır. Uygun değilse 5 saniyelik sade geçiş. Şarkıların sessiz ya da kısılan başından ve sonundan en çok 15 saniye kesilir.
+- **Hız:** başta giden, sonda gelen kendi hızındadır; aralık karışım boyunca birinden ötekine geçer. Hızı en çok değişen hep o an kısık olandır, bu yüzden plak gibi (perdeyle birlikte) hızlandırmak duyulmaz ve ses bozulmaz.
+- **Bas** ortada bir vuruşta el değiştirir. Tepeler taşarsa çevresi 5 milisaniyede yumuşakça kısılır.
+- **Yer:** karışımı hazırlayan çözücü ile oynatıcınınki aynı örnekten başlamayabilir. İki tarafta da yer, karışımdan önceki 85 milisaniyelik ses karşılaştırılarak örneği örneğine bulunur; benzemiyorsa karıştırılmaz.
+- **Süre:** gidenin atılan sonu ve gelenin karışımda çalınmış başı konuma eklenir (`MixChain`), ekrandaki süre ve sözler doğru kalır. Karışım sürerken "sonraki" denirse gelen başa dönmez.
+- **Biçim:** geçiş açıkken bütün ses 48 kHz iki kanala getirilir (`Resampler`), yoksa Android şarkı arasında çıkışı yeniden kurar. 48 kHz üstü dosya düşürülmez, geçişe de girmez. Bu sırada ses kuyruğu bir saniyedir; ekolayzır bir saniye geç duyulur.
+- **Karışmaz:** sırayla çalan albüm, tek şarkı tekrarı, çevrimiçi şarkı, 40 saniyeden kısa şarkı, "şarkı bitince uyu".
+
+## Tablet (0.26.0)
+
+Eren'in isteği: katlanabilirdeki gibi yan yana iki eşit sayfa, ama sekmeler yanda (`TabletShape.WIDE`, 780 dp ve üstü; yatay da dik de). Daha dar dik tablette iki sayfa sığmaz, oynatıcı altta bant kalır.

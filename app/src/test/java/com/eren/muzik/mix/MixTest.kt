@@ -1,0 +1,163 @@
+package com.eren.muzik.mix
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.exp
+import kotlin.math.log10
+import kotlin.math.sin
+import kotlin.random.Random
+
+/** Bilinen tempolu, davullu ve akorlu sahte şarkı. */
+internal object FakeSong {
+    fun make(bpm: Double, seconds: Int, first: Double, rate: Int = Pcm.RATE, root: Double = 220.0, fadeOut: Int = 0, quietIntro: Int = 0, seed: Int = 1, swing: Double = 0.0): DoubleArray {
+        val out = DoubleArray(seconds * rate)
+        val random = Random(seed)
+        for (i in out.indices) {
+            val t = i / rate.toDouble()
+            for (f in doubleArrayOf(1.0, 1.26, 1.498, 2.0)) out[i] += 0.03 * sin(2 * PI * root * f * t)
+        }
+        fun hit(at: Double, decay: Double, amount: Double, tone: Double?) {
+            val from = (at * rate).toInt()
+            for (n in 0 until (decay * 6 * rate).toInt()) {
+                val i = from + n
+                if (i !in out.indices) continue
+                val e = exp(-n / (decay * rate))
+                out[i] += amount * e * if (tone != null) sin(2 * PI * tone * n / rate) else random.nextDouble() * 2 - 1
+            }
+        }
+        val period = 60 / bpm
+        var beat = 0
+        while (first + beat * period < seconds) {
+            val at = first + beat * period + if (swing > 0) random.nextDouble() * swing else 0.0
+            if (beat % 4 == 0) hit(at, 0.09, 0.5, 55.0) else if (beat % 4 == 2) hit(at, 0.07, 0.25, 60.0)
+            if (beat % 2 == 1) hit(at, 0.05, 0.22, null)
+            hit(at, 0.012, 0.10, null)
+            hit(at + period / 2, 0.012, 0.07, null)
+            beat++
+        }
+        for (i in out.indices) {
+            val t = i / rate.toDouble()
+            if (fadeOut > 0) out[i] *= ((seconds - t) / fadeOut).coerceIn(0.0, 1.0)
+            if (t < quietIntro) out[i] *= 0.12
+        }
+        return out
+    }
+
+    fun shape(song: DoubleArray, rate: Int = Pcm.RATE) = RhythmMeter(rate).also { meter -> song.forEach(meter::add) }.result()
+
+    fun pcm(song: DoubleArray, from: Int = 0, to: Int = song.size) = Pcm(ShortArray((to - from) * 2) { (song[from + it / 2] * 32_767).toInt().coerceIn(-32_768, 32_767).toShort() }, from.toLong())
+}
+
+class MixTest {
+    private fun off(time: Double, first: Double, period: Double) = ((time - first) / period).let { abs(it - Math.round(it)) * period }
+
+    @Test
+    fun `tempo ve vuruslarin yeri bulunur`() {
+        for ((i, bpm) in listOf(75.0, 92.3, 104.0, 120.0, 127.96, 140.0, 172.0).withIndex()) {
+            val first = 0.21 + i * 0.07
+            val rate = if (i % 2 == 0) 44_100 else 48_000
+            val shape = FakeSong.shape(FakeSong.make(bpm, 100, first, rate, seed = i), rate)!!
+            for ((where, grid) in listOf("baş" to shape.head!!, "son" to shape.tail!!)) {
+                val folded = listOf(grid.bpm, grid.bpm * 2, grid.bpm / 2).minBy { abs(it - bpm) }
+                assertEquals("$bpm $where", bpm, folded, bpm * 0.0015)
+                assertTrue("$bpm $where güven ${grid.trust}", grid.trust > 1.0)
+                // Bölümün iki ucunda da vuruşun üstünde.
+                for (k in listOf(0, 40, 80)) assertTrue("$bpm $where kayma ${off(grid.first + k * grid.period, first, 30 / bpm)}", off(grid.first + k * grid.period, first, 30 / bpm) < 0.012)
+            }
+        }
+    }
+
+    @Test
+    fun `olcu basi bulunur, tempo kayiyorsa guvenilmez`() {
+        val grid = FakeSong.shape(FakeSong.make(120.0, 90, 0.4))!!.head!!
+        assertTrue("${off(grid.first, 0.4, 2.0)}", off(grid.first, 0.4, 2.0) < 0.02)
+        val free = FakeSong.shape(FakeSong.make(100.0, 90, 0.4, swing = 0.45))!!
+        assertTrue("${free.head} ${free.tail}", (free.head?.trust ?: 0.0) < 1.0)
+        val random = Random(5)
+        val noise = FakeSong.shape(DoubleArray(48_000 * 60) { random.nextDouble() * 0.2 - 0.1 })!!
+        assertTrue("${noise.head}", (noise.head?.trust ?: 0.0) < 1.0)
+        assertNull("çok kısa", FakeSong.shape(FakeSong.make(120.0, 20, 0.4)))
+    }
+
+    @Test
+    fun `sessiz bas, kisilan son ve ton`() {
+        val shape = FakeSong.shape(DoubleArray(48_000 * 2) + FakeSong.make(120.0, 100, 0.0, fadeOut = 20, quietIntro = 12) + DoubleArray(48_000 * 3))!!
+        assertEquals(2.0, shape.start, 0.15)
+        assertTrue("${shape.end}", shape.end in 95.0..102.2)
+        assertEquals(14.0, shape.bodyStart, 1.5)
+        assertTrue("${shape.bodyEnd}", shape.bodyEnd in 86.0..97.0)
+        assertEquals("La majör", 9, FakeSong.shape(FakeSong.make(120.0, 60, 0.0))!!.key)
+        assertTrue(MixPlan.fits(0, 7) && MixPlan.fits(0, 9 + 12) && MixPlan.fits(5, 5) && MixPlan.fits(null, 3))
+        assertFalse(MixPlan.fits(0, 6) || MixPlan.fits(0, 1))
+    }
+
+    private fun shape(period: Double, trust: Double = 2.0, key: Int? = 0, end: Double = 200.0, bodyEnd: Double = end, bodyStart: Double = 0.0) =
+        SongShape(0.0, end, bodyStart, bodyEnd, BeatGrid(0.3, period, trust), BeatGrid(100.3, period, trust), key)
+
+    @Test
+    fun `plan olculere oturur ve sarkilari kesmez`() {
+        val plan = MixPlan.of(shape(0.5), shape(0.52))!!
+        assertEquals(16, plan.beats)
+        assertEquals("gidenin ölçü başı", 0.0, off(plan.from, 100.3, 2.0), 1e-6)
+        assertEquals("gelenin ölçü başı", 0.0, off(plan.cue, 0.3, 2.08), 1e-6)
+        assertTrue("sona dek", plan.from + plan.length in 197.0..200.0)
+        assertTrue(plan.cue < 2.1)
+        assertEquals("başta gidenin hızı", 2.0, (plan.beatAt(0.01) - plan.beatAt(0.0)) / 0.01, 0.01)
+        assertEquals(16.0, plan.beatAt(plan.length), 1e-6)
+        assertEquals("sonda gelenin hızı", 1 / 0.52, (plan.beatAt(plan.length) - plan.beatAt(plan.length - 0.01)) / 0.01, 0.01)
+        assertEquals("75 ile 150 eşleşir", 0.8, MixPlan.of(shape(0.8), shape(0.4))!!.periodB, 1e-9)
+        assertEquals("tonlar çatışınca kısa", 8, MixPlan.of(shape(0.5), shape(0.5, key = 6))!!.beats)
+        assertEquals("tempo uzak", 0, MixPlan.of(shape(0.5), shape(0.6))!!.beats)
+        assertEquals("vuruş belirsiz", 0, MixPlan.of(shape(0.5, trust = 0.5), shape(0.5))!!.beats)
+        val long = MixPlan.of(shape(0.5, bodyEnd = 180.0), shape(0.5, bodyStart = 40.0))!!
+        assertTrue("en çok 15 saniye kesilir: ${long.from + long.length}", long.from + long.length > 182.9)
+        assertTrue("${long.cue}", long.cue in 13.0..17.1)
+        assertNull("kısa şarkı", MixPlan.of(shape(0.5, end = 30.0), shape(0.5)))
+    }
+
+    /** Karışımın bir yerindeki vuruşların zamanı: en güçlü yükselişler. */
+    private fun beats(sound: ShortArray, from: Int, to: Int): BeatGrid = FakeSong.shape(DoubleArray((to - from)) { sound[2 * (from + it)] / 32_768.0 }.let { part -> DoubleArray(maxOf(part.size, 48_000 * 31)) { part[it % part.size] } })!!.head!!
+
+    @Test
+    fun `karisim iki ucta sarkilarla ayni, ortada vuruslar ust uste`() {
+        val a = FakeSong.make(120.0, 100, 0.3, seed = 1)
+        val b = FakeSong.make(125.0, 100, 0.5, seed = 2, root = 329.6)
+        val plan = MixPlan.of(FakeSong.shape(a)!!, FakeSong.shape(b)!!)!!
+        assertEquals(125.0, 60 / plan.periodB, 0.2)
+        assertTrue(plan.beats >= 8)
+        val pa = FakeSong.pcm(a)
+        val pb = FakeSong.pcm(b)
+        val mix = MixRender.render(plan, pa, pb, 0.0, 0.0)
+        assertEquals((mix.length + Mix.BLEND) * 2, mix.sound.size)
+        for (n in 0 until Mix.BLEND) assertEquals("başı giden", pa.samples[2 * (mix.from.toInt() + n)].toDouble(), mix.sound[2 * n].toDouble(), 60.0)
+        for (n in 0 until Mix.BLEND) assertEquals("sonu gelen", pb.samples[2 * (mix.join.toInt() + n)].toDouble(), mix.sound[2 * (mix.length + n)].toDouble(), 3.0)
+        // Bir vuruş gidende neredeyse gelende de orada.
+        for (beat in 0..plan.beats) {
+            val atA = plan.from + beat * plan.periodA
+            val atB = plan.cue + beat * plan.periodB
+            assertTrue("$beat", off(atA, 0.3, 0.25) < 0.02 && off(atB, 0.5, 0.24) < 0.02)
+        }
+        assertTrue(mix.sound.maxOf { abs(it.toInt()) } < 32_000)
+        assertNotNull(beats(mix.sound, 0, mix.length))
+    }
+
+    @Test
+    fun `yuksek sesler tasmaz, sade gecis yuksekligi korur`() {
+        val loud = DoubleArray(48_000 * 100) { 0.95 * sin(2 * PI * 440 * it / 48_000) }
+        val other = DoubleArray(48_000 * 100) { 0.95 * sin(2 * PI * 623 * it / 48_000) }
+        val shape = SongShape(0.0, 100.0, 0.0, 100.0, null, null, null)
+        val plan = MixPlan.of(shape, shape)!!
+        assertEquals(0, plan.beats)
+        val mix = MixRender.render(plan, FakeSong.pcm(loud), FakeSong.pcm(other), 0.0, 0.0)
+        assertTrue(mix.sound.maxOf { abs(it.toInt()) } <= 32_000)
+        val quiet = MixRender.render(plan, FakeSong.pcm(loud), FakeSong.pcm(other), -12.0, -12.0)
+        fun level(from: Int) = 10 * log10((from until from + 9_600).sumOf { quiet.sound[2 * it].toDouble().let { x -> x * x } } / 9_600)
+        for (at in 0 until quiet.length - 9_600 step 24_000) assertEquals("$at", level(0), level(at), 1.0)
+    }
+}

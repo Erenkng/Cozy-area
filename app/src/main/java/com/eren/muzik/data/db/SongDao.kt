@@ -1,5 +1,8 @@
 package com.eren.muzik.data.db
 
+import androidx.room.Upsert
+import com.eren.muzik.mix.SongShape
+import com.eren.muzik.player.Loudness
 import com.eren.muzik.data.RecentAlbum
 import androidx.room.ColumnInfo
 import androidx.room.Dao
@@ -75,17 +78,35 @@ abstract class SongDao {
     @Query("UPDATE songs SET missing = :missing WHERE id IN (:ids)")
     abstract suspend fun setMissing(ids: List<Long>, missing: Boolean)
 
-    @Query("SELECT id, media_uri FROM songs s WHERE $LOCAL AND lufs IS NULL AND missing = 0 AND id IN (:ids)")
+    @Query("SELECT id, media_uri FROM songs s WHERE $LOCAL AND $UNMEASURED AND missing = 0 AND id IN (:ids)")
     abstract suspend fun unmeasured(ids: List<Long>): List<CoverTarget>
 
     /** Çok dinlenenler önce ölçülür. */
-    @Query("SELECT id, media_uri FROM songs s WHERE $LOCAL AND lufs IS NULL AND missing = 0 ORDER BY play_count DESC, id LIMIT :most")
+    @Query("SELECT id, media_uri FROM songs s WHERE $LOCAL AND $UNMEASURED AND missing = 0 ORDER BY play_count DESC, id LIMIT :most")
     abstract suspend fun unmeasured(most: Int): List<CoverTarget>
 
     @Query("UPDATE songs SET lufs = :lufs, peak_db = :peakDb WHERE id = :id")
     abstract suspend fun setLoudness(id: Long, lufs: Double, peakDb: Double)
 
-    @Query("SELECT COUNT(lufs) AS done, COUNT(*) AS total FROM songs s WHERE $LOCAL AND missing = 0")
+    @Query("SELECT id, media_uri FROM songs s WHERE $LOCAL AND missing = 0 AND id IN (:ids)")
+    abstract suspend fun files(ids: List<Long>): List<CoverTarget>
+
+    @Upsert
+    abstract suspend fun saveShape(shape: SongShapeEntity)
+
+    @Transaction
+    open suspend fun setMeasure(id: Long, loudness: Loudness, shape: SongShape?) {
+        setLoudness(id, loudness.lufs, loudness.peakDb)
+        saveShape(SongShapeEntity.of(id, shape))
+    }
+
+    @Query("SELECT * FROM song_shapes WHERE song_id IN (:ids)")
+    abstract fun shapes(ids: List<Long>): Flow<List<SongShapeEntity>>
+
+    @Query("DELETE FROM song_shapes WHERE song_id = :id")
+    protected abstract suspend fun dropShape(id: Long)
+
+    @Query("SELECT COALESCE(SUM(NOT $UNMEASURED), 0) AS done, COUNT(*) AS total FROM songs s WHERE $LOCAL AND missing = 0")
     abstract fun measuredCount(): Flow<MeasuredCount>
 
     @Query("SELECT id, lufs, peak_db, duration_ms FROM songs WHERE id IN (:ids)")
@@ -303,6 +324,7 @@ abstract class SongDao {
                 ),
             )
         } else {
+            dropShape(existing)
             updateFile(
                 existing, draft.durationMs, draft.mediaUri, draft.folder, draft.sizeBytes, draft.modifiedAt,
                 draft.codec, draft.bitrate,
@@ -394,6 +416,9 @@ internal const val SONG_LIST_COLUMNS = """SELECT s.id, s.title, ar.name AS artis
     FROM songs s LEFT JOIN artists ar ON ar.id = s.artist_id LEFT JOIN albums al ON al.id = s.album_id"""
 
 /** Telefonda dosyası olan şarkılar; çevrimiçi çalınanlar kütüphanede görünmez. */
+/** Sesi ya da vuruşları daha ölçülmemiş. */
+internal const val UNMEASURED = "(lufs IS NULL OR NOT EXISTS (SELECT 1 FROM song_shapes WHERE song_id = s.id))"
+
 internal const val LOCAL = "s.media_uri NOT LIKE 'youtube:%'"
 
 data class MeasuredCount(val done: Int, val total: Int)

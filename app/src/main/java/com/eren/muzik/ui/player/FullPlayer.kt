@@ -1,5 +1,7 @@
 package com.eren.muzik.ui.player
 
+import kotlin.math.roundToInt
+import androidx.compose.ui.layout.layout
 import com.eren.muzik.ui.tablet.rememberTabletop
 import com.eren.muzik.ui.dj.DjStage
 import com.eren.muzik.ui.dj.DjSaying
@@ -308,7 +310,7 @@ fun FullPlayer(
                         Modifier.zIndex(1f).graphicsLayer { translationY = controls.amount * controls.height }.catchesTaps(lyricsOpen && !controls.hidden),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Box(Modifier.weight(1f)) {
+                        Box(Modifier.weight(1f).secondLineUp()) {
                             SongTitle(song, now, queue.currentIndex, actions.openArtist, Modifier.fillMaxWidth())
                             // Denetimler çekiliyken ada dokunmak sanatçıyı değil onları açar.
                             if (controls.hidden) Box(Modifier.matchParentSize().bringsControls(controls, swipe = false))
@@ -419,8 +421,6 @@ private fun CoverArea(
     val scope = rememberCoroutineScope()
     val hint = remember { Animatable(0f) }
     var hintSide by remember { mutableIntStateOf(1) }
-    // Yandaki kapaklar zaten yüklü; sıradakine geçerken veritabanı beklenmez.
-    val known = remember { HashMap<Long, PlayableSong>() }
     Box(
         Modifier
             .fillMaxWidth()
@@ -463,34 +463,7 @@ private fun CoverArea(
                 )
             },
     ) {
-        // İki kapak kendi katmanında toplanır.
-        Box(Modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }) {
-        HorizontalPager(
-            cover.pager,
-            Modifier.mixes(coming = false) { cover.mix.amount }.then(modifier),
-            userScrollEnabled = false,
-            beyondViewportPageCount = 1,
-            key = { page -> queue.items.getOrNull(page)?.id ?: -page.toLong() },
-        ) { page ->
-            val item = queue.items.getOrNull(page)
-            val shown by remember(item?.songId) { songOf(item?.songId ?: -1) }
-                .collectAsStateWithLifecycle(if (item?.songId == song.id) song else null)
-            LaunchedEffect(item?.id, shown) {
-                if (item != null) shown?.let {
-                    onShown(item.id, it)
-                    known[it.id] = it
-                }
-            }
-            DisposableEffect(item?.id) { onDispose { item?.let { cover.mix.landed -= it.id } } }
-            MeltingCover(shown?.coverKey, shown?.coverColor, side, melt, narrow = side < width) { if (item != null && shown != null) cover.mix.landed[item.id] = Unit }
-        }
-        val coming = queue.items.getOrNull(cover.mix.page)
-        if (coming != null) {
-            val shown by remember(coming.songId) { songOf(coming.songId) }.collectAsStateWithLifecycle(known[coming.songId])
-            LaunchedEffect(coming.id, shown) { shown?.let { onShown(coming.id, it) } }
-            if (shown != null) MeltingCover(shown?.coverKey, shown?.coverColor, side, melt, Modifier.mixes(coming = true) { cover.mix.amount }.then(modifier), narrow = side < width) { cover.mix.ready = true }
-        }
-        }
+        MixingCovers(cover, queue, song, songOf, side, narrow = side < width, melt, modifier, onShown)
         SeekHint(
             { hint.value },
             { Text(stringResource(if (hintSide > 0) R.string.seek_forward else R.string.seek_back), style = MaterialTheme.typography.labelLarge) },
@@ -500,11 +473,59 @@ private fun CoverArea(
 }
 
 /**
+ * Sıradaki kapakların şeridi ve üstünde beliren: şarkı değişince biri ötekine karışarak geçer, kenarları zemine erir.
+ * Telefonun tam ekranında ve büyük ekranın oynatıcı panelinde aynısı. [modifier] iki kapağa birden uygulanır.
+ */
+@Composable
+internal fun MixingCovers(
+    cover: CoverPagerState,
+    queue: QueueState,
+    song: PlayableSong,
+    songOf: (Long) -> Flow<PlayableSong?>,
+    side: Dp,
+    narrow: Boolean,
+    melt: () -> Float,
+    modifier: Modifier,
+    onShown: (itemId: Long, song: PlayableSong) -> Unit,
+) {
+    // Yandaki kapaklar zaten yüklü; sıradakine geçerken veritabanı beklenmez.
+    val known = remember { HashMap<Long, PlayableSong>() }
+    // İki kapak kendi katmanında toplanır.
+    Box(Modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }) {
+    HorizontalPager(
+        cover.pager,
+        Modifier.mixes(coming = false) { cover.mix.amount }.then(modifier),
+        userScrollEnabled = false,
+        beyondViewportPageCount = 1,
+        key = { page -> queue.items.getOrNull(page)?.id ?: -page.toLong() },
+    ) { page ->
+        val item = queue.items.getOrNull(page)
+        val shown by remember(item?.songId) { songOf(item?.songId ?: -1) }
+            .collectAsStateWithLifecycle(if (item?.songId == song.id) song else null)
+        LaunchedEffect(item?.id, shown) {
+            if (item != null) shown?.let {
+                onShown(item.id, it)
+                known[it.id] = it
+            }
+        }
+        DisposableEffect(item?.id) { onDispose { item?.let { cover.mix.landed -= it.id } } }
+        MeltingCover(shown?.coverKey, shown?.coverColor, side, melt, narrow = narrow) { if (item != null && shown != null) cover.mix.landed[item.id] = Unit }
+    }
+    val coming = queue.items.getOrNull(cover.mix.page)
+    if (coming != null) {
+        val shown by remember(coming.songId) { songOf(coming.songId) }.collectAsStateWithLifecycle(known[coming.songId])
+        LaunchedEffect(coming.id, shown) { shown?.let { onShown(coming.id, it) } }
+        if (shown != null) MeltingCover(shown?.coverKey, shown?.coverColor, side, melt, Modifier.mixes(coming = true) { cover.mix.amount }.then(modifier), narrow = narrow) { cover.mix.ready = true }
+    }
+    }
+}
+
+/**
  * Zemin rengi kapakla birlikte akar: kaydırırken iki kapağın renginin arasındadır, başka şarkıya atlanınca
  * 450 ms'de geçer [M07]. Yalnız çizenler okur; oynatıcı her karede yeniden kurulmaz.
  */
 @Composable
-private fun rememberFlowingColor(cover: CoverPagerState, current: Color, colorOf: (Int) -> Color?): State<Color> {
+internal fun rememberFlowingColor(cover: CoverPagerState, current: Color, colorOf: (Int) -> Color?): State<Color> {
     val animated = remember { Animatable(current, Color.VectorConverter(ColorSpaces.Srgb)) }
     val fallback by rememberUpdatedState(current)
     LaunchedEffect(cover) {
@@ -524,7 +545,7 @@ private fun rememberFlowingColor(cover: CoverPagerState, current: Color, colorOf
 }
 
 @Composable
-private fun SongTitle(song: PlayableSong, now: NowPlaying, index: Int, onArtist: () -> Unit, modifier: Modifier) {
+internal fun SongTitle(song: PlayableSong, now: NowPlaying, index: Int, onArtist: () -> Unit, modifier: Modifier) {
     // İleri gidince soldan çıkar, geri gelince sağdan.
     val order = remember { intArrayOf(index, 1) }
     if (order[0] != index) {
@@ -556,12 +577,24 @@ private fun SongTitle(song: PlayableSong, now: NowPlaying, index: Int, onArtist:
     }
 }
 
+/** İki satırlık ad yukarı, kapağın eridiği yere taşar; altındaki düğmeler her şarkıda aynı yerde ve aynı aralıkta kalır. */
+@Composable
+internal fun Modifier.secondLineUp(): Modifier {
+    val title = MaterialTheme.typography.headlineSmall.lineHeight
+    val artist = MaterialTheme.typography.bodyLarge.lineHeight
+    return layout { content, limits ->
+        val placed = content.measure(limits)
+        val height = minOf(placed.height, (title.toPx() + artist.toPx()).roundToInt())
+        layout(placed.width, height) { placed.place(0, height - placed.height) }
+    }
+}
+
 /**
  * Kapağın bulanık hali bütün zemine yayılır; renk düz değil, kapağın dağılımındadır. Kapaklarla aynı anda, aynı oranda
  * değişir: kaydırırken parmakla, karışırken [CoverMix] ile.
  */
 @Composable
-private fun Ambient(cover: CoverPagerState, coverOf: (Int) -> String?, current: String?, modifier: Modifier) {
+internal fun Ambient(cover: CoverPagerState, coverOf: (Int) -> String?, current: String?, modifier: Modifier) {
     val covers = LocalCovers.current
     val fallback by rememberUpdatedState(current)
     // Sayfa ve payı; yalnız çizerken okunur.

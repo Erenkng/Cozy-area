@@ -1,5 +1,7 @@
 package com.eren.muzik.share
 
+import javax.crypto.spec.PBEKeySpec
+import javax.crypto.SecretKeyFactory
 import com.eren.muzik.net.Json
 import com.eren.muzik.net.JsonException
 import com.eren.muzik.net.JsonObject
@@ -11,6 +13,27 @@ data class Peer(val name: String, val color: Int?)
 /** Dokunuşta okuyan telefonun verdiği anahtar: kuracağı ağ, parolası ve iki telefonun birbirini tanıyacağı gizli değer. Bir kez kullanılır. */
 data class Invite(val network: String, val pass: String, val secret: String) {
     companion object {
+        /** Karıştırılan harf ve rakamlar (0, O, 1, I, L) yok. */
+        private const val CODE = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
+        const val CODE_LENGTH = 8
+
+        /** NFC'siz tanışma: biri gösterir, öteki yazar. */
+        fun newCode(random: SecureRandom = SecureRandom()) = String(CharArray(CODE_LENGTH) { CODE[random.nextInt(CODE.length)] })
+
+        /** Yazılanın kod olabilecek harfleri. */
+        fun cleanCode(typed: String) = typed.uppercase(java.util.Locale.ROOT).filter { it in CODE }.take(CODE_LENGTH)
+
+        /**
+         * İki telefon aynı koddan aynı anahtarı çıkarır; kodun kendisi hiçbir yere gönderilmez. Hesap bilerek yavaştır
+         * ki ağı uzaktan dinleyen biri kodları tek tek deneyemesin.
+         */
+        fun ofCode(code: String): Invite {
+            require(code.length == CODE_LENGTH)
+            val key = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(PBEKeySpec(code.toCharArray(), "Muzik paylas 1".encodeToByteArray(), 150_000, 60 * 8)).encoded
+            fun word(from: Int, length: Int) = String(CharArray(length) { LETTERS[(key[from + it].toInt() and 0xFF) % LETTERS.length] })
+            return Invite("DIRECT-${word(0, 2)}-Muzik${word(2, 6)}", word(8, 20), word(28, 32))
+        }
+
         private const val LETTERS = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789"
 
         fun random(random: SecureRandom = SecureRandom()): Invite {

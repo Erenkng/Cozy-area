@@ -132,9 +132,10 @@ fun MeetingScreen(meeting: Meeting, playing: PlayableSong?, viewModel: ShareView
                 ),
                 Modifier.fillMaxWidth().weight(if (picking) 0.32f else 1f),
             )
-            Text(meeting.peer.name, Modifier.fillMaxWidth().padding(horizontal = 24.dp), textAlign = TextAlign.Center, style = MaterialTheme.typography.headlineLarge.copy(fontSize = 27.sp, lineHeight = 33.sp), color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            val code = meeting.code?.takeIf { !meeting.linked && step !is ShareStep.Failed }
+            Text(code?.chunked(4)?.joinToString(" ") ?: meeting.peer.name, Modifier.fillMaxWidth().padding(horizontal = 24.dp), textAlign = TextAlign.Center, style = MaterialTheme.typography.headlineLarge.copy(fontSize = 27.sp, lineHeight = 33.sp), color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
-                stringResource(if (meeting.linked) R.string.share_linked else R.string.share_linking).takeIf { step !is ShareStep.Failed && step !is ShareStep.Finished }.orEmpty(),
+                stringResource(if (meeting.linked) R.string.share_linked else if (code != null) R.string.share_code_wait else R.string.share_linking).takeIf { step !is ShareStep.Failed && step !is ShareStep.Finished }.orEmpty(),
                 Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 18.dp).semantics { liveRegion = LiveRegionMode.Polite },
                 textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.7f),
             )
@@ -183,7 +184,7 @@ private fun Step(step: ShareStep, meeting: Meeting, playing: PlayableSong?, view
             Main(R.string.share_done, onClick = share::end)
             if (meeting.linked) Quiet(R.string.share_more, share::back)
         }
-        is ShareStep.Failed -> Panel(stringResource(step.problem.message)) {
+        is ShareStep.Failed -> Panel(stringResource(if (meeting.byCode && step.problem == ShareProblem.NO_LINK) R.string.share_problem_code else step.problem.message)) {
             when {
                 step.problem == ShareProblem.PERMISSION -> Main(R.string.share_open_settings) {
                     context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)))

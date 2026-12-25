@@ -1,5 +1,7 @@
 package com.eren.muzik.data.db
 
+import com.eren.muzik.mix.BeatGrid
+import com.eren.muzik.mix.SongShape
 import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
@@ -112,3 +114,35 @@ data class PlaylistSongEntity(
     val position: Double,
     @ColumnInfo(name = "added_at") val addedAt: Long,
 )
+
+@Entity(
+    tableName = "song_shapes",
+    foreignKeys = [ForeignKey(SongEntity::class, ["id"], ["song_id"], onDelete = ForeignKey.CASCADE)],
+)
+data class SongShapeEntity(
+    @PrimaryKey @ColumnInfo(name = "song_id") val songId: Long,
+    @ColumnInfo(name = "start_s") val start: Double,
+    @ColumnInfo(name = "end_s") val end: Double,
+    @ColumnInfo(name = "body_start_s") val bodyStart: Double,
+    @ColumnInfo(name = "body_end_s") val bodyEnd: Double,
+    @ColumnInfo(name = "head_first_s") val headFirst: Double?,
+    @ColumnInfo(name = "head_period_s") val headPeriod: Double?,
+    @ColumnInfo(name = "head_trust") val headTrust: Double?,
+    @ColumnInfo(name = "tail_first_s") val tailFirst: Double?,
+    @ColumnInfo(name = "tail_period_s") val tailPeriod: Double?,
+    @ColumnInfo(name = "tail_trust") val tailTrust: Double?,
+    @ColumnInfo(name = "music_key") val key: Int?,
+) {
+    /** Ölçülemeyen dosyada null. */
+    fun shape(): SongShape? {
+        fun grid(first: Double?, period: Double?, trust: Double?) = if (first == null || period == null || trust == null) null else BeatGrid(first, period, trust)
+        return if (end <= start) null else SongShape(start, end, bodyStart, bodyEnd, grid(headFirst, headPeriod, headTrust), grid(tailFirst, tailPeriod, tailTrust), key)
+    }
+
+    companion object {
+        fun of(songId: Long, shape: SongShape?) = SongShapeEntity(
+            songId, shape?.start ?: 0.0, shape?.end ?: 0.0, shape?.bodyStart ?: 0.0, shape?.bodyEnd ?: 0.0,
+            shape?.head?.first, shape?.head?.period, shape?.head?.trust, shape?.tail?.first, shape?.tail?.period, shape?.tail?.trust, shape?.key,
+        )
+    }
+}

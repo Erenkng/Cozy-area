@@ -1,0 +1,149 @@
+package com.eren.muzik.mix
+
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.floor
+import kotlin.math.pow
+import kotlin.math.roundToInt
+import kotlin.math.sin
+import kotlin.math.tan
+
+/** Şarkının bir parçası: 48 kHz, iki kanal iç içe. [start] ilk karenin şarkıdaki yeri. */
+class Pcm(val samples: ShortArray, val start: Long) {
+    val frames get() = samples.size / 2
+    val end get() = start + frames
+
+    companion object {
+        const val RATE = 48_000
+    }
+}
+
+/**
+ * Hazır karışım. [sound] gidenin [from] karesinden başlar, [length] kare sürer; sonundaki [BLEND] kare gelenin
+ * devamıdır ve canlı sese yumuşak bağlanmak içindir. [markA] ve [markB] iki şarkının bağlanma yerinden hemen önceki
+ * örnekleridir: oynatıcıdaki sesle karşılaştırılıp yer örneği örneğine bulunur.
+ */
+class Mix(val sound: ShortArray, val from: Long, val length: Int, val join: Long, val markA: ShortArray, val markB: ShortArray) {
+    companion object {
+        const val BLEND = 720
+
+        /** İşaretin boyu ve bağlanma yerinden ne kadar önce başladığı, kare. */
+        const val MARK = 4_096
+        const val MARK_LEAD = 12_000
+    }
+}
+
+object MixRender {
+    private const val TAPS = 16
+    private const val PHASES = 256
+    private const val BASS_HZ = 180.0
+    private const val CEILING = 0.97
+
+    /** Pencereli sinc: örneklerin arasındaki değer. */
+    private val table = Array(PHASES + 1) { phase ->
+        val part = phase / PHASES.toDouble()
+        DoubleArray(TAPS) { tap ->
+            val x = tap - (TAPS / 2 - 1) - part
+            val w = 0.5 + 0.5 * cos(PI * x / (TAPS / 2))
+            if (abs(x) >= TAPS / 2) 0.0 else if (abs(x) < 1e-9) 1.0 else sin(PI * x) / (PI * x) * w
+        }.let { taps -> taps.sum().let { sum -> DoubleArray(TAPS) { i -> taps[i] / sum } } }
+    }
+
+    private class Deck(private val pcm: Pcm, private val gain: Double) {
+        private val low = DoubleArray(4)
+        val out = DoubleArray(2)
+        val bass = DoubleArray(2)
+
+        /** Şarkının [at] karesindeki (kesirli) değer ve onun bas kısmı. */
+        fun read(at: Double) {
+            val place = at - pcm.start
+            val whole = floor(place).toInt()
+            val taps = table[((place - whole) * PHASES).roundToInt()]
+            for (channel in 0..1) {
+                var sum = 0.0
+                for (tap in 0 until TAPS) {
+                    val i = whole + tap - (TAPS / 2 - 1)
+                    if (i in 0 until pcm.frames) sum += pcm.samples[2 * i + channel] * taps[tap]
+                }
+                val x = sum / 32_768 * gain
+                out[channel] = x
+                val y = B0 * x + low[2 * channel]
+                low[2 * channel] = B1 * x - A1 * y + low[2 * channel + 1]
+                low[2 * channel + 1] = B2 * x - A2 * y
+                bass[channel] = y
+            }
+        }
+
+        private companion object {
+            val k = tan(PI * BASS_HZ / Pcm.RATE)
+            val a0 = 1 + k * 1.41421356 + k * k
+            val B0 = k * k / a0
+            val B1 = 2 * B0
+            val B2 = B0
+            val A1 = 2 * (k * k - 1) / a0
+            val A2 = (1 - k * 1.41421356 + k * k) / a0
+        }
+    }
+
+    private fun smooth(x: Double) = x.coerceIn(0.0, 1.0).let { it * it * (3 - 2 * it) }
+
+    /** [gainA] ve [gainB] eşit sesin kazançları, desibel. Parçalar karışımı ve öncesindeki yarım saniyeyi kapsamalı. */
+    fun render(plan: MixPlan, a: Pcm, b: Pcm, gainA: Double, gainB: Double): Mix {
+        val rate = Pcm.RATE.toDouble()
+        val length = (plan.length * rate).roundToInt()
+        val from = (plan.from * rate).roundToInt().toLong()
+        val join = (plan.join * rate).roundToInt().toLong()
+        val going = Deck(a, 10.0.pow(gainA / 20))
+        val coming = Deck(b, 10.0.pow(gainB / 20))
+        val total = length + Mix.BLEND
+        val sound = DoubleArray(total * 2)
+        // Bas süzgeci otursun diye biraz önceden başlanır; o kısım yazılmaz.
+        for (n in -WARM until total) {
+            val t = n / rate
+            val beat = if (n < 0) 0.0 else plan.beatAt(t)
+            val x = if (plan.beats == 0) t / MixPlan.FADE else beat / plan.beats
+            val placeA = if (plan.beats == 0 || n < 0) from + n.toDouble() else from + beat * plan.periodA * rate
+            // Sonu tam [join]'e denk gelir: gelen, kendi hızında, örneği örneğine canlı sese bağlanır.
+            val placeB = if (n >= length) (join + (n - length)).toDouble() else if (plan.beats == 0) join - length + n.toDouble() else if (n < 0) join - plan.beats * plan.periodB * rate + n else join - (plan.beats - beat) * plan.periodB * rate
+            going.read(placeA)
+            coming.read(placeB)
+            if (n < 0) continue
+            val fade = smooth(if (plan.beats == 0) x else (x - 0.08) / 0.84) * PI / 2
+            val highA = cos(fade)
+            val highB = sin(fade)
+            // Bas bir vuruşta el değiştirir: iki bas üst üste binince ses bulanır.
+            val swap = if (plan.beats == 0) fade else smooth((beat - (plan.beats / 2 - 0.5))) * PI / 2
+            val lowA = cos(swap)
+            val lowB = sin(swap)
+            for (c in 0..1) {
+                sound[2 * n + c] = if (n >= length) coming.out[c]
+                else (going.out[c] - going.bass[c]) * highA + going.bass[c] * lowA + (coming.out[c] - coming.bass[c]) * highB + coming.bass[c] * lowB
+            }
+        }
+        limit(sound)
+        return Mix(ShortArray(total * 2) { (sound[it] * 32_768).roundToInt().coerceIn(-32_768, 32_767).toShort() }, from, length, join, mark(a, from), mark(b, join))
+    }
+
+    private fun mark(pcm: Pcm, at: Long) = ((at - Mix.MARK_LEAD - pcm.start) * 2).toInt().let { i -> ShortArray(Mix.MARK * 2) { pcm.samples.getOrElse(i + it) { 0 } } }
+
+    /** Tepeler taşmasın: taşan yerin çevresi beş milisaniyede yumuşakça kısılır. */
+    private fun limit(sound: DoubleArray) {
+        val frames = sound.size / 2
+        val gain = DoubleArray(frames) { 1.0 }
+        var any = false
+        for (n in 0 until frames) {
+            val peak = maxOf(abs(sound[2 * n]), abs(sound[2 * n + 1]))
+            if (peak <= CEILING) continue
+            any = true
+            for (i in maxOf(0, n - REACH)..minOf(frames - 1, n + REACH)) {
+                val wanted = 1 - (1 - CEILING / peak) * (0.5 + 0.5 * cos(PI * (i - n) / (REACH + 1)))
+                if (wanted < gain[i]) gain[i] = wanted
+            }
+        }
+        if (any) for (i in sound.indices) sound[i] *= gain[i / 2]
+    }
+
+    private const val REACH = 240
+    private const val WARM = 4_800
+}

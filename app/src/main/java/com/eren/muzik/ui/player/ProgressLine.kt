@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.player
 
+import androidx.compose.ui.layout.layout
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -103,7 +104,15 @@ fun ProgressLine(
         // Eş genişlikte rakam: sayaç titremez.
         val digits = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum")
         // Sağda kalan süre; ortadaki bilgi iki yanın genişliğinden etkilenmez.
-        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        // Ortadaki hap dokunma payıyla 48 dp'dir ama 26 görünür; görünmeyen pay çizgiyi ve düğmeleri uzaklaştırmasın.
+        Box(
+            Modifier.fillMaxWidth().layout { content, limits ->
+                val placed = content.measure(limits)
+                val spare = minOf(10.dp.roundToPx(), placed.height / 4)
+                layout(placed.width, placed.height - 2 * spare) { placed.place(0, -spare) }
+            },
+            contentAlignment = Alignment.Center,
+        ) {
             Text(time, Modifier.align(Alignment.CenterStart), style = digits)
             middle()
             Text("-" + formatTime((durationMs / 1000 - seconds).coerceAtLeast(0) * 1000), Modifier.align(Alignment.CenterEnd), style = digits)

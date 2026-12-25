@@ -107,7 +107,7 @@ class LoudnessTest {
     @Test
     fun `akisin yeri dogru sarkiyi acar`() {
         val processor = level()
-        val bounds = SongBounds(processor)
+        val bounds = SongBounds(processor, MixProcessor())
         val loud = ShortArray(8) { 1_000 }
         processor.gains = mapOf("a" to -20.0, "b" to 0.0)
         bounds.expect(0, "a")

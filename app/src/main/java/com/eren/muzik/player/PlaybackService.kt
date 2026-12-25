@@ -1,5 +1,9 @@
 package com.eren.muzik.player
 
+import androidx.media3.exoplayer.audio.DefaultAudioSink.AudioTrackBufferSizeProvider
+import androidx.media3.exoplayer.audio.DefaultAudioTrackBufferSizeProvider
+import kotlinx.coroutines.flow.MutableStateFlow
+import com.eren.muzik.mix.MixDirector
 import kotlinx.coroutines.flow.first
 import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
 import androidx.media3.exoplayer.audio.AudioRendererEventListener
@@ -62,7 +66,9 @@ class PlaybackService : MediaLibraryService() {
     private val queue get() = container.playbackQueue
     private val equalizer = EqualizerProcessor()
     private val level = LevelProcessor { sound -> scope.launch { keepHeard(sound) } }
-    private val bounds = SongBounds(level)
+    private val rate = RateProcessor()
+    private val mix = MixProcessor()
+    private val bounds = SongBounds(level, mix)
     private val treble by lazy { TrebleProcessor { container.trebleFrom.value = it } }
     private val tracker by lazy { PlayTracker(container.clock) }
 
@@ -81,10 +87,16 @@ class PlaybackService : MediaLibraryService() {
                     if (loadErrorInfo.exception is OnlineAudioException) C.TIME_UNSET else super.getRetryDelayMsFor(loadErrorInfo)
             },
         )
+        // Karışım bitince gelen şarkının çalınmış başı bir çırpıda atlanır; o sırada ses kesilmesin diye pay uzundur.
+        val short = DefaultAudioTrackBufferSizeProvider.Builder().build()
+        val long = DefaultAudioTrackBufferSizeProvider.Builder().setMinPcmBufferDurationUs(1_000_000).setMaxPcmBufferDurationUs(1_500_000).build()
+        val buffers = AudioTrackBufferSizeProvider { least, encoding, mode, frame, hz, bitrate, speed ->
+            (if (rate.wanted) long else short).getBufferSizeInBytes(least, encoding, mode, frame, hz, bitrate, speed)
+        }
         val renderers = object : DefaultRenderersFactory(this) {
             override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioOutputPlaybackParams: Boolean): AudioSink? =
                 DefaultAudioSink.Builder(context).setEnableFloatOutput(enableFloatOutput).setEnableAudioOutputPlaybackParameters(enableAudioOutputPlaybackParams)
-                    .setAudioProcessors(arrayOf(level, treble, equalizer)).build().let { BeatSink(SongSink(it, bounds), container.beatMeter, container.clock) }
+                    .setAudioProcessorChain(MixChain(mix, level, rate, mix, treble, equalizer)).setAudioTrackBufferSizeProvider(buffers).build().let { BeatSink(SongSink(it, bounds), container.beatMeter, container.clock) }
 
             override fun buildAudioRenderers(
                 context: Context, extensionRendererMode: Int, mediaCodecSelector: MediaCodecSelector, enableDecoderFallback: Boolean,
@@ -115,6 +127,7 @@ class PlaybackService : MediaLibraryService() {
         scope.launch { container.settings.sound.collect { equalizer.tuning = it } }
         scope.launch { container.settings.treble.collect { treble.enabled = it } }
         watchLoudness()
+        watchMix()
         watchLiked()
         watchSleepTimer()
         watchDj()
@@ -131,8 +144,9 @@ class PlaybackService : MediaLibraryService() {
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo) = session
 
     override fun onTaskRemoved(rootIntent: Intent?) {
+        // Uygulama son kullanılanlardan silindi: ses de kapanır, kaldığı yer durur.
         queue.savePosition(player.currentPosition)
-        super.onTaskRemoved(rootIntent)
+        pauseAllPlayersAndStopSelf()
     }
 
     override fun onDestroy() {
@@ -152,6 +166,8 @@ class PlaybackService : MediaLibraryService() {
                 reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT
             tracker.finish(finishedItself)?.let(queue::record)
             val itemId = mediaItem?.mediaId?.toLongOrNull() ?: return
+            // Karışım sürerken "sonraki" dendi: gelen zaten çalıyordu, başa dönmesin.
+            if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_SEEK) mix.coming?.takeIf { it.first == mediaItem.mediaId && player.currentPosition < 1_000 }?.let { player.seekTo(it.second) }
             queue.onCurrentChanged(itemId)
             track()
         }
@@ -257,11 +273,35 @@ class PlaybackService : MediaLibraryService() {
             }.collect { (gains, unknown) ->
                 level.measured = unknown
                 level.gains = gains
+                levelGains.value = gains
             }
         }
         scope.launch {
             combine(container.settings.levelTarget, queue.state) { target, state -> if (target == LevelTarget.OFF) emptyList() else state.items.drop(state.currentIndex.coerceAtLeast(0)).take(3).map { it.songId } }
                 .distinctUntilChanged().collectLatest { container.soundScan.measure(it) }
+        }
+    }
+
+    private val levelGains = MutableStateFlow(emptyMap<String, Double>())
+
+    /** Sıradaki geçişi hazırlar. Çalan, sıradaki, ayar ya da kazançları değişince baştan; hazır değilken şarkılar art arda çalar. */
+    private fun watchMix() {
+        val songs = container.songDao
+        val pairs = combine(container.settings.mixMode, queue.state, container.sleepTimer.plan) { mode, state, sleep ->
+            rate.wanted = MixDirector.wanted(mode, state)
+            // Şarkı bitince uyunacaksa sıradaki başlamaz.
+            MixDirector.next(mode, state).takeIf { sleep != SleepPlan.EndOfSong }
+        }.distinctUntilChanged()
+        scope.launch {
+            combine(pairs, levelGains) { pair, gains -> pair?.let { Triple(it, gains[it.from] ?: 0.0, gains[it.to] ?: 0.0) } }.distinctUntilChanged().collectLatest { wanted ->
+                mix.ready = null
+                val (pair, from, to) = wanted ?: return@collectLatest
+                // Art arda atlanırken boşuna hazırlanmasın.
+                delay(2_500)
+                container.soundScan.measure(listOf(pair.fromSong, pair.toSong))
+                songs.shapes(listOf(pair.fromSong, pair.toSong)).first { it.size == 2 }
+                mix.ready = container.mixDirector.prepare(pair) { if (it == pair.from) from else to }
+            }
         }
     }
 

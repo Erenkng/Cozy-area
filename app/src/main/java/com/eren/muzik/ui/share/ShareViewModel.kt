@@ -27,6 +27,9 @@ class ShareViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { container.settings.setNearShare(value) }
     }
 
+    fun showCode(unknown: String) = meeting.showCode(container.shareMe(), unknown)
+    fun enterCode(code: String, unknown: String) = meeting.enterCode(code, container.shareMe(), unknown)
+
     /** Boş listeler gösterilmez. */
     suspend fun rows(liked: String): List<ShareRow> {
         val repo = container.collectionRepo

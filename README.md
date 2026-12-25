@@ -59,6 +59,8 @@ Neyi ne zaman dinlediğine ve neyi atladığına bakar, dörder şarkılık böl
 - "90'lar", "beğendiklerim" ya da bir sanatçı adı yazıp istekte bulunabilirsin.
 - Dinlediğin şarkının kaç gün sonra yeniden gelebileceğini sen seçersin.
 
+Şarkılar birbirine vuruşu vuruşuna karışarak geçer; tempoları uzaksa yumuşakça. İstersen bunu her listede açabilir ya da kapatabilirsin.
+
 Söylediklerinde yapay zekâ yok: yalnız dinleme geçmişindeki gerçekleri söyler. O geçmiş telefondan çıkmaz.
 
 ### Sözler nereden geliyor?
@@ -96,7 +98,7 @@ Evet. Ses, açık kaynaklı [yt-dlp](https://github.com/yt-dlp/yt-dlp) ile telef
 
 ### Yanımdakine nasıl şarkı gönderirim?
 
-İki telefonda da uygulamayı açıp telefonları birbirine değdir. NFC ile tanışırlar, dosyalar ikisinin kendi arasında kurduğu Wi-Fi ağından gider; modem ve internet kullanılmaz. Karşı taraf onaylamadan hiçbir şey kaydedilmez.
+İki telefonda da uygulamayı açıp telefonların arkalarını birbirine değdir. NFC ile tanışırlar; olmuyorsa biri kod gösterir, öteki yazar. Dosyalar ikisinin kendi arasında kurduğu Wi-Fi ağından gider; modem ve internet kullanılmaz. Karşı taraf onaylamadan hiçbir şey kaydedilmez.
 
 ### Dosyalarımı siler mi?
 

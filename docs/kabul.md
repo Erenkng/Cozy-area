@@ -172,3 +172,18 @@ Düzen seçimi birim testte: Galaxy Z Fold, Pixel Fold ölçüleri, yarı açık
 Birim testler: EBU Tech 3341'in işaretleri üç örnekleme hızında 0,1 içinde; kazanç sınırları, albüm, ortanca, kayma, sarılan şarkının ölçülmemesi. Ölçer dört dosyada `ffmpeg ebur128` ile 0,1 LUFS içinde aynı. Gerçek ExoPlayer ile (bilgisayarda) biri farklı örnekleme hızında üç şarkı boşluksuz çalındı: 294.000 örneğin hepsi doğru kazançla çıktı.
 
 **Denenmedi:** telefonun çözücüsüyle dosya ölçümü ve süresi, şarjdayken arka planda ölçüm, kulakla karşılaştırma.
+
+## 0.25.1 (25.12.2026)
+
+Ekran görüntüsüyle: iki satırlık ad, açık ve masada katlanabilirde şarkı geçişinin ortası, Paylaş sayfası ve kod ekranı. Birim test: kodla buluşma gerçek soketle, aynı kodun iki telefonda aynı anahtarı vermesi.
+
+**Denenmedi:** iki gerçek telefonla NFC ve Wi-Fi Direct (hatalar kod okunarak bulundu), son kullanılanlardan silince sesin kapanması.
+
+## 0.26.0 (25.12.2026)
+
+- **Vuruş bulma, gerçek müzik:** özgür lisanslı arşivden (FMA) sekiz türde 112 parça, 30'ar saniye. 85'inde ızgara güvenilir çıktı; bunların %62'sinin temposu tam sayı (rastgele olsa %24). Bağımsız bir yöntemle (Ellis 2007) uyum güvenle birlikte artıyor; ayrıldıkları elektronik parçalarda davullar bizim bulduğumuz yerde. Güven eşiği buna göre seçildi.
+- **Oynatma, gerçek ExoPlayer ile bilgisayarda:** 48 ve 44,1 kHz şarkılar; iki dikişte sıçrama yok, gelen örneği örneğine sürüyor, bildirilen süre doğru. Çözücü 1.237 kare kaydırılınca yer tam bulundu. Yanlış karışım verilince karıştırılmadı. Karışımın ortasında geri sarınca yeniden kuruldu.
+- **Servisle uçtan uca:** eski veritabanı (sürüm 1) 8'e geçti, şarkılar ölçüldü, geçiş kendiliğinden hazırlanıp çaldı.
+- **Bulunup düzeltilen:** 44,1 kHz şarkının sonunda sonsuza dek ses verilmesi; geçişten sonra sürenin yanlış sayılması; tekrar eden şarkının susması.
+
+**Denenmedi:** telefonda kulakla, telefonun çözücüsüyle hazırlama süresi, Bluetooth kulaklıkta geçiş anı.

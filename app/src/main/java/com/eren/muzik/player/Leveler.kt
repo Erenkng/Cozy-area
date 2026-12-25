@@ -1,5 +1,7 @@
 package com.eren.muzik.player
 
+import androidx.media3.exoplayer.audio.DefaultAudioSink
+import com.eren.muzik.mix.Pcm
 import android.content.Context
 import android.os.Handler
 import androidx.annotation.OptIn
@@ -114,8 +116,9 @@ class LevelProcessor(private val heard: (HeardLoudness) -> Unit = {}) : BaseAudi
 }
 
 /** Akışların başladığı yer ile şarkıların eşleşmesi; yalnız oynatma iş parçacığında. */
-class SongBounds(private val level: LevelProcessor) {
+class SongBounds(private val level: LevelProcessor, private val mix: MixProcessor) {
     private val expected = LinkedHashMap<Long, String?>()
+    private var offsetUs = 0L
 
     fun expect(offsetUs: Long, mediaId: String?) {
         expected.remove(offsetUs)
@@ -123,7 +126,34 @@ class SongBounds(private val level: LevelProcessor) {
         while (expected.size > 8) expected.remove(expected.keys.first())
     }
 
-    fun reach(offsetUs: Long) = level.begin(expected[offsetUs])
+    fun reach(offsetUs: Long) {
+        this.offsetUs = offsetUs
+        level.begin(expected[offsetUs])
+        mix.begin(expected[offsetUs])
+    }
+
+    /** Bu tamponun ilk karesi şarkının neresi? */
+    fun arrive(timeUs: Long) = mix.arrive((timeUs - offsetUs) * Pcm.RATE / 1_000_000)
+
+    fun seek() = mix.seek()
+}
+
+/** Karışım için atılan kareler konuma eklenir; yoksa ekrandaki süre ve sözler geri kalırdı. */
+@OptIn(UnstableApi::class)
+class MixChain(private val mix: MixProcessor, vararg processors: AudioProcessor) : DefaultAudioSink.DefaultAudioProcessorChain(*processors) {
+    /** Oynatıcı süreyi yalnız duyulan ses son akıştaysa sorar; sormadan atılanı sorarsa duyulan hâlâ önceki akıştadır. */
+    private var last = false
+
+    override fun getMediaDuration(playoutDurationUs: Long): Long {
+        last = true
+        return super.getMediaDuration(playoutDurationUs)
+    }
+
+    override fun getSkippedOutputFrameCount(): Long {
+        val frames = if (last) mix.dropped else mix.droppedBefore
+        last = false
+        return super.getSkippedOutputFrameCount() + frames
+    }
 }
 
 /** Çözülen sesin hangi şarkıya ait olduğunu [bounds]'a bildirir. */
@@ -153,5 +183,15 @@ class SongSink(sink: AudioSink, private val bounds: SongBounds) : ForwardingAudi
     override fun setOutputStreamOffsetUs(outputStreamOffsetUs: Long) {
         bounds.reach(outputStreamOffsetUs)
         super.setOutputStreamOffsetUs(outputStreamOffsetUs)
+    }
+
+    override fun handleBuffer(buffer: ByteBuffer, presentationTimeUs: Long, encodedAccessUnitCount: Int): Boolean {
+        bounds.arrive(presentationTimeUs)
+        return super.handleBuffer(buffer, presentationTimeUs, encodedAccessUnitCount)
+    }
+
+    override fun flush() {
+        bounds.seek()
+        super.flush()
     }
 }

@@ -179,3 +179,18 @@ CREATE TABLE followed_artists (            -- takip edilen sanatçılar; kitapl�
   number TEXT,                             -- katalogdaki numarası; bilinmiyorsa NULL
   followed_at INTEGER NOT NULL
 );
+
+CREATE TABLE song_shapes (                 -- şarkıların birbirine karışması için ölçülenler; süreler saniye
+  song_id INTEGER PRIMARY KEY NOT NULL REFERENCES songs(id) ON DELETE CASCADE,
+  start_s REAL NOT NULL,                   -- ilk duyulan ses; end_s'ten küçük değilse dosya ölçülemedi
+  end_s REAL NOT NULL,
+  body_start_s REAL NOT NULL,              -- şarkının dolu bölümü
+  body_end_s REAL NOT NULL,
+  head_first_s REAL,                       -- ilk 50 saniyede bir ölçü başı
+  head_period_s REAL,                      -- iki vuruşun arası
+  head_trust REAL,                         -- 1'in altındaysa vuruşlara güvenilmez
+  tail_first_s REAL,                       -- son 50 saniye için aynısı
+  tail_period_s REAL,
+  tail_trust REAL,
+  music_key INTEGER                        -- 0-11 majör, 12-23 minör
+);
