@@ -8,6 +8,7 @@ import com.eren.muzik.data.LyricsState
 import com.eren.muzik.data.SongLyrics
 import com.eren.muzik.data.db.LyricsDao
 import com.eren.muzik.data.db.LyricsEntity
+import com.eren.muzik.translate.LyricsTranslation
 import com.eren.muzik.data.db.LyricsTarget
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -64,7 +65,7 @@ class LyricsRepo(
     /** Kullanıcının seçtiği dosya; bulunan sözün yerine geçer. Söz değilse false. */
     suspend fun load(songId: Long, text: String): Boolean = turn.withLock {
         val lyrics = Lyrics.parse(text) ?: return@withLock false
-        dao.save(LyricsEntity(songId, LyricsState.FOUND.dbName, FILE, content = lyrics.toText(), fetchedAt = clock.wallMs()))
+        put(LyricsEntity(songId, LyricsState.FOUND.dbName, FILE, content = lyrics.toText(), fetchedAt = clock.wallMs()))
         true
     }
 
@@ -74,7 +75,7 @@ class LyricsRepo(
         val saved = dao.get(songId)
         val keep = saved?.state == LyricsState.HIDDEN.dbName || saved?.source == FILE ||
             saved?.state == LyricsState.FOUND.dbName && !(lyrics.timed && Lyrics.parse(saved.content.orEmpty())?.timed != true)
-        if (!keep) dao.save(LyricsEntity(songId, LyricsState.FOUND.dbName, FILE, content = lyrics.toText(), fetchedAt = clock.wallMs()))
+        if (!keep) put(LyricsEntity(songId, LyricsState.FOUND.dbName, FILE, content = lyrics.toText(), fetchedAt = clock.wallMs()))
     }
 
     /** Kütüphanenin sözlerini azar azar toplar ki internetsiz de olsun. Servis yavaşla derse ya da bağlantı koparsa durur. */
@@ -104,7 +105,10 @@ class LyricsRepo(
         return (exact + source.search(listOfNotNull(artist, target.title).joinToString(" "))).distinctBy { it.id }
     }
 
-    private suspend fun store(songId: Long, choice: LyricsMatcher.Choice) = dao.save(
+    /** Söz değişse de aynı kalan satırların çevirisi durur. */
+    private suspend fun put(fresh: LyricsEntity) = dao.save(LyricsTranslation.carry(dao.get(fresh.songId), fresh))
+
+    private suspend fun store(songId: Long, choice: LyricsMatcher.Choice) = put(
         LyricsEntity(
             songId,
             (if (choice.instrumental) LyricsState.INSTRUMENTAL else LyricsState.FOUND).dbName,

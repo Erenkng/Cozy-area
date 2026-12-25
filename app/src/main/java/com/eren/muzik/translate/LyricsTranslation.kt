@@ -1,5 +1,6 @@
 package com.eren.muzik.translate
 
+import com.eren.muzik.core.TextKey
 import com.eren.muzik.data.db.LyricsEntity
 import java.io.IOException
 import com.eren.muzik.data.Lyrics
@@ -25,16 +26,23 @@ class LyricsTranslation(private val dao: LyricsDao, private val translator: Tran
         val saved = dao.get(songId) ?: return@withLock Result.NotNeeded
         val chosen = model()
         // Kullanıcının yenilediği çeviri olduğu gibi kalır; yalnız telefonun kendiliğinden yaptığı DeepL ile iyileşir.
-        val improves = !saved.translationEdited && (saved.translation == null || saved.translationSource == null)
+        val half = saved.translationSource == HALF
+        val improves = !saved.translationEdited && (saved.translation == null || saved.translationSource == null || half)
         val better = cloud?.takeIf { chosen != TranslationModel.PHONE && improves && it.ready() }
-        if (saved.translation != null && better == null) return@withLock Result.Done
+        if (saved.translation != null && better == null && !half) return@withLock Result.Done
+        if (saved.translation == null) saved.content?.let { dao.sameTranslated(songId, it) }?.takeIf { it.translationSource != HALF }?.let {
+            store(songId, saved, it.translation!!, it.translationSource)
+            return@withLock Result.Done
+        }
         val lines = lyrics.texts()
+        // Sözün yeni sürümünde duran satırların çevirisi elde; yalnız kalanlar çevrilir.
+        val kept = if (half) saved.translation!!.split('\n') else emptyList()
         val languages = languagesOf(lines)
         val foreign = languages.filterNotNull().distinct() - target
         if (foreign.isEmpty()) return@withLock Result.NotNeeded
         if (better != null) {
             val done = try {
-                fill(lines, languages, foreign) { some, from -> better.translate(some, from, target, lines.joinToString("\n"), chosen == TranslationModel.FAST) }
+                fill(lines, languages, foreign, kept) { some, from -> better.translate(some, from, target, lines.joinToString("\n"), chosen == TranslationModel.FAST) }
             } catch (_: IOException) {
                 // İnternet yok ya da hak bitti: telefondaki çevirmen sürer.
                 null
@@ -43,11 +51,11 @@ class LyricsTranslation(private val dao: LyricsDao, private val translator: Tran
                 store(songId, saved, done, chosen.source)
                 return@withLock Result.Done
             }
-            if (saved.translation != null) return@withLock Result.Done
+            if (saved.translation != null && !half) return@withLock Result.Done
         }
         val missing = foreign.flatMap { translator.missing(it, target) }.distinct()
         if (missing.isNotEmpty()) return@withLock Result.Missing(missing)
-        store(songId, saved, fill(lines, languages, foreign) { some, from -> translator.translate(some, from, target) }, null)
+        store(songId, saved, fill(lines, languages, foreign, kept) { some, from -> translator.translate(some, from, target) }, null)
         Result.Done
     }
 
@@ -88,11 +96,11 @@ class LyricsTranslation(private val dao: LyricsDao, private val translator: Tran
     suspend fun clear() = dao.clearTranslations()
 
     /** Her dil kendi satırlarıyla çevrilir; Türkçe satırın altı boş kalır. */
-    private suspend fun fill(lines: List<String>, languages: List<String?>, foreign: List<String>, translate: suspend (List<String>, String) -> List<String>): String {
-        val done = Array(lines.size) { "" }
+    private suspend fun fill(lines: List<String>, languages: List<String?>, foreign: List<String>, kept: List<String> = emptyList(), translate: suspend (List<String>, String) -> List<String>): String {
+        val done = Array(lines.size) { kept.getOrElse(it) { "" } }
         foreign.forEach { from ->
-            val at = lines.indices.filter { languages[it] == from }
-            translate(at.map(lines::get), from).forEachIndexed { i, text -> done[at[i]] = text.replace('\n', ' ') }
+            val at = lines.indices.filter { languages[it] == from && done[it].isBlank() }
+            if (at.isNotEmpty()) translate(at.map(lines::get), from).forEachIndexed { i, text -> done[at[i]] = text.replace('\n', ' ') }
         }
         return done.joinToString("\n")
     }
@@ -112,9 +120,28 @@ class LyricsTranslation(private val dao: LyricsDao, private val translator: Tran
         return LineLanguages.assign(lines, guesses, translator.languageOf(lines.joinToString("\n")))
     }
 
-    private companion object {
+    companion object {
         /** Daha kısa satırın dili anlaşılmaz ("oh yeah"). */
-        const val MIN_LETTERS = 10
+        private const val MIN_LETTERS = 10
+
+        /** Çevirinin kaynağı yerine: satırların bir kısmı önceki sürümden kaldı, gerisi bekliyor. */
+        const val HALF = "yarim"
+
+        /**
+         * Sözün yerine yenisi gelirken çeviri atılmaz: aynı kalan satırlar çevirisini korur. Hepsi aynıysa çeviri
+         * tamdır, değilse [HALF]; hiçbiri tutmuyorsa yoktur.
+         */
+        fun carry(old: LyricsEntity?, fresh: LyricsEntity): LyricsEntity {
+            val had = old?.translation?.split('\n') ?: return fresh
+            val before = old.content?.let(Lyrics::parse)?.texts() ?: return fresh
+            val after = fresh.content?.let(Lyrics::parse)?.texts() ?: return fresh
+            val known = HashMap<String, String>()
+            before.forEachIndexed { i, line -> known.putIfAbsent(TextKey.norm(line), had.getOrElse(i) { "" }) }
+            val lines = after.map { known[TextKey.norm(it)] }
+            if (lines.none { !it.isNullOrBlank() }) return fresh
+            val whole = after.indices.all { lines[it] != null || after[it].none(Char::isLetter) } && old.translationSource != HALF
+            return fresh.copy(translation = lines.joinToString("\n") { it.orEmpty() }, translationEdited = old.translationEdited && whole, translationSource = if (whole) old.translationSource else HALF)
+        }
     }
 }
 

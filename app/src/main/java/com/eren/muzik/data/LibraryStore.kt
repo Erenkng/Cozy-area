@@ -97,6 +97,7 @@ data class TagTarget(
     val album: String?,
     @ColumnInfo(name = "duration_ms") val durationMs: Long,
     @ColumnInfo(name = "has_cover") val hasCover: Boolean,
+    @ColumnInfo(name = "cover_key") val coverKey: String? = null,
 )
 
 /** Kapağı yenilenebilecek şarkı. */

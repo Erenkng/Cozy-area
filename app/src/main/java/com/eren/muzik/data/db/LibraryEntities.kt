@@ -132,17 +132,25 @@ data class SongShapeEntity(
     @ColumnInfo(name = "tail_period_s") val tailPeriod: Double?,
     @ColumnInfo(name = "tail_trust") val tailTrust: Double?,
     @ColumnInfo(name = "music_key") val key: Int?,
+    /** Ölçü başının doğru olma ihtimali. */
+    @ColumnInfo(name = "head_bar") val headBar: Double? = null,
+    @ColumnInfo(name = "tail_bar") val tailBar: Double? = null,
+    /** Ölçen yöntem; [METHOD]'dan eskiler yeniden ölçülür. */
+    @ColumnInfo(name = "method", defaultValue = "0") val method: Int = METHOD,
 ) {
     /** Ölçülemeyen dosyada null. */
     fun shape(): SongShape? {
-        fun grid(first: Double?, period: Double?, trust: Double?) = if (first == null || period == null || trust == null) null else BeatGrid(first, period, trust)
-        return if (end <= start) null else SongShape(start, end, bodyStart, bodyEnd, grid(headFirst, headPeriod, headTrust), grid(tailFirst, tailPeriod, tailTrust), key)
+        // Eski yöntemin güveni başka ölçektedir; yenisi gelene dek vuruşlarına güvenilmez.
+        fun grid(first: Double?, period: Double?, trust: Double?, bar: Double?) = if (first == null || period == null || trust == null || method < METHOD) null else BeatGrid(first, period, trust, bar ?: 0.0)
+        return if (end <= start) null else SongShape(start, end, bodyStart, bodyEnd, grid(headFirst, headPeriod, headTrust, headBar), grid(tailFirst, tailPeriod, tailTrust, tailBar), key)
     }
 
     companion object {
         fun of(songId: Long, shape: SongShape?) = SongShapeEntity(
             songId, shape?.start ?: 0.0, shape?.end ?: 0.0, shape?.bodyStart ?: 0.0, shape?.bodyEnd ?: 0.0,
-            shape?.head?.first, shape?.head?.period, shape?.head?.trust, shape?.tail?.first, shape?.tail?.period, shape?.tail?.trust, shape?.key,
+            shape?.head?.first, shape?.head?.period, shape?.head?.trust, shape?.tail?.first, shape?.tail?.period, shape?.tail?.trust, shape?.key, shape?.head?.bar, shape?.tail?.bar,
         )
+
+        const val METHOD = 1
     }
 }

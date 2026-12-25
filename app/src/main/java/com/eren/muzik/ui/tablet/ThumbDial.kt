@@ -140,4 +140,5 @@ private const val PROGRESS = 166
 private const val OUTER = 224
 private const val FROM = 6f
 private const val TO = 84f
-private const val FIRST = 9f
+/** Uçtaki düğmeler panelin iki kenarına, çal düğmesiyle aynı uzaklıkta durur. */
+private const val FIRST = 12f

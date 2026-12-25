@@ -1,5 +1,8 @@
 package com.eren.muzik.ui
 
+import com.eren.muzik.ui.components.LocalMaking
+import com.eren.muzik.ui.pc.PcScreen
+import com.eren.muzik.ui.settings.SettingsPart
 import com.eren.muzik.ui.radio.RadioScreen
 import com.eren.muzik.radio.RadioProblem
 import com.eren.muzik.radio.Radio
@@ -46,6 +49,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.movableContentOf
 import com.eren.muzik.player.SleepPlan
 import androidx.compose.foundation.layout.height
+import com.eren.muzik.ui.tablet.bottomInset
 import com.eren.muzik.ui.tablet.wideTabsHeight
 import com.eren.muzik.ui.components.LocalFold
 import com.eren.muzik.ui.components.Fold
@@ -227,6 +231,9 @@ class SongActions(
     val addToQueue: (SongListItem, Offset?) -> Unit,
 )
 
+/** Uygulama bu çalışmasında ekranı en az bir kez açtı mı? */
+private var opened = false
+
 /** [sharedText] başka uygulamanın paylaştığı metin. */
 @Composable
 fun AppScreen(
@@ -248,8 +255,8 @@ fun AppScreen(
     val playContext by player.playContext.collectAsStateWithLifecycle()
     val contextTitle by player.contextTitle.collectAsStateWithLifecycle()
     val sleepPlan by player.sleepTimer.plan.collectAsStateWithLifecycle()
-    var tab by rememberSaveable { mutableStateOf(Tab.LIBRARY) }
-    if (tab !in Tab.shown) tab = Tab.LIBRARY
+    var tab by rememberSaveable { mutableStateOf(Tab.HOME) }
+    if (tab !in Tab.shown) tab = Tab.HOME
     val lyrics by player.lyrics.collectAsStateWithLifecycle()
     val translation by player.translation.collectAsStateWithLifecycle()
     val beatPercent by player.beatPercent.collectAsStateWithLifecycle()
@@ -260,6 +267,12 @@ fun AppScreen(
     // Sekmenin üstüne açılan sayfalar, en üstteki sonda; metin olarak ki ekran yeniden kurulunca kaybolmasın.
     // Her sekme kendi sayfalarını tutar: başka sekmeye gidip dönünce açık sayfa yerindedir.
     val stacks = rememberSaveable(saver = PageStacks.Saver) { PageStacks() }
+    // Uygulama hep Ana'da açılır; Android arkada kapatıp eski yerini geri verse de. Ekran dönünce yer değişmez.
+    if (!opened) {
+        opened = true
+        tab = Tab.HOME
+        stacks[Tab.HOME] = emptyList()
+    }
     val pages = stacks[tab]
     fun open(page: Page) {
         // Zaten açıksa ona dönülür; aynı sayfa iki kez yığılmaz.
@@ -518,7 +531,8 @@ fun AppScreen(
 
     val mixing by player.mixing.collectAsStateWithLifecycle()
     val mixingLook = rememberMixingLook(mixing, queueState.current?.id, now.isPlaying, { id -> queueState.items.find { it.id == id }?.let { player.song(it.songId) } }) { connection.positionMs }
-    CompositionLocalProvider(LocalSongColor provides now.song?.coverColor, LocalFold provides fold, LocalDepth provides depth, LocalMixing provides mixingLook) { SongAccent(now.song?.coverColor) {
+    val making by player.making.collectAsStateWithLifecycle()
+    CompositionLocalProvider(LocalMaking provides making, LocalSongColor provides now.song?.coverColor, LocalFold provides fold, LocalDepth provides depth, LocalMixing provides mixingLook) { SongAccent(now.song?.coverColor) {
         // Telefonlar değince açık paneller kapanır; dalga onların altında kalmasın.
         LaunchedEffect(meeting?.invite) {
             if (meeting == null) return@LaunchedEffect
@@ -540,6 +554,12 @@ fun AppScreen(
                 tab = next
                 selection.clear()
                 if (tablet != null) lyricsOpen = false
+            }
+            fun settings() {
+                selection.clear()
+                // Açıkken yeniden basmak, sekmelerdeki gibi, geri götürür.
+                if (!lyricsOpen && stacks[tab].lastOrNull() == Page.Settings.save()) goBack() else open(Page.Settings)
+                lyricsOpen = false
             }
             val main = @Composable { Box(Modifier.fillMaxSize()) {
                 // Mini oynatıcı ve gezinme içeriğin üstünde yüzer; listeler sonlarında bu kadar boşluk bırakır.
@@ -612,6 +632,7 @@ fun AppScreen(
                                             Page.Dj -> DjScreen(::goBack)
                                             Page.Twins -> TwinsScreen(care, ::goBack)
                                             Page.Share -> ShareScreen(share, ::goBack)
+                                            Page.Pc -> PcScreen(::goBack)
                                             is Page.Transfer -> TransferScreen(
                                                 page.text, ::goBack,
                                                 onYouTube = { goBack(); openLink(it) },
@@ -631,7 +652,7 @@ fun AppScreen(
                                                 collections.create(title, ids) { tell(resources.getString(R.string.added_to_playlist, title)) }
                                             }
                                             Page.Summary -> SummaryScreen(home, ::goBack)
-                                            Page.Settings -> SettingsScreen(library, onPart = { open(Page.Setting(it)) }, ::goBack)
+                                            Page.Settings -> SettingsScreen(library, onPart = { open(if (it == SettingsPart.PC) Page.Pc else Page.Setting(it)) }, ::goBack)
                                             is Page.Setting -> SettingsPartScreen(
                                                 page.part, library, youTube,
                                                 onKey = { open(Page.ApiKey) },
@@ -745,7 +766,7 @@ fun AppScreen(
             val page = remember { movableContentOf { mainNow() } }
             if (tablet == null) Box(Modifier.fillMaxSize().closing(unfold, leftHanded)) { page() } else TabletFrame(
                 tablet, leftHanded, unfold, { fold.side = it },
-                tabs = { wide -> ThumbTabs(tab, accent(), if (lyricsOpen) ({ lyricsOpen = false }) else if (pages.isNotEmpty()) ::goBack else null, wide, ::select) },
+                tabs = { wide -> ThumbTabs(tab, accent(), if (lyricsOpen) ({ lyricsOpen = false }) else if (pages.isNotEmpty()) ::goBack else null, wide, Page.Settings.save() in stacks[tab], ::settings, ::select) },
                 player = { place ->
                     val song = now.song
                     TabletPlayer(song, now, queueState, player::song, { position }, { connection.positionMs }, leftHanded, lyricsOpen, sleepPlan != null, sleepPlan == SleepPlan.EndOfSong, haptics, saying, song?.let(::playerActions), (lyrics to translation).takeIf { showLyricLine }, unfold, place)
@@ -754,7 +775,7 @@ fun AppScreen(
                 page()
                 AnimatedVisibility(lyricsOpen && now.song != null, enter = fadeIn(Motion.colorFlow()), exit = fadeOut(Motion.colorFlow())) {
                     now.song?.let { song ->
-                        LyricsStage(song, now.isPlaying, livingCover, lyrics, translation, { connection.positionMs }, player.beatMeter, beatPercent, leftHanded, playerActions(song), if (tablet == TabletShape.BOOK) wideTabsHeight() else 0.dp)
+                        LyricsStage(song, now.isPlaying, livingCover, lyrics, translation, { connection.positionMs }, player.beatMeter, beatPercent, leftHanded, playerActions(song), when (tablet) { TabletShape.BOOK -> wideTabsHeight(); TabletShape.WIDE -> bottomInset(); else -> 0.dp })
                     }
                 }
             }

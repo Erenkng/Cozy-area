@@ -1,5 +1,7 @@
 package com.eren.muzik.ui.onboarding
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.graphics.BlendMode
@@ -114,6 +116,7 @@ import kotlin.math.sin
 
 /** Güncellemeyle gelen özellik. [since] geldiği sürüm kodu; o sürümden önce son kez bakan görür. */
 enum class News(val since: Int, @param:StringRes val title: Int, @param:StringRes val text: Int) {
+    PC(44, R.string.news_pc, R.string.news_pc_text),
     TOUCH(42, R.string.news_touch, R.string.news_touch_text),
     CAR(42, R.string.news_car, R.string.news_car_text),
     RADIO(40, R.string.news_radio, R.string.news_radio_text),
@@ -149,6 +152,7 @@ fun NewsScreen(news: List<News>, covers: List<SongListItem>, onDone: () -> Unit)
             Box(Modifier.fillMaxSize()) {
                 Box(Modifier.fillMaxSize().clearAndSetSemantics { }) {
                     when (item) {
+                        News.PC -> PcShow(covers)
                         News.TOUCH -> TouchShow(covers)
                         News.CAR -> CarShow(covers)
                         News.RADIO -> RadioShow()
@@ -190,6 +194,52 @@ private val COLORS = listOf(0xFFFF8A1F, 0xFF1F7FB5, 0xFFD6246E, 0xFF2F9E7A, 0xFF
 private fun Art(covers: List<SongListItem>, index: Int, modifier: Modifier, corner: Int = 24) {
     val song = covers.getOrNull(index)
     Cover(song?.coverKey, song?.coverColor ?: COLORS[index % COLORS.size], modifier, large = true, shape = RoundedCornerShape(corner.dp))
+}
+
+/** Bilgisayar penceresi ve önünde kumanda olan telefon; şarkı ikisinde birlikte değişir. */
+@Composable
+private fun PcShow(covers: List<SongListItem>) {
+    var now by remember { mutableIntStateOf(0) }
+    LaunchedEffect(Unit) {
+        while (Motion.enabled) {
+            delay(2_600)
+            now = (now + 1) % 4
+        }
+    }
+    val ground = Color(0xFF1C1C20)
+    BoxWithConstraints(Modifier.fillMaxWidth().fillMaxHeight(0.52f).statusBarsPadding().padding(24.dp, 12.dp), Alignment.Center) {
+        // Tablette de telefondaki boyunda: enine yayılırsa yazının üstüne iner.
+        Box(Modifier.width(minOf(maxWidth, maxHeight * 1.2f, 460.dp)), Alignment.Center) {
+        Row(Modifier.padding(bottom = 44.dp).fillMaxWidth().aspectRatio(1.5f).clip(RoundedCornerShape(22.dp)).background(ground).border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(22.dp)).padding(12.dp), Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.width(26.dp).fillMaxHeight(), Arrangement.spacedBy(9.dp), Alignment.CenterHorizontally) { repeat(5) { Box(Modifier.size(if (it == 1) 24.dp else 14.dp).background(Color.White.copy(alpha = if (it == 1) 1f else 0.28f), RoundedCornerShape(7.dp))) } }
+            Column(Modifier.weight(1f).fillMaxHeight(), Arrangement.spacedBy(9.dp)) {
+                repeat(4) { i ->
+                    val on by animateFloatAsState(if (i == now) 1f else 0f, Motion.defaultEffects(), label = "satır")
+                    Row(Modifier.fillMaxWidth().weight(1f).background(Color.White.copy(alpha = 0.12f * on), RoundedCornerShape(12.dp)).padding(5.dp), Arrangement.spacedBy(9.dp), Alignment.CenterVertically) {
+                        Art(covers, i, Modifier.fillMaxHeight().aspectRatio(1f), 8)
+                        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Box(Modifier.size((54 + i * 13 % 34).dp, 7.dp).background(Color.White.copy(alpha = 0.45f + 0.55f * on), CircleShape))
+                            Box(Modifier.size(38.dp, 5.dp).background(Color.White.copy(alpha = 0.25f), CircleShape))
+                        }
+                    }
+                }
+            }
+            AnimatedContent(now, Modifier.fillMaxHeight(0.62f).aspectRatio(1f), transitionSpec = { fadeIn(Motion.fade()) togetherWith fadeOut(Motion.fade()) }, label = "kapak") { Art(covers, it, Modifier.fillMaxSize(), 14) }
+        }
+        Column(
+            Modifier.align(Alignment.BottomEnd).size(104.dp, 196.dp).clip(RoundedCornerShape(22.dp)).background(BrandInk).border(1.5.dp, Color.White.copy(alpha = 0.4f), RoundedCornerShape(22.dp)).padding(11.dp),
+            Arrangement.spacedBy(11.dp), Alignment.CenterHorizontally,
+        ) {
+            AnimatedContent(now, Modifier.fillMaxWidth().aspectRatio(1f), transitionSpec = { fadeIn(Motion.fade()) togetherWith fadeOut(Motion.fade()) }, label = "kapak") { Art(covers, it, Modifier.fillMaxSize(), 13) }
+            Box(Modifier.fillMaxWidth().height(5.dp).background(Color.White.copy(alpha = 0.25f), CircleShape)) { Box(Modifier.fillMaxWidth(0.4f).fillMaxHeight().background(Color.White, CircleShape)) }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(painterResource(R.drawable.ic_previous), null, Modifier.size(20.dp), Color.White)
+                Box(Modifier.size(30.dp).background(Color.White, CircleShape), Alignment.Center) { Icon(painterResource(R.drawable.ic_pause), null, Modifier.size(16.dp), BrandInk) }
+                Icon(painterResource(R.drawable.ic_next), null, Modifier.size(20.dp), Color.White)
+            }
+        }
+        }
+    }
 }
 
 @Composable

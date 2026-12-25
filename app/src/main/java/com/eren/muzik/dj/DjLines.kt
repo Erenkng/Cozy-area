@@ -2,12 +2,46 @@ package com.eren.muzik.dj
 
 import android.content.res.Resources
 import com.eren.muzik.R
+import java.io.File
+import java.io.IOException
 import kotlin.random.Random
 
-/** DJ'in cümleleri. Yalnız bilinen gerçekler söylenir; bilinmeyen varsa o cümle seçilmez. Kısa: en çok iki cümle. */
-class DjLines(private val resources: Resources, private val random: Random = Random.Default) {
-    private val last = HashMap<Int, Int>()
-    private val decks = HashMap<Int, ArrayDeque<Int>>()
+/**
+ * Hangi cümleler söylendi: bir kümenin hepsi söylenmeden hiçbiri ikinci kez gelmez. [file] verilirse uygulama kapanıp
+ * açılsa da unutulmaz. Metin değil, kümedeki yeri saklanır: "now:3,17;liked:0", eskiden yeniye.
+ */
+internal class SaidLines(private val file: File?, private val random: Random) {
+    private val spoken: MutableMap<String, MutableList<Int>> by lazy {
+        val text = try {
+            file?.takeIf { it.isFile }?.readText().orEmpty()
+        } catch (_: IOException) {
+            ""
+        }
+        text.split(';').filter { ':' in it }.associateTo(HashMap()) { part -> part.substringBefore(':') to part.substringAfter(':').split(',').mapNotNull(String::toIntOrNull).toMutableList() }
+    }
+
+    fun next(name: String, size: Int): Int {
+        val used = spoken.getOrPut(name) { mutableListOf() }
+        used.removeAll { it >= size }
+        // Küme bitince baştan başlar, ama en son söylenenler yine bekler.
+        if (used.size >= size) used.subList(0, used.size - (size / 10).coerceIn(1, maxOf(1, size - 1)).coerceAtMost(size - 1)).clear()
+        val at = ((0 until size) - used.toSet()).random(random)
+        used += at
+        try {
+            file?.writeText(spoken.entries.joinToString(";") { (key, list) -> "$key:${list.joinToString(",")}" })
+        } catch (_: IOException) {
+            // Yer kalmamış; bu açılışta yine hatırlanır.
+        }
+        return at
+    }
+}
+
+/**
+ * DJ'in cümleleri, radyo sunucusu ağzıyla; bini aşkın. Yalnız bilinen gerçekler söylenir; bilinmeyen varsa o cümle
+ * seçilmez. Söylenen, kümesi bitene dek yinelenmez ([SaidLines]).
+ */
+class DjLines(private val resources: Resources, file: File? = null, private val random: Random = Random.Default) {
+    private val said = SaidLines(file, random)
 
     /** [hour] doluysa oturumun ilk sözüdür. [apology]: önceki bölüm tutmadı. */
     fun of(block: DjBlock, hour: Int?, apology: Boolean, from: Pair<Int, String?>?): String {
@@ -29,7 +63,10 @@ class DjLines(private val resources: Resources, private val random: Random = Ran
             apology -> one(R.array.dj_changed)
             else -> null
         }
-        return listOfNotNull(before, main, from?.takeIf { before == null }?.let { about(facts.name.orEmpty(), it) }).joinToString(" ")
+        val more = from?.takeIf { before == null }?.let { about(facts.name.orEmpty(), it) }
+        val text = listOfNotNull(before, main, more).joinToString(" ")
+        // Arada bir, kısa sözün ardına radyocu kapanışı.
+        return if (before == null && more == null && main.length <= 80 && random.nextInt(3) == 0) "$text ${one(R.array.dj_sign)}" else text
     }
 
     /** Grubun kuruluş yılı ve yeri. */
@@ -50,20 +87,22 @@ class DjLines(private val resources: Resources, private val random: Random = Ran
         DjKind.REQUEST -> block.facts.name.orEmpty()
     }
 
-    /** Kalıplar karılmış bir deste gibi çekilir: hepsi söylenmeden hiçbiri ikinci kez gelmez, yeni deste de son sözle başlamaz. */
     private fun one(array: Int, vararg args: Any): String {
         val all = resources.getStringArray(array)
-        val deck = decks.getOrPut(array) { ArrayDeque() }
-        if (deck.isEmpty()) {
-            deck += all.indices.shuffled(random)
-            if (all.size > 1 && deck.first() == last[array]) deck += deck.removeFirst()
-        }
-        val at = deck.removeFirst()
-        last[array] = at
-        return String.format(TURKISH, all[at], *args)
+        return String.format(TURKISH, all[said.next(NAMES.getValue(array), all.size)], *args)
     }
 
     private companion object {
         val TURKISH: java.util.Locale = java.util.Locale.forLanguageTag("tr")
+
+        /** Sayı kimlikleri sürümden sürüme değişir; saklanan ad değişmez. */
+        val NAMES = mapOf(
+            R.array.dj_morning to "morning", R.array.dj_day to "day", R.array.dj_evening to "evening", R.array.dj_night to "night",
+            R.array.dj_now to "now", R.array.dj_now_plain to "now_plain", R.array.dj_repeat to "repeat", R.array.dj_repeat_plain to "repeat_plain",
+            R.array.dj_throwback to "throwback", R.array.dj_throwback_plain to "throwback_plain", R.array.dj_artist to "artist", R.array.dj_liked to "liked",
+            R.array.dj_unheard to "unheard", R.array.dj_decade to "decade", R.array.dj_discover to "discover", R.array.dj_discover_plain to "discover_plain",
+            R.array.dj_release to "release", R.array.dj_request to "request", R.array.dj_changed to "changed", R.array.dj_about_place to "about_place",
+            R.array.dj_about_year to "about_year", R.array.dj_sign to "sign",
+        )
     }
 }

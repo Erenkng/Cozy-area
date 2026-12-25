@@ -6,6 +6,7 @@ import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.audio.BaseAudioProcessor
 import androidx.media3.common.util.UnstableApi
 import com.eren.muzik.mix.Mix
+import com.eren.muzik.mix.ReadyMix
 import com.eren.muzik.mix.Pcm
 import com.eren.muzik.mix.Resampler
 import java.nio.ByteBuffer
@@ -70,12 +71,10 @@ class MixProcessor(
     /** Geçen süre, milisaniye. */
     private val clockMs: () -> Long = { 0 },
     /** Karışım başlayınca kendisi, yarıda kesilince null; oynatma iş parçacığında. */
-    private val onMix: (Ready?) -> Unit = {},
+    private val onMix: (ReadyMix?) -> Unit = {},
 ) : BaseAudioProcessor() {
-    class Ready(val from: String, val to: String, val mix: Mix)
-
     /** Sıradaki geçiş; çalan şarkı değişince ya da sıra değişince yenilenir. */
-    @Volatile var ready: Ready? = null
+    @Volatile var ready: ReadyMix? = null
 
     /** Çalma hızı; atarken çıkışa o kadar hızlı ses gerekir. */
     @Volatile var speed = 1f
@@ -92,7 +91,7 @@ class MixProcessor(
     private enum class Step { PASS, PLAY, DROP }
 
     private var step = Step.PASS
-    private var now: Ready? = null
+    private var now: ReadyMix? = null
     private var song: String? = null
 
     /** Gelen karelerin şarkıdaki yeri. */
@@ -249,7 +248,7 @@ class MixProcessor(
     }
 
     /** Karışımın başındayız. [played] eksiyse o kadar kare daha giden olduğu gibi çalar. */
-    private fun begin(next: Ready) {
+    private fun begin(next: ReadyMix) {
         val shift = find(next.mix.markA, (Mix.MARK_LEAD - EARLY).toInt())
         if (shift == null) {
             refused = true

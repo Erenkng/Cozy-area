@@ -21,14 +21,32 @@ class DjLinesTest {
             "dj_now" to arrayOf<Any>("Mavi Kedi"), "dj_repeat" to arrayOf<Any>("Gece Treni", 7), "dj_throwback" to arrayOf<Any>("Mavi Kedi", 3), "dj_artist" to arrayOf<Any>("Mavi Kedi"), "dj_decade" to arrayOf<Any>(1990),
             "dj_discover" to arrayOf<Any>("Mavi Kedi"), "dj_release" to arrayOf<Any>("Mavi Kedi"), "dj_request" to arrayOf<Any>("Mavi Kedi"), "dj_about_place" to arrayOf<Any>("Mavi Kedi", 1994, "İzmir"), "dj_about_year" to arrayOf<Any>("Mavi Kedi", 1994),
         )
-        assertEquals(21, arrays.size)
+        assertEquals(22, arrays.size)
+        assertTrue("toplam ${arrays.values.sumOf { it.size }}", arrays.values.sumOf { it.size } >= 1_000)
+        assertEquals("başka kümede yinelenen", emptyList<String>(), arrays.values.flatten().groupBy { it }.filterValues { it.size > 1 }.keys.toList())
         for ((name, lines) in arrays) {
-            assertTrue("$name: ${lines.size}", lines.size >= 3)
+            assertTrue("$name: ${lines.size}", lines.size >= 15)
             assertEquals("$name yineleniyor", lines.size, lines.toSet().size)
             for (line in lines) {
                 val said = String.format(java.util.Locale.forLanguageTag("tr"), line, *args[name].orEmpty())
                 assertTrue("$name: $said", '%' !in said && said.length <= 130 && said.last() in ".?")
             }
         }
+    }
+
+    @Test
+    fun `soylenen kumesi bitene kadar yinelenmez kapanip acilinca da`() {
+        val file = File.createTempFile("dj-soz", ".txt").apply { delete() }
+        val first = SaidLines(file, kotlin.random.Random(1))
+        val said = List(30) { first.next("now", 50) }
+        // Uygulama yeniden açıldı.
+        val second = SaidLines(file, kotlin.random.Random(2))
+        val rest = List(20) { second.next("now", 50) }
+        assertEquals((0 until 50).toSet(), (said + rest).toSet())
+        // Baştan başlarken son söylenenler hemen gelmez.
+        assertTrue(second.next("now", 50) !in rest.takeLast(5))
+        assertEquals(0, second.next("tek", 1))
+        assertEquals(0, second.next("tek", 1))
+        file.delete()
     }
 }

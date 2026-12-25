@@ -16,18 +16,6 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
-/** Konuşan. Testte sahtesi kullanılır. */
-interface DjSpeaker {
-    /** Türkçe ses var mı? İlk çağrıda motor açılır. */
-    suspend fun ready(): Boolean
-
-    /** Söylenen sözcük sayısı; ekrandaki plak bununla kıpırdar. */
-    val word: StateFlow<Int>
-
-    /** Cümle bitince ya da iptal edilince döner. */
-    suspend fun say(text: String)
-}
-
 /** Telefonun kendi seslendirmesi. Yalnız internetsiz çalışan Türkçe ses: söylenen hiçbir şey dışarı gitmez. */
 class DjVoice(private val context: Context) : DjSpeaker {
     private val turn = Mutex()

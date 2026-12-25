@@ -22,6 +22,7 @@ class LyricsTranslationTest {
         override suspend fun get(songId: Long) = rows[songId]
         override suspend fun save(lyrics: LyricsEntity) { rows[lyrics.songId] = lyrics }
         override suspend fun replaceTranslation(songId: Long, content: String?, translation: String, source: String) { rows.computeIfPresent(songId) { _, row -> if (row.content == content) row.copy(translation = translation, translationSource = source, translationEdited = false) else row } }
+        override suspend fun sameTranslated(songId: Long, content: String) = rows.values.find { it.songId != songId && it.content == content && it.translation != null }
         override suspend fun setTranslation(songId: Long, translation: String, source: String?) { rows[songId] = rows.getValue(songId).copy(translation = translation, translationSource = source) }
         override suspend fun editTranslation(songId: Long, translation: String) { rows[songId] = rows.getValue(songId).copy(translation = translation, translationEdited = true) }
         override suspend fun clearTranslations() = rows.keys.toList().forEach { rows[it] = rows.getValue(it).copy(translation = null) }
@@ -61,6 +62,35 @@ class LyricsTranslationTest {
         assertEquals(LyricsTranslation.Result.Done, ensure())
         assertEquals(listOf("en:Rain on the window", "", "en:Cats on the roof"), rows[1]!!.translation!!.split('\n'))
         ensure()
+        assertEquals(1, calls)
+    }
+
+    @Test
+    fun `soz yenilenince ayni satirlar yeniden cevrilmez`() {
+        ensure()
+        val fresh = Lyrics.parse("[00:01.00]Rain on the window!\n[00:03.00]A brand new line here\n[00:05.00]Cats on the roof")!!
+        rows[1] = LyricsTranslation.carry(rows[1], LyricsEntity(1, "found", "lrclib", content = fresh.toText(), fetchedAt = 1))
+        assertEquals(listOf("en:Rain on the window", "", "en:Cats on the roof"), rows[1]!!.translation!!.split('\n'))
+        assertEquals(LyricsTranslation.HALF, rows[1]!!.translationSource)
+        runBlocking { translation.ensure(1, fresh) }
+        assertEquals("yalnız yeni satır", listOf("en:Rain on the window", "en:A brand new line here", "en:Cats on the roof"), rows[1]!!.translation!!.split('\n'))
+        assertNull(rows[1]!!.translationSource)
+        runBlocking { translation.ensure(1, fresh) }
+        assertEquals(2, calls)
+        // Yalnız zamanları değişen söz çevirisini olduğu gibi taşır.
+        val moved = Lyrics.parse("[00:02.00]Rain on the window!\n[00:04.00]A brand new line here\n[00:06.00]Cats on the roof")!!
+        val kept = LyricsTranslation.carry(rows[1], LyricsEntity(1, "found", "dosya", content = moved.toText(), fetchedAt = 2))
+        assertEquals(rows[1]!!.translation, kept.translation)
+        assertNull(kept.translationSource)
+        assertNull("bambaşka söz", LyricsTranslation.carry(rows[1], LyricsEntity(1, "found", "x", content = "[00:01.00]Nothing in common", fetchedAt = 3)).translation)
+    }
+
+    @Test
+    fun `sonradan inen ayni sarki cevirisini hazir bulur`() {
+        ensure()
+        rows[2] = rows[1]!!.copy(songId = 2, translation = null)
+        runBlocking { translation.ensure(2, lyrics) }
+        assertEquals(rows[1]!!.translation, rows[2]!!.translation)
         assertEquals(1, calls)
     }
 

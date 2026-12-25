@@ -86,7 +86,7 @@ Yaylar ve süreler `ui/motion/Motion.kt` içinde. Sistem animasyonları kapalıy
 
 ## Tablet
 
-İki elle, alt köşelerinden tutarken: bir köşede sekmeler ve geri (76 x 68 dp), ötekinde kadran. Kadranda çal 100 dp, çevresinde sürüklenen ilerleme yayı, dışında sıra, önceki, beğen, sonraki, söz; hepsi köşeden ölçülür. Yukarısı yalnız bakmak içindir. Ekran iki eşit sayfadır: sekmelerin yanında sayfa, öteki yanda oynatıcı; kapak panele erir ve şarkılar arasında karışır. Sözler sayfanın yerinde açılır. Dar tablette oynatıcı altta banttır.
+İki elle, alt köşelerinden tutarken: bir köşede sekmeler, Ayarlar ve geri (76 x 68 dp), ötekinde kadran. Kadranda çal 100 dp, çevresinde sürüklenen ilerleme yayı, dışında sıra, önceki, beğen, sonraki, söz; hepsi köşeden ölçülür. Yukarısı yalnız bakmak içindir. Ekran iki eşit sayfadır: sekmelerin yanında sayfa, öteki yanda oynatıcı; kapak panele erir ve şarkılar arasında karışır. Sözler sayfanın yerinde açılır. Dar tablette oynatıcı altta banttır.
 
 ## Albüm sayfası
 
@@ -99,3 +99,10 @@ Telefonlar değince ekranın tam ortasında bembeyaz bir ışık açılır, ekra
 ## DJ küresi
 
 DJ'in yüzü kapağın renkleriyle dolu, akan bir küre ve üç yumuşak halkadır (`DjOrb`). Dururken nefes alır, vuruşta kabarır. Konuşurken her sözcük küreyi iter, itki halkalara sırayla geçer. Hava değişince küre büzülüp dışarı bir dalga salar. Tam ekran oynatıcıda DJ konuştuğu sürece kapağın yerini küre ve söylediği söz alır, susunca kapak döner. Ana ekrandaki kartta küçüğü durur. Oynatıcıda beyaz DJ hapı havayı değiştirir. Animasyonlar kapalıysa küre durgundur.
+
+## Bilgisayar
+
+Renk kuralı telefonla aynı: zemin kapaktan gelir, düğmeler beyaz hap. Eren'in seçtiği yerleşim: 5 Sütunlar (açılış) + 2 İnce ray + 10 Sinema + 7 Kapak akışı + 11 Söz duvarı + 17 Karıştırma masası + 18 Arama merkezli + 20 Harita + 21 Yan pencere.
+
+- Fare üstüne gelince görünen her düğmenin sağ tık menüsünde de karşılığı vardır; her sayfa klavyeyle gezilir.
+- Alttaki oynatıcı en çok 800 dp enindedir ve ortada yüzer: iki ucu bir bakışta görülür. Kapağın renkleri içinde akar; sayfa altına doğru aşama aşama bulanıklaşıp koyulaşır (`bottomHaze`). Pencere 560 dp'den daralınca yan pencere görünümüne geçer.

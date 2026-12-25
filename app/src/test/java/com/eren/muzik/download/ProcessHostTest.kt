@@ -17,7 +17,7 @@ class ProcessHostTest {
     private val tree = ProcessTree(signal = { pid, signal ->
         ProcessBuilder("kill", "-$signal", "$pid").redirectErrorStream(true).start().waitFor()
     })
-    private val host = ProcessHost(tree)
+    private val host = ProcessHost(tree::killTree)
 
     @Before
     fun needsProc() = assumeTrue(File("/proc/self/stat").exists())

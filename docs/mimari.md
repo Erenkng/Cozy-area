@@ -503,7 +503,7 @@ Mini oynatıcıdan tam ekrana geçiş parmağı izler, yarıda bırakılabilir v
 ## 0.25.1 düzeltmeleri (25.12.2026)
 
 - **Son kullanılanlardan silinince** çalma durur ve servis kapanır (Eren istedi); kaldığı yer kaydedilir.
-- **Oynatıcı düğmeleri** her şarkıda aynı yerdedir: iki satırlık ad aşağı değil yukarı, kapağın eridiği yere taşar (`secondLineUp`).
+- **Oynatıcı düğmeleri** her şarkıda aynı yerdedir: ad hep tek satırdır, sığmayan kayarak okunur (`RunningTitle`). İkinci satır yukarı taşınca canlı söz satırına ve "Karıştırılıyor"a biniyordu.
 - **Büyük ekranın oynatıcı paneli** telefondakiyle aynı kapağı kullanır (`MixingCovers`): kapak panele erir, şarkı değişince biri ötekine karışır.
 - **Yaklaştırıp paylaşma** Eren'in denemesinde çalışmadı. Bulunan hatalar: Paylaş sayfasında okuma modu konuşmanın ortasında kapanabiliyordu; ağı kuran taraf adres gelmeden dinlemeye kalkıp vazgeçiyordu; katılan tarafın ilk başarısız denemesi Android'de iki dakika açık kalıp yenilerini engelliyordu. Karşıdaki telefon cevap vermezse artık sebebi yazılır.
 - **Kodla paylaşma:** NFC'nin düğme karşılığı. Biri 8 harfli kodu gösterir, öteki yazar; ağ adı, parola ve gizli değer koddan yavaş bir hesapla (PBKDF2, 150.000 tur) çıkar, kod gönderilmez. Telefonlar adlarını bağlanınca söyler (`ShareMessage.Me`).
@@ -525,6 +525,8 @@ Biten şarkı sıradakine karışır (`mix/`, `player/MixProcessor`). Ayar: Kapa
 ## Tablet (0.26.0)
 
 Eren'in isteği: katlanabilirdeki gibi yan yana iki eşit sayfa, ama sekmeler yanda (`TabletShape.WIDE`, 780 dp ve üstü; yatay da dik de). Daha dar dik tablette iki sayfa sığmaz, oynatıcı altta bant kalır.
+
+0.31.0: paneller saatin altında başlar (`topInset`), sekmelerle birlikte görev çubuğunun üstünde aynı çizgide biter (`bottomInset`). Panel 500 dp ve genişse ad, süre ve üç nokta kadranın yanına iner, kapak büyür. Kadranın uçtaki düğmeleri panelin iki kenarına, çal düğmesiyle aynı uzaklıktadır (`FIRST` 12 derece).
 
 ## Yayın (25.12.2026)
 
@@ -604,3 +606,31 @@ Eren yirmi seçenekten on ikisini seçti (1, 2, 3, 4, 5, 7, 12, 13, 15, 16, 17, 
 - Ayarlardaki dil adları ve sayımı arka planda hazırlanır.
 - **Sayfalar sekme başına tutulur** (`PageStacks`); aynı sekmeye yeniden basmak yığını boşaltır.
 - **Sayfa geçişi:** yeni sayfa kurulduktan iki kare sonra kayar; kayan sayfa `CompositingStrategy.Offscreen` ile tek resimdir, alttaki sayfanın bulanıklığı bir kez alınan küçük resimdir. Sayfa renkleri (`rememberListColors`) saklanır ve ilk gelişte akmadan yerine oturur. `rememberCoverShade` ve gezinmenin rengi çizerken okunur; şarkı değişince ekran yeniden kurulmaz.
+
+## 0.31.0: tanıma, DJ, geçiş, mix (25.12.2026)
+
+- **Şarkı kimliği** (`tags/SongIdentity`): etiketteki sanatçıya körü körüne inanılmaz; videodan inen dosyada orada kanal yazar. Ad bütün olası biçimlerde okunur (tire, ters sıra, tırnak, "by", alt çizgi, albüm araya girmiş), her okuma Deezer araması ile sınanır. Kazanan, yazının en çoğunu açıklayan ve süresi 35 saniye içinde tutan şarkıdır; emin olunamazsa dokunulmaz. Cover, karaoke ve benzeri adlar değiştirilmez. Albüm ve kapak ancak süre 5 saniye içinde tutuyorsa alınır. Elle düzenlenen şarkıya dokunulmaz, dosya değişmez.
+- `identity_version` ayarı değişince herkes bir kez daha sorulur. İnternetsizken kütüphanede en az iki şarkısı olan sanatçı adı adın içinde aranır (`NameCleaner`).
+- **Çeviri kaybolmaz:** söz yenilenirken (`LyricsTranslation.carry`) aynı kalan satırlar çevirisini korur; kalan satır varsa kaynak `yarim` olur ve yalnız onlar çevrilir. Aynı söz başka kayıtta çevrilmişse oradan alınır.
+- **DJ'in sözleri** 1000'i aşkındır (`dj_*`). `SaidLines` söylenenlerin yerini `dj-soylenen.txt` içinde tutar; küme bitmeden hiçbiri yinelenmez.
+- **Vuruş ve ölçü** (`mix/BeatFinder`): tempo 50 saniyeden, vuruşların yeri karışımın geçeceği 16 saniyeden okunur; vuruşlar tek tek izlenir, "bir"in yeri 16 özellikle (davul, bas, akor ve tını değişimi) bulunur. `trust` ve `bar` artık 0-1 arası ihtimaldir, ağırlıklar elle işaretli 500 parçadan (GTZAN-Rhythm). Eski ölçümler (`method` 0) kullanılmaz, yeniden ölçülür; veritabanı 9.
+- **Efektler** (`MixStyle`): `BLEND` iki taraf da kesinse; `SOFT` ölçü başı kesin değilse, kısa ve gelenin davulu geç; tempolar uymuyorsa ya da tonlar çatışıyorsa sırayla `ROLL` (sıklaşan döngü), `ECHO`, `BRAKE` (duran plak); hiçbiri olmuyorsa `FADE`.
+- **Mix kapağı** (`components/MixArt`) iki uygulamada ortaktır. Son mixler ayarlarda durur (`PastMixes`). Mix hazırlanırken `LocalMaking` doludur; oynatıcıdaki ses biçimi hapının yerine `GlowPill` gelir.
+
+## Bilgisayar uygulaması (25.12.2026)
+
+Eren'in kararı: Windows için yerel uygulama, Electron değil. **Compose Desktop**; sesi çözmek için **ffmpeg**, Windows'un kilidi ve medya tuşları için **JNA** (onaylandı). Bölüm 2'deki "tek Gradle modülü" kuralından sapma: ikinci modül `:desktop`.
+
+- **Kod kopyalanmaz.** `desktop/build.gradle.kts` içindeki `sharedFiles`, `app` içindeki Android'e bağlı olmayan dosyaları olduğu gibi derler: veritabanı (aynı şema, `BundledSQLiteDriver`), sıra kuralları, DJ, mix, karışım, sözler, katalog, YouTube, indirme, akan sözler ve gölgelendiriciler. Bu dosyalara Android sınıfı girerse bilgisayar uygulaması derlenmez; Android'e bağlı yarılar ayrı dosyadadır (`EqualizerProcessor`, `BeatSink`, `SoundScanWorker`, `MlKitTranslator`, `KeystoreApiKeyStore`, `PlaybackErrors`).
+- **Metinler** telefonun `strings.xml` dosyasından okunur; yalnız bilgisayarda geçenler `desktop/src/main/resources/pc/strings.xml` içinde.
+- **Küçük köprüler** (`android.content.res.Resources`, `android.graphics.RuntimeShader`, `stringResource` gibi) aynı adla `desktop/src/main/kotlin` altındadır.
+- **Ses motoru** (`pc/audio/Engine`): tek iş parçacığı 10 ms'lik parçalar hazırlar. ffmpeg ayrı süreçte çözer (48 kHz, iki kanal, 32 bit), 6 saniye önden okunur. Şarkılar arasında boşluk yoktur; karışım (`MixRender`) aynı çözücüden okunduğu için kare kare oturur. Opus sarınca 8 ms kaydığından baştan çözülüp atlanır. Ses aygıtı susarsa yenisi açılır.
+- **Çevrimiçi ses** çalarken diske iner (`OnlineFiles`, en çok 2 GB), bitince her yerine sarılır ve internetsiz çalar.
+- **yt-dlp** telefondaki gibi python ile çalışan tek dosyadır, açık motor (`HotEngine`) ortaktır. Güncellemesi yt-dlp'nin kendi sayfasından, parmak izi denetlenerek iner.
+- **Gizli anahtarlar** Windows'ta DPAPI ile şifrelenir; başka sistemde diske yazılmaz.
+- **Yerleşim** (Eren'in seçimi): solda simge rayı; kitaplık üç sütun (`ColumnsPage`, uygulama burada açılır), ana sayfa sinema (`HomePage`), albümler kapak akışı (`FlowPage`), şarkı ekranı söz duvarı (`Stage`), DJ masası (`DeskPage`, kol `Engine.slide` ile gerçek karışımı yürütür), arama kutusu (`FindBox`, komut da anlar), harita (`MapPage`: sakin solda, hareketli sağda; çok dinlenen yukarıda), telefon boyunda yan pencere (`Mini`).
+- **Gölgelendirici fırçası** her çizimde yeniden kurulur (`drawRect(ShaderBrush(shader))`). Compose fırçanın ilk gölgelendiricisini saklar; Android'de aynı nesnenin değerleri değiştiği için sorun yoktur, bilgisayarda zemin ilk karede donar.
+- **Telefonla bağ** (`link` paketi, iki uygulamada ortak): bilgisayar 47831 numaralı UDP kapısında yalnız adını ve TCP kapısını söyler. Hat, iki tarafın da bildiği sırla kurulur; sır gönderilmez (HMAC ile kanıtlanır, önce bağlanan kanıtlar), her yönün AES-GCM anahtarı bağlantı başına yenidir. İlk sır ekrandaki 8 haneli kodtan türetilir (10 dakika, beş yanlışta değişir), sonra bilgisayarın ürettiği kalıcı sır geçer; telefonda Keystore'da, bilgisayarda DPAPI ile saklanır. Yerel ağ dışından gelen bağlantı kapatılır.
+- **Eşitleme tek yönlüdür**, telefondan bilgisayara, yedek biçimiyle (`BackupRepo`). Üstüne ekler, hiçbir şeyi silmez; ayarlar geçmez. Bağlanınca ve en çok on dakikada bir yapılır. Telefon yalnız uygulama ekrandayken bağlanır; çalma ve kitaplık bu bağa bağlı değildir.
+- **Dosyalar:** ayarlar, veritabanı ve kapaklar `%LOCALAPPDATA%\MuzikVeri` içinde. Kurulum `Muzik` klasöründedir ve güncellenirken silinir; ikisi bir araya konmaz. Uygulama aynı anda bir kez açılır (`acik.kilit`).
+- **Kurulum dosyası** `.github/workflows/pc.yml` ile GitHub'ın Windows makinesinde derlenir. ffmpeg (LGPL), gömülü Python, yt-dlp ve quickjs-ng orada indirilir, parmak izi ya da imzası denetlenir. Kurulan uygulama `--kontrol` ile kendini dener (`SelfCheck`); geçmezse yayınlanmaz. Dosya kod imzalı değildir, Windows ilk açılışta uyarır.

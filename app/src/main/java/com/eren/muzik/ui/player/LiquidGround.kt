@@ -46,7 +46,6 @@ internal fun LiquidGround(colors: List<State<Color>>, clock: State<Float>, beat:
 @Stable
 internal class Liquid {
     private val shader = RuntimeShader(LIQUID_GROUND)
-    private val brush = ShaderBrush(shader)
 
     fun draw(scope: DrawScope, at: Rect, corner: Float, colors: List<State<Color>>, time: Float, beat: BeatFlow, alpha: Float = 1f) = with(scope) {
         if (at.width < 1f || at.height < 1f) return@with
@@ -54,7 +53,7 @@ internal class Liquid {
         shader.setFloatUniform("time", time + beat.push.floatValue)
         shader.setFloatUniform("pulse", beat.pulse.floatValue)
         colors.forEachIndexed { i, color -> eye(color.value).let { shader.setFloatUniform("c$i", it[0], it[1], it[2]) } }
-        translate(at.left, at.top) { drawRoundRect(brush, size = at.size, cornerRadius = CornerRadius(corner), alpha = alpha) }
+        translate(at.left, at.top) { drawRoundRect(ShaderBrush(shader), size = at.size, cornerRadius = CornerRadius(corner), alpha = alpha) }
     }
 }
 

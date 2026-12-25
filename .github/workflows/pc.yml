@@ -1,0 +1,131 @@
+# Bilgisayar uygulamasının Windows kurulum dosyası: araçları toplar, dener, kurar, kurulu halini kendine denetir.
+# Çekme isteğinde yalnız dener; yayın hattı (yayin.yml) çağırınca dosyayı sürüme ekler.
+name: Bilgisayar
+
+on:
+  pull_request:
+    paths: ["desktop/**", "app/src/main/java/**", ".github/workflows/pc.yml"]
+  workflow_call:
+    inputs:
+      surum:
+        description: Dosyanın ekleneceği sürüm
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pc-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: actions/setup-python@v5
+        id: python
+        with:
+          python-version: "3.14"
+
+      - name: Araçları topla
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $to = New-Item -ItemType Directory -Force desktop/araclar/windows
+          $tmp = New-Item -ItemType Directory -Force "$env:RUNNER_TEMP/arac"
+          # Her dosya, GitHub'ın o sürüm için bildirdiği parmak iziyle karşılaştırılır.
+          function Get-Asset($repo, $name, $path) {
+            $asset = (gh api "repos/$repo/releases/latest" | ConvertFrom-Json).assets | Where-Object { $_.name -like $name } | Select-Object -First 1
+            if (-not $asset) { throw "$repo içinde $name yok" }
+            Invoke-WebRequest $asset.browser_download_url -OutFile $path
+            $sum = 'sha256:' + (Get-FileHash $path -Algorithm SHA256).Hash.ToLower()
+            if (-not $asset.digest -or $sum -ne $asset.digest) { throw "$name parmak izi tutmuyor" }
+            Write-Host "$repo $($asset.name) $sum"
+          }
+          Get-Asset 'yt-dlp/yt-dlp' 'yt-dlp' "$to/yt-dlp"
+          Get-Asset 'quickjs-ng/quickjs' 'qjs-windows-x86_64.exe' "$to/qjs.exe"
+          # Paylaşımlı derleme: iki program aynı kitaplıkları kullanır, kurulum yarıya iner.
+          Get-Asset 'BtbN/FFmpeg-Builds' 'ffmpeg-n*-win64-lgpl-shared-*.zip' "$tmp/ffmpeg.zip"
+          Expand-Archive "$tmp/ffmpeg.zip" "$tmp/ffmpeg"
+          Get-ChildItem "$tmp/ffmpeg" -Recurse -Include ffmpeg.exe, ffprobe.exe, *.dll | Copy-Item -Destination $to
+          Get-ChildItem "$tmp/ffmpeg" -Recurse -Include LICENSE.txt | Copy-Item -Destination "$to/ffmpeg-lisans.txt"
+          # Python'ın gömülü hali; python.org'dan, imzası denetlenerek.
+          $v = '${{ steps.python.outputs.python-version }}'
+          Invoke-WebRequest "https://www.python.org/ftp/python/$v/python-$v-embed-amd64.zip" -OutFile "$tmp/python.zip"
+          Expand-Archive "$tmp/python.zip" "$to/python"
+          $sign = Get-AuthenticodeSignature "$to/python/python.exe"
+          if ($sign.Status -ne 'Valid' -or $sign.SignerCertificate.Subject -notmatch 'Python Software Foundation') { throw 'Python imzası geçersiz' }
+          Get-ChildItem $to -Recurse -File | Measure-Object Length -Sum | ForEach-Object { "Araçlar: {0:N0} MB" -f ($_.Sum / 1MB) }
+
+      - name: Dene ve paketle
+        run: |
+          $env:PATH = "$pwd/desktop/araclar/windows;$env:PATH"
+          ./gradlew.bat --console=plain :desktop:test :desktop:packageMsi
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+      - name: Kur ve kurulu halini dene
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $msi = Get-ChildItem desktop/build/compose/binaries/main/msi/*.msi | Select-Object -First 1
+          "{0} {1:N0} MB" -f $msi.Name, ($msi.Length / 1MB)
+          $setup = Start-Process msiexec -ArgumentList '/i', "`"$($msi.FullName)`"", '/qn', '/l*', "$env:RUNNER_TEMP\kurulum.txt" -Wait -PassThru
+          if ($setup.ExitCode) { Get-Content "$env:RUNNER_TEMP\kurulum.txt" -Tail 40; throw "Kurulmadı: $($setup.ExitCode)" }
+          $exe = Get-ChildItem "$env:LOCALAPPDATA\Muzik", "$env:LOCALAPPDATA\Programs\Muzik", "$env:ProgramFiles\Muzik" -Filter Muzik.exe -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $exe) { throw 'Kurulan uygulama bulunamadı' }
+          $exe.FullName
+          New-Item -ItemType Directory -Force deneme | Out-Null
+          $run = Start-Process $exe.FullName -ArgumentList '--kontrol', "`"$pwd\deneme`"" -PassThru
+          $null = $run.Handle
+          if (-not $run.WaitForExit(180000)) { $run.Kill(); Get-Content deneme/sonuc.txt -ErrorAction SilentlyContinue; throw 'Deneme bitmedi' }
+          Get-Content deneme/sonuc.txt -Encoding utf8
+          if ($run.ExitCode) { throw 'Kurulu uygulama denemeyi geçemedi' }
+          # Olağan açılış: pencere gelir, kapatınca kendiliğinden biter. Kaldırınca kullanıcının verisi durur.
+          $data = "$env:LOCALAPPDATA\MuzikVeri"
+          $app = Start-Process $exe.FullName -PassThru
+          $null = $app.Handle
+          for ($i = 0; $i -lt 40; $i++) { Start-Sleep 1; $window = Get-Process Muzik -ErrorAction SilentlyContinue | Where-Object MainWindowTitle; if ($window -or $app.HasExited) { break } }
+          if (-not $window) { throw 'Pencere açılmadı' }
+          Start-Sleep 5
+          if ($app.HasExited) { throw "Kendiliğinden kapandı: $($app.ExitCode)" }
+          "Pencere $i saniyede geldi: $($window.MainWindowTitle), bellek {0:N0} MB" -f ($window.WorkingSet64 / 1MB)
+          $null = $window.CloseMainWindow()
+          if (-not $app.WaitForExit(15000)) { throw 'Pencere kapanınca uygulama bitmedi' }
+          if (-not (Get-ChildItem $data -Recurse -Filter *.db)) { throw 'Kitaplık yazılmadı' }
+          Start-Process msiexec -ArgumentList '/x', "`"$($msi.FullName)`"", '/qn' -Wait
+          if (Test-Path $exe.FullName) { throw 'Kaldırılmadı' }
+          if (-not (Get-ChildItem $data -Recurse -Filter *.db)) { throw 'Kaldırınca kitaplık da silindi' }
+          "Kaldırıldı, veri duruyor."
+          Copy-Item $msi.FullName muzik-pc.msi
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bilgisayar
+          path: |
+            muzik-pc.msi
+            deneme/*.png
+            deneme/sonuc.txt
+          retention-days: 7
+
+      - name: Sürüme ekle
+        if: inputs.surum
+        env:
+          SURUM: ${{ inputs.surum }}
+        run: |
+          Move-Item muzik-pc.msi "muzik-pc-$env:SURUM.msi"
+          gh release upload "v$env:SURUM" "muzik-pc-$env:SURUM.msi" --clobber

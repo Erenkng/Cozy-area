@@ -366,7 +366,5 @@ private fun PlayableSong.toQueueSong(now: Long) = QueueSong(
     addedAt,
 )
 
-/** DJ'in sırası. */
-val DJ = PlayContext("dj")
 
 private const val JUST_PLAYED_MS = 6L * 60 * 60 * 1000

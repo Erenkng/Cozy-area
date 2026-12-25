@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.chart
 
+import com.eren.muzik.ui.radio.ArtistMix
 import androidx.compose.foundation.shape.CircleShape
 import com.eren.muzik.ui.components.CoverHero
 import com.eren.muzik.core.TextKey
@@ -147,6 +148,7 @@ fun ChartScreen(
                     }
                 }
             }
+            if (isArtist && list != null) item("mix") { ArtistMix(list.title, list.coverUrl?.let { url -> { place -> RemoteImage(url, viewModel::thumbnail, place) } }) }
             if (isArtist) latestRelease(shelf, viewModel::thumbnail, onOpen)
             if (isArtist && songs.isNotEmpty()) item("popular") { ShelfHeading(R.string.artist_popular) }
             itemsIndexed(if (showAll) songs else songs.take(5), key = { _, song -> song.id }) { i, song ->

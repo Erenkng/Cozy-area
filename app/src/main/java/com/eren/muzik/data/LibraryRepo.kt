@@ -59,6 +59,8 @@ class LibraryRepo(private val dao: SongDao) : LibraryStore {
     /** Bulunamayanlar bir ay sonra yeniden denenir. */
     suspend fun untagged(limit: Int, now: Long): List<TagTarget> = dao.untagged(now - FORGOTTEN_MS, limit)
 
+    suspend fun forgetTagged() = dao.forgetTagged()
+
     fun untaggedCount(): Flow<Int> = dao.untaggedCount()
 
     suspend fun coverTargets(all: Boolean): List<CoverCandidate> = dao.coverTargets(all)

@@ -1,5 +1,6 @@
 package com.eren.muzik
 
+import com.eren.muzik.link.PcLink
 import com.eren.muzik.car.CarSources
 import com.eren.muzik.car.CarLibrary
 import com.eren.muzik.car.CarArt
@@ -96,6 +97,7 @@ import com.eren.muzik.lyrics.LrcLib
 import com.eren.muzik.lyrics.LyricsRepo
 import com.eren.muzik.net.Http
 import com.eren.muzik.settings.SettingsStore
+import com.eren.muzik.settings.settingsFile
 import com.eren.muzik.stream.AudioResolver
 import com.eren.muzik.stream.OnlineSongs
 import com.eren.muzik.stream.PlaybackSources
@@ -157,7 +159,8 @@ class AppContainer(private val context: Context) {
         .collectLatest { ready ->
             if (!ready) return@collectLatest
             // Önce etiket: sanatçısı düzelen şarkının sözü ve fotoğrafı da bulunabilsin.
-            songTagger.complete(if (isMetered()) 10 else 80)
+            settings.onNewIdentity { libraryRepo.forgetTagged() }
+            songTagger.complete(if (isMetered()) 15 else 250)
             songTagger.refreshCovers(if (isMetered()) 5 else 60, all = false, ::isPoorCover)
             artistInfoRepo.refreshStale(if (isMetered()) 5 else 25)
             lyricsRepo.fill(if (isMetered()) 5 else 40)
@@ -183,7 +186,7 @@ class AppContainer(private val context: Context) {
     private fun isMetered() = context.getSystemService(ConnectivityManager::class.java).isActiveNetworkMetered
 
     val sleepTimer = SleepTimer(clock)
-    val settings = SettingsStore(context)
+    val settings = SettingsStore(context.settingsFile)
     val coverStore = CoverStore(context)
     val libraryScanner by lazy {
         LibraryScanner(MediaStoreAudioSource(context.contentResolver), libraryRepo, coverStore)
@@ -244,7 +247,7 @@ class AppContainer(private val context: Context) {
                     null
                 }
             },
-            allowed = { settings.completeTags.first() },
+            allowed = { settings.completeTags.first() }, isPoor = ::isPoorCover,
         )
     }
     /** Kapak küçük ya da kare değil mi? */
@@ -291,7 +294,7 @@ class AppContainer(private val context: Context) {
         Updater(context, http, { settings.autoUpdate.first() }, { settings.updateCheckedAt.first() }, settings::setUpdateCheckedAt, clock::wallMs)
     }
 
-    private val djLines by lazy { DjLines(context.resources) }
+    private val djLines by lazy { DjLines(context.resources, File(context.filesDir, "dj-soylenen.txt")) }
     val djVoice by lazy { DjVoice(context) }
 
     val dj by lazy {
@@ -322,6 +325,7 @@ class AppContainer(private val context: Context) {
             },
             appScope,
             settled = { if (!screenOpen) playerConnection.release() },
+            made = settings::addPastMix,
         )
     }
 
@@ -338,6 +342,17 @@ class AppContainer(private val context: Context) {
     }
 
     val backupRepo by lazy { BackupRepo(database.careDao(), libraryRepo, collectionRepo, followedArtists, settings, clock::wallMs) }
+    /** Ev ağındaki bilgisayar: eşitleme ve kumanda. */
+    val pcLink by lazy {
+        PcLink(settings.pairedPc, settings::setPairedPc, KeystoreApiKeyStore(context, "bilgisayar"), { backupRepo.make().copy(settings = emptyMap()).toJson() }, { shareMe().name }, clock::elapsedMs)
+    }
+
+    /** Eşleşme ekranı kapansa da bağlantı sürsün. */
+    fun pairPc(code: String) = appScope.launch { pcLink.pair(code, appScope) }
+
+    /** Uygulama ekrandayken; eşleşme yoksa hiçbir şey yapmaz, ağa çıkmaz. */
+    suspend fun keepPcLink() = settings.pairedPc.map { it != null }.distinctUntilChanged().collectLatest { if (it) pcLink.keep() }
+
     val careRepo by lazy { CareRepo(database.careDao()) }
 
     private val shareLibrary by lazy {

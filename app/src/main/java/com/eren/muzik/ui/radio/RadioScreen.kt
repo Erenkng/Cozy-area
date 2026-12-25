@@ -1,5 +1,12 @@
 package com.eren.muzik.ui.radio
 
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.flowOf
+import com.eren.muzik.core.TextKey
+import com.eren.muzik.ui.components.mixIndex
+import com.eren.muzik.ui.components.MixCard
+import com.eren.muzik.radio.PastMix
 import com.eren.muzik.radio.GenreColors
 import android.app.Application
 import androidx.compose.animation.AnimatedVisibility
@@ -100,6 +107,8 @@ class RadioViewModel(app: Application) : AndroidViewModel(app) {
     fun start(seed: RadioSeed) = container.radio.start(seed)
     fun forgetProblem() = container.radio.forgetProblem()
     suspend fun thumbnail(url: String): File? = container.thumbnails.file(url)
+    val past: StateFlow<List<PastMix>> = container.settings.pastMixes.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    fun song(id: Long) = container.libraryRepo.song(id)
 
     /** Yazdıkça: önce şarkılar, yazı durunca YouTube listeleri. */
     fun type(query: String) {
@@ -160,10 +169,11 @@ fun RadioScreen(playing: PlayableSong?, onBack: () -> Unit, onList: (String) -> 
         }
         if (text.isBlank()) {
             if (playing != null) item("now") { FromSong(playing, state.working == null) { start(RadioSeed.Song(playing.id, playing.title)) } }
+            item("past") { PastMixes({ Heading(it) }, viewModel) }
             item("genres") { Heading(R.string.radio_genres_title) }
             items(names.indices.chunked(2), key = { it.first() }) { row ->
                 Row(Modifier.padding(16.dp, 6.dp), Arrangement.spacedBy(12.dp)) {
-                    row.forEach { i -> GenreMix(names[i], i, state.working == names[i], Modifier.weight(1f)) { start(RadioSeed.Text(names[i], searches[i])) } }
+                    row.forEach { i -> GenreMix(names[i], i, state.working == names[i], Modifier.weight(1f).height(128.dp)) { start(RadioSeed.Text(names[i], searches[i])) } }
                     if (row.size == 1) Spacer(Modifier.weight(1f))
                 }
             }
@@ -229,22 +239,77 @@ private fun FromSong(song: PlayableSong, enabled: Boolean, onStart: () -> Unit) 
     }
 }
 
-/** Türün düz renkli kartı; köşede iki plak birbirine karışır. */
+/** Türün mix kapağı. */
 @Composable
-internal fun GenreMix(name: String, index: Int, working: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    val source = remember { MutableInteractionSource() }
-    val (ground, one, two) = GenreColors.of(index)
-    Box(
-        modifier.height(92.dp).pressScale(source, 0.96f).clip(RoundedCornerShape(26.dp)).drawBehind {
-            drawRect(Color(ground))
-            // Yazının altına girmesin diye alt köşede.
-            val radius = size.height * 0.31f
-            val center = Offset(size.width - radius * 1.55f, size.height - radius * 0.62f)
-            listOf(one to Offset(-radius * 0.42f, 0f), two to Offset(radius * 0.62f, -radius * 0.22f)).forEach { (color, shift) -> drawCircle(Color(color), radius, center + shift, alpha = 0.85f, blendMode = BlendMode.Screen) }
-        }.clickable(source, null, role = Role.Button, onClick = onClick).padding(16.dp, 14.dp),
-    ) {
-        Text(name, style = MaterialTheme.typography.titleMedium, color = Color.White)
-        if (working) LinearProgressIndicator(Modifier.align(Alignment.BottomStart).width(56.dp), Color.White, Color.White.copy(alpha = 0.3f))
+internal fun GenreMix(name: String, index: Int, working: Boolean, modifier: Modifier, onClick: () -> Unit) = MixCard(name, null, index, modifier, working, onClick = onClick)
+
+private val CardSize = Modifier.size(158.dp, 184.dp)
+
+/** Son yapılan mixler; şarkıdan yapılanın plağında o şarkının kapağı. Hiç yoksa yer kaplamaz. */
+@Composable
+fun PastMixes(heading: @Composable (Int) -> Unit, viewModel: RadioViewModel = viewModel()) {
+    val past by viewModel.past.collectAsStateWithLifecycle()
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    if (past.isEmpty()) return
+    Column {
+        heading(R.string.mix_past)
+        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) { items(past, key = { "${it.songId}${it.name}" }) { mix -> PastCard(mix, state.working == mix.name, viewModel) } }
+    }
+}
+
+@Composable
+private fun PastCard(mix: PastMix, working: Boolean, viewModel: RadioViewModel) {
+    val song by remember(mix.songId) { mix.songId?.let(viewModel::song) ?: flowOf(null) }.collectAsStateWithLifecycle(null)
+    MixCard(mix.name, song?.artist, mixIndex(mix.name), CardSize, working, song?.let { found -> { place -> Cover(found.coverKey, found.coverColor, place, shape = CircleShape, crop = true) } }) {
+        viewModel.start(if (mix.songId != null && song == null) RadioSeed.Text(mix.name) else mix.seed)
+    }
+}
+
+/** Arama kutusu boşken: türlerin mixleri yan yana. */
+@Composable
+fun GenreMixes(viewModel: RadioViewModel = viewModel()) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val names = stringArrayResource(R.array.radio_genres)
+    val searches = stringArrayResource(R.array.radio_genre_searches)
+    Column {
+        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            itemsIndexed(names, key = { i, _ -> i }) { i, name -> GenreMix(name, i, state.working == name, CardSize) { viewModel.start(RadioSeed.Text(name, searches[i])) } }
+        }
+        RadioProgress(state)
+    }
+}
+
+/** Arama sonuçlarında: bulunan şarkıdan, bulunan sanatçılardan ve yazılan sözün kendisinden mix. */
+@Composable
+fun FoundMixes(query: String, best: YouTubeVideo?, artists: List<CatalogList>, onStart: () -> Unit, viewModel: RadioViewModel = viewModel()) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    fun start(seed: RadioSeed) {
+        onStart()
+        viewModel.start(seed)
+    }
+    Column {
+        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (best != null) item("best") {
+                MixCard(best.title, stringResource(R.string.mix_like), mixIndex(best.title), CardSize, state.working == best.title, { place -> RemoteImage(best.thumbnail, viewModel::thumbnail, place) }) { start(RadioSeed.Video(best)) }
+            }
+            items(artists.take(3), key = { "a${it.id}" }) { artist ->
+                MixCard(stringResource(R.string.mix_for, artist.title), stringResource(R.string.mix_endless), mixIndex(artist.title), CardSize, state.working == artist.title, { place -> RemoteImage(artist.coverUrl, viewModel::thumbnail, place) }) { start(RadioSeed.Text(artist.title)) }
+            }
+            if (artists.none { TextKey.norm(it.title) == TextKey.norm(query) }) item("text") {
+                MixCard(query, stringResource(R.string.mix_endless), mixIndex(query), CardSize, state.working == query) { start(RadioSeed.Text(query)) }
+            }
+        }
+        RadioProgress(state)
+    }
+}
+
+/** Sanatçı sayfasında, boydan boya. */
+@Composable
+fun ArtistMix(name: String, picture: (@Composable (Modifier) -> Unit)?, viewModel: RadioViewModel = viewModel()) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    Column {
+        MixCard(stringResource(R.string.mix_for, name), stringResource(R.string.mix_endless), mixIndex(name), Modifier.padding(16.dp, 18.dp, 16.dp, 0.dp).fillMaxWidth().height(116.dp), state.working == name, picture) { viewModel.start(RadioSeed.Text(name)) }
+        RadioProgress(state)
     }
 }
 
@@ -272,14 +337,14 @@ fun RadioShelf(onAll: () -> Unit, viewModel: RadioViewModel = viewModel()) {
             item("all") {
                 val source = remember { MutableInteractionSource() }
                 Column(
-                    Modifier.size(132.dp, 92.dp).pressScale(source, 0.96f).clip(RoundedCornerShape(26.dp)).background(Color.White).clickable(source, null, role = Role.Button, onClick = onAll).padding(16.dp, 14.dp),
+                    Modifier.size(124.dp, 184.dp).pressScale(source, 0.96f).clip(RoundedCornerShape(26.dp)).background(Color.White).clickable(source, null, role = Role.Button, onClick = onAll).padding(16.dp, 14.dp),
                     Arrangement.SpaceBetween,
                 ) {
                     Text(stringResource(R.string.radio_any), style = MaterialTheme.typography.titleMedium, color = BrandInk)
                     Icon(painterResource(R.drawable.ic_search), null, Modifier.size(22.dp), tint = BrandInk)
                 }
             }
-            itemsIndexed(names.take(10), key = { i, _ -> i }) { i, name -> GenreMix(name, i, state.working == names[i], Modifier.width(148.dp)) { viewModel.start(RadioSeed.Text(names[i], searches[i])) } }
+            itemsIndexed(names.take(10), key = { i, _ -> i }) { i, name -> GenreMix(name, i, state.working == names[i], CardSize) { viewModel.start(RadioSeed.Text(names[i], searches[i])) } }
         }
         RadioProgress(state)
     }

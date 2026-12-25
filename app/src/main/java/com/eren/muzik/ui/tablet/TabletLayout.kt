@@ -1,5 +1,8 @@
 package com.eren.muzik.ui.tablet
 
+import com.eren.muzik.ui.components.mixIndex
+import com.eren.muzik.ui.components.GlowPill
+import com.eren.muzik.ui.components.LocalMaking
 import androidx.compose.ui.unit.sp
 import com.eren.muzik.ui.player.LocalMixing
 import com.eren.muzik.ui.player.MixingLine
@@ -11,7 +14,6 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.DpOffset
 import kotlinx.coroutines.flow.Flow
-import com.eren.muzik.ui.player.secondLineUp
 import com.eren.muzik.ui.player.rememberFlowingColor
 import com.eren.muzik.ui.player.rememberCoverPagerState
 import com.eren.muzik.ui.player.SongTitle
@@ -66,6 +68,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -180,7 +183,7 @@ internal fun TabletFrame(shape: TabletShape, left: Boolean, unfold: Unfold, touc
     when (shape) {
         TabletShape.WIDE -> Row(Modifier.fillMaxSize()) {
             val side = @Composable { Box(Modifier.width(TabsWidth).fillMaxHeight().landingTabs(unfold), Alignment.BottomCenter) { tabs(false) } }
-            val now = @Composable { player(Modifier.weight(1f).padding(Gap).fillMaxHeight()) }
+            val now = @Composable { player(Modifier.weight(1f).padding(Gap, topInset(), Gap, Gap + bottomInset()).fillMaxHeight()) }
             if (left) now() else side()
             Box(Modifier.weight(1f).fillMaxHeight().settling(unfold, if (left) -1 else 1).clipToBounds()) { content() }
             if (left) side() else now()
@@ -193,7 +196,7 @@ internal fun TabletFrame(shape: TabletShape, left: Boolean, unfold: Unfold, touc
                 }
             },
         ) {
-            val now = @Composable { player(Modifier.weight(1f).padding(Gap).fillMaxHeight()) }
+            val now = @Composable { player(Modifier.weight(1f).padding(Gap, topInset(), Gap, Gap + bottomInset()).fillMaxHeight()) }
             if (left) now()
             Box(Modifier.weight(1f).fillMaxHeight().settling(unfold, if (left) -1 else 1).clipToBounds()) {
                 content()
@@ -209,7 +212,7 @@ internal fun TabletFrame(shape: TabletShape, left: Boolean, unfold: Unfold, touc
                 verticalAlignment = Alignment.Bottom,
             ) {
                 if (!left) Box(Modifier.width(TabsWidth).landingTabs(unfold), Alignment.BottomCenter) { tabs(false) }
-                player(Modifier.weight(1f).padding(Gap).fillMaxHeight())
+                player(Modifier.weight(1f).padding(Gap, Gap, Gap, Gap + bottomInset()).fillMaxHeight())
                 if (left) Box(Modifier.width(TabsWidth).landingTabs(unfold), Alignment.BottomCenter) { tabs(false) }
             }
         }
@@ -220,35 +223,40 @@ internal fun TabletFrame(shape: TabletShape, left: Boolean, unfold: Unfold, touc
 @Composable
 internal fun wideTabsHeight(): Dp = 80.dp + Gap + bottomInset()
 
+/** Sistemin çubuğu ya da tabletin görev çubuğu; paneller ve sekmeler hep üstünde, aynı çizgide biter. */
 @Composable
-private fun bottomInset(): Dp = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+internal fun bottomInset(): Dp = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
-/** Alt köşede sekmeler; açık sayfa varsa en uçta geri. Alt alta 76 x 68, [wide] ise yan yana. */
+/** Paneller saatin altında başlar; yazı ve kapak onunla üst üste binmez. */
 @Composable
-internal fun ThumbTabs(selected: Tab, accent: Color, onBack: (() -> Unit)?, wide: Boolean = false, onSelect: (Tab) -> Unit) {
+private fun topInset(): Dp = WindowInsets.statusBars.asPaddingValues().calculateTopPadding().coerceAtLeast(Gap)
+
+/** Alt köşede sekmeler; açık sayfa varsa en uçta geri. Alt alta 76 x 68 ve sonda Ayarlar; [wide] ise yan yana, Ayarlar sığmaz. */
+@Composable
+internal fun ThumbTabs(selected: Tab, accent: Color, onBack: (() -> Unit)?, wide: Boolean, inSettings: Boolean, onSettings: () -> Unit, onSelect: (Tab) -> Unit) {
     val panel = Modifier.padding(bottom = Gap + bottomInset()).clip(RoundedCornerShape(PanelCorner)).background(MaterialTheme.colorScheme.surfaceContainerLow).padding(6.dp)
     val back = @Composable { IconAction(R.drawable.ic_back, stringResource(R.string.back), { onBack?.invoke() }, size = 68.dp, iconSize = 28.dp) }
-    val tabs = @Composable {
-        Tab.shown.forEach { tab ->
-            val isOn = tab == selected
-            val ground by animateColorAsState(if (isOn) accent else Color.Transparent, Motion.defaultEffects(), label = "sekme zemini")
-            val tint = if (isOn) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
-            Column(
-                // Panelin köşesi 36 - boşluk 6.
-                Modifier.size(76.dp, 68.dp).clip(RoundedCornerShape(PanelCorner - 6.dp)).background(ground).selectable(isOn, role = Role.Tab) { onSelect(tab) },
-                Arrangement.spacedBy(4.dp, Alignment.CenterVertically), Alignment.CenterHorizontally,
-            ) {
-                Icon(painterResource(tab.icon), null, Modifier.size(26.dp), tint = tint)
-                Text(stringResource(tab.label), style = MaterialTheme.typography.labelMedium, color = tint, maxLines = 1)
-            }
+    val button = @Composable { icon: Int, label: Int, isOn: Boolean, onClick: () -> Unit ->
+        val ground by animateColorAsState(if (isOn) accent else Color.Transparent, Motion.defaultEffects(), label = "sekme zemini")
+        val tint = if (isOn) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
+        Column(
+            // Panelin köşesi 36 - boşluk 6.
+            Modifier.size(76.dp, 68.dp).clip(RoundedCornerShape(PanelCorner - 6.dp)).background(ground).selectable(isOn, role = Role.Tab, onClick = onClick),
+            Arrangement.spacedBy(4.dp, Alignment.CenterVertically), Alignment.CenterHorizontally,
+        ) {
+            Icon(painterResource(icon), null, Modifier.size(26.dp), tint = tint)
+            Text(stringResource(label), style = MaterialTheme.typography.labelMedium, color = tint, maxLines = 1)
         }
     }
+    // Ayarlar açıkken altındaki sekme değil o yanar.
+    val tabs = @Composable { Tab.shown.forEach { tab -> button(tab.icon, tab.label, tab == selected && (wide || !inSettings)) { onSelect(tab) } } }
     if (wide) Row(panel, verticalAlignment = Alignment.CenterVertically) {
         AnimatedVisibility(onBack != null, enter = expandHorizontally(Motion.defaultSpatial()) + fadeIn(Motion.fade()), exit = shrinkHorizontally(Motion.defaultSpatial()) + fadeOut(Motion.fade())) { back() }
         tabs()
     } else Column(panel, horizontalAlignment = Alignment.CenterHorizontally) {
         AnimatedVisibility(onBack != null, enter = expandVertically(Motion.defaultSpatial()) + fadeIn(Motion.fade()), exit = shrinkVertically(Motion.defaultSpatial()) + fadeOut(Motion.fade())) { back() }
         tabs()
+        button(R.drawable.ic_settings, R.string.settings, inSettings, onSettings)
     }
 }
 
@@ -300,11 +308,12 @@ internal fun TabletPlayer(
         val tall = maxHeight > maxWidth
         Ambient(cover, { page -> queue.items.getOrNull(page)?.let { covers[it.id] } }, song.coverKey, Modifier)
         val panel = maxWidth
-        val lift = if (tall) bottomInset() else 0.dp
+        // Kadranın yanı adı alacak kadar genişse ad oraya iner, kapağa yer kalır.
+        val beside = tall && panel >= 500.dp
         CompositionLocalProvider(LocalContentColor provides Color.White) {
             // Kapak panelin tepesine dayanır, altı ada doğru erir. Yanda duruyorsa üstteki erime payı dışarıda kalır.
             val width = if (tall) panel else panel - DialSize
-            val side = minOf(width, if (tall) maxHeight - DialSize - lift - MeltTop - MeltHeight - 52.dp else maxHeight - MeltHeight - 74.dp).coerceAtLeast(72.dp)
+            val side = minOf(width, if (beside) maxHeight - DialSize - MeltTop - MeltHeight + 24.dp else if (tall) maxHeight - DialSize - MeltTop - MeltHeight - 52.dp else maxHeight - MeltHeight - 74.dp).coerceAtLeast(72.dp)
             val above = if (tall) 0.dp else MeltTop
             val spot = CoverSpot(DpOffset(if (!tall && left) panel - width / 2 else width / 2, MeltTop - above + side / 2), side)
             val density = LocalDensity.current
@@ -317,8 +326,8 @@ internal fun TabletPlayer(
             )
             val words = @Composable { wide: Modifier ->
                 Row(wide, verticalAlignment = Alignment.CenterVertically) {
-                    SongTitle(song, now, queue.currentIndex, actions.openArtist, Modifier.weight(1f).secondLineUp())
-                    IconAction(R.drawable.ic_more, stringResource(R.string.more), { menu = true }, size = 56.dp)
+                    SongTitle(song, now, queue.currentIndex, actions.openArtist, Modifier.weight(1f))
+                    if (!beside) IconAction(R.drawable.ic_more, stringResource(R.string.more), { menu = true }, size = 56.dp)
                 }
             }
             val speaking = animateFloatAsState(if (saying != null) 1f else 0f, Motion.colorFlow(), label = "dj")
@@ -328,7 +337,7 @@ internal fun TabletPlayer(
                 song.coverKey, song.coverColor, now.isPlaying, saying != null, working = false, (saying ?: last)?.word ?: 0, (saying ?: last)?.line, remember { BeatFlow() },
                 Modifier.fillMaxSize().graphicsLayer { alpha = speaking.value },
             )
-            Box(Modifier.align(if (!tall && left) Alignment.TopEnd else Alignment.TopStart).width(width).height(MeltTop + side + MeltHeight + 60.dp - above)) {
+            Box(Modifier.align(if (!tall && left) Alignment.TopEnd else Alignment.TopStart).width(width).height(MeltTop + side + MeltHeight + (if (beside) 0.dp else 60.dp) - above)) {
                 Box(
                     Modifier.offset(y = -above).requiredHeight(MeltTop + side + MeltHeight).align(Alignment.TopCenter).graphicsLayer {
                         alpha = 1f - speaking.value
@@ -347,17 +356,31 @@ internal fun TabletPlayer(
                 (saying ?: last)?.takeIf { speaking.value > 0f }?.let {
                     DjStage(it, saying != null, speaking, Modifier.fillMaxWidth().height(MeltTop + side + MeltHeight - above))
                 }
-                val lineSlot = Modifier.align(Alignment.BottomStart).padding(bottom = 72.dp - LyricBleed).height(66.dp + LyricBleed * 2)
+                val lineSlot = Modifier.align(Alignment.BottomStart).padding(bottom = if (beside) 0.dp else 72.dp - LyricBleed).height(66.dp + LyricBleed * 2)
                 if (saying == null) Box(lineSlot.fillMaxWidth().padding(horizontal = 20.dp, vertical = LyricBleed).graphicsLayer { alpha = 1f - speaking.value }, Alignment.BottomStart) { MixingLine(mixing, 28.sp) }
                 if (lyricLine != null && !lyricsOpen && saying == null) LiveLyric(
                     lyricLine.first, lyricLine.second, liveMs, now.isPlaying, actions.toggleLyrics,
                     lineSlot.graphicsLayer { alpha = 1f - maxOf(speaking.value, mixed.value) },
                 )
-                words(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(60.dp).padding(start = 20.dp, end = 8.dp))
+                // Üç nokta kadranın en üst düğmesiyle aynı hizada.
+                if (!beside) words(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(60.dp).padding(start = 20.dp, end = 18.dp))
             }
-            if (tall) Clock(positionMs, song.durationMs, Modifier.align(if (left) Alignment.BottomEnd else Alignment.BottomStart).padding(20.dp, 0.dp, 20.dp, 20.dp + lift))
+            if (beside) Column(
+                Modifier.align(if (left) Alignment.BottomEnd else Alignment.BottomStart).width(panel - DialSize).padding(start = if (left) 0.dp else 20.dp, end = if (left) 20.dp else 0.dp, bottom = 20.dp),
+                Arrangement.spacedBy(18.dp),
+            ) {
+                words(Modifier.fillMaxWidth())
+                Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
+                    Clock(positionMs, song.durationMs, Modifier)
+                    IconAction(R.drawable.ic_more, stringResource(R.string.more), { menu = true }, size = 56.dp)
+                }
+            } else if (tall) Clock(positionMs, song.durationMs, Modifier.align(if (left) Alignment.BottomEnd else Alignment.BottomStart).padding(20.dp))
+            val making = LocalMaking.current
+            AnimatedVisibility(making != null, Modifier.align(if (left) Alignment.TopStart else Alignment.TopEnd).padding(22.dp), enter = fadeIn(Motion.defaultEffects()), exit = fadeOut(Motion.fade())) {
+                GlowPill(stringResource(R.string.mix_making), mixIndex(remember { making.orEmpty() }))
+            }
             val click = { action: () -> Unit -> { haptics.click(); action() } }
-            Box(Modifier.align(if (left) Alignment.BottomStart else Alignment.BottomEnd).padding(bottom = lift)) {
+            Box(Modifier.align(if (left) Alignment.BottomStart else Alignment.BottomEnd)) {
                 ThumbDial(
                     positionMs, song.durationMs, left, actions.seek,
                     play = { PlayButton(now.isPlaying, Color.White, background.value, 100.dp, click(actions.toggle), connecting = now.connecting) },
@@ -430,7 +453,7 @@ internal fun LyricsStage(
     actions: PlayerActions,
     /** Altta sekmelere bırakılan yer. */
     bottom: Dp = 0.dp,
-) = BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(top = Gap, bottom = Gap + bottom).clip(RoundedCornerShape(PanelCorner)).background(Color(ReadableColor.ambient(song.coverColor ?: MaterialTheme.colorScheme.surfaceVariant.toArgb())))) {
+) = BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(top = topInset(), bottom = Gap + bottom).clip(RoundedCornerShape(PanelCorner)).background(Color(ReadableColor.ambient(song.coverColor ?: MaterialTheme.colorScheme.surfaceVariant.toArgb())))) {
     val mixing = LocalMixing.current
     val mixed = animateFloatAsState(if (mixing.on) 1f else 0f, Motion.colorFlow(), label = "karışım")
     CompositionLocalProvider(LocalContentColor provides Color.White) {

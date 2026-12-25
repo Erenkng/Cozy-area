@@ -1,5 +1,7 @@
 package com.eren.muzik.ui.youtube
 
+import com.eren.muzik.stream.OnlineSearch
+import com.eren.muzik.stream.OnlineResults
 import com.eren.muzik.radio.RadioState
 import com.eren.muzik.radio.RadioSeed
 import com.eren.muzik.data.db.FollowedArtistEntity
@@ -12,14 +14,12 @@ import com.eren.muzik.MuzikApp
 import com.eren.muzik.core.TextKey
 import com.eren.muzik.core.TitleRules
 import com.eren.muzik.data.CatalogList
-import com.eren.muzik.data.CatalogTrack
 import com.eren.muzik.data.DownloadItem
 import com.eren.muzik.data.DownloadRequest
 import com.eren.muzik.data.EnqueueResult
 import com.eren.muzik.data.OnlineUri
 import com.eren.muzik.download.ActiveDownload
 import com.eren.muzik.player.PlayContext
-import com.eren.muzik.stream.SearchBlend
 import com.eren.muzik.stream.SearchException
 import com.eren.muzik.stream.toVideo
 import com.eren.muzik.youtube.ApiKeyStore
@@ -29,7 +29,6 @@ import com.eren.muzik.youtube.YouTubeProblem
 import com.eren.muzik.youtube.YouTubeVideo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -45,23 +44,6 @@ import java.io.File
 import java.io.IOException
 import java.time.LocalTime
 
-/** Katalog ve YouTube sonuçları; ekranda [shown] tek liste olarak durur. */
-data class OnlineResults(
-    val query: String = "",
-    val tracks: List<CatalogTrack> = emptyList(),
-    val videos: List<YouTubeVideo> = emptyList(),
-    val artists: List<CatalogList> = emptyList(),
-    val albums: List<CatalogList> = emptyList(),
-    /** YouTube'daki herkese açık listeler. */
-    val lists: List<CatalogList> = emptyList(),
-    val next: Int? = null,
-    val searching: Boolean = false,
-    val searchingVideos: Boolean = false,
-    val offline: Boolean = false,
-) {
-    val shown: List<YouTubeVideo> by lazy { SearchBlend.merge(query, tracks, videos) }
-}
-
 /** Bir YouTube listesi; "Daha fazla" sona ekler. */
 data class VideoList(
     /** Liste kimliği; boşsa henüz bir şey istenmedi. */
@@ -75,12 +57,11 @@ data class VideoList(
 class YouTubeViewModel(app: Application) : AndroidViewModel(app) {
     private val container = (app as MuzikApp).container
     private val repo = container.youTubeRepo
-    private val _results = MutableStateFlow(OnlineResults())
+    private val search = OnlineSearch(container.catalogRepo, container.youTubeSearch, repo, viewModelScope)
     private val _playlist = MutableStateFlow(VideoList())
-    private var searchJob: Job? = null
     private var playlistJob: Job? = null
 
-    val results: StateFlow<OnlineResults> = _results
+    val results: StateFlow<OnlineResults> = search.results
     val playlist: StateFlow<VideoList> = _playlist
     val hasKey: StateFlow<Boolean?> = container.apiKeys.hasKey.shared(null)
     val known: StateFlow<Set<String>> = container.downloadRepo.known.shared(emptySet())
@@ -102,84 +83,9 @@ class YouTubeViewModel(app: Application) : AndroidViewModel(app) {
 
     fun resetTime(): LocalTime = container.quota.resetTime()
 
-    /**
-     * Yazdıkça çağrılır. Katalog 300 ms sonra sorulur, sınırı yoktur. YouTube yalnız yazı durunca ya da [now] ise
-     * aranır: motoru çalıştırmak birkaç saniye sürer.
-     */
-    fun type(query: String, now: Boolean = false) {
-        val text = query.trim()
-        if (text == _results.value.query && !now) return
-        searchJob?.cancel()
-        if (text.length < 2) {
-            _results.value = OnlineResults()
-            return
-        }
-        // Eski sonuç yenisi gelene dek durur; liste her harfte boşalmasın.
-        _results.update { it.copy(query = text, searching = true, searchingVideos = false, offline = false) }
-        searchJob = viewModelScope.launch {
-            if (!now) delay(300)
-            val page = try {
-                container.catalogRepo.search(text)
-            } catch (_: IOException) {
-                null
-            }
-            _results.update { it.copy(tracks = page?.tracks.orEmpty(), videos = emptyList(), lists = emptyList(), next = page?.next, searching = false, searchingVideos = true, offline = page == null) }
-            // Şarkılar önce; sanatçı ve albümler arkalarından gelir.
-            launch {
-                val artists = orEmpty { container.catalogRepo.artists(text) }
-                val albums = orEmpty { container.catalogRepo.albums(text) }
-                _results.update { it.copy(artists = artists, albums = albums.filter { album -> SearchBlend.matches(text, album.title, album.subtitle) }) }
-            }
-            if (!now) delay(900)
-            launch {
-                val lists = try {
-                    container.youTubeSearch.lists(text)
-                } catch (_: SearchException) {
-                    emptyList()
-                }
-                _results.update { it.copy(lists = lists) }
-            }
-            val videos = findVideos(text)
-            _results.update { it.copy(videos = videos.orEmpty(), searchingVideos = false, offline = it.offline && videos == null) }
-        }
-    }
+    fun type(query: String, now: Boolean = false) = search.type(query, now)
 
-    private suspend fun orEmpty(load: suspend () -> List<CatalogList>): List<CatalogList> = try {
-        load()
-    } catch (_: IOException) {
-        emptyList()
-    }
-
-    /** Motor olmazsa ve kullanıcının anahtarı varsa onunla; ikisi de olmazsa null. */
-    private suspend fun findVideos(text: String): List<YouTubeVideo>? = try {
-        container.youTubeSearch.search(text, 15)
-    } catch (_: SearchException) {
-        try {
-            repo.search(text).videos
-        } catch (_: YouTubeException) {
-            null
-        } catch (_: IOException) {
-            null
-        }
-    }
-
-    fun moreResults() {
-        val current = _results.value
-        val next = current.next ?: return
-        if (current.searching) return
-        _results.update { it.copy(searching = true) }
-        viewModelScope.launch {
-            val page = try {
-                container.catalogRepo.search(current.query, next)
-            } catch (_: IOException) {
-                null
-            }
-            _results.update {
-                if (it.query != current.query) it
-                else it.copy(tracks = (it.tracks + page?.tracks.orEmpty()).distinctBy { track -> track.key }, next = if (page == null) next else page.next, searching = false)
-            }
-        }
-    }
+    fun moreResults() = search.more()
 
     /** Hazır liste; önce kayıtlı olan, çevrimiçiyse yenisi. */
     suspend fun chart(id: String): Pair<CatalogList, List<YouTubeVideo>>? =

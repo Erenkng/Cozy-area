@@ -18,8 +18,8 @@ import kotlinx.coroutines.sync.withLock
 import java.io.IOException
 
 /**
- * Eksik ve bozuk etiketleri düzeltir: önce adı kendi içinde temizler, sonra katalogdan sanatçı, albüm ve kapağı
- * tamamlar. Yalnız uygulamanın veritabanı değişir, müzik dosyası değişmez; ham ad saklanır.
+ * Eksik ve bozuk etiketleri düzeltir: önce adı kendi içinde temizler, sonra şarkının kimliğini katalogla bulur
+ * ([SongIdentity]), sanatçıyı, albümü ve kapağı ona göre koyar. Yalnız uygulamanın veritabanı değişir, müzik dosyası değişmez; ham ad saklanır.
  */
 class SongTagger(
     private val library: LibraryRepo,
@@ -28,6 +28,8 @@ class SongTagger(
     /** Adresteki kapağı indirip saklar. */
     private val loadCover: suspend (url: String) -> Cover?,
     private val allowed: suspend () -> Boolean,
+    /** Kapak küçük ya da kare değil mi (video görüntüsü)? */
+    private val isPoor: suspend (key: String) -> Boolean = { false },
 ) {
     private val turn = Mutex()
 
@@ -35,8 +37,10 @@ class SongTagger(
     suspend fun cleanNames(): Int = turn.withLock {
         val songs = library.tagTargets()
         val known = songs.mapNotNull { it.artist }.groupingBy { it }.eachCount().entries.sortedBy { it.value }.associate { TextKey.norm(it.key) to it.key }
+        // İki ve daha çok şarkısı olan isim gerçekten sanatçıdır; tek şarkılık olan kanal da olabilir.
+        val sure = songs.mapNotNull { it.artist }.groupingBy(TextKey::norm).eachCount().filterValues { it >= 2 }.keys
         val fixed = songs.mapNotNull { song ->
-            val names = NameCleaner.clean(song.title, song.artist, known)
+            val names = NameCleaner.clean(song.title, song.artist, known, sure)
             if (names.title == song.title && names.artist == song.artist) null else song.id to names
         }
         fixed.forEach { (id, names) -> library.retag(id, names.title, names.artist, album = null) }
@@ -70,7 +74,7 @@ class SongTagger(
         try {
             songs.collect { row ->
                 val song = TagTarget(row.id, row.title, row.titleRaw, row.artist, null, row.durationMs, false)
-                if (match(song)?.let { cover(song.id, it) } == true) changed++
+                if (match(song)?.takeIf { it.sameLength }?.let { cover(song.id, it.track) } == true) changed++
                 library.markTagged(row.id, clock.wallMs())
                 onEach()
                 delay(GAP_MS)
@@ -83,11 +87,15 @@ class SongTagger(
 
     /** Çalan çevrimiçi şarkının büyük albüm kapağı. */
     suspend fun coverUrl(song: PlayableSong): String? =
-        match(TagTarget(song.id, song.title, song.title, song.artist, song.album, song.durationMs, true))?.coverUrl?.replace("250x250", "1000x1000")
+        match(TagTarget(song.id, song.title, song.title, song.artist, song.album, song.durationMs, true))?.track?.coverUrl?.replace("250x250", "1000x1000")
 
-    private suspend fun match(song: TagTarget): CatalogTrack? {
-        val query = listOfNotNull(song.artist, song.title).joinToString(" ").replace(Regex("[_\\-–.()\\[\\]|]+"), " ").trim()
-        return if (query.length < 3) null else TagMatcher.pick(song, catalog.search(query).tracks)
+    private suspend fun match(song: TagTarget): SongIdentity.Match? {
+        val found = ArrayList<CatalogTrack>()
+        for (query in SongIdentity.queries(song)) {
+            found += catalog.search(query).tracks
+            SongIdentity.pick(song, found)?.let { return it }
+        }
+        return null
     }
 
     private suspend fun cover(songId: Long, match: CatalogTrack): Boolean {
@@ -99,9 +107,10 @@ class SongTagger(
     private suspend fun complete(song: TagTarget) {
         val match = match(song)
         if (match != null) {
-            // Dosyanın kendi sanatçısı doğruysa yazılışına dokunma; adı yalnız sanatçı eksikse katalogdan al.
-            library.retag(song.id, if (song.artist == null) match.title else song.title, song.artist ?: match.artist, match.album)
-            if (!song.hasCover) cover(song.id, match)
+            val names = SongIdentity.settle(song, match)
+            // Süre tutmuyorsa başka bir kayıttır: kimin, hangi şarkı olduğu bellidir ama albümü ve kapağı onun olmayabilir.
+            library.retag(song.id, names.title, names.artist, match.track.album.takeIf { match.sameLength })
+            if (match.sameLength && (!song.hasCover || song.coverKey?.let { isPoor(it) } == true)) cover(song.id, match.track)
         }
         library.markTagged(song.id, clock.wallMs())
     }

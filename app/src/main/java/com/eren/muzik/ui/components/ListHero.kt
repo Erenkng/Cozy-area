@@ -191,12 +191,11 @@ fun RoundAction(icon: Int, description: String, enabled: Boolean, onClick: () ->
 @Composable
 internal fun Modifier.listMesh(colors: ListColors): Modifier {
     val shader = remember { RuntimeShader(HERO) }
-    val brush = remember(shader) { ShaderBrush(shader) }
     return drawBehind {
         shader.setFloatUniform("size", size.width, size.height)
         colors.mesh.forEachIndexed { i, color -> shader.setColorUniform("c$i", color.toArgb()) }
         shader.setColorUniform("ground", colors.ground.toArgb())
-        drawRect(brush)
+        drawRect(ShaderBrush(shader))
     }
 }
 

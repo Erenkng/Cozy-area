@@ -1,5 +1,7 @@
 package com.eren.muzik.ui.library
 
+import androidx.compose.ui.layout.layout
+import com.eren.muzik.ui.radio.PastMixes
 import com.eren.muzik.ui.components.EmptyState
 import com.eren.muzik.data.title
 import com.eren.muzik.data.SmartList
@@ -146,12 +148,16 @@ internal fun ShelfSection(
                 horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 item("bar", span = { GridItemSpan(maxLineSpan) }) { Box(Modifier.offset(x = (-16).dp)) { bar() } }
-                items(items, key = { it.key }) { Tile(it, Modifier.animateItem()) }
+                items(items.take(fixed.size), key = { it.key }) { Tile(it, Modifier.animateItem()) }
+                if (type == null) item("mixes", span = { GridItemSpan(maxLineSpan) }) { Box(Modifier.layout { inside, room -> inside.measure(room.copy(maxWidth = room.maxWidth + 32.dp.roundToPx(), minWidth = 0)).run { layout(room.maxWidth, height) { place(-16.dp.roundToPx(), 0) } } }) { PastMixes({ LibraryHeading(it) }) } }
+                items(items.drop(fixed.size), key = { it.key }) { Tile(it, Modifier.animateItem()) }
             }
         } else {
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = bottom)) {
                 item("bar") { bar() }
-                items(items, key = { it.key }) { Line(it, Modifier.animateItem()) }
+                items(items.take(fixed.size), key = { it.key }) { Line(it, Modifier.animateItem()) }
+                if (type == null) item("mixes") { PastMixes({ LibraryHeading(it) }) }
+                items(items.drop(fixed.size), key = { it.key }) { Line(it, Modifier.animateItem()) }
                 if (type != null && shelf != null && own.isEmpty()) {
                     item("empty") { EmptyState(R.drawable.ic_library, stringResource(R.string.section_empty)) }
                 }
@@ -169,6 +175,9 @@ internal fun ShelfSection(
         )
     }
 }
+
+@Composable
+private fun LibraryHeading(text: Int) = Text(stringResource(text), Modifier.padding(16.dp, 14.dp, 16.dp, 10.dp), style = MaterialTheme.typography.titleMedium)
 
 @Composable
 private fun songs(count: Int) = pluralStringResource(R.plurals.song_count, count, count)

@@ -1,5 +1,7 @@
 package com.eren.muzik.ui.search
 
+import com.eren.muzik.ui.radio.FoundMixes
+import com.eren.muzik.stream.OnlineResults
 import com.eren.muzik.ui.radio.ListRow
 import com.eren.muzik.ui.components.Cover
 import com.eren.muzik.data.SongListItem
@@ -79,7 +81,6 @@ import com.eren.muzik.ui.components.pressScale
 import com.eren.muzik.ui.library.LibraryViewModel
 import com.eren.muzik.ui.motion.Motion
 import com.eren.muzik.ui.youtube.DownloadButton
-import com.eren.muzik.ui.youtube.OnlineResults
 import com.eren.muzik.ui.youtube.Thumbnail
 import com.eren.muzik.ui.youtube.VideoRow
 import com.eren.muzik.ui.youtube.YouTubeViewModel
@@ -166,6 +167,10 @@ fun SearchScreen(
             }
             if (found.artists.isNotEmpty()) {
                 item("artists") { Artists(found.artists, youTube::thumbnail, openList) }
+            }
+            if (best != null || found.artists.isNotEmpty()) item("mixes") {
+                SearchHeading(R.string.mix_shelf)
+                FoundMixes(query.trim(), best, found.artists, { discoverModel.remember(query); focus.clearFocus() })
             }
             val onPhone = results.orEmpty()
             if (onPhone.isNotEmpty()) {

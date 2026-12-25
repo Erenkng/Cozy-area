@@ -89,7 +89,6 @@ internal fun DjHorizon(coverKey: String?, coverColor: Int?, playing: Boolean, ta
     val colors = rememberMeshColors(coverKey, coverColor ?: IDLE, exact = true)
     val night = MaterialTheme.colorScheme.background
     val shader = remember { RuntimeShader(HORIZON) }
-    val brush = remember(shader) { ShaderBrush(shader) }
     Spacer(
         modifier.drawBehind {
             shader.setFloatUniform("size", size.width, size.height)
@@ -99,7 +98,7 @@ internal fun DjHorizon(coverKey: String?, coverColor: Int?, playing: Boolean, ta
             shader.setFloatUniform("edge", edge)
             for (i in 0..3) eye(colors[i].value).let { shader.setFloatUniform("c$i", it[0], it[1], it[2]) }
             eye(night).let { shader.setFloatUniform("night", it[0], it[1], it[2]) }
-            drawRect(brush)
+            drawRect(ShaderBrush(shader))
         },
     )
 }
