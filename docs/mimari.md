@@ -503,7 +503,7 @@ Mini oynatıcıdan tam ekrana geçiş parmağı izler, yarıda bırakılabilir v
 ## 0.25.1 düzeltmeleri (25.12.2026)
 
 - **Son kullanılanlardan silinince** çalma durur ve servis kapanır (Eren istedi); kaldığı yer kaydedilir.
-- **Oynatıcı düğmeleri** her şarkıda aynı yerdedir: iki satırlık ad aşağı değil yukarı, kapağın eridiği yere taşar (`secondLineUp`).
+- **Oynatıcı düğmeleri** her şarkıda aynı yerdedir: ad hep tek satırdır, sığmayan kayarak okunur (`RunningTitle`). İkinci satır yukarı taşınca canlı söz satırına ve "Karıştırılıyor"a biniyordu.
 - **Büyük ekranın oynatıcı paneli** telefondakiyle aynı kapağı kullanır (`MixingCovers`): kapak panele erir, şarkı değişince biri ötekine karışır.
 - **Yaklaştırıp paylaşma** Eren'in denemesinde çalışmadı. Bulunan hatalar: Paylaş sayfasında okuma modu konuşmanın ortasında kapanabiliyordu; ağı kuran taraf adres gelmeden dinlemeye kalkıp vazgeçiyordu; katılan tarafın ilk başarısız denemesi Android'de iki dakika açık kalıp yenilerini engelliyordu. Karşıdaki telefon cevap vermezse artık sebebi yazılır.
 - **Kodla paylaşma:** NFC'nin düğme karşılığı. Biri 8 harfli kodu gösterir, öteki yazar; ağ adı, parola ve gizli değer koddan yavaş bir hesapla (PBKDF2, 150.000 tur) çıkar, kod gönderilmez. Telefonlar adlarını bağlanınca söyler (`ShareMessage.Me`).

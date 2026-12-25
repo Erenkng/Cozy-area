@@ -11,7 +11,6 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.DpOffset
 import kotlinx.coroutines.flow.Flow
-import com.eren.muzik.ui.player.secondLineUp
 import com.eren.muzik.ui.player.rememberFlowingColor
 import com.eren.muzik.ui.player.rememberCoverPagerState
 import com.eren.muzik.ui.player.SongTitle
@@ -324,7 +323,7 @@ internal fun TabletPlayer(
             )
             val words = @Composable { wide: Modifier ->
                 Row(wide, verticalAlignment = Alignment.CenterVertically) {
-                    SongTitle(song, now, queue.currentIndex, actions.openArtist, Modifier.weight(1f).secondLineUp())
+                    SongTitle(song, now, queue.currentIndex, actions.openArtist, Modifier.weight(1f))
                     if (!beside) IconAction(R.drawable.ic_more, stringResource(R.string.more), { menu = true }, size = 56.dp)
                 }
             }

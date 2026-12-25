@@ -1,14 +1,15 @@
 package com.eren.muzik.ui.player
 
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Offset
 import com.eren.muzik.ui.components.raised
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.sp
 import com.eren.muzik.ui.dj.DjHorizon
-import kotlin.math.roundToInt
-import androidx.compose.ui.layout.layout
 import com.eren.muzik.ui.tablet.rememberTabletop
 import com.eren.muzik.ui.dj.DjStage
 import com.eren.muzik.ui.dj.DjSaying
@@ -340,7 +341,7 @@ fun FullPlayer(
                         Modifier.zIndex(1f).graphicsLayer { translationY = controls.amount * controls.height }.catchesTaps(lyricsOpen && !controls.hidden),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Box(Modifier.weight(1f).secondLineUp()) {
+                        Box(Modifier.weight(1f)) {
                             SongTitle(song, now, queue.currentIndex, actions.openArtist, Modifier.fillMaxWidth())
                             // Denetimler çekiliyken ada dokunmak sanatçıyı değil onları açar.
                             if (controls.hidden) Box(Modifier.matchParentSize().bringsControls(controls, swipe = false))
@@ -596,7 +597,7 @@ internal fun SongTitle(song: PlayableSong, now: NowPlaying, index: Int, onArtist
         label = "ad",
     ) { shown ->
         Column(Modifier.fillMaxWidth()) {
-            Text(shown.title, style = MaterialTheme.typography.headlineSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            RunningTitle(shown.title)
             Text(
                 songLine(now, shown),
                 Modifier.clickable(enabled = shown.artistId != null && !shown.online, onClickLabel = stringResource(R.string.open_artist), onClick = onArtist),
@@ -609,16 +610,23 @@ internal fun SongTitle(song: PlayableSong, now: NowPlaying, index: Int, onArtist
     }
 }
 
-/** İki satırlık ad yukarı, kapağın eridiği yere taşar; altındaki düğmeler her şarkıda aynı yerde ve aynı aralıkta kalır. */
+/**
+ * Ad hep tek satırdır: ikinci satır üstündeki söze binerdi. Sığmayan ad üç kez yavaşça kayar, sonra başında durur;
+ * sağ ucu solar. Animasyonlar kapalıysa üç nokta ile kesilir.
+ */
 @Composable
-internal fun Modifier.secondLineUp(): Modifier {
-    val title = MaterialTheme.typography.headlineSmall.lineHeight
-    val artist = MaterialTheme.typography.bodyLarge.lineHeight
-    return layout { content, limits ->
-        val placed = content.measure(limits)
-        val height = minOf(placed.height, (title.toPx() + artist.toPx()).roundToInt())
-        layout(placed.width, height) { placed.place(0, height - placed.height) }
-    }
+private fun RunningTitle(title: String) {
+    val style = MaterialTheme.typography.headlineSmall
+    if (!Motion.enabled) return Text(title, style = style, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    var wide by remember(title) { mutableIntStateOf(0) }
+    Text(
+        title,
+        Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
+            drawContent()
+            if (wide > size.width) drawRect(Brush.horizontalGradient(listOf(Color.Black, Color.Transparent), size.width - 22.dp.toPx(), size.width), blendMode = BlendMode.DstIn)
+        }.basicMarquee(iterations = 3, initialDelayMillis = 2_500, repeatDelayMillis = 2_500, velocity = 34.dp),
+        style = style, maxLines = 1, softWrap = false, onTextLayout = { wide = it.size.width },
+    )
 }
 
 /**
