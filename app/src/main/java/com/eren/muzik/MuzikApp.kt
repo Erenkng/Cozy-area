@@ -1,5 +1,6 @@
 package com.eren.muzik
 
+import com.eren.muzik.library.SoundScanWorker
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ComposeUiFlags
 import com.eren.muzik.update.UpdateWorker
@@ -34,6 +35,7 @@ class MuzikApp : Application(), SingletonImageLoader.Factory, Configuration.Prov
         CoroutineScope(Dispatchers.Default).launch {
             CacheCleanupWorker.schedule(this@MuzikApp)
             UpdateWorker.schedule(this@MuzikApp)
+            SoundScanWorker.schedule(this@MuzikApp)
             container.resumeDownloads()
         }
     }

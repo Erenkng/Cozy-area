@@ -166,3 +166,9 @@ Birim testler: DJ'in bölümleri, dinlenme süreleri, tekrar etmemesi, tür öğ
 Düzen seçimi birim testte: Galaxy Z Fold, Pixel Fold ölçüleri, yarı açık durumlar, tabletler. Bilgisayarda gerçek uygulamayla 750 x 832, 832 x 750 (masada) ve 411 x 960 (kapaklı, yarı açık) ekran görüntüleri; menüler iki yanda da kıvrımı kesmiyor.
 
 **Denenmedi:** gerçek katlanabilir. Kıvrımın yarı açık olduğu bilgisayarda taklit edildi; açıp kaparken geçişin akıcılığı görülmedi.
+
+## 0.25.0 (25.12.2026)
+
+Birim testler: EBU Tech 3341'in işaretleri üç örnekleme hızında 0,1 içinde; kazanç sınırları, albüm, ortanca, kayma, sarılan şarkının ölçülmemesi. Ölçer dört dosyada `ffmpeg ebur128` ile 0,1 LUFS içinde aynı. Gerçek ExoPlayer ile (bilgisayarda) biri farklı örnekleme hızında üç şarkı boşluksuz çalındı: 294.000 örneğin hepsi doğru kazançla çıktı.
+
+**Denenmedi:** telefonun çözücüsüyle dosya ölçümü ve süresi, şarjdayken arka planda ölçüm, kulakla karşılaştırma.

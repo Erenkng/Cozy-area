@@ -75,6 +75,25 @@ abstract class SongDao {
     @Query("UPDATE songs SET missing = :missing WHERE id IN (:ids)")
     abstract suspend fun setMissing(ids: List<Long>, missing: Boolean)
 
+    @Query("SELECT id, media_uri FROM songs s WHERE $LOCAL AND lufs IS NULL AND missing = 0 AND id IN (:ids)")
+    abstract suspend fun unmeasured(ids: List<Long>): List<CoverTarget>
+
+    /** Çok dinlenenler önce ölçülür. */
+    @Query("SELECT id, media_uri FROM songs s WHERE $LOCAL AND lufs IS NULL AND missing = 0 ORDER BY play_count DESC, id LIMIT :most")
+    abstract suspend fun unmeasured(most: Int): List<CoverTarget>
+
+    @Query("UPDATE songs SET lufs = :lufs, peak_db = :peakDb WHERE id = :id")
+    abstract suspend fun setLoudness(id: Long, lufs: Double, peakDb: Double)
+
+    @Query("SELECT COUNT(lufs) AS done, COUNT(*) AS total FROM songs s WHERE $LOCAL AND missing = 0")
+    abstract fun measuredCount(): Flow<MeasuredCount>
+
+    @Query("SELECT id, lufs, peak_db, duration_ms FROM songs WHERE id IN (:ids)")
+    abstract fun loudness(ids: List<Long>): Flow<List<SongLoudness>>
+
+    @Query("SELECT lufs FROM songs WHERE lufs IS NOT NULL")
+    abstract suspend fun allLoudness(): List<Double>
+
     @Query("SELECT id, media_uri FROM songs s WHERE $LOCAL AND cover_key IS NULL AND missing = 0 ORDER BY id")
     abstract suspend fun withoutCover(): List<CoverTarget>
 
@@ -324,7 +343,7 @@ abstract class SongDao {
     @Query(
         """UPDATE songs SET duration_ms = :durationMs, media_uri = :mediaUri, folder = :folder,
         size_bytes = :sizeBytes, modified_at = :modifiedAt, codec = :codec, bitrate = :bitrate,
-        cover_key = NULL, cover_color = NULL, missing = 0, tagged_at = NULL WHERE id = :id""",
+        cover_key = NULL, cover_color = NULL, missing = 0, tagged_at = NULL, lufs = NULL, peak_db = NULL WHERE id = :id""",
     )
     protected abstract suspend fun updateFile(
         id: Long,
@@ -376,3 +395,7 @@ internal const val SONG_LIST_COLUMNS = """SELECT s.id, s.title, ar.name AS artis
 
 /** Telefonda dosyası olan şarkılar; çevrimiçi çalınanlar kütüphanede görünmez. */
 internal const val LOCAL = "s.media_uri NOT LIKE 'youtube:%'"
+
+data class MeasuredCount(val done: Int, val total: Int)
+
+data class SongLoudness(val id: Long, val lufs: Double?, @ColumnInfo(name = "peak_db") val peakDb: Double?, @ColumnInfo(name = "duration_ms") val durationMs: Long)

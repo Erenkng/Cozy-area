@@ -1,5 +1,8 @@
 package com.eren.muzik.ui.sound
 
+import androidx.compose.material3.TextButton
+import com.eren.muzik.data.db.MeasuredCount
+import com.eren.muzik.player.LevelTarget
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.SharingStarted
 import android.app.Application
@@ -92,6 +95,15 @@ class SoundViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    val level: StateFlow<LevelTarget> = container.settings.levelTarget.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LevelTarget.NORMAL)
+    val measured: StateFlow<MeasuredCount> = container.soundScan.counts.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MeasuredCount(0, 0))
+    val measuring: StateFlow<Boolean> = container.soundScan.running
+    fun setLevel(target: LevelTarget) {
+        viewModelScope.launch { container.settings.setLevelTarget(target) }
+    }
+
+    fun toggleMeasuring() = container.soundScan.toggle()
+
     val treble: StateFlow<Boolean> = container.settings.treble.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
     val trebleFrom: StateFlow<Int?> = container.trebleFrom
     fun setTreble(on: Boolean) {
@@ -109,9 +121,7 @@ fun SoundScreen(onBack: () -> Unit, viewModel: SoundViewModel = viewModel()) = P
     val speed by viewModel.speed.collectAsStateWithLifecycle()
     val haptics = rememberHaptics()
     Column(Modifier.padding(horizontal = 16.dp), Arrangement.spacedBy(18.dp)) {
-        Column(Modifier.clip(RoundedCornerShape(24.dp))) {
-            SwitchItem(stringResource(R.string.eq_on), stringResource(R.string.eq_note), tuning.on) { viewModel.set(tuning.copy(on = it)) }
-        }
+        LevelPart(viewModel)
         val treble by viewModel.treble.collectAsStateWithLifecycle()
         val from by viewModel.trebleFrom.collectAsStateWithLifecycle()
         Column(Modifier.clip(RoundedCornerShape(24.dp))) {
@@ -119,6 +129,9 @@ fun SoundScreen(onBack: () -> Unit, viewModel: SoundViewModel = viewModel()) = P
                 stringResource(R.string.treble_on),
                 from?.takeIf { treble }?.let { stringResource(R.string.treble_working, bandName((it / 500f).roundToInt() * 500f)) } ?: stringResource(R.string.treble_note), treble, viewModel::setTreble,
             )
+        }
+        Column(Modifier.clip(RoundedCornerShape(24.dp))) {
+            SwitchItem(stringResource(R.string.eq_on), stringResource(R.string.eq_note), tuning.on) { viewModel.set(tuning.copy(on = it)) }
         }
         Curve(tuning) { band, gain ->
             // Sıfırı kolay bulsun.
@@ -142,6 +155,33 @@ fun SoundScreen(onBack: () -> Unit, viewModel: SoundViewModel = viewModel()) = P
         }
     }
 }
+
+/** Eşit ses: hedef ve ölçümün durumu. */
+@Composable
+private fun LevelPart(viewModel: SoundViewModel) = Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    val level by viewModel.level.collectAsStateWithLifecycle()
+    val measured by viewModel.measured.collectAsStateWithLifecycle()
+    val measuring by viewModel.measuring.collectAsStateWithLifecycle()
+    val haptics = rememberHaptics()
+    val quiet = MaterialTheme.colorScheme.onSurfaceVariant
+    Text(stringResource(R.string.level_title), style = MaterialTheme.typography.titleMedium)
+    Row(Modifier.fillMaxWidth().selectableGroup(), Arrangement.spacedBy(6.dp)) {
+        LevelTarget.entries.forEach { target -> Choice(stringResource(target.label), target == level, Modifier.weight(1f)) { haptics.click(); viewModel.setLevel(target) } }
+    }
+    Text(stringResource(R.string.level_note), style = MaterialTheme.typography.bodySmall, color = quiet)
+    if (level != LevelTarget.OFF && measured.done < measured.total) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(R.string.level_progress, measured.done, measured.total), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = quiet)
+        TextButton({ haptics.click(); viewModel.toggleMeasuring() }) { Text(stringResource(if (measuring) R.string.level_stop else R.string.level_now)) }
+    }
+}
+
+private val LevelTarget.label: Int
+    get() = when (this) {
+        LevelTarget.OFF -> R.string.level_off
+        LevelTarget.QUIET -> R.string.level_quiet
+        LevelTarget.NORMAL -> R.string.level_normal
+        LevelTarget.LOUD -> R.string.level_loud
+    }
 
 private val SPEEDS = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f)
 

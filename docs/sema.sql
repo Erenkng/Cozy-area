@@ -31,7 +31,7 @@ CREATE TABLE songs (
   modified_at INTEGER NOT NULL,
   codec TEXT,
   bitrate INTEGER,
-  lufs REAL,                               -- v1: ses eşitleme
+  lufs REAL,                               -- ölçülen ses yüksekliği; -70: ölçülemedi, sesi değiştirilmez
   peak_db REAL,
   cover_key TEXT,                          -- files/covers/{cover_key}_300.jpg ve _1080.jpg; NULL henüz aranmadı, boş metin kapak yok
   cover_color INTEGER,

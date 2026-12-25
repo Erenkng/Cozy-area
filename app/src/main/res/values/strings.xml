@@ -400,8 +400,8 @@
     <string name="dj_title_discover">Keşif</string>
     <string name="dj_title_release">Yeni çıkanlar</string>
     <string name="sound_title">Ses ve hız</string>
-    <string name="sound_note">Bas, tiz ve çalma hızı</string>
-    <string name="eq_on">Eşitleyici</string>
+    <string name="sound_note">Eşit ses, zenginleştirme, bas, tiz ve hız</string>
+    <string name="eq_on">Ekolayzır</string>
     <string name="eq_note">Kapalıyken ses hiç değişmeden çalar. Noktaları yukarı aşağı çek.</string>
     <string name="eq_band">%1$s hertz</string>
     <string name="eq_flat">Düz</string>
@@ -415,6 +415,15 @@
     <string name="treble_on">Ses zenginleştirme</string>
     <string name="treble_note">Sıkıştırılmış şarkının kaybettiği tizleri şarkının kendi sesinden, abartmadan yeniden kurar. Kayıpsız dosyaya dokunmaz.</string>
     <string name="treble_working">Bu şarkının %1$sHz üstü kesik, şu an tamamlanıyor.</string>
+    <string name="level_title">Eşit ses</string>
+    <string name="level_off">Kapalı</string>
+    <string name="level_quiet">Kısık</string>
+    <string name="level_normal">Normal</string>
+    <string name="level_loud">Yüksek</string>
+    <string name="level_note">Kısık ve yüksek kaydedilmiş şarkılar aynı duyulur. Albüm sırayla çalarken şarkıların arasındaki fark korunur. Dosyalar değişmez.</string>
+    <string name="level_progress">%1$d / %2$d şarkı ölçüldü. Kalanlar şarjdayken ölçülür.</string>
+    <string name="level_now">Şimdi ölç</string>
+    <string name="level_stop">Durdur</string>
     <string name="speed_title">Çalma hızı</string>
     <string name="speed_note">Sesin tonu değişmez. Uygulama kapanınca normale döner.</string>
     <string name="care_title">Yedek ve bakım</string>

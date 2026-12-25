@@ -1,5 +1,10 @@
 package com.eren.muzik.player
 
+import kotlinx.coroutines.flow.first
+import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
+import androidx.media3.exoplayer.audio.AudioRendererEventListener
+import androidx.media3.exoplayer.Renderer
+import android.os.Handler
 import androidx.media3.exoplayer.audio.DefaultAudioSink
 import kotlinx.coroutines.flow.combine
 import android.content.Context
@@ -56,6 +61,8 @@ class PlaybackService : MediaLibraryService() {
     private val container by lazy { (application as MuzikApp).container }
     private val queue get() = container.playbackQueue
     private val equalizer = EqualizerProcessor()
+    private val level = LevelProcessor { sound -> scope.launch { keepHeard(sound) } }
+    private val bounds = SongBounds(level)
     private val treble by lazy { TrebleProcessor { container.trebleFrom.value = it } }
     private val tracker by lazy { PlayTracker(container.clock) }
 
@@ -77,7 +84,14 @@ class PlaybackService : MediaLibraryService() {
         val renderers = object : DefaultRenderersFactory(this) {
             override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioOutputPlaybackParams: Boolean): AudioSink? =
                 DefaultAudioSink.Builder(context).setEnableFloatOutput(enableFloatOutput).setEnableAudioOutputPlaybackParameters(enableAudioOutputPlaybackParams)
-                    .setAudioProcessors(arrayOf(treble, equalizer)).build().let { BeatSink(it, container.beatMeter, container.clock) }
+                    .setAudioProcessors(arrayOf(level, treble, equalizer)).build().let { BeatSink(SongSink(it, bounds), container.beatMeter, container.clock) }
+
+            override fun buildAudioRenderers(
+                context: Context, extensionRendererMode: Int, mediaCodecSelector: MediaCodecSelector, enableDecoderFallback: Boolean,
+                audioSink: AudioSink, eventHandler: Handler, eventListener: AudioRendererEventListener, out: ArrayList<Renderer>,
+            ) {
+                out += SongRenderer(context, codecAdapterFactory, mediaCodecSelector, enableDecoderFallback, eventHandler, eventListener, audioSink, bounds)
+            }
         }
         player = ExoPlayer.Builder(this, renderers, sources)
             .setAudioAttributes(music, /* handleAudioFocus= */ true)
@@ -100,6 +114,7 @@ class PlaybackService : MediaLibraryService() {
 
         scope.launch { container.settings.sound.collect { equalizer.tuning = it } }
         scope.launch { container.settings.treble.collect { treble.enabled = it } }
+        watchLoudness()
         watchLiked()
         watchSleepTimer()
         watchDj()
@@ -222,6 +237,44 @@ class PlaybackService : MediaLibraryService() {
     private val onlineItem get() = player.currentMediaItem?.requestMetadata?.mediaUri?.scheme == OnlineUri.SCHEME
 
     /** Çevrimiçi çalarken Wi-Fi uyumasın; büyük kapak gelince bildirim de yenilensin. */
+    /** Sıradaki şarkıların kazancını hazırlar; ölçülmemişse çalanı ve sonraki ikisini hemen ölçer. */
+    @kotlin.OptIn(ExperimentalCoroutinesApi::class)
+    private fun watchLoudness() {
+        val songs = container.songDao
+        scope.launch {
+            combine(container.settings.levelTarget, queue.state) { target, state -> target to state }.distinctUntilChanged().flatMapLatest { (target, state) ->
+                val near = state.items.drop((state.currentIndex - 2).coerceAtLeast(0)).take(NEAR)
+                songs.loudness(near.map { it.songId }.distinct()).distinctUntilChanged().map { rows ->
+                    val known = rows.mapNotNull { row -> row.lufs?.let { row.id to (Loudness(it, row.peakDb ?: 0.0) to row.durationMs) } }.toMap()
+                    // Albüm sırayla çalınıyorsa bütün şarkıları birlikte.
+                    val album = if (state.context?.type == "album" && !state.shuffle) wholeAlbum(state) else null
+                    val usual = Leveling.usual(songs.allLoudness())
+                    val gains = if (target == LevelTarget.OFF) emptyMap() else near.associate { item ->
+                        item.id.toString() to Leveling.gain(album?.takeIf { item.origin == Origin.CONTEXT } ?: known[item.songId]?.first ?: usual, target)
+                    }
+                    gains to near.filter { it.songId !in known }.mapTo(HashSet()) { it.id.toString() }
+                }
+            }.collect { (gains, unknown) ->
+                level.measured = unknown
+                level.gains = gains
+            }
+        }
+        scope.launch {
+            combine(container.settings.levelTarget, queue.state) { target, state -> if (target == LevelTarget.OFF) emptyList() else state.items.drop(state.currentIndex.coerceAtLeast(0)).take(3).map { it.songId } }
+                .distinctUntilChanged().collectLatest { container.soundScan.measure(it) }
+        }
+    }
+
+    private suspend fun wholeAlbum(state: QueueState): Loudness? = container.songDao.loudness(state.items.filter { it.origin == Origin.CONTEXT }.map { it.songId }).first()
+        .mapNotNull { row -> row.lufs?.let { Loudness(it, row.peakDb ?: 0.0) to row.durationMs } }.let(Leveling::album)
+
+    /** Baştan sona çalınan şarkının ölçümü. Yarıda kalan ölçüm yanıltır, saklanmaz. */
+    private suspend fun keepHeard(heard: HeardLoudness) {
+        val song = queue.state.value.items.find { it.id.toString() == heard.mediaId }?.songId ?: return
+        val row = container.songDao.loudness(listOf(song)).first().firstOrNull() ?: return
+        if (row.lufs == null && row.durationMs > 0 && heard.seconds * 1_000 > row.durationMs * 0.95) container.songDao.setLoudness(song, heard.sound.lufs, heard.sound.peakDb)
+    }
+
     private fun watchOnlineSong() = scope.launch {
         queue.state.map { it.current }.distinctUntilChanged().collectLatest { item ->
             val song = item?.let { container.libraryRepo.playable(listOf(it.songId)).firstOrNull() }
@@ -365,6 +418,9 @@ class PlaybackService : MediaLibraryService() {
     private companion object {
         val LIKE = SessionCommand("com.eren.muzik.LIKE", Bundle.EMPTY)
         const val SAVE_EVERY_MS = 5_000L
+
+        /** Kazancı hazır tutulan öğe sayısı. */
+        const val NEAR = 60
         const val PRELOAD_US = 10_000_000L
         const val MAX_FAILURES = 5
     }

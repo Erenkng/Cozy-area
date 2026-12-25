@@ -256,7 +256,7 @@ Bir haftalık kullanımdan sonra seç. Her biri ayrı oturum:
 | Senkron şarkı sözü | Yapıldı (0.8.0). Kalan: .lrc dosyası içe ve dışa aktarma | F12 |
 | Etiket düzenleme | Ad, sanatçı, albüm, kapak; dosyaya yaz | F11 |
 | Yumuşak geçiş | İkinci ExoPlayer; albüm çalarken kapalı. En riskli iş, önce kısa deneme yap | F24 |
-| Ses eşitleme | ffmpeg `ebur128=peak=true`, hedef -14 LUFS, tepe -1 dB'yi geçmesin | F13 |
+| Ses eşitleme (0.25.0'da yapıldı, `docs/mimari.md`) | ffmpeg `ebur128=peak=true`, hedef -14 LUFS, tepe -1 dB'yi geçmesin | F13 |
 | Widget | Kapak rengine uyan 3 boy | F19 |
 | Wear OS | Önce sistem medya kontrolü yetiyor mu bak; ayrı proje büyüklüğünde | F23 |
 

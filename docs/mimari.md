@@ -487,3 +487,13 @@ Mini oynatıcıdan tam ekrana geçiş parmağı izler, yarıda bırakılabilir v
 - **Kapaklı telefon yarı açık:** oynatıcıda kapak kıvrımın üstünde, ad ve düğmeler altında.
 - Katlarken ekran baştan kurulmaz (`configChanges`); sözler açıkken kapatılırsa dış ekranda sürer.
 - Onay pencereleri (`AlertDialog`) ekranın ortasındadır, kıvrımın üstüne gelebilir.
+
+## Eşit ses (0.25.0, 25.12.2026)
+
+- **Ölçüm** ITU-R BS.1770 ile (`LoudnessMeter`), sonuç `songs.lufs` ve `songs.peak_db` içinde; şema değişmedi. Dosya değişince silinir. Ölçülemeyen dosya -70 alır ve sesi değiştirilmez.
+- **Ne zaman** (`SoundScan`): çalan ve sonraki iki şarkı hemen, kalanlar günde bir şarjdayken, ya da "Şimdi ölç" ile. Dosya telefonun kendi çözücüsüyle okunur; yazılmaz, internete çıkılmaz. Eski plandaki ffmpeg süreci yerine bu kullanıldı: `content://` adresini doğrudan okur.
+- **Çevrimiçi şarkının** dosyası yoktur; baştan sona bir kez çalınca `LevelProcessor` ölçer. O zamana dek kitaplığın ortancası kadar alçaltılır, yükseltilmez.
+- **Hedef** -14 LUFS (Kısık -19, Yüksek -11, Kapalı). Yükseltirken en yüksek örnek -1 dB'yi geçmez; sıkıştırma ve sınırlayıcı yoktur.
+- **Albüm** karıştırmasız çalınıyorsa bütün şarkıları tek kazanç alır.
+- **Tam sınırda:** ses hoparlöre gitmeden yarım saniye önce işlendiği için ekrandaki şarkı değişimi beklenmez. `SongRenderer` akışın hangi şarkıya ait olduğunu, `SongSink` ilk örneğinin geldiğini bildirir. Çalan şarkının kazancı sonradan öğrenilirse saniyede 4 dB ile kayar.
+- Sesli zincir: eşit ses, zenginleştirme, ekolayzır.

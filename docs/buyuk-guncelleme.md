@@ -1,6 +1,6 @@
 # Büyük güncelleme: 1.0
 
-Eren'in 25.12.2026'daki isteği: DJ'den sonra tek büyük güncelleme. Bu bir plandır; onaylanana dek hiçbir parçası yapılmadı.
+Eren'in 25.12.2026'daki isteği: DJ'den sonra tek büyük güncelleme. Eren eşit sesten başlanmasını istedi; 2 numara 0.25.0 ile yapıldı, ötekiler sırada.
 
 Ortak fikir: uygulama şarkıları yalnız sırayla çalmasın, **tanısın**. Her şarkı bir kez, telefonda ve internetsiz çözümlenir: temposu, vuruşlarının yeri, tonu, ses yüksekliği, enerjisi, girişinin ve bitişinin nerede olduğu. İlk dört parça bu tek çözümlemeden beslenir.
 
@@ -9,7 +9,7 @@ Ortak fikir: uygulama şarkıları yalnız sırayla çalmasın, **tanısın**. H
 | | Parça | Ne getirir | Bağlı olduğu |
 | --- | --- | --- | --- |
 | 1 | **Şarkı çözümleme** | Şarj olurken arka planda bir kez. Sonuç veritabanında; dosyaya dokunulmaz | Veritabanı 7'den 8'e |
-| 2 | **Eşit ses** | Kısık ve yüksek şarkılar aynı duyulur. Albüm içindeki fark korunur, ses patlatılmaz | 1 |
+| 2 ✓ | **Eşit ses** | Kısık ve yüksek şarkılar aynı duyulur. Albüm içindeki fark korunur, ses patlatılmaz | 1 |
 | 3 | **Gerçek DJ geçişi** | Şarkı bitmeden ötekine vuruşu vuruşuna karışır. Tempo farkı büyükse sade geçiş; albüm sırayla çalınıyorsa boşluksuz | 1 |
 | 4 | **DJ 2** | Bölümler enerjiye göre yükselir ve iner. "Koşu", "sakin", "ders" istekleri internetsiz, kendi şarkılarından | 1, 3 |
 | 5 | **Karaoke** | Sözler büyür, ses kısılır. İlk sürüm ortadaki sesi azaltır; her şarkıda aynı iyilikte olmaz | Sözler |
@@ -21,8 +21,8 @@ Ortak fikir: uygulama şarkıları yalnız sırayla çalmasın, **tanısın**. H
 
 Hepsi tek seferde değil: her adım kendi başına kurulup kullanılabilir.
 
-- **0.25:** 1 ve 2.
-- **0.26:** 3 ve 4.
+- **0.25:** 2 ve 1'in ses yüksekliği bölümü. Yapıldı.
+- **0.26:** 1'in kalanı (tempo, vuruş, ton, giriş ve bitiş), 3 ve 4.
 - **0.27:** 5 ve 6.
 - **0.28:** 8, ardından telefonda denenmemiş her şeyin denetimi.
 - **1.0:** 7 ile birlikte, kendini güncelleyen ilk sürüm.

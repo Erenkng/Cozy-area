@@ -1,5 +1,7 @@
 package com.eren.muzik
 
+import com.eren.muzik.library.FileLoudness
+import com.eren.muzik.library.SoundScan
 import com.eren.muzik.dj.DjDeck
 import com.eren.muzik.dj.DjVoice
 import com.eren.muzik.dj.DjLines
@@ -112,7 +114,9 @@ class AppContainer(private val context: Context) {
     }
 
     private val database by lazy { Room.databaseBuilder(context, MuzikDatabase::class.java, "muzik.db").build() }
-    val libraryRepo by lazy { LibraryRepo(database.songDao()) }
+    val songDao by lazy { database.songDao() }
+    val libraryRepo by lazy { LibraryRepo(songDao) }
+    val soundScan by lazy { SoundScan(songDao, FileLoudness(context), appScope) }
     val collectionRepo by lazy { CollectionRepo(database.collectionDao(), clock) }
     val artistInfoRepo by lazy {
         ArtistInfoRepo(
