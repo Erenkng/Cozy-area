@@ -208,3 +208,4 @@ Ekran görüntüsüyle: iki satırlık ad, açık ve masada katlanabilirde şark
 - Geçti (birim test): atarken yalnız duyulan kadar ses verilmesi, bildirilen konum, karışımın ilerlemesi; mix'in hemen başlaması, çalan şarkının kesilmemesi, sonda uzaması, tekrar etmemesi, internet yokken sıranın bozulmaması.
 - Geçti (ekran görüntüsü): yazının oynatıcıda, mini oynatıcıda ve tablette görünüşü, Mix sayfası, ana ekran, yenilikler, sıra panelinin arkası, dokundurmanın adımları. Dokundurmanın ışıkları ayrıca çizilip bakıldı.
 - Denenmedi: YouTube'un mix ve liste araması gerçek ağda (bu bilgisayardan YouTube kapalı; adreslerin yt-dlp'nin doğru okuyucusuna gittiği ve satırların okunduğu denendi). Telefonda akıcılık, pil, sesin kulağa gelişi ve iki telefonla dokundurma.
+- Geçti (bilgisayarda, Android 16 görüntüsü): uygulama açılıyor; ana ekran, arama, oynatıcı, sıra paneli ve buluşma ekranı. Lint Android 16'da olmayan başka çağrı bulmadı. Denenmedi: Android 16'lı gerçek telefon.

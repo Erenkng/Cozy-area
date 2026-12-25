@@ -1,5 +1,6 @@
 package com.eren.muzik.share
 
+import android.os.Build
 import kotlinx.coroutines.withTimeoutOrNull
 import java.net.BindException
 import android.Manifest
@@ -144,8 +145,10 @@ class WifiDirectLink(private val context: Context) : ShareLink {
     }
 
     companion object {
-        /** Tek soru olarak sorulur: "yakındaki cihazlar". İkincisi Android 17'de yerel ağdaki soketler için. */
-        val PERMISSIONS = arrayOf(Manifest.permission.NEARBY_WIFI_DEVICES, Manifest.permission.ACCESS_LOCAL_NETWORK)
+        /** Tek soru olarak sorulur: "yakındaki cihazlar". İkincisi Android 17 ile geldi, yerel ağdaki soketler için; 16'da sorulsa hep reddedilmiş görünür. */
+        val PERMISSIONS =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN) arrayOf(Manifest.permission.NEARBY_WIFI_DEVICES, Manifest.permission.ACCESS_LOCAL_NETWORK)
+            else arrayOf(Manifest.permission.NEARBY_WIFI_DEVICES)
         private const val PORT = 47_301
         private const val LONGEST_MS = 75_000L
 

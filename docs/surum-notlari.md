@@ -1,4 +1,4 @@
-**Android 17** ve 64 bit ARM telefon ister.
+**Android 16** ya da yenisi ve 64 bit ARM telefon ister.
 
 - **Mix yap:** bir şarkıdan, bir türden ya da yazdığın herhangi bir şeyden YouTube ile bitmeyen mix. Çalan şarkı kesilmez, sona gelince yenileri eklenir. YouTube’daki hazır listeler de aramada.
 - **Şarkı geçişinden sonra ses artık duraklamaz.** Karışırken “Karıştırılıyor” yazısı bir şarkının renginden ötekine akar, kapak da onunla değişir.

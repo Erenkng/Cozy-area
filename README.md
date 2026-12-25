@@ -34,7 +34,7 @@ Telefondaki MP3, AAC, Opus ve FLAC dosyalarını bulur, sanatçı ve albüme gö
 
 ### Telefonumda çalışır mı?
 
-**Android 17** ve 64 bit ARM işlemci gerekir. Hedef telefon Samsung Galaxy A55. Daha eski Android sürümlerine kurulmaz.
+**Android 16** ya da yenisi ve 64 bit ARM işlemci gerekir. Hedef telefon Samsung Galaxy A55. Daha eski Android sürümlerine kurulmaz.
 
 ### Nasıl kurarım?
 

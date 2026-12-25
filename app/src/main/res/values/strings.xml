@@ -324,7 +324,7 @@
     <string name="radio_name">Mix</string>
     <string name="radio_about">Bir şarkı ya da tür seç. YouTube benzerlerini bulur, şarkılar birbirine karışarak çalar ve bitmez.</string>
     <string name="radio_hint">Şarkı, sanatçı ya da tür</string>
-    <string name="radio_any">Şarkı ya da sanatçı seç</string>
+    <string name="radio_any">Şarkı seç</string>
     <string name="radio_from_playing">Çalan şarkıdan</string>
     <string name="radio_from_song">Bu şarkıdan mix yap</string>
     <string name="radio_genres_title">Türler</string>
@@ -698,7 +698,7 @@
     <string name="share_how_wifi">Şarkılar iki telefonun kendi arasında kurduğu ağdan gider. İnternet harcanmaz.</string>
     <string name="share_looking">Telefon aranıyor</string>
     <string name="share_silent">Bir telefona değdi ama Müzik cevap vermedi. Onda da Müzik açık ve ekranı açık olsun.</string>
-    <string name="share_needs">İki telefonda da bu uygulama kurulu olmalı. Android 17 ister; iPhone’da çalışmaz.</string>
+    <string name="share_needs">İki telefonda da bu uygulama kurulu olmalı. Android 16 ister; iPhone’da çalışmaz.</string>
     <string name="share_friend">Arkadaşın</string>
     <string name="share_code_title">Değdirmek olmuyorsa kodla</string>
     <string name="share_code_show">Kod göster</string>
