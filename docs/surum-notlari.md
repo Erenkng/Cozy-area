@@ -2,6 +2,8 @@
 
 - **Düzeltme:** “Sıraya eklendi” gibi bildirimlerin altı artık kesilmiyor, yazısı ve “Geri al” düğmesi görünüyor.
 - **Bekleme halkası** baştan çizildi: tam bir halkanın üstünde kuyruğu eriyen ışık döner. Kitaplıktaki yenileme simgesi de düzeldi, tararken döner.
+- **DJ düğmeleri:** “Havayı değiştir” ve “Bundan az çal” yeniden çizildi, çalma düğmesiyle aynı hizada. Oynatıcıdaki DJ yazısının içinde kapağın renkleri akar.
+- **Söz ve çeviri ayarları takılmaz:** panel açıkken arkadaki sözler ve akan zemin durur, bulanık resim bir kez alınır.
 - **Android Auto:** DJ, mix, karışımların, listelerin ve kitaplığın arabada. Tek dokunuşla ya da sesinle çalar. Görünmesi için bir kerelik adımlar Ayarlar, Diğer’de.
 - **Yaklaştırıp paylaşma animasyonu** baştan çizildi: iki renkli plak, cam gibi sıvı, dönen bulut.
 - **Alt çubuk yenilendi:** gezinme ortada yüzen cam bir hap, yanında ayrık artı düğmesi. Mini oynatıcı inceldi ve hep tam boy.

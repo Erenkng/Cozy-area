@@ -30,6 +30,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -258,6 +259,14 @@ class LibraryViewModel(private val app: Application) : AndroidViewModel(app) {
 
     /** Kaç dil daha var ve yaklaşık boyutu. */
     fun missingLanguages(): List<String> = container.translator.all() - languages.value.toSet()
+
+    /** Ayarlarda yazan; adlar ve sayım arka planda hazırlanır, ilk soruluşları ekranı takardı. */
+    data class LanguageInfo(val names: String = "", val missing: Int = 0)
+
+    val languageInfo: StateFlow<LanguageInfo> = languages.map { have ->
+        val turkish = java.util.Locale.forLanguageTag("tr")
+        LanguageInfo(have.joinToString { java.util.Locale.forLanguageTag(it).getDisplayLanguage(turkish) }, (container.translator.all() - have.toSet()).size)
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LanguageInfo())
 
     private val _allLanguages = MutableStateFlow(LanguageDownload())
     val allLanguages: StateFlow<LanguageDownload> = _allLanguages

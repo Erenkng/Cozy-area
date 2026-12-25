@@ -1,5 +1,9 @@
 package com.eren.muzik.ui.player
 
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Offset
+import com.eren.muzik.ui.components.raised
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.sp
 import com.eren.muzik.ui.dj.DjHorizon
@@ -375,7 +379,7 @@ fun FullPlayer(
                             Spacer(Modifier)
                             ProgressLine(positionMs, song.durationMs, Color.White, actions.seek) {
                                 if (actions.dj == null) QualityChip(song, now.quality, growing) else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    DjPill(actions.dj)
+                                    DjPill(song, clock, actions.dj)
                                     QualityChip(song, now.quality, growing)
                                 }
                             }
@@ -701,15 +705,30 @@ private fun Pill(@DrawableRes icon: Int, text: String, growing: GrowState) {
     }
 }
 
+/** DJ'in düğmesi: içinde sözlerin zeminindeki sıvı akar, çevresine kapağın rengi vurur. Dokununca DJ havayı değiştirir. */
 @Composable
-private fun DjPill(onClick: () -> Unit) {
+private fun DjPill(song: PlayableSong, clock: State<Float>, onClick: () -> Unit) {
     val label = stringResource(R.string.dj_change)
+    val mesh = rememberMeshColors(song.coverKey, song.coverColor, exact = true)
+    // Beyaz yazı her kapakta okunsun diye renkler canlı ama koyuca.
+    val colors = remember(mesh) { mesh.map { color -> derivedStateOf { Color(ReadableColor.vivid(color.value.toArgb())) } } }
+    val liquid = remember { Liquid() }
+    val calm = remember { BeatFlow() }
     Row(
-        Modifier.minimumInteractiveComponentSize().clip(CircleShape).background(Color.White).clickable(onClickLabel = label, role = Role.Button, onClick = onClick).padding(horizontal = 12.dp, vertical = 5.dp),
+        Modifier.minimumInteractiveComponentSize().drawBehind {
+            val halo = Color(ReadableColor.mix(mesh[0].value.toArgb(), android.graphics.Color.WHITE, 0.35))
+            val reach = 12.dp.toPx()
+            // Yumuşak ışık: iç içe, gittikçe sönen haplar.
+            for (i in 6 downTo 1) {
+                val out = reach * i / 6
+                drawRoundRect(halo, Offset(-out, -out), Size(size.width + 2 * out, size.height + 2 * out), CornerRadius(size.height / 2 + out), alpha = 0.055f)
+            }
+        }.clip(CircleShape).drawBehind { liquid.draw(this, Rect(0f, 0f, size.width, size.height), size.height / 2, colors, clock.value * 2.4f, calm) }.raised(Color.Transparent)
+            .clickable(onClickLabel = label, role = Role.Button, onClick = onClick).padding(horizontal = 13.dp, vertical = 5.dp),
         Arrangement.spacedBy(6.dp), Alignment.CenterVertically,
     ) {
-        Icon(painterResource(R.drawable.ic_refresh), label, Modifier.size(16.dp), tint = Color.Black)
-        Text(stringResource(R.string.dj), style = MaterialTheme.typography.labelMedium, color = Color.Black)
+        Icon(painterResource(R.drawable.ic_refresh), label, Modifier.size(16.dp), tint = Color.White)
+        Text(stringResource(R.string.dj), style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.ExtraBold), color = Color.White)
     }
 }
 

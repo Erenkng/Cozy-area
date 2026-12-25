@@ -1,5 +1,7 @@
 package com.eren.muzik.ui.components
 
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
@@ -56,6 +58,19 @@ fun WaitingRing(modifier: Modifier, color: Color, width: Dp) {
 }
 
 private fun center(size: Size) = Offset(size.width / 2, size.height / 2)
+
+/** Düz durmayan düğme zemini: ışığı üstten alır, kenarı üstte parlak, altta söner. [body] zeminin rengi. */
+fun Modifier.raised(body: Color = Color.White.copy(alpha = 0.10f)): Modifier = drawWithCache {
+    val round = CornerRadius(size.minDimension / 2)
+    val line = 1.dp.toPx()
+    val shine = Brush.verticalGradient(0f to Color.White.copy(alpha = 0.20f), 0.55f to Color.White.copy(alpha = 0.04f), 1f to Color.Transparent)
+    val rim = Brush.verticalGradient(0f to Color.White.copy(alpha = 0.42f), 1f to Color.White.copy(alpha = 0.08f))
+    onDrawBehind {
+        drawRoundRect(body, cornerRadius = round)
+        drawRoundRect(shine, cornerRadius = round)
+        drawRoundRect(rim, Offset(line / 2, line / 2), Size(size.width - line, size.height - line), round, style = Stroke(line))
+    }
+}
 
 /** [on] sürdükçe döner; bitince turunu tamamlayıp yerine oturur. */
 @Composable
