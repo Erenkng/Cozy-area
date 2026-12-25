@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.components
 
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -78,7 +79,7 @@ fun ArtistHero(
     /** Son düğme: hepsini sıraya ekler. */
     onQueue: (() -> Unit)? = null,
     /** [onQueue] yoksa son yerde duran, indirme gibi kendi hali olan düğme. */
-    extra: @Composable () -> Unit = {},
+    extra: @Composable (Modifier, Shape) -> Unit = { _, _ -> },
 ) = Box(Modifier.fillMaxWidth(), Alignment.BottomCenter) {
     if (photo != null) {
         AsyncImage(
@@ -121,7 +122,7 @@ fun ArtistHero(
             Joined(R.drawable.ic_shuffle, stringResource(R.string.shuffle_play), 1f, enabled, 14.dp, 14.dp, null, Color.White, onShuffle)
             Joined(if (following) R.drawable.ic_check else R.drawable.ic_add, stringResource(if (following) R.string.following else R.string.follow), 1f, true, 14.dp, 14.dp, if (following) Color.White else null, if (following) BrandInk else Color.White, onFollow)
             if (onQueue != null) Joined(R.drawable.ic_queue_add, stringResource(R.string.queue_all), 1f, enabled, 14.dp, 33.dp, null, Color.White, onQueue)
-            else Box(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(14.dp, 33.dp, 33.dp, 14.dp)).glass(0.dp, Color.White.copy(alpha = 0.15f)), Alignment.Center) { extra() }
+            else extra(Modifier.weight(1f).fillMaxHeight(), RoundedCornerShape(14.dp, 33.dp, 33.dp, 14.dp))
         }
     }
 }
@@ -134,7 +135,7 @@ private fun RowScope.Joined(icon: Int, label: String, share: Float, enabled: Boo
     val weight by animateFloatAsState(if (pressed) share + 0.45f else share, Motion.fastSpatial(), label = "genişlik")
     val shape = RoundedCornerShape(start, end, end, start)
     Row(
-        Modifier.weight(weight.coerceAtLeast(0.2f)).fillMaxHeight().graphicsLayer { alpha = if (enabled) 1f else 0.45f }.clip(shape).then(if (ground != null) Modifier.background(ground) else Modifier.glass(0.dp, Color.White.copy(alpha = 0.15f)))
+        Modifier.weight(weight.coerceAtLeast(0.2f)).fillMaxHeight().graphicsLayer { alpha = if (enabled) 1f else 0.45f }.then(if (ground != null) Modifier.clip(shape).background(ground) else Modifier.glass(shape, Color.White.copy(alpha = 0.15f)))
             .clickable(source, LocalIndication.current, enabled, role = Role.Button) { onClick() }.semantics { contentDescription = label },
         Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally), Alignment.CenterVertically,
     ) {

@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.chart
 
+import androidx.compose.foundation.shape.CircleShape
 import com.eren.muzik.ui.components.CoverHero
 import com.eren.muzik.core.TextKey
 import com.eren.muzik.catalog.DeezerCatalog
@@ -102,11 +103,12 @@ fun ChartScreen(
             if (list != null) {
                 item("header") {
                     val missing = songs.filterNot(have)
-                    val download = @Composable {
+                    val download = @Composable { place: Modifier, shape: Shape ->
                         val waiting = songs.count { it.id in pending }
                         val look = DownloadLook(songs.size, songs.size - missing.size - songs.count { it.id in pending && have(it) }, waiting > 0)
-                        DownloadRound(look, stringResource(if (look.done) R.string.list_downloaded else R.string.chart_download), colors.ground) { if (missing.isNotEmpty()) onDownload(missing) }
+                        DownloadRound(look, stringResource(if (look.done) R.string.list_downloaded else R.string.chart_download), colors.ground, place, shape) { if (missing.isNotEmpty()) onDownload(missing) }
                     }
+                    val round = @Composable { download(Modifier.size(54.dp), CircleShape) }
                     if (isArtist) {
                         Box {
                             ArtistHero(
@@ -123,7 +125,7 @@ fun ChartScreen(
                         CoverHero(
                             list.title, pluralStringResource(R.plurals.song_count, songs.size, songs.size), list.subtitle, photo ?: files.firstOrNull(), colors, songs.isNotEmpty(),
                             scrolled = { if (state.firstVisibleItemIndex == 0) state.firstVisibleItemScrollOffset.toFloat() else 0f },
-                            onBack, { onPlay(songs, songs.first()) }, { onShuffle(songs) }, download,
+                            onBack, { onPlay(songs, songs.first()) }, { onShuffle(songs) }, round,
                         ) {}
                         return@item
                     }
@@ -134,7 +136,7 @@ fun ChartScreen(
                         colors, enabled = songs.isNotEmpty(), onBack,
                         onPlay = { onPlay(songs, songs.first()) },
                         onShuffle = { onShuffle(songs) },
-                        extra = download,
+                        extra = round,
                     ) {}
                 }
             } else {

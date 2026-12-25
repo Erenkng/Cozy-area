@@ -1,5 +1,8 @@
 package com.eren.muzik.ui.components
 
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.border
 import kotlinx.coroutines.flow.first
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.graphics.drawscope.scale
@@ -139,10 +142,12 @@ class Glass internal constructor(radiusPx: Float, copy: GraphicsLayer?, private 
     /** Camı çizen öğenin ekrandaki yeri. */
     var root by mutableStateOf(Offset.Zero)
 
-    fun draw(scope: DrawScope, at: Rect, corner: Float, ink: Color, alpha: Float = 1f) = with(scope) {
+    /** [rim] false ise ince kenar çizilmez: köşeleri birbirinden farklı olan öğe kenarını kendi biçimiyle çizer. */
+    fun draw(scope: DrawScope, at: Rect, corner: Float, ink: Color, alpha: Float = 1f, rim: Boolean = true) = with(scope) {
         if (alpha <= 0.01f || at.width < 1f || at.height < 1f) return@with
         under.draw(this, at, corner, alpha, effect, backdrop, root)
         drawRoundRect(ink, at.topLeft, at.size, CornerRadius(corner), alpha = alpha)
+        if (!rim) return@with
         // Camın ışığı yakalayan ince kenarı.
         val line = 1.dp.toPx()
         drawRoundRect(Color.White.copy(alpha = 0.13f * alpha), at.topLeft + Offset(line / 2, line / 2), Size(at.width - line, at.height - line), CornerRadius(corner - line / 2), style = Stroke(line))
@@ -171,6 +176,13 @@ fun rememberGlass(radius: Dp = 22.dp, backdrop: Backdrop? = null): Glass {
 fun Modifier.glass(corner: Dp, ink: Color = GlassInk, radius: Dp = 22.dp, backdrop: Backdrop? = null): Modifier {
     val glass = rememberGlass(radius, backdrop)
     return onGloballyPositioned { glass.root = it.positionInRoot() }.drawBehind { glass.draw(this, Rect(0f, 0f, size.width, size.height), minOf(corner.toPx(), size.minDimension / 2), ink) }
+}
+
+/** Köşeleri birbirinden farklı cam; kırpması, zemini ve kenarı aynı [shape]'i izler. */
+@Composable
+fun Modifier.glass(shape: Shape, ink: Color): Modifier {
+    val glass = rememberGlass()
+    return clip(shape).drawBehind { glass.draw(this, Rect(0f, 0f, size.width, size.height), 0f, ink, rim = false) }.border(1.dp, Color.White.copy(alpha = 0.13f), shape)
 }
 
 /** Koyu cam. */
