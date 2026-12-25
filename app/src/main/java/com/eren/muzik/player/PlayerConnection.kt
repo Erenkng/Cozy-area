@@ -119,6 +119,30 @@ class PlayerConnection(
         songs.firstOrNull()?.let { start(songs, it, from, shuffle = false) }
     }
 
+    /** DJ'in ilk bölümü: sırayla, tekrar kapalı. */
+    fun startDj(songs: List<Long>) = command { player ->
+        val playable = library.playable(songs)
+        val before = UndoPoint(queue.state.value, positionMs)
+        val state = engine.playList(before.state.copy(repeat = RepeatMode.OFF), playable.map { it.toQueueSong(clock.wallMs()) }, playable.firstOrNull()?.id, DJ, shuffle = false)
+        if (playable.isEmpty()) return@command
+        load(player, state, 0, playable)
+        player.play()
+        if (before.state.items.isNotEmpty() && before.state.context != DJ) _undo.value = before
+    }
+
+    /** DJ'in sıradaki bölümü. [now] ise bekleyenlerin yerine geçer ve hemen çalar. Bu sırada başka liste açıldıysa eklenmez. */
+    fun extendDj(songs: List<Long>, now: Boolean) = command { player ->
+        val state = queue.state.value
+        if (state.context != DJ || state.items.isEmpty()) return@command
+        val next = engine.extend(state, songs, replace = now)
+        rearrange(player, next)
+        if (now) {
+            val first = next.items.indexOfFirst { it.id > (state.items.maxOf { item -> item.id }) }
+            if (first >= 0) player.seekTo(first, 0)
+            player.play()
+        }
+    }
+
     fun shuffleAll(songs: List<Long>, from: PlayContext) = start(songs, null, from, shuffle = true)
 
     private fun start(songs: List<Long>, tapped: Long?, from: PlayContext, shuffle: Boolean) = command { player ->
@@ -306,5 +330,8 @@ private fun PlayableSong.toQueueSong(now: Long) = QueueSong(
     justPlayed = now - (lastPlayedAt ?: 0) < JUST_PLAYED_MS,
     addedAt,
 )
+
+/** DJ'in sırası. */
+val DJ = PlayContext("dj")
 
 private const val JUST_PLAYED_MS = 6L * 60 * 60 * 1000

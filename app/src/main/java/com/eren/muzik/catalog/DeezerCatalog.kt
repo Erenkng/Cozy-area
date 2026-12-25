@@ -57,6 +57,9 @@ class DeezerCatalog(private val http: Http, private val base: String = "https://
     suspend fun albums(text: String): List<CatalogList> = Json.parse(get("search/album?q=${Http.encode(text)}&limit=12")).objects("data")
         .mapNotNull { CatalogList("deezer/album-${it.long("id") ?: return@mapNotNull null}", it.text("title").orEmpty(), it.text("cover_big"), it.obj("artist")?.text("name")) }
 
+    /** İnsanların yaptığı listeler: "koşu", "yağmurlu gün", "anadolu rock". */
+    suspend fun playlists(text: String): List<CatalogList> = Json.parse(get("search/playlist?q=${Http.encode(text)}&limit=10")).objects("data").filter { (it.int("nb_tracks") ?: 0) >= 15 }.mapNotNull(::list)
+
     suspend fun genres(): String = get("genre")
 
     /** Listenin ham cevabı, `{"list":…,"data":…}` biçiminde; [parseList] okur. [id] "deezer/" olmadan. */

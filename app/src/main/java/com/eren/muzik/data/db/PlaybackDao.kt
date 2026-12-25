@@ -40,6 +40,10 @@ abstract class PlaybackDao {
     )
     abstract fun plays(since: Long): Flow<List<PlayRow>>
 
+    /** Atlananlar dahil bütün dinlemeler. */
+    @Query("SELECT * FROM play_events WHERE started_at > :since ORDER BY started_at")
+    abstract suspend fun events(since: Long): List<PlayEventEntity>
+
     @Query("DELETE FROM queue_items")
     protected abstract suspend fun clearQueue()
 

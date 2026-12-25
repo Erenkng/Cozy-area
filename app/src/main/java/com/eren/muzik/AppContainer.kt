@@ -1,5 +1,10 @@
 package com.eren.muzik
 
+import com.eren.muzik.dj.DjDeck
+import com.eren.muzik.dj.DjVoice
+import com.eren.muzik.dj.DjLines
+import com.eren.muzik.dj.DjLibrary
+import com.eren.muzik.dj.Dj
 import com.eren.muzik.download.OwnSources
 import kotlinx.coroutines.delay
 import com.eren.muzik.lyrics.LyricsFolder
@@ -179,6 +184,9 @@ class AppContainer(private val context: Context) {
     /** Servis çalıyor mu? Widget okur. */
     val playing = MutableStateFlow(false)
 
+    /** Tizleri şu an kaç hertzden sonra tamamlanıyor? Gerek yoksa null. */
+    val trebleFrom = MutableStateFlow<Int?>(null)
+
     /** Player paketi widget'ı tanımaz; çizimi buradan geçer. */
     suspend fun showWidget(song: PlayableSong?, playing: Boolean) = PlayerWidget.show(context, song, playing)
 
@@ -258,6 +266,24 @@ class AppContainer(private val context: Context) {
 
     val updater by lazy {
         Updater(context, http, { settings.autoUpdate.first() }, { settings.updateCheckedAt.first() }, settings::setUpdateCheckedAt, clock::wallMs)
+    }
+
+    private val djLines by lazy { DjLines(context.resources) }
+    val djVoice by lazy { DjVoice(context) }
+
+    val dj by lazy {
+        Dj(
+            library = DjLibrary(libraryRepo, database.playbackDao(), catalogRepo, onlineSongs, artistInfoRepo, followedArtists, { online.first() }, clock),
+            settings,
+            object : DjDeck {
+                override val queue = playbackQueue.state
+                override fun start(songs: List<Long>) = playerConnection.startDj(songs)
+                override fun extend(songs: List<Long>, now: Boolean) = playerConnection.extendDj(songs, now)
+            },
+            djVoice, { block, hour, apology, from -> djLines.of(block, hour, apology, from) to djLines.title(block) }, playing, clock,
+            // Uygulama kapalıyken açılan bağlantı işi bitince bırakılır.
+            settled = { if (!screenOpen) playerConnection.release() },
+        )
     }
 
     val backupRepo by lazy { BackupRepo(database.careDao(), libraryRepo, collectionRepo, followedArtists, settings, clock::wallMs) }

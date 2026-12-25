@@ -1,5 +1,8 @@
 package com.eren.muzik.settings
 
+import com.eren.muzik.dj.DjTaste
+import com.eren.muzik.dj.DjMemory
+import com.eren.muzik.dj.DjPrefs
 import com.eren.muzik.download.OwnSource
 import com.eren.muzik.player.SoundTuning
 import com.eren.muzik.translate.TranslationModel
@@ -23,7 +26,7 @@ import kotlinx.coroutines.flow.map
 private val Context.settings by preferencesDataStore("ayarlar")
 
 /** Kalıcı ayarlar. Gizli bilgi (API anahtarı) buraya düz metin olarak yazılmaz. */
-class SettingsStore(private val context: Context) {
+class SettingsStore(private val context: Context) : DjPrefs {
     val songSort: Flow<SongSort> = read(SONG_SORT) { name -> SongSort.entries.find { it.name == name } ?: SongSort.TITLE }
 
     suspend fun setSongSort(sort: SongSort) {
@@ -217,6 +220,33 @@ class SettingsStore(private val context: Context) {
         context.settings.edit { it[OWN_SOURCES] = OwnSource.save(sources) }
     }
 
+    /** Sıkıştırmanın kestiği tizler tamamlansın mı? */
+    val treble: Flow<Boolean> = read(TREBLE) { it != false }
+    suspend fun setTreble(value: Boolean) {
+        context.settings.edit { it[TREBLE] = value }
+    }
+
+    /** DJ: sesli konuşsun mu, ne kadar yeni şey çalsın, dinlenen şarkı kaç gün dinlensin. */
+    override val djVoice: Flow<Boolean> = read(DJ_VOICE) { it != false }
+    override val djTaste: Flow<DjTaste> = read(DJ_TASTE) { name -> DjTaste.entries.find { it.name == name } ?: DjTaste.BALANCED }
+    override val djRest: Flow<Int> = read(DJ_REST) { (it ?: 3).coerceIn(1, 30) }
+    override val djMemory: Flow<DjMemory> = read(DJ_MEMORY, DjMemory::restore)
+    suspend fun setDjVoice(value: Boolean) {
+        context.settings.edit { it[DJ_VOICE] = value }
+    }
+
+    suspend fun setDjTaste(value: DjTaste) {
+        context.settings.edit { it[DJ_TASTE] = value.name }
+    }
+
+    suspend fun setDjRest(days: Int) {
+        context.settings.edit { it[DJ_REST] = days }
+    }
+
+    override suspend fun setDjMemory(memory: DjMemory) {
+        context.settings.edit { it[DJ_MEMORY] = memory.save() }
+    }
+
     /** Yeni sürümü kendisi bulup indirir. */
     val autoUpdate: Flow<Boolean> = read(AUTO_UPDATE) { it != false }
     suspend fun setAutoUpdate(value: Boolean) {
@@ -303,10 +333,15 @@ class SettingsStore(private val context: Context) {
             "nav_labels" to String::class, "library_grid" to Boolean::class, "library_by_name" to Boolean::class, "complete_tags" to Boolean::class, "living_cover" to Boolean::class,
             "beat_percent_2" to Int::class, "translation_first" to Boolean::class, "translate_lyrics" to Boolean::class, "download_quality" to String::class, "download_wifi_only" to Boolean::class,
             "translation_model" to String::class, "left_handed" to Boolean::class, "find_lyrics" to Boolean::class, "auto_update" to Boolean::class, "near_share" to Boolean::class,
-            "swipe_mini" to Boolean::class, "lyrics_files" to Boolean::class, "sound" to String::class,
+            "swipe_mini" to Boolean::class, "lyrics_files" to Boolean::class, "treble" to Boolean::class, "dj_voice" to Boolean::class, "dj_taste" to String::class, "dj_rest" to Int::class, "dj_memory" to String::class, "sound" to String::class,
         )
         val LYRICS_FILES = booleanPreferencesKey("lyrics_files")
         val OWN_SOURCES = stringPreferencesKey("own_sources")
+        val TREBLE = booleanPreferencesKey("treble")
+        val DJ_VOICE = booleanPreferencesKey("dj_voice")
+        val DJ_TASTE = stringPreferencesKey("dj_taste")
+        val DJ_REST = intPreferencesKey("dj_rest")
+        val DJ_MEMORY = stringPreferencesKey("dj_memory")
         val AUTO_UPDATE = booleanPreferencesKey("auto_update")
         val UPDATE_CHECKED = longPreferencesKey("update_checked_at")
         val SWIPE_MINI = booleanPreferencesKey("swipe_mini")

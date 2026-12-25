@@ -152,3 +152,11 @@ Birim testler: kayıpsız seçimi (izin, sürüm, süre), motorun FLAC'ten YouTu
 Birim testler: sunucuda ve klasörde bulma, giriş, yanlış adres ve türler, parolanın açık gönderilmemesi, şifresiz bağlantının yalnız ev ağında olması. Sahte sunucuyla.
 
 **Denenmedi:** gerçek bir Navidrome ya da NAS ile, telefonda yerel ağ izni.
+
+## 0.23.0 (25.12.2026)
+
+Birim testler: DJ'in bölümleri, dinlenme süreleri, tekrar etmemesi, tür öğrenmesi, istekleri anlaması, iki atlamada değişmesi, yavaş ve kesik internette yerelle sürmesi, başka liste açılınca bitmesi. Ses zenginleştirme: kesiğin bulunması, eğim, kayıpsız sesin hiç değişmemesi. Gerçek MP3 ve AAC (64 kb/s, üretilmiş ses): MP3'te 17-19 kHz aslından 68,8 dB eksikken 4,1 dB eksik; vuruşlarla uyumu 0,95. 8 saniyelik ses bilgisayarda 45 ms'de işlendi.
+
+**Bulunup düzeltilen:** DJ'in açılamayan şarkıları "beğenilmedi" sayıp sürekli bölüm değiştirmesi; servis açılırken ilk sözün kaybolması.
+
+**Denenmedi:** telefonun Türkçe sesi ve sözcüklerle uyumu, müziğin konuşurken kısılması, zenginleştirmenin gerçek şarkıda kulağa nasıl geldiği, animasyonun akıcılığı.

@@ -65,8 +65,8 @@ internal fun rememberBeatFlow(meter: BeatMeter, percent: Int, running: Boolean):
     val flow = remember { BeatFlow() }
     val on = running && percent > 0 && Motion.enabled
     DisposableEffect(on) {
-        meter.active = on
-        onDispose { meter.active = false }
+        if (on) meter.use()
+        onDispose { if (on) meter.release() }
     }
     LaunchedEffect(on, percent) {
         // Kulak gibi: az yüzde de fark edilsin, çoğu patlamasın.

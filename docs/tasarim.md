@@ -95,3 +95,7 @@ Kapak kenardan kenara, alt yarısı kapağın kendi renklerinden geçişe erir; 
 ## Yaklaştırıp paylaşma
 
 Telefonlar değince ekranın tam ortasında bembeyaz bir ışık açılır, ekran oradan içeri çekilir ve iki dalga geçer (2,1 saniye); sırtları iki telefonun kapak renklerinde, artlarında yanıp sönen taneler. Buluşma sürdükçe ışık plakların arkasında nefes alır, bağlanınca ve bitince bir kez parlar. Sonra ortada beliren plak ikiye ayrılır; bağlanınca iç içe geçer. Şarkılar giderken noktalar akar, alan plağın çevresi dolar. Al ve Gönder altta, 64 dp.
+
+## DJ küresi
+
+DJ'in yüzü kapağın renkleriyle dolu, akan bir küre ve üç yumuşak halkadır (`DjOrb`). Dururken nefes alır, vuruşta kabarır. Konuşurken her sözcük küreyi iter, itki halkalara sırayla geçer. Hava değişince küre büzülüp dışarı bir dalga salar. Tam ekran oynatıcıda DJ konuştuğu sürece kapağın yerini küre ve söylediği söz alır, susunca kapak döner. Ana ekrandaki kartta küçüğü durur. Oynatıcıda beyaz DJ hapı havayı değiştirir. Animasyonlar kapalıysa küre durgundur.

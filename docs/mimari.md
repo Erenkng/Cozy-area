@@ -459,3 +459,20 @@ Mini oynatıcıdan tam ekrana geçiş parmağı izler, yarıda bırakılabilir v
 - Kaynak çalıştığı görülmeden kaydedilmez. Parola Android Keystore ile şifreli durur, yedeğe girmez. Subsonic'te parola yerine tuzlu özeti gider (protokol gereği adreste); web klasöründe `Authorization` başlığı, yönlendirme izlenmez.
 - Şifresiz `http` yalnız ev ağı ve özel ağ adreslerine (`Http.isHome`). Bunun için `network_security.xml` açık bırakıldı, denetim kodda.
 - Ulaşılamayan kaynağa 5 dakika bakılmaz.
+
+## DJ (0.23.0, 25.12.2026)
+
+`dj/`: `DjBrain` neyin çalınacağını seçer (Android'i ve interneti bilmez), `Dj` oturumu yürütür, `DjLibrary` kitaplığı ve kataloğu bağlar, `DjVoice` konuşur, `DjLines` cümleleri kurar.
+
+- **Bölümler** dörder şarkıdır: bu saatlerde dinlenenler, elden düşmeyenler, özlenenler, tek sanatçı, beğenilenler, hiç çalınmayanlar, bir on yıl, keşif, yeni çıkanlar, istek. Aynı tür art arda gelmez.
+- **Tür seçimi** Thompson örneklemesidir: bitirilen şarkı türünün puanını artırır, yarım dakikadan önce geçilen düşürür. Tutan tür sık gelir, ötekiler yine de ara sıra denenir. Puanlar eskidikçe unutulur.
+- **Şarkı seçimi:** 30 günde yarılanan puan, beğeni, sanatçının puanı ve biraz şans. Dinlenen şarkı 1, 3, 7 ya da 14 gün, atlanan 14 gün dinlenir. Aynı oturumda şarkı tekrar etmez.
+- **Canlı uyum:** iki şarkı üst üste atlanırsa bölüm değişir. Hiç açılamayan şarkı ve duraklatılan süre sayılmaz.
+- **Ağ:** yalnız keşif, yeni çıkanlar ve kitaplıkta olmayan istek internete çıkar. Bağlantı yoksa ya da 12 saniyede gelmezse yerel bölümle sürer; uçak modunda DJ çalışır.
+- **Söz:** yalnız bilinen gerçekler söylenir, dil modeli yoktur. Ses telefonun kendi seslendirmesidir ve yalnız internetsiz çalışan Türkçe ses kullanılır. Konuşurken müzik kısılır; uyku zamanlayıcının kısması bozulmaz.
+- Sıraya `QueueEngine.extend` ile eklenir: çalan ve elle eklenen şarkılar kalır. Dokunulan şarkı yine kendi listesini açar ve DJ biter.
+- Başka uygulamadan alınmış hazır öneri verisi yoktur; geçmiş telefondan çıkmaz. Katalog yalnız sevilen sanatçıların adını görür (ana ekran rafları gibi).
+
+## Ses zenginleştirme (0.23.0)
+
+`Treble` ve `TrebleProcessor`: kayıplı sıkıştırmanın düz kestiği tizleri tamamlar. Kesik, dosyanın adından değil sesin tayfından bulunur; yoksa örnekler hiç değişmeden geçer. Kesiğin altındaki bant tek yan bant kaydırmayla yukarı taşınır, bu yüzden vuruşlarla birlikte yükselip alçalır ve yeni bozulma üretmez. Yüksekliği şarkının oktav başına eğiminden hesaplanır ve yapay durmasın diye 1,5 dB altında tutulur. Kaybolan bilgi geri gelmez, benzeri üretilir. Sony'nin DSEE'si değildir, aynı işi yapan kendi hesabımızdır.

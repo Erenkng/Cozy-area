@@ -56,6 +56,7 @@ class PlaybackService : MediaLibraryService() {
     private val container by lazy { (application as MuzikApp).container }
     private val queue get() = container.playbackQueue
     private val equalizer = EqualizerProcessor()
+    private val treble by lazy { TrebleProcessor { container.trebleFrom.value = it } }
     private val tracker by lazy { PlayTracker(container.clock) }
 
     private lateinit var player: ExoPlayer
@@ -76,7 +77,7 @@ class PlaybackService : MediaLibraryService() {
         val renderers = object : DefaultRenderersFactory(this) {
             override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioOutputPlaybackParams: Boolean): AudioSink? =
                 DefaultAudioSink.Builder(context).setEnableFloatOutput(enableFloatOutput).setEnableAudioOutputPlaybackParameters(enableAudioOutputPlaybackParams)
-                    .setAudioProcessors(arrayOf(equalizer)).build().let { BeatSink(it, container.beatMeter, container.clock) }
+                    .setAudioProcessors(arrayOf(treble, equalizer)).build().let { BeatSink(it, container.beatMeter, container.clock) }
         }
         player = ExoPlayer.Builder(this, renderers, sources)
             .setAudioAttributes(music, /* handleAudioFocus= */ true)
@@ -98,8 +99,10 @@ class PlaybackService : MediaLibraryService() {
         )
 
         scope.launch { container.settings.sound.collect { equalizer.tuning = it } }
+        scope.launch { container.settings.treble.collect { treble.enabled = it } }
         watchLiked()
         watchSleepTimer()
+        watchDj()
         watchOnlineSong()
         watchWidget()
         scope.launch {
@@ -242,16 +245,44 @@ class PlaybackService : MediaLibraryService() {
         val timer = container.sleepTimer
         timer.plan.collectLatest { plan ->
             player.pauseAtEndOfMediaItems = plan == SleepPlan.EndOfSong
-            player.volume = 1f
+            sleepVolume = 1f
             if (plan !is SleepPlan.At) return@collectLatest
             while (checkNotNull(timer.remainingMs()) > 0) {
-                player.volume = timer.volume()
+                sleepVolume = timer.volume()
                 delay(200)
             }
             player.pause()
             // Sesi geri aç ki sonraki çalma sessiz başlamasın.
-            player.volume = 1f
+            sleepVolume = 1f
             timer.cancel()
+        }
+    }
+
+    /** Uyku zamanlayıcının kıstığı ile DJ konuşurken kısılan çarpılır; biri ötekini ezmez. */
+    private var sleepVolume = 1f
+        set(value) {
+            field = value
+            player.volume = value * talkVolume
+        }
+    private var talkVolume = 1f
+        set(value) {
+            field = value
+            player.volume = sleepVolume * value
+        }
+
+    /** DJ konuşurken müzik yumuşakça alçalır, bitince geri gelir. */
+    private fun watchDj() {
+        scope.launch { container.dj.watch() }
+        scope.launch {
+            container.dj.talking.collectLatest { talking ->
+                val from = talkVolume
+                val to = if (talking) 0.22f else 1f
+                val steps = if (talking) 18 else 45
+                repeat(steps) {
+                    talkVolume = from + (to - from) * (it + 1) / steps
+                    delay(20)
+                }
+            }
         }
     }
 

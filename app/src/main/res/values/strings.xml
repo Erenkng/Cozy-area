@@ -294,6 +294,111 @@
     <string name="smart_forgotten">Beğenip unuttukların</string>
     <string name="smart_lossless">Kayıpsız kalitedekiler</string>
     <string name="smart_empty">Şimdilik bu listeye giren şarkı yok.</string>
+    <string name="dj">DJ</string>
+    <string name="dj_card">Sana göre çalar, arada iki laf eder</string>
+    <string name="dj_intro">Neyi ne zaman dinlediğine, neyi atladığına bakar; dörder şarkılık bölümler hazırlar. Sen durdurana kadar sürer.</string>
+    <string name="dj_start">DJ’i başlat</string>
+    <string name="dj_change">Havayı değiştir</string>
+    <string name="dj_less">Bundan az çal</string>
+    <string name="dj_working">Hazırlanıyor</string>
+    <string name="dj_ask">Ne çalsın?</string>
+    <string name="dj_ask_hint">Sanatçı, tür, yıl ya da ruh hali</string>
+    <string name="dj_ask_send">İste</string>
+    <string name="dj_wish_liked">Beğendiklerim</string>
+    <string name="dj_wish_old">Unuttuklarım</string>
+    <string name="dj_wish_new">Yeni bir şey</string>
+    <string name="dj_wish_90">90’lar</string>
+    <string name="dj_taste">Ne kadar yeni?</string>
+    <string name="dj_taste_familiar">Tanıdık</string>
+    <string name="dj_taste_balanced">Dengeli</string>
+    <string name="dj_taste_new">Yeni</string>
+    <string name="dj_rest">Dinlediğim şarkı tekrar gelmeden önce</string>
+    <plurals name="dj_days">
+        <item quantity="one">%1$d gün</item>
+        <item quantity="other">%1$d gün</item>
+    </plurals>
+    <string name="dj_voice">Konuşsun</string>
+    <string name="dj_voice_note">Bölüm başında kısa bir söz. Telefonun kendi sesiyle, internetsiz.</string>
+    <string name="dj_voice_missing">Telefonda internetsiz Türkçe ses yok, sözler yalnız yazıyla görünür. Android ayarlarında metin okuma bölümünden Türkçeyi indirebilirsin.</string>
+    <string name="dj_voice_settings">Metin okuma ayarları</string>
+    <string name="dj_empty">DJ için yeterli şarkı yok. Telefona en az üç şarkı ekle.</string>
+    <string name="dj_not_found">Buna uygun bir şey bulunamadı. Başka türlü yazmayı dene.</string>
+    <string name="dj_offline">Bu istek kitaplığında yok, aramak için internet gerekiyor.</string>
+    <string name="dj_forget">DJ’in öğrendiklerini sıfırla</string>
+    <string name="dj_forgotten">Sıfırlandı. Dinleme geçmişin duruyor.</string>
+    <string name="dj_morning">Günaydın.</string>
+    <string name="dj_day">Selam.</string>
+    <string name="dj_evening">İyi akşamlar.</string>
+    <string name="dj_night">Geç saat oldu, sessizce başlayalım.</string>
+    <string-array name="dj_now">
+        <item>Bu saatlerde en çok açtığın isim %1$s. Onunla başlayalım.</item>
+        <item>Günün bu vaktinde hep aynı isme dönüyorsun: %1$s.</item>
+        <item>Saat bu olunca aklına gelen isim belli. Karşında %1$s.</item>
+    </string-array>
+    <string-array name="dj_now_plain">
+        <item>Bu saatlerde dinlemeyi sevdiklerinle sürüyoruz.</item>
+        <item>Günün bu vaktine alıştığın sesler geliyor.</item>
+    </string-array>
+    <string-array name="dj_repeat">
+        <item>Şunu son iki haftada %2$d kez açmışsın: %1$s. Bir kez daha.</item>
+        <item>Son günlerde elinden düşmeyenler. Sırada %1$s, iki haftada %2$d kez.</item>
+    </string-array>
+    <string-array name="dj_repeat_plain">
+        <item>Son günlerde elinden düşmeyenlerle devam.</item>
+    </string-array>
+    <string-array name="dj_throwback">
+        <item>Bunları özlemiş olabilirsin. İlk şarkıyı en son %2$d ay önce açmışsın: %1$s.</item>
+        <item>Biraz geriye gidelim. %1$s, en son %2$d ay önce.</item>
+    </string-array>
+    <string-array name="dj_throwback_plain">
+        <item>Bir süredir açmadığın ama sevdiğin şarkılar.</item>
+        <item>Biraz geriye gidelim.</item>
+    </string-array>
+    <string-array name="dj_artist">
+        <item>Birkaç şarkı boyunca sahne onun: %1$s.</item>
+        <item>Şimdi tek bir isim: %1$s.</item>
+    </string-array>
+    <string-array name="dj_liked">
+        <item>Kalp bıraktığın şarkılardan bir demet.</item>
+        <item>Bunları bir zamanlar beğenmiştin. Bakalım hâlâ öyle mi?</item>
+    </string-array>
+    <string-array name="dj_unheard">
+        <item>Bunlar telefonunda duruyor ama hiç çalmadın. Şans verelim.</item>
+        <item>Kitaplığında tozlanan şarkılar var. İlk kez açıyoruz.</item>
+    </string-array>
+    <string-array name="dj_decade">
+        <item>Zamanda küçük bir yolculuk. Yıl %1$d ve sonrası.</item>
+        <item>Takvimi geri alıyorum: %1$d ile başlayan yıllar.</item>
+    </string-array>
+    <string-array name="dj_discover">
+        <item>Şimdi yeni bir şey. Bunlar %1$s dinleyenlerin de sevdiği, senin hiç açmadığın şarkılar.</item>
+        <item>Keşif zamanı. Çıkış noktamız %1$s, gerisi sana yeni.</item>
+    </string-array>
+    <string-array name="dj_discover_plain">
+        <item>Keşif zamanı. Bunları daha önce hiç açmadın.</item>
+    </string-array>
+    <string-array name="dj_release">
+        <item>Taze çıkanlar. İlk sırada %1$s.</item>
+        <item>Sevdiğin isimlerden yeni şarkılar var. Önce %1$s.</item>
+    </string-array>
+    <string-array name="dj_request">
+        <item>İsteğini aldım: %1$s.</item>
+        <item>Hemen geliyor: %1$s.</item>
+    </string-array>
+    <string-array name="dj_changed">
+        <item>Bu tutmadı, değiştiriyorum.</item>
+        <item>Tamam, başka bir şey deneyelim.</item>
+    </string-array>
+    <string name="dj_about_place">Kısa bilgi: %1$s, kuruluş %2$d, %3$s.</string>
+    <string name="dj_about_year">Kısa bilgi: %1$s, kuruluş %2$d.</string>
+    <string name="dj_title_now">Bu saatlerde</string>
+    <string name="dj_title_repeat">Elinden düşmeyenler</string>
+    <string name="dj_title_throwback">Özlediklerin</string>
+    <string name="dj_title_liked">Beğendiklerinden</string>
+    <string name="dj_title_unheard">İlk kez</string>
+    <string name="dj_title_decade">%1$d ve sonrası</string>
+    <string name="dj_title_discover">Keşif</string>
+    <string name="dj_title_release">Yeni çıkanlar</string>
     <string name="sound_title">Ses ve hız</string>
     <string name="sound_note">Bas, tiz ve çalma hızı</string>
     <string name="eq_on">Eşitleyici</string>
@@ -307,6 +412,9 @@
     <string name="eq_electronic">Elektronik</string>
     <string name="eq_acoustic">Akustik</string>
     <string name="eq_small">Telefon hoparlörü</string>
+    <string name="treble_on">Ses zenginleştirme</string>
+    <string name="treble_note">Sıkıştırılmış şarkının kaybettiği tizleri şarkının kendi sesinden, abartmadan yeniden kurar. Kayıpsız dosyaya dokunmaz.</string>
+    <string name="treble_working">Bu şarkının %1$sHz üstü kesik, şu an tamamlanıyor.</string>
     <string name="speed_title">Çalma hızı</string>
     <string name="speed_note">Sesin tonu değişmez. Uygulama kapanınca normale döner.</string>
     <string name="care_title">Yedek ve bakım</string>

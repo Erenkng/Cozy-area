@@ -15,6 +15,8 @@ class CatalogRepo(private val deezer: DeezerCatalog, private val apple: AppleCha
 
     suspend fun artists(text: String): List<CatalogList> = deezer.artists(text)
 
+    suspend fun playlists(text: String): List<CatalogList> = deezer.playlists(text)
+
     suspend fun albums(text: String): List<CatalogList> = deezer.albums(text)
 
     suspend fun genres(online: Boolean): List<CatalogList> = cached("deezer/turler", online) { deezer.genres() }?.let(DeezerCatalog::parseGenres).orEmpty()

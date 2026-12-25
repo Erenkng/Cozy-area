@@ -1,5 +1,7 @@
 package com.eren.muzik.ui.sound
 
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.SharingStarted
 import android.app.Application
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
@@ -90,6 +92,12 @@ class SoundViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    val treble: StateFlow<Boolean> = container.settings.treble.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+    val trebleFrom: StateFlow<Int?> = container.trebleFrom
+    fun setTreble(on: Boolean) {
+        viewModelScope.launch { container.settings.setTreble(on) }
+    }
+
     fun setSpeed(value: Float) = container.playerConnection.setSpeed(value)
 }
 
@@ -103,6 +111,14 @@ fun SoundScreen(onBack: () -> Unit, viewModel: SoundViewModel = viewModel()) = P
     Column(Modifier.padding(horizontal = 16.dp), Arrangement.spacedBy(18.dp)) {
         Column(Modifier.clip(RoundedCornerShape(24.dp))) {
             SwitchItem(stringResource(R.string.eq_on), stringResource(R.string.eq_note), tuning.on) { viewModel.set(tuning.copy(on = it)) }
+        }
+        val treble by viewModel.treble.collectAsStateWithLifecycle()
+        val from by viewModel.trebleFrom.collectAsStateWithLifecycle()
+        Column(Modifier.clip(RoundedCornerShape(24.dp))) {
+            SwitchItem(
+                stringResource(R.string.treble_on),
+                from?.takeIf { treble }?.let { stringResource(R.string.treble_working, bandName((it / 500f).roundToInt() * 500f)) } ?: stringResource(R.string.treble_note), treble, viewModel::setTreble,
+            )
         }
         Curve(tuning) { band, gain ->
             // Sıfırı kolay bulsun.

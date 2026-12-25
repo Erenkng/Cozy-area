@@ -1,5 +1,7 @@
 package com.eren.muzik.ui.player
 
+import com.eren.muzik.ui.dj.DjStage
+import com.eren.muzik.ui.dj.DjSaying
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.runtime.key
 import androidx.compose.runtime.derivedStateOf
@@ -63,6 +65,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -136,6 +139,9 @@ data class PlayerActions(
     val openQueue: () -> Unit,
     val openSleep: () -> Unit,
     val openSound: () -> Unit,
+
+    /** "Havayı değiştir"; yalnız DJ çalarken. */
+    val dj: (() -> Unit)? = null,
     val addToPlaylist: () -> Unit,
     val openArtist: () -> Unit,
     val neverPlay: () -> Unit,
@@ -177,6 +183,8 @@ fun FullPlayer(
     beatPercent: Int,
     /** Çekilen denetimler yukarı kaydırınca gelsin mi? */
     swipe: Boolean,
+    /** DJ konuşuyorsa söylediği. */
+    saying: DjSaying?,
     actions: PlayerActions,
     modifier: Modifier = Modifier,
 ) {
@@ -224,6 +232,11 @@ fun FullPlayer(
     val clock = rememberCoverClock(living && now.isPlaying)
     // Sözler açılınca kapak, zeminde akan renklere karışır.
     val reading by animateFloatAsState(if (lyricsOpen) 1f else 0f, Motion.colorFlow(), label = "sözler")
+    // DJ konuşurken kapağın yerini küre alır; sözler açıksa rahatsız etmez.
+    val speaking = animateFloatAsState(if (saying != null && !lyricsOpen) 1f else 0f, Motion.colorFlow(), label = "dj")
+    val stage by remember { derivedStateOf { speaking.value > 0f } }
+    var lastSaying by remember { mutableStateOf(saying) }
+    LaunchedEffect(saying) { if (saying != null) lastSaying = saying }
     val coverLife = rememberLife(living && now.isPlaying && !lyricsOpen)
     val ambientLife = rememberLife(living && now.isPlaying)
     CompositionLocalProvider(LocalContentColor provides Color.White) {
@@ -253,13 +266,19 @@ fun FullPlayer(
                     }.drawBehind { drawRect(background.value) },
                 ) {
                     Ambient(cover, { page -> items.getOrNull(page)?.let { pageCovers[it.id] } }, song.coverKey, Modifier.driftingAmbient(clock, ambientLife))
-                    if (lyricsOpen || reading > 0f) LiquidGround(rememberMeshColors(song.coverKey, song.coverColor, exact = true), clock, rememberBeatFlow(beat, beatPercent, lyricsOpen && now.isPlaying)) { reading }
+                    if (lyricsOpen || reading > 0f || stage) LiquidGround(rememberMeshColors(song.coverKey, song.coverColor, exact = true), clock, rememberBeatFlow(beat, beatPercent, lyricsOpen && now.isPlaying)) { maxOf(reading, speaking.value) }
                 }
-                Box(Modifier.graphicsLayer { alpha = 1f - reading }) {
+                Box(Modifier.graphicsLayer { alpha = 1f - maxOf(reading, speaking.value) }) {
                     CoverArea(song, queue, songOf, side, width, sheet, cover, Modifier.livingCover(clock, coverLife), positionMs, haptics, actions) { itemId, shown ->
                         pageColors[itemId] = Color(ReadableColor.ambient(shown.coverColor ?: fallback))
                         pageCovers[itemId] = shown.coverKey.orEmpty()
                     }
+                }
+                (saying ?: lastSaying)?.takeIf { stage }?.let {
+                    DjStage(
+                        it, saying != null, song.coverKey, song.coverColor, (side * 0.78f).coerceAtMost(320.dp), speaking,
+                        Modifier.fillMaxWidth().padding(top = 60.dp).height(MeltTop + side + MeltHeight - 60.dp).graphicsLayer { alpha = segment(sheet.progress, 0.6f, 1f) },
+                    )
                 }
                 if (lyricsOpen || reading > 0f) {
                     val short = MeltTop + side + MeltHeight - 60.dp
@@ -323,7 +342,12 @@ fun FullPlayer(
                             verticalArrangement = Arrangement.SpaceBetween,
                         ) {
                             Spacer(Modifier)
-                            ProgressLine(positionMs, song.durationMs, Color.White, actions.seek) { QualityChip(song, now.quality, growing) }
+                            ProgressLine(positionMs, song.durationMs, Color.White, actions.seek) {
+                                if (actions.dj == null) QualityChip(song, now.quality, growing) else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    DjPill(actions.dj)
+                                    QualityChip(song, now.quality, growing)
+                                }
+                            }
                             MainControls(now, background, haptics, actions)
                             BottomPills(output, growing, sleepMinutes, sleepOn, lyricsOpen, hasLyrics, actions)
                         }
@@ -611,6 +635,18 @@ private fun Pill(@DrawableRes icon: Int, text: String, growing: GrowState) {
     ) {
         Icon(painterResource(icon), null, Modifier.size(16.dp))
         Text(text, style = MaterialTheme.typography.labelMedium)
+    }
+}
+
+@Composable
+private fun DjPill(onClick: () -> Unit) {
+    val label = stringResource(R.string.dj_change)
+    Row(
+        Modifier.minimumInteractiveComponentSize().clip(CircleShape).background(Color.White).clickable(onClickLabel = label, role = Role.Button, onClick = onClick).padding(horizontal = 12.dp, vertical = 5.dp),
+        Arrangement.spacedBy(6.dp), Alignment.CenterVertically,
+    ) {
+        Icon(painterResource(R.drawable.ic_smart), label, Modifier.size(16.dp), tint = Color.Black)
+        Text(stringResource(R.string.dj), style = MaterialTheme.typography.labelMedium, color = Color.Black)
     }
 }
 

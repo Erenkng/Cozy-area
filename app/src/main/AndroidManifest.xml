@@ -38,6 +38,13 @@
         android:name="android.hardware.wifi.direct"
         android:required="false" />
 
+    <queries>
+        <!-- DJ'in sesi: telefonun kendi seslendirme motoru. -->
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+    </queries>
+
     <application
         android:name=".MuzikApp"
         android:allowBackup="false"

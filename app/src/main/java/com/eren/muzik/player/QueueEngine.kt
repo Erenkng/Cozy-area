@@ -97,6 +97,16 @@ class QueueEngine(private val random: Random = Random.Default) {
         )
     }
 
+    /** Süren listenin (DJ) devamı sona eklenir. [replace] ise listeden gelip henüz çalmayanlar atılır; elle eklenenler kalır. Geride en çok [KEPT] şarkı tutulur. */
+    fun extend(state: QueueState, songIds: List<Long>, replace: Boolean): QueueState {
+        val before = state.items.take(state.currentIndex + 1).takeLast(KEPT + 1)
+        val after = state.items.drop(state.currentIndex + 1).filter { !replace || it.origin == Origin.USER }
+        val firstId = (state.items.maxOfOrNull { it.id } ?: 0) + 1
+        val firstIndex = (state.items.maxOfOrNull { it.sourceIndex ?: -1 } ?: -1) + 1
+        val added = songIds.mapIndexed { i, id -> QueueItem(firstId + i, id, 0.0, Origin.CONTEXT, firstIndex + i) }
+        return state.copy(items = (before + after + added).renumbered(), currentIndex = before.lastIndex.coerceAtLeast(0))
+    }
+
     /** Çalan şarkı yerinde kalır. Açınca kalanlar karılır, kapatınca listenin asıl sırasına dönülür. */
     fun setShuffle(state: QueueState, on: Boolean, songs: List<QueueSong>, mode: ShuffleMode = ShuffleMode.SMART): QueueState {
         val current = state.current ?: return state.copy(shuffle = on)
@@ -214,5 +224,6 @@ class QueueEngine(private val random: Random = Random.Default) {
 
     private companion object {
         const val MIN_GAP = 0.0001
+        const val KEPT = 60
     }
 }

@@ -1,5 +1,6 @@
 package com.eren.muzik.player
 
+import java.util.concurrent.atomic.AtomicInteger
 import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.Format
@@ -19,7 +20,12 @@ import kotlin.math.sqrt
  * duyulmadığı için her vuruş kendi zamanıyla saklanır, [pulse] o anda duyulanı verir. Yalnız [active] iken çalışır.
  */
 class BeatMeter {
-    @Volatile var active = false
+    val active: Boolean get() = users.get() > 0
+    private val users = AtomicInteger()
+
+    /** Aynı anda iki ekran ölçebilir; biri kapanınca ötekininki sürer. */
+    fun use() { users.incrementAndGet() }
+    fun release() { users.decrementAndGet() }
 
     /** Vuruş: ses zamanı (µs) ve gücü (0-1). */
     private class Beat(val atUs: Long, val strength: Float)

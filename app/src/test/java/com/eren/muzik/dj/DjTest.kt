@@ -1,0 +1,186 @@
+package com.eren.muzik.dj
+
+import com.eren.muzik.core.Clock
+import com.eren.muzik.player.DJ
+import com.eren.muzik.player.PlayContext
+import com.eren.muzik.player.QueueEngine
+import com.eren.muzik.player.QueueSong
+import com.eren.muzik.player.QueueState
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.currentTime
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.time.ZoneOffset
+import kotlin.random.Random
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class DjTest {
+    private class Deck : DjDeck {
+        override val queue = MutableStateFlow(QueueState())
+        val engine = QueueEngine()
+        override fun start(songs: List<Long>) { queue.value = engine.playList(queue.value, songs.map { QueueSong(it, null) }, songs[0], DJ, shuffle = false) }
+        override fun extend(songs: List<Long>, now: Boolean) {
+            val before = queue.value.items.maxOf { it.id }
+            val next = engine.extend(queue.value, songs, replace = now)
+            queue.value = if (now) engine.setCurrent(next, next.items.first { it.id > before }.id) else next
+        }
+        fun next() { queue.value = queue.value.let { it.copy(currentIndex = it.currentIndex + 1) } }
+        val song get() = queue.value.current!!.songId
+    }
+
+    private class Prefs : DjPrefs {
+        override val djVoice = MutableStateFlow(true)
+        override val djTaste = MutableStateFlow(DjTaste.BALANCED)
+        override val djRest = MutableStateFlow(3)
+        override val djMemory = MutableStateFlow(DjMemory())
+        override suspend fun setDjMemory(memory: DjMemory) { djMemory.value = memory }
+    }
+
+    private class Voice : DjSpeaker {
+        val said = ArrayList<String>()
+        override val word = MutableStateFlow(0)
+        override suspend fun ready() = true
+        override suspend fun say(text: String) { said += text; delay(3_000) }
+    }
+
+    private class Source(private val songs: List<DjSong>, var online: Boolean = false, var slow: Long = 0) : DjSource {
+        override suspend fun brain(restDays: Int) = DjBrain(songs, emptyList(), 0, ZoneOffset.UTC, restDays, Random(4))
+        override suspend fun online() = online
+        override suspend fun discover(kind: DjKind, artists: List<String>, heard: Set<String>): DjBlock? { delay(slow); return DjBlock(kind, listOf(901, 902, 903, 904), DjFacts("Duman")) }
+        override suspend fun search(text: String, heard: Set<String>) = if (online && text != "yok") DjBlock(DjKind.REQUEST, listOf(801, 802, 803, 804), DjFacts(text)) else null
+        override suspend fun about(artist: String) = 1999 to "Ankara"
+    }
+
+    private val songs = (1L..40L).map { DjSong(it, "Şarkı $it", "Sanatçı ${it % 8}", liked = it % 2 == 0L, year = 1995) }
+
+    private class Rig(val dj: Dj, val deck: Deck, val prefs: Prefs, val voice: Voice, val source: Source, val settled: IntArray)
+
+    private fun TestScope.set(songs: List<DjSong> = this@DjTest.songs): Rig {
+        val deck = Deck(); val prefs = Prefs(); val voice = Voice(); val source = Source(songs); val settled = IntArray(1)
+        val scope = this
+        val clock = object : Clock {
+            override fun wallMs() = 1_000L
+            override fun elapsedMs() = scope.currentTime
+        }
+        val dj = Dj(source, prefs, deck, voice, { block, _, apology, _ -> "${block.kind}${if (apology) "!" else ""}" to "başlık" }, MutableStateFlow(true), clock) { settled[0]++ }
+        backgroundScope.launch { dj.watch() }
+        runCurrent()
+        return Rig(dj, deck, prefs, voice, source, settled)
+    }
+
+    @Test
+    fun `bolum bitmeden siradaki eklenir ve sarki tekrar etmez`() = runTest {
+        val set = set()
+        set.dj.start()
+        runCurrent()
+        val heard = ArrayList<Long>()
+        repeat(20) {
+            heard += set.deck.song
+            advanceTimeBy(200_000)
+            assertTrue("sırada hep şarkı var", set.deck.queue.value.let { it.currentIndex < it.items.lastIndex })
+            set.deck.next()
+            runCurrent()
+        }
+        assertEquals(20, heard.distinct().size)
+        assertEquals("her bölümde bir söz", 5, set.voice.said.size.coerceAtMost(5))
+        assertTrue(set.voice.said.none { '!' in it })
+        assertTrue(set.settled[0] >= 4)
+    }
+
+    @Test
+    fun `bolum basinda konusur, sarki gecilince susar`() = runTest {
+        val set = set()
+        set.dj.start()
+        runCurrent()
+        assertNotNull(set.dj.state.value.line)
+        advanceTimeBy(2_000)
+        assertTrue(set.dj.talking.value)
+        set.deck.next()
+        runCurrent()
+        assertFalse(set.dj.talking.value)
+        set.prefs.djVoice.value = false
+        set.dj.change()
+        advanceTimeBy(5_000)
+        assertEquals(1, set.voice.said.size)
+    }
+
+    @Test
+    fun `iki sarki ust uste atlaninca bolum degisir`() = runTest {
+        val set = set()
+        set.dj.start()
+        runCurrent()
+        val kind = set.voice.said.toString()
+        val first = set.deck.queue.value.items.map { it.songId }
+        repeat(2) {
+            advanceTimeBy(4_000)
+            set.deck.next()
+            runCurrent()
+        }
+        advanceTimeBy(5_000)
+        assertTrue("$kind ${set.voice.said}", set.voice.said.last().endsWith("!"))
+        assertFalse(set.deck.song in first)
+        assertTrue(set.prefs.djMemory.value.scores.values.any { it.second > it.first })
+    }
+
+    @Test
+    fun `baska liste acilinca biter ve karismaz`() = runTest {
+        val set = set()
+        set.dj.start()
+        runCurrent()
+        val other = QueueEngine().playList(set.deck.queue.value, (1L..3L).map { QueueSong(it, null) }, 1, PlayContext("all"), shuffle = false)
+        set.deck.queue.value = other
+        advanceTimeBy(30_000)
+        assertNull(set.dj.state.value.title)
+        assertEquals(other, set.deck.queue.value)
+        assertFalse(set.dj.talking.value)
+    }
+
+    @Test
+    fun `istek calar, bulunamayan istek muzigi bozmaz`() = runTest {
+        val set = set()
+        set.dj.start()
+        runCurrent()
+        val before = set.deck.queue.value
+        set.dj.ask("koşu")
+        assertEquals(DjProblem.OFFLINE, set.dj.state.value.problem)
+        assertEquals(before, set.deck.queue.value)
+        set.source.online = true
+        set.dj.ask("yok")
+        assertEquals(DjProblem.NOT_FOUND, set.dj.state.value.problem)
+        set.dj.ask("koşu")
+        runCurrent()
+        assertEquals(801L, set.deck.song)
+        assertNull(set.dj.state.value.problem)
+    }
+
+    @Test
+    fun `yavas internette yerel sarkiyla surer`() = runTest {
+        val set = set()
+        set.prefs.djTaste.value = DjTaste.NEW
+        set.source.online = true
+        set.source.slow = 600_000
+        set.dj.start()
+        runCurrent()
+        advanceTimeBy(30_000)
+        assertTrue(set.deck.song <= 40)
+    }
+
+    @Test
+    fun `sarki yoksa sorun gosterir`() = runTest {
+        val set = set(emptyList())
+        set.dj.start()
+        assertEquals(DjProblem.EMPTY, set.dj.state.value.problem)
+        assertTrue(set.deck.queue.value.items.isEmpty())
+    }
+}

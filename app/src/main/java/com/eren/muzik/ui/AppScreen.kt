@@ -1,5 +1,7 @@
 package com.eren.muzik.ui
 
+import com.eren.muzik.ui.dj.DjScreen
+import com.eren.muzik.player.DJ
 import com.eren.muzik.ui.sources.SourcesScreen
 import com.eren.muzik.ui.settings.SettingsPartScreen
 import com.eren.muzik.ui.sound.SoundScreen
@@ -352,6 +354,7 @@ fun AppScreen(
         openLink(sharedText)
         onSharedTextRead()
     }
+    val saying by player.djSaying.collectAsStateWithLifecycle()
     val listName = contextTitle ?: stringResource(contextName(playContext?.type))
 
     val loadLyrics = rememberLauncherForActivityResult(OpenDocument()) { uri ->
@@ -378,6 +381,7 @@ fun AppScreen(
         repeat = connection::cycleRepeat,
         openQueue = { queueOpen = true },
         openSleep = { sleepOpen = true },
+        dj = if (playContext == DJ) player::changeDj else null,
         openSound = { open(Page.Sound); sheet.collapse() },
         addToPlaylist = { addingToPlaylist = listOf(song.id) },
         openArtist = {
@@ -462,7 +466,7 @@ fun AppScreen(
                                     tabs.SaveableStateProvider(shown) {
                                         Box(if (shown == Tab.HOME || shown == Tab.LIBRARY) Modifier.fillMaxSize() else Modifier.fillMaxSize().statusBarsPadding()) {
                                             when (shown) {
-                                                Tab.HOME -> HomeScreen(now, glow, { position }, songs, onOpen = ::openPlayer, onToggle = connection::togglePlay, onSettings = { open(Page.Settings) }, onChart = { open(Page.Chart(it)) }, onMix = { open(Page.Mix(it)) }, onSummary = { open(Page.Summary) }, onAlbum = { open(Page.Collection(CollectionRef(CollectionType.ALBUM, it.toString()))) }, home)
+                                                Tab.HOME -> HomeScreen(now, glow, { position }, songs, onOpen = ::openPlayer, onToggle = connection::togglePlay, onSettings = { open(Page.Settings) }, onChart = { open(Page.Chart(it)) }, onMix = { open(Page.Mix(it)) }, onSummary = { open(Page.Summary) }, onDj = { open(Page.Dj) }, onAlbum = { open(Page.Collection(CollectionRef(CollectionType.ALBUM, it.toString()))) }, home)
                                                 Tab.SEARCH -> SearchScreen(
                                                     library, youTube, songs,
                                                     onLink = ::openLink,
@@ -512,6 +516,7 @@ fun AppScreen(
                                     is Page.CoverDesign -> CoverDesignScreen(page.playlistId, collections, ::goBack)
                                     Page.Sources -> SourcesScreen(::goBack)
                                     Page.Sound -> SoundScreen(::goBack)
+                                    Page.Dj -> DjScreen(::goBack)
                                     Page.Twins -> TwinsScreen(care, ::goBack)
                                     Page.Share -> ShareScreen(share, ::goBack)
                                     is Page.Transfer -> TransferScreen(
@@ -620,7 +625,7 @@ fun AppScreen(
                     FullPlayer(
                         song, now, queueState, player::song, listName, { position }, sheet, haptics,
                         rememberSleepMinutes(player.sleepTimer, sleepPlan), sleepPlan != null,
-                        lyrics, translation, lyricsOpen, livingCover, { connection.positionMs }, player.beatMeter, beatPercent, swipeMini,
+                        lyrics, translation, lyricsOpen, livingCover, { connection.positionMs }, player.beatMeter, beatPercent, swipeMini, saying,
                         playerActions(song),
                     )
                 }
@@ -799,5 +804,6 @@ private fun contextName(type: String?): Int = when (type) {
     "youtube" -> R.string.youtube
     "downloads" -> R.string.context_downloads
     "smart" -> R.string.kind_smart
+    "dj" -> R.string.dj
     else -> R.string.context_all
 }

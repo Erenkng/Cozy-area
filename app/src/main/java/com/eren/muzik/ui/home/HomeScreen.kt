@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.home
 
+import com.eren.muzik.ui.dj.DjCard
 import com.eren.muzik.ui.components.EmptyState
 import com.eren.muzik.ui.update.UpdateCard
 import com.eren.muzik.data.RecentItem
@@ -98,6 +99,7 @@ fun HomeScreen(
     onChart: (String) -> Unit,
     onMix: (String) -> Unit,
     onSummary: () -> Unit,
+    onDj: () -> Unit,
     onAlbum: (Long) -> Unit,
     viewModel: HomeViewModel,
 ) {
@@ -125,6 +127,7 @@ fun HomeScreen(
         }
         item("update") { UpdateCard() }
         now.song?.let { song -> item { ContinueCard(song, now.isPlaying, positionMs, onOpen, onToggle) } }
+        item("dj") { DjCard(onDj) }
         val (library, yours) = mixes.partition { it.kind.fromLibrary }
         if (yours.isNotEmpty()) {
             item("mixes") {

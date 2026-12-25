@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.player
 
+import com.eren.muzik.ui.dj.DjSaying
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Dispatchers
 import android.net.Uri
@@ -67,6 +68,15 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
 
     val playContext: StateFlow<PlayContext?> = connection.queueState.map { it.context }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** DJ konuşurken söylediği; susunca null. */
+    val djSaying: StateFlow<DjSaying?> = combine(container.dj.talking, container.dj.state, container.djVoice.word) { talking, state, word ->
+        state.line?.takeIf { talking }?.let { DjSaying(it, word) }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    fun changeDj() {
+        viewModelScope.launch { container.dj.change() }
+    }
 
     /** Çalma listesi, albüm, sanatçı ya da klasörün adı; ötekilerin adı ekranda yazılı, null. */
     val contextTitle: StateFlow<String?> = playContext.flatMapLatest { from ->

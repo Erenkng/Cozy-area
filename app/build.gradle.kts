@@ -30,8 +30,8 @@ android {
         applicationId = "com.eren.muzik"
         minSdk = 37
         targetSdk = 37
-        versionCode = 31
-        versionName = "0.22.1"
+        versionCode = 32
+        versionName = "0.23.0"
         ndk { abiFilters += "arm64-v8a" }
     }
 
