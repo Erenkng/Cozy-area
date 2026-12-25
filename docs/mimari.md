@@ -330,7 +330,7 @@ Metinler yt-dlp 2026.12.12 kaynağından alındı; işaretli olanlar tahmin, ilk
 
 Alt gezinme: **Ana**, **Ara**, **Kütüphane**, **İndirilenler**. Üstünde mini oynatıcı.
 
-- **Ana:** Devam et, Sana özel (karışımlar), Son döndürdüklerin, Sanatçılarından yeni, haftanın özeti, Hazır listeler, Bunları da sevebilirsin, Bir süredir çalmadın, Son eklenenler. Karışımlar ve özet telefondaki dinleme geçmişinden hesaplanır (`data/Listening.kt`), dışarı bir şey gitmez; aynı gün aynı kalır, ertesi gün değişir. Yeniler ve benzer sanatçılar Deezer'dan, yalnız sanatçı adıyla.
+- **Ana:** DJ, Mix yap, Sana özel (karışımlar), Son döndürdüklerin, Sanatçılarından yeni, haftanın özeti, Hazır listeler, Bunları da sevebilirsin, Bir süredir çalmadın, Son eklenenler. Karışımlar ve özet telefondaki dinleme geçmişinden hesaplanır (`data/Listening.kt`), dışarı bir şey gitmez; aynı gün aynı kalır, ertesi gün değişir. Yeniler ve benzer sanatçılar Deezer'dan, yalnız sanatçı adıyla.
 - **Kütüphane:** Şarkılar, Albümler, Sanatçılar, Listeler, Klasörler. En çok iki düzey derinlik. Her listenin başında adıyla yazan "Karışık çal".
 - **Tam oynatıcı:** kare kapak (kırpılmaz), ad, ilerleme, önceki / çal / sonraki, altında en çok 4 ikincil eylem. Beğen ve listeye ekle kaydırmadan görünür.
 - **Sıra:** Şimdi, Sıraya eklediklerin, {liste adı} listesinden.
@@ -567,3 +567,13 @@ Eren yirmi seçenekten on ikisini seçti (1, 2, 3, 4, 5, 7, 12, 13, 15, 16, 17, 
 - **Bekleme:** adres ve video arama artık yalnız aynı şarkı için sıraya girer. Sıradaki iki çevrimiçi şarkının adresi çalan açıldıktan 1,2 saniye sonra bulunur (`PlaybackSources.ahead`). Kitaplıkta çevrimiçi şarkı varsa motor uygulama açılınca hazırlanır. Oynatıcı yarım saniyelik ses gelince başlar.
 - **Otomatik güncelleme:** GitHub dosya adresini hesabın yazıldığı gibi (`Erenkng/Cozy-area`) verir; karşılaştırma artık büyük küçük harf ayırmaz. 0.28.0 ve öncesi yeni sürümü hiç tanımaz. Bakma aralığı üç saat. Mobil veride bulunan sürüm ana ekranda "İndir" ile gösterilir (`UpdateState.Found`).
 - **Mini oynatıcı:** zemini sözlerin sıvısıdır (`Liquid`).
+
+## 0.29.0 (25.12.2026)
+
+- **Karışımdan sonraki sessizlik:** karışım bitince gidenin kalanı ve gelenin çalınmış başı (yarım dakikaya varır) bir çırpıda atılıyordu; Media3 çıkış doluyken yarım saniyeyi aşan aralarla uyandığı için çözücü yetişemiyor, ses boşalıyordu. Artık atma karışımın ikinci yarısında, ses sürerken yapılır: `MixProcessor` çıkışa yalnız duyulan kadar kare verir, girişi çözücünün hızında tüketir; `SongRenderer` o sırada 10 ms'de bir uyanır. Çalan şarkı da karışımın ortasında gelene döner. Bilgisayarda altı kat hızlı çözücüyle ölçüm: 2,8 saniyelik boşluktan 0'a.
+- **"Karıştırılıyor"** (`Mixing`, `MixingLine`): işlemci karışımın başladığını bildirir, ne kadarının geçtiği duyulan konumdan hesaplanır, çünkü ses çıkışta bir saniyeyi aşkın bekler. Oynatıcı, sözler, mini oynatıcı, DJ ve tablet aynı `LocalMixing`'i okur. DJ karışım bitmeden konuşmaz.
+- **Mix** (`radio/`): `Radio` oturumu yürütür (dj gibi, Android'i bilmez), `RadioPick` şarkıları seçer, `RadioLibrary` YouTube'a bağlar. Şarkıdan mix YouTube'un kendi mix'idir (`list=RD<video>`), türden mix adı uyan dört listenin harmanıdır; ikisi de motorla, girişsiz okunur. Sıranın bağlamı `radio`; sonda üç şarkı kalınca uzar. Bu, `dj` gibi, oynatma servisinden ağa çıkan bir istisnadır ve yalnız bu bağlamda çalışır. İnternet yoksa mix uzamaz, eldekiler çalar.
+- **YouTube listeleri** aramada ve Mix sayfasında; `results?...&sp=` listeler süzgeciyle, anahtarsız.
+- **Akıcılık:** `FullPlayer` şarkı varsa uygulama açıldıktan 1,2 saniye sonra kurulur ama yerleştirilmez; kapalıyken saatleri durur. Panel açılınca arkası altıda bir boyda, sabit yarıçapla bulanıklaşır ve aslı çizilmez. Cam kopyaları dörtte bir boydadır. Mini oynatıcının sıvısı saniyede yaklaşık 30 kez çizilir. `src/main/baselineProfiles`: telefon uygulamanın kodunu önden derler (kurulumdan sonra, telefon boştayken).
+- **Ana ekrandan "Devam et / Şimdi çalıyor" kartı kaldırıldı** (Eren istedi): mini oynatıcı aynı şeyi gösteriyor.
+- **Dokundurma:** ışık üst kenarda birikir, ekran oraya çekilip bırakılınca dalga iner, zemin onun ardından açılır. Plaklar birbirinin çevresinde dönerek gelir, sıvıları birleşir.

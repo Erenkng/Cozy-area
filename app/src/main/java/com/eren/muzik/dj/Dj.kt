@@ -67,6 +67,8 @@ class Dj(
     private val lines: (DjBlock, Int?, Boolean, Pair<Int, String?>?) -> Pair<String, String>,
     private val playing: StateFlow<Boolean>,
     private val clock: Clock,
+    /** Şarkılar karışıyorsa bitmesini bekler; DJ geçişin üstüne konuşmaz. */
+    private val mixed: suspend () -> Unit = {},
     private val settled: () -> Unit,
 ) {
     private class Planned(val block: DjBlock, val line: String, val title: String)
@@ -273,6 +275,7 @@ class Dj(
         if (!settings.djVoice.first() || !voice.ready()) return
         // Çevrimiçi şarkı gecikebilir; müzik başlasın, sonra konuşsun.
         playing.first { it }
+        mixed()
         delay(INTRO_MS)
         _talking.value = true
         try {

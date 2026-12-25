@@ -58,23 +58,33 @@ class RateProcessor : BaseAudioProcessor() {
 
 /**
  * Hazır karışımı yerine oturtur. Giden şarkı karışımın başına gelince onun örneklerinin yerine [Mix.sound] verilir;
- * bitince gidenin kalanı ve gelenin karışımda çalınmış başı atılır, ses gelenin tam o örneğinden sürer.
+ * bitince ses gelenin tam o örneğinden sürer. Gidenin kalanı ve gelenin karışımda çalınmış başı atılır; bunlar yarım
+ * dakikayı bulur, çözücü bir çırpıda yetişemez ve ses boşalır. Bu yüzden atma karışımın ikinci yarısında, ses sürerken
+ * yapılır: çıkışa yalnız duyulan kadar verilir, giriş çözücünün hızında tüketilir. Çalan şarkı da o yarıda gelene döner.
  *
  * Karışım başka bir çözücüden geldiği için iki tarafta da yer, seslerin kendisi karşılaştırılarak bulunur. Gidenin
  * sesi karışımdakine benzemiyorsa hiç karıştırılmaz, şarkı olduğu gibi çalar.
  */
 @OptIn(UnstableApi::class)
-class MixProcessor(private val started: (from: String, to: String) -> Unit = { _, _ -> }) : BaseAudioProcessor() {
+class MixProcessor(
+    /** Geçen süre, milisaniye. */
+    private val clockMs: () -> Long = { 0 },
+    /** Karışım başlayınca kendisi, yarıda kesilince null; oynatma iş parçacığında. */
+    private val onMix: (Ready?) -> Unit = {},
+) : BaseAudioProcessor() {
     class Ready(val from: String, val to: String, val mix: Mix)
 
     /** Sıradaki geçiş; çalan şarkı değişince ya da sıra değişince yenilenir. */
     @Volatile var ready: Ready? = null
 
-    /** Bu akışta oynatmadan atılan kare sayısı; oynatıcı konumu buna göre düzeltir. */
+    /** Çalma hızı; atarken çıkışa o kadar hızlı ses gerekir. */
+    @Volatile var speed = 1f
+
+    /** Bu akışta duyulan yer, verilen kare sayısından bu kadar ileridedir; oynatıcı konumu buna göre düzeltir. */
     @Volatile var dropped = 0L
         private set
 
-    /** Bir önceki akışta atılan. Ses kuyruktan duyulana dek konum hâlâ o akıştadır. */
+    /** Bir önceki akıştaki. Ses kuyruktan duyulana dek konum hâlâ o akıştadır. */
     @Volatile var droppedBefore = 0L
         private set
     private var passedSinceFlush = false
@@ -89,6 +99,13 @@ class MixProcessor(private val started: (from: String, to: String) -> Unit = { _
     private var place = 0L
     private var placed = false
     private var played = 0
+
+    /** Atmanın başladığı an ve o andaki [played]; başlamadıysa -1. */
+    private var hurryAt = -1L
+    private var hurryFrom = 0
+
+    /** Ses sürerken atılıyor: çözücü boş durmasın. Yalnız oynatma iş parçacığında. */
+    val hurrying: Boolean get() = hurryAt >= 0
 
     /** Bu şarkıda bir kez denendi; yeri tutmadıysa bir daha denenmez. */
     private var refused = false
@@ -124,6 +141,8 @@ class MixProcessor(private val started: (from: String, to: String) -> Unit = { _
 
     /** Kullanıcı sardı ya da çalma baştan kuruldu. */
     fun seek() {
+        // Karışım işlenmiş ama daha duyuluyor olabilir; sarınca o da biter.
+        if (now == null) onMix(null)
         stop()
         dropped = 0
         droppedBefore = 0
@@ -133,8 +152,10 @@ class MixProcessor(private val started: (from: String, to: String) -> Unit = { _
         pastSize = 0
     }
 
-    private fun stop() {
+    private fun stop(finished: Boolean = false) {
+        if (now != null && !finished) onMix(null)
         step = Step.PASS
+        hurryAt = -1
         now = null
         live = -1
     }
@@ -146,16 +167,33 @@ class MixProcessor(private val started: (from: String, to: String) -> Unit = { _
         val frames = inputBuffer.remaining() / 4
         if (frames == 0) return
         passedSinceFlush = true
-        val out = replaceOutputBuffer(frames * 4)
         val waiting = ready
-        coming = now?.takeIf { step == Step.PLAY && played > 0 }?.let { it.to to (it.mix.join - it.mix.length + played).coerceAtLeast(0) / 48 }
+        val mixing = now
+        val arriving = mixing != null && step != Step.PASS && song == mixing.to
+        // Gelenin ilk karesi: karışımın kalanı çalınca tam [Mix.join] noktasında olunacak.
+        if (arriving && dropped == 0L) dropped = mixing.mix.join - (mixing.mix.length - played).coerceAtLeast(0)
+        // Gelenin yerine varıldıysa karışımın kalanı bir kerede verilir.
+        val rest = if (arriving && step == Step.PLAY && place + frames >= mixing.mix.join - REACH) mixing.mix.length - played else 0
+        val out = replaceOutputBuffer((frames + rest) * 4)
+        var due = due(frames)
+        coming = mixing?.takeIf { step == Step.PLAY && played > 0 && song == it.from }?.let { it.to to (it.mix.join - it.mix.length + played).coerceAtLeast(0) / 48 }
         for (n in 0 until frames) {
             val l = inputBuffer.short
             val r = inputBuffer.short
             if (step == Step.PASS && waiting != null && !refused && waiting.from == song && place == waiting.mix.from - EARLY) begin(waiting)
             when (step) {
                 Step.PASS -> out.putShort(l).putShort(r)
-                Step.PLAY -> play(out, l, r)
+                Step.PLAY -> if (arrived()) {
+                    val mix = now!!.mix
+                    out.asShortBuffer().put(mix.sound, 2 * played, 2 * (mix.length - played))
+                    out.position(out.position() + 4 * (mix.length - played))
+                    played = mix.length
+                    step = Step.DROP
+                    drop(out, l, r)
+                } else if (hurryAt < 0) play(out, l, r) else if (due > 0) {
+                    due--
+                    play(out, l, r)
+                }
                 Step.DROP -> drop(out, l, r)
             }
             past[2 * pastAt] = l
@@ -165,6 +203,41 @@ class MixProcessor(private val started: (from: String, to: String) -> Unit = { _
             place++
         }
         out.flip()
+    }
+
+    /**
+     * Atarken bu tamponda kaç kare duyurulmalı? Duyulan kadar: çıkışta birikmiş ses ne azalır ne artar. Başta [ROOM_MS]
+     * hiç verilmez; çıkış ağzına kadar doluyken her tampon yer açılmasını bekler, atma ağırlaşırdı.
+     */
+    private fun due(frames: Int): Int {
+        val mix = now?.mix
+        if (mix == null || step != Step.PLAY || played < mix.length / 2 && song == now?.from) return frames
+        val at = clockMs()
+        if (hurryAt < 0) {
+            hurryAt = at + ROOM_MS
+            hurryFrom = played
+        }
+        val heard = ((at - hurryAt) * 48 * speed).toLong()
+        val behind = heard - (played - hurryFrom)
+        // Arada duraklatıldıysa saat yürümüş, ses yürümemiştir.
+        if (behind > Pcm.RATE) hurryAt += ((behind - Pcm.RATE) / (48 * speed)).toLong()
+        return behind.coerceIn(0L, frames.toLong()).toInt()
+    }
+
+    /** Gelen şarkı, karışımın bittiği yerine vardı mı? */
+    private fun arrived(): Boolean {
+        val next = now!!
+        if (song != next.to) return false
+        seekLive(next.mix)
+        return live in 0..place
+    }
+
+    /** Gelenin yerine yaklaşınca tam yeri bir kez aranır. */
+    private fun seekLive(mix: Mix) {
+        if (live >= 0 || place < mix.join - EARLY) return
+        val shift = find(mix.markB, (Mix.MARK_LEAD - EARLY + (place - (mix.join - EARLY))).toInt()) ?: 0
+        live = mix.join + shift
+        dropped += shift
     }
 
     /** Oynatıcı yeni akışa geçerken konumu baştan kurar; sayaç da onunla başlar. Arada ses geçmeden iki kez gelebilir. */
@@ -186,7 +259,8 @@ class MixProcessor(private val started: (from: String, to: String) -> Unit = { _
         played = -(EARLY.toInt() + shift)
         live = -1
         step = Step.PLAY
-        started(next.from, next.to)
+        hurryAt = -1
+        onMix(next)
     }
 
     private fun play(out: ByteBuffer, l: Short, r: Short) {
@@ -203,19 +277,17 @@ class MixProcessor(private val started: (from: String, to: String) -> Unit = { _
         val next = now!!
         val mix = next.mix
         if (song == next.to) {
-            if (live < 0 && place >= mix.join - EARLY) live = mix.join + (find(mix.markB, (Mix.MARK_LEAD - EARLY + (place - (mix.join - EARLY))).toInt()) ?: 0)
+            seekLive(mix)
             if (live >= 0 && place >= live) {
                 // Karışımın sonundaki devam, canlı sesle üst üste kapanır.
                 val tail = mix.length + (place - live).toInt()
                 if (place - live < BLEND && tail < mix.sound.size / 2) blend(out, l, r, mix.sound, tail, 1 - (place - live).toFloat() / BLEND)
                 else {
                     out.putShort(l).putShort(r)
-                    stop()
+                    stop(finished = true)
                 }
-                return
             }
         }
-        dropped++
     }
 
     private fun blend(out: ByteBuffer, l: Short, r: Short, sound: ShortArray, at: Int, part: Float) {
@@ -263,6 +335,8 @@ class MixProcessor(private val started: (from: String, to: String) -> Unit = { _
 
         /** Yer, karışımdan bu kadar kare önce aranır. */
         const val EARLY = 4_800L
+
+        const val ROOM_MS = 150L
 
         /** Çözücüler arasındaki en büyük kayma: 65 milisaniye. */
         const val REACH = 3_100

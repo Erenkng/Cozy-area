@@ -1,5 +1,7 @@
 package com.eren.muzik.player
 
+import com.eren.muzik.mix.Mixing
+import android.os.SystemClock
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.audio.DefaultAudioSink.AudioTrackBufferSizeProvider
 import androidx.media3.exoplayer.audio.DefaultAudioTrackBufferSizeProvider
@@ -68,7 +70,10 @@ class PlaybackService : MediaLibraryService() {
     private val equalizer = EqualizerProcessor()
     private val level = LevelProcessor { sound -> scope.launch { keepHeard(sound) } }
     private val rate = RateProcessor()
-    private val mix = MixProcessor()
+    private val mix = MixProcessor(SystemClock::elapsedRealtime) { started ->
+        val mixing = started?.let { Mixing(it.from.toLong(), it.to.toLong(), it.mix.from / 48, it.mix.length / 48L, it.mix.join / 48) }
+        scope.launch { container.mixing.value = mixing }
+    }
     private val bounds = SongBounds(level, mix)
     private val treble by lazy { TrebleProcessor { container.trebleFrom.value = it } }
     private val tracker by lazy { PlayTracker(container.clock) }
@@ -132,6 +137,7 @@ class PlaybackService : MediaLibraryService() {
         scope.launch { container.settings.treble.collect { treble.enabled = it } }
         watchLoudness()
         watchMix()
+        watchMixing()
         findAhead()
         watchLiked()
         watchSleepTimer()
@@ -298,6 +304,19 @@ class PlaybackService : MediaLibraryService() {
         }
     }
 
+    /** Karışım duyulup bitince ya da başka şarkıya geçilince ekrandaki yazı da biter. */
+    private fun watchMixing() = scope.launch {
+        container.mixing.collectLatest { mixing ->
+            if (mixing == null) return@collectLatest
+            while (true) {
+                delay(150)
+                val item = player.currentMediaItem?.mediaId?.toLongOrNull()
+                if (item == mixing.to && player.currentPosition >= mixing.joinMs || item != mixing.from && item != mixing.to) break
+            }
+            container.mixing.value = null
+        }
+    }
+
     /** Sıradaki geçişi hazırlar. Çalan, sıradaki, ayar ya da kazançları değişince baştan; hazır değilken şarkılar art arda çalar. */
     private fun watchMix() {
         val songs = container.songDao
@@ -388,6 +407,7 @@ class PlaybackService : MediaLibraryService() {
     /** DJ konuşurken müzik yumuşakça alçalır, bitince geri gelir. */
     private fun watchDj() {
         scope.launch { container.dj.watch() }
+        scope.launch { container.radio.watch() }
         scope.launch {
             container.dj.talking.collectLatest { talking ->
                 val from = talkVolume

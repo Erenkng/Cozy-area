@@ -1,5 +1,6 @@
 package com.eren.muzik.mix
 
+import com.eren.muzik.radio.Radio
 import com.eren.muzik.data.db.SongDao
 import com.eren.muzik.library.SongSound
 import com.eren.muzik.player.DJ
@@ -41,7 +42,7 @@ class MixDirector(private val songs: SongDao, private val sound: SongSound) {
         /** Bu sırada karışma var mı? Albüm sırayla çalınıyorsa hiç yok: sanatçının dizdiği gibi kalır. */
         fun wanted(mode: MixMode, state: QueueState): Boolean = when (mode) {
             MixMode.OFF -> false
-            MixMode.DJ -> state.context == DJ
+            MixMode.DJ -> state.context == DJ || state.context?.type == Radio.TYPE
             MixMode.ALWAYS -> state.context?.type != "album" || state.shuffle
         }
 

@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.home
 
+import com.eren.muzik.ui.radio.RadioShelf
 import com.eren.muzik.ui.components.rememberBackdrop
 import com.eren.muzik.ui.components.feeds
 import androidx.compose.ui.graphics.graphicsLayer
@@ -12,14 +13,10 @@ import com.eren.muzik.data.RecentItem
 import com.eren.muzik.data.RecentAlbum
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.combinedClickable
 import com.eren.muzik.ui.gesture.rememberHaptics
 import com.eren.muzik.ui.components.LocalBottomSpace
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -55,7 +52,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.toArgb
@@ -68,13 +64,10 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.eren.muzik.R
 import com.eren.muzik.ui.chart.ChartTile
 import com.eren.muzik.ui.components.IconAction
-import com.eren.muzik.data.PlayableSong
 import com.eren.muzik.data.SongListItem
-import com.eren.muzik.player.NowPlaying
 import com.eren.muzik.player.PlayContext
 import com.eren.muzik.ui.SongActions
 import com.eren.muzik.ui.components.Cover
-import com.eren.muzik.ui.components.PlayButton
 import com.eren.muzik.ui.components.coverGlow
 import com.eren.muzik.ui.components.pressScale
 import com.eren.muzik.ui.motion.Motion
@@ -83,18 +76,15 @@ import com.eren.muzik.ui.theme.ReadableColor
 /** Rengi çalan şarkının kapağı verir. Bölümler mimari bölüm 7'dekiler. */
 @Composable
 fun HomeScreen(
-    now: NowPlaying,
     /** Zemindeki ışığın renkleri. */
     glow: List<Color>,
-    positionMs: () -> Long,
     songs: SongActions,
-    onOpen: () -> Unit,
-    onToggle: () -> Unit,
     onSettings: () -> Unit,
     onChart: (String) -> Unit,
     onMix: (String) -> Unit,
     onSummary: () -> Unit,
     onDj: () -> Unit,
+    onRadio: () -> Unit,
     onAlbum: (Long) -> Unit,
     viewModel: HomeViewModel,
 ) {
@@ -125,8 +115,11 @@ fun HomeScreen(
             }
         }
         item("update") { UpdateCard() }
-        now.song?.let { song -> item { ContinueCard(song, now.isPlaying, positionMs, onOpen, onToggle) } }
         item("dj") { DjCard(onDj) }
+        item("radio") {
+            ShelfTitle(R.string.radio_title)
+            RadioShelf(onRadio)
+        }
         val (library, yours) = mixes.partition { it.kind.fromLibrary }
         if (yours.isNotEmpty()) {
             item("mixes") {
@@ -196,35 +189,6 @@ fun HomeScreen(
     }
 }
 
-/** Kaldığın şarkı: tek satırlık kart. Altındaki ince çizgi nerede kaldığın; karta dokununca oynatıcı açılır. */
-@Composable
-private fun ContinueCard(song: PlayableSong, isPlaying: Boolean, positionMs: () -> Long, onOpen: () -> Unit, onToggle: () -> Unit) {
-    val background by animateColorAsState(Color(ReadableColor.background(song.coverColor ?: MaterialTheme.colorScheme.surfaceVariant.toArgb())), Motion.colorFlow(), label = "kart")
-    val source = remember { MutableInteractionSource() }
-    Row(
-        Modifier.padding(horizontal = 16.dp).fillMaxWidth().pressScale(source, 0.98f).clip(RoundedCornerShape(22.dp)).background(background)
-            .drawWithContent {
-                drawContent()
-                val fraction = (positionMs().toFloat() / song.durationMs.coerceAtLeast(1)).coerceIn(0f, 1f)
-                val thick = 3.dp.toPx()
-                drawRect(Color.White.copy(alpha = 0.18f), Offset(0f, size.height - thick), Size(size.width, thick))
-                drawRect(Color.White, Offset(0f, size.height - thick), Size(size.width * fraction, thick))
-            }
-            // Kapağın köşesi 14 = kartınki 22 - boşluk 8.
-            .clickable(source, LocalIndication.current, onClickLabel = stringResource(R.string.open_player), onClick = onOpen).padding(8.dp, 8.dp, 12.dp, 11.dp),
-        Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
-    ) {
-        Cover(song.coverKey, song.coverColor, Modifier.size(56.dp), shape = RoundedCornerShape(14.dp))
-        Column(Modifier.weight(1f)) {
-            Text(stringResource(if (isPlaying) R.string.now_playing else R.string.continue_listening), style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = ReadableColor.SECONDARY_ALPHA))
-            Text(song.title, style = MaterialTheme.typography.titleMedium, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(song.artist ?: stringResource(R.string.unknown_artist), style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = ReadableColor.SECONDARY_ALPHA), maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-        PlayButton(isPlaying, Color.White, background, 48.dp, onToggle)
-    }
-}
-
-/** İki sütun kısa yol; her biri kendi kapağının renginde. */
 private fun LazyListScope.tiles(shown: List<SongListItem>, all: List<SongListItem>, songs: SongActions, from: PlayContext) {
     items(shown.chunked(2), key = { row -> "t${row.first().id}" }) { row ->
         Row(Modifier.padding(horizontal = 16.dp, vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {

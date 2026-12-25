@@ -120,20 +120,31 @@ class PlayerConnection(
     }
 
     /** DJ'in ilk bölümü: sırayla, tekrar kapalı. */
-    fun startDj(songs: List<Long>) = command { player ->
+    fun startDj(songs: List<Long>, from: PlayContext = DJ) = command { player ->
         val playable = library.playable(songs)
         val before = UndoPoint(queue.state.value, positionMs)
-        val state = engine.playList(before.state.copy(repeat = RepeatMode.OFF), playable.map { it.toQueueSong(clock.wallMs()) }, playable.firstOrNull()?.id, DJ, shuffle = false)
+        val state = engine.playList(before.state.copy(repeat = RepeatMode.OFF), playable.map { it.toQueueSong(clock.wallMs()) }, playable.firstOrNull()?.id, from, shuffle = false)
         if (playable.isEmpty()) return@command
         load(player, state, 0, playable)
         player.play()
-        if (before.state.items.isNotEmpty() && before.state.context != DJ) _undo.value = before
+        if (before.state.items.isNotEmpty() && before.state.context != from) _undo.value = before
+    }
+
+    /** Çalan şarkı kesilmeden listenin kalanı bırakılır; sıra bundan böyle [from]'undur. Elle eklenenler kalır. */
+    fun steer(from: PlayContext) = command { player ->
+        val state = queue.state.value
+        if (state.items.isEmpty()) return@command
+        val before = UndoPoint(state, positionMs)
+        player.repeatMode = RepeatMode.OFF.toPlayer()
+        rearrange(player, engine.extend(state, emptyList(), replace = true).copy(context = from, shuffle = false, repeat = RepeatMode.OFF))
+        player.play()
+        if (state.context != from) _undo.value = before
     }
 
     /** DJ'in sıradaki bölümü. [now] ise bekleyenlerin yerine geçer ve hemen çalar. Bu sırada başka liste açıldıysa eklenmez. */
-    fun extendDj(songs: List<Long>, now: Boolean) = command { player ->
+    fun extendDj(songs: List<Long>, now: Boolean, from: PlayContext = DJ) = command { player ->
         val state = queue.state.value
-        if (state.context != DJ || state.items.isEmpty()) return@command
+        if (state.context != from || state.items.isEmpty()) return@command
         val next = engine.extend(state, songs, replace = now)
         rearrange(player, next)
         if (now) {

@@ -1,8 +1,11 @@
 package com.eren.muzik.ui.components
 
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.graphics.Path
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -44,7 +47,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -74,9 +76,13 @@ fun Modifier.feeds(backdrop: Backdrop?): Modifier = if (backdrop == null) this e
     drawLayer(backdrop.layer)
 }
 
-/** [at] alanının altını [effect] ile bulanık çizer; [corner] doluysa yuvarlak köşeli kırpar. Çizemediyse false. */
-private class Under(private val copy: GraphicsLayer?) {
+/**
+ * [at] alanının altını [effect] ile bulanık çizer; [corner] doluysa yuvarlak köşeli kırpar. Çizemediyse false. Kopya
+ * [shrink] kat küçük tutulur: bulanık resimde ayrıntı zaten yoktur, iş ise o katın karesi kadar azalır.
+ */
+private class Under(private val copy: GraphicsLayer?, private val shrink: Int = 1) {
     private val node = RenderNode("cam")
+    private val shape = Path()
 
     fun draw(scope: DrawScope, at: Rect, corner: Float, alpha: Float, effect: RenderEffect, backdrop: Backdrop?, root: Offset): Boolean = with(scope) {
         val width = at.width.roundToInt()
@@ -97,31 +103,35 @@ private class Under(private val copy: GraphicsLayer?) {
             return@with true
         }
         if (backdrop == null || copy == null) return@with false
-        copy.record(IntSize(width, height)) {
+        copy.record(IntSize(ceilDiv(width, shrink), ceilDiv(height, shrink))) {
             // İçeriğin boş yerleri saydamdır; doldurulmazsa alttaki yazı bulanık kopyanın arasından net sızar.
             drawRect(backdrop.ground)
-            translate(backdrop.origin.x - root.x - left, backdrop.origin.y - root.y - top) { drawLayer(backdrop.layer) }
+            scale(1f / shrink, Offset.Zero) { translate(backdrop.origin.x - root.x - left, backdrop.origin.y - root.y - top) { drawLayer(backdrop.layer) } }
         }
-        copy.topLeft = IntOffset(left, top)
         copy.renderEffect = effect.asComposeRenderEffect()
         copy.alpha = alpha
-        copy.setRoundRectOutline(cornerRadius = corner)
         copy.clip = true
-        drawLayer(copy)
+        shape.rewind()
+        shape.addRoundRect(RoundRect(left.toFloat(), top.toFloat(), (left + width).toFloat(), (top + height).toFloat(), CornerRadius(corner)))
+        clipPath(shape) { translate(left.toFloat(), top.toFloat()) { scale(shrink.toFloat(), Offset.Zero) { drawLayer(copy) } } }
         true
     }
 }
+
+private fun ceilDiv(a: Int, b: Int) = (a + b - 1) / b
 
 /**
  * Bulanık cam. Altında o an ne çizildiyse onu bulanıklaştırır (bkz. [Backdrop]); yazı okunsun diye üstüne ink sürülür.
  */
 @Stable
 class Glass internal constructor(radiusPx: Float, copy: GraphicsLayer?, private val backdrop: Backdrop?) {
-    private val under = Under(copy)
+    private val shrink = if (native) 1 else SHRINK
+    private val under = Under(copy, shrink)
     private val effect = run {
+        val radius = radiusPx / shrink
         // Bulanıklaşan renk solar; biraz canlandırılır.
         val vivid = ColorMatrix().apply { setSaturation(1.55f) }
-        RenderEffect.createColorFilterEffect(ColorMatrixColorFilter(vivid), RenderEffect.createBlurEffect(radiusPx, radiusPx, Shader.TileMode.CLAMP))
+        RenderEffect.createColorFilterEffect(ColorMatrixColorFilter(vivid), RenderEffect.createBlurEffect(radius, radius, Shader.TileMode.CLAMP))
     }
 
     /** Camı çizen öğenin ekrandaki yeri. */
@@ -137,6 +147,8 @@ class Glass internal constructor(radiusPx: Float, copy: GraphicsLayer?, private 
     }
 
     companion object {
+        private const val SHRINK = 4
+
         /** `RenderNode.setBackdropRenderEffect` Android 17.2 ile geldi. */
         internal var native = Build.VERSION.SDK_INT_FULL >= Build.VERSION_CODES_FULL.CINNAMON_BUN_2
     }
@@ -228,15 +240,35 @@ fun SinkBehind() {
     }
 }
 
-/** Üstünde panel açılınca bulanıklaşan ekran. */
+/**
+ * Üstünde panel açılınca bulanıklaşan ekran. Ekranın altıda bir boyundaki kopyası sabit bir yarıçapla bulanıklaşıp üste
+ * belirir; tam belirince aslı hiç çizilmez. Bütün ekranı her karede artan yarıçapla bulanıklaştırmak panelin açılışını
+ * takıyordu.
+ */
 @Composable
 fun Modifier.sinks(depth: Depth): Modifier {
-    val amount = animateFloatAsState(if (depth.open > 0) 1f else 0f, tween(if (Motion.enabled) 340 else 120), label = "derinlik")
-    return graphicsLayer {
-        val blur = 18.dp.toPx() * amount.value
-        renderEffect = if (blur > 0.5f) BlurEffect(blur, blur, TileMode.Clamp) else null
+    val amount = animateFloatAsState(if (depth.open > 0) 1f else 0f, tween(if (Motion.enabled) 300 else 120), label = "derinlik")
+    val ground = MaterialTheme.colorScheme.background
+    val whole = rememberGraphicsLayer()
+    val small = rememberGraphicsLayer()
+    val radius = with(LocalDensity.current) { 18.dp.toPx() } / SINK
+    val blur = remember(radius) { BlurEffect(radius, radius, TileMode.Clamp) }
+    return drawWithContent {
+        val shown = amount.value
+        if (shown <= 0.01f) return@drawWithContent drawContent()
+        whole.record { this@drawWithContent.drawContent() }
+        if (shown < 0.99f) drawLayer(whole)
+        small.record(IntSize(ceilDiv(size.width.toInt(), SINK), ceilDiv(size.height.toInt(), SINK))) {
+            drawRect(ground)
+            scale(1f / SINK, Offset.Zero) { drawLayer(whole) }
+        }
+        small.renderEffect = blur
+        small.alpha = shown
+        scale(SINK.toFloat(), Offset.Zero) { drawLayer(small) }
     }
 }
+
+private const val SINK = 6
 
 private const val HAZE = """
 uniform shader under;

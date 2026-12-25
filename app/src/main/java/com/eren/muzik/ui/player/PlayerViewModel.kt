@@ -1,5 +1,8 @@
 package com.eren.muzik.ui.player
 
+import kotlinx.coroutines.flow.flowOn
+import com.eren.muzik.radio.Radio
+import com.eren.muzik.mix.Mixing
 import com.eren.muzik.ui.dj.DjSaying
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Dispatchers
@@ -89,13 +92,17 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         state.line?.takeIf { talking }?.let { DjSaying(it, word) }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
+    val mixing: StateFlow<Mixing?> = container.mixing
+
     fun changeDj() {
         viewModelScope.launch { container.dj.change() }
     }
 
     /** Çalma listesi, albüm, sanatçı ya da klasörün adı; ötekilerin adı ekranda yazılı, null. */
     val contextTitle: StateFlow<String?> = playContext.flatMapLatest { from ->
-        CollectionType.of(from?.type)?.let { container.collectionRepo.name(it, from?.id) } ?: flowOf(null)
+        // Mix'in adı şarkının ya da türün adıdır.
+        if (from?.type == Radio.TYPE) flowOf(from.id)
+        else CollectionType.of(from?.type)?.let { container.collectionRepo.name(it, from?.id) } ?: flowOf(null)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     private val lyricsStatus = MutableStateFlow(LyricsView())
@@ -336,9 +343,9 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         if (shown) lyricsStatus.value = LyricsView(id, offline = failed)
     }
 
-    /** Yalnız sıra ekranı açıkken hesaplanır. */
-    val queue: StateFlow<QueueView> = connection.queueState.mapLatest(::view)
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), QueueView())
+    /** Yalnız oynatıcı ya da sıra ekranı açıkken hesaplanır. */
+    val queue: StateFlow<QueueView> = connection.queueState.mapLatest(::view).flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), QueueView())
 
     val queueState: StateFlow<QueueState> = connection.queueState
 

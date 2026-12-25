@@ -6,6 +6,7 @@ import android.content.Context
 import android.os.Handler
 import androidx.annotation.OptIn
 import androidx.media3.common.C
+import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Format
 import androidx.media3.common.Timeline
 import androidx.media3.common.audio.AudioProcessor
@@ -136,11 +137,15 @@ class SongBounds(private val level: LevelProcessor, private val mix: MixProcesso
     fun arrive(timeUs: Long) = mix.arrive((timeUs - offsetUs) * Pcm.RATE / 1_000_000)
 
     fun seek() = mix.seek()
+
+    val hurrying: Boolean get() = mix.hurrying
 }
 
-/** Karışım için atılan kareler konuma eklenir; yoksa ekrandaki süre ve sözler geri kalırdı. */
+/** Karışımda atlanan yer konuma eklenir; yoksa ekrandaki süre ve sözler geri kalırdı. */
 @OptIn(UnstableApi::class)
 class MixChain(private val mix: MixProcessor, vararg processors: AudioProcessor) : DefaultAudioSink.DefaultAudioProcessorChain(*processors) {
+    override fun applyPlaybackParameters(playbackParameters: PlaybackParameters): PlaybackParameters = super.applyPlaybackParameters(playbackParameters).also { mix.speed = it.speed }
+
     /** Oynatıcı süreyi yalnız duyulan ses son akıştaysa sorar; sormadan atılanı sorarsa duyulan hâlâ önceki akıştadır. */
     private var last = false
 
@@ -174,6 +179,14 @@ class SongRenderer(
         val song = if (index == C.INDEX_UNSET) null else line.getWindow(line.getPeriod(index, Timeline.Period()).windowIndex, Timeline.Window()).mediaItem.mediaId
         bounds.expect(offsetUs, song)
         super.onStreamChanged(formats, startPositionUs, offsetUs, mediaPeriodId)
+    }
+
+    /** Çıkış doluyken oynatıcı yarım saniyeyi aşan aralarla uyanır; karışımda atılacak ses varken sık uyanmalı. */
+    override fun getDurationToProgressUs(positionUs: Long, elapsedRealtimeUs: Long, isOnBufferAvailableListenerRegistered: Boolean): Long =
+        if (bounds.hurrying) HURRY_US else super.getDurationToProgressUs(positionUs, elapsedRealtimeUs, isOnBufferAvailableListenerRegistered)
+
+    private companion object {
+        const val HURRY_US = 10_000L
     }
 }
 

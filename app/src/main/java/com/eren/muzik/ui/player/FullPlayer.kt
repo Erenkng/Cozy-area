@@ -1,5 +1,7 @@
 package com.eren.muzik.ui.player
 
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.sp
 import com.eren.muzik.ui.dj.DjHorizon
 import kotlin.math.roundToInt
 import androidx.compose.ui.layout.layout
@@ -146,6 +148,9 @@ data class PlayerActions(
     /** "Havayı değiştir"; yalnız DJ çalarken. */
     val dj: (() -> Unit)? = null,
     val addToPlaylist: () -> Unit,
+
+    /** Çalan şarkıdan mix; şarkı kesilmez. */
+    val mix: () -> Unit,
     val openArtist: () -> Unit,
     val neverPlay: () -> Unit,
 
@@ -194,6 +199,10 @@ fun FullPlayer(
     modifier: Modifier = Modifier,
 ) {
     val items by rememberUpdatedState(queue.items)
+    // Kapalıyken de kuruludur ama uyur: hiçbir saat işlemez. Açılırken de kapağın canlılığı yerine oturmasını bekler.
+    val awake = sheet.visible
+    val settled by remember(sheet) { derivedStateOf { sheet.progress >= 0.999f } }
+    val playing = now.isPlaying && awake
     val cover = rememberCoverPagerState(queue, haptics)
     val fallback = MaterialTheme.colorScheme.surfaceVariant.toArgb()
     // Sayfaların zemin rengi; kapaklar yüklendikçe dolar.
@@ -206,7 +215,7 @@ fun FullPlayer(
         cover.mix,
         next = (queue.currentIndex + 1).takeIf { it in items.indices } ?: -1,
         song.durationMs,
-        now.isPlaying,
+        playing,
         // Şarkı bitince duracaksa ya da baştan çalacaksa sıradaki kapak belirmesin.
         allowed = now.repeat != RepeatMode.ONE && !(sleepOn && sleepMinutes == null) && !lyricsOpen,
         liveMs,
@@ -217,8 +226,8 @@ fun FullPlayer(
     val touched = remember { longArrayOf(0L) }
     val controls = rememberControlsState()
     val screenReader = LocalContext.current.getSystemService(AccessibilityManager::class.java).isTouchExplorationEnabled
-    LaunchedEffect(lyricsOpen, hasLyrics, controls.hidden) {
-        if (!lyricsOpen || !hasLyrics || screenReader) {
+    LaunchedEffect(lyricsOpen && awake, hasLyrics, controls.hidden) {
+        if (!lyricsOpen || !awake || !hasLyrics || screenReader) {
             controls.hidden = false
             return@LaunchedEffect
         }
@@ -235,18 +244,21 @@ fun FullPlayer(
     LaunchedEffect(sheet) { snapshotFlow { sheet.progress >= 1f }.collect { if (it) sheet.arrived() } }
     LaunchedEffect(growing) { snapshotFlow { sheet.progress < 0.98f }.collect { if (it) growing.close() } }
     val context = LocalContext.current
-    val clock = rememberCoverClock(living && now.isPlaying)
+    val clock = rememberCoverClock(living && playing && settled)
     // Sözler açılınca kapak, zeminde akan renklere karışır.
     val reading by animateFloatAsState(if (lyricsOpen) 1f else 0f, Motion.colorFlow(), label = "sözler")
     // DJ konuşurken kapağın yerini küre alır; sözler açıksa rahatsız etmez.
     val speaking = animateFloatAsState(if (saying != null && !lyricsOpen) 1f else 0f, Motion.colorFlow(), label = "dj")
     val stage by remember { derivedStateOf { speaking.value > 0f } }
     var lastSaying by remember { mutableStateOf(saying) }
+    val mixing = LocalMixing.current
+    val mixed = animateFloatAsState(if (mixing.on) 1f else 0f, Motion.colorFlow(), label = "karışım")
     LaunchedEffect(saying) { if (saying != null) lastSaying = saying }
-    val coverLife = rememberLife(living && now.isPlaying && !lyricsOpen)
-    val ambientLife = rememberLife(living && now.isPlaying)
+    val coverLife = rememberLife(living && playing && settled && !lyricsOpen)
+    val ambientLife = rememberLife(living && playing && settled)
     CompositionLocalProvider(LocalContentColor provides Color.White) {
-        BoxWithConstraints(modifier.fillMaxSize()) {
+        // Kapalıyken yerleştirilmez: çizilmez, dokunulmaz, ekran okuyucu görmez. Ama ölçülmüş ve hazırdır.
+        BoxWithConstraints(modifier.fillMaxSize().layout { inside, room -> inside.measure(room).run { layout(width, height) { if (sheet.visible) place(0, 0) } } }) {
             // Kısa ekranda ya da büyük yazıda kapak küçülür, düğmeler hep görünür kalır.
             val width = maxWidth
             // Yarı açık katlanabilirde kapak kıvrımın üstünde, ad ve düğmeler altında.
@@ -274,10 +286,10 @@ fun FullPlayer(
                 ) {
                     Ambient(cover, { page -> items.getOrNull(page)?.let { pageCovers[it.id] } }, song.coverKey, Modifier.driftingAmbient(clock, ambientLife))
                     if (stage) DjHorizon(
-                        song.coverKey, song.coverColor, now.isPlaying, saying != null, working = false, (saying ?: lastSaying)?.word ?: 0, (saying ?: lastSaying)?.line, remember { BeatFlow() },
+                        song.coverKey, song.coverColor, playing, saying != null, working = false, (saying ?: lastSaying)?.word ?: 0, (saying ?: lastSaying)?.line, remember { BeatFlow() },
                         Modifier.fillMaxSize().graphicsLayer { alpha = speaking.value },
                     )
-                    if (lyricsOpen || reading > 0f) LiquidGround(rememberMeshColors(song.coverKey, song.coverColor, exact = true), clock, rememberBeatFlow(beat, beatPercent, lyricsOpen && now.isPlaying)) { reading }
+                    if (awake && (lyricsOpen || reading > 0f)) LiquidGround(rememberMeshColors(song.coverKey, song.coverColor, exact = true), clock, rememberBeatFlow(beat, beatPercent, lyricsOpen && playing)) { reading }
                 }
                 Box(Modifier.graphicsLayer { alpha = 1f - maxOf(reading, speaking.value) }) {
                     CoverArea(song, queue, songOf, side, width, sheet, cover, Modifier.livingCover(clock, coverLife), positionMs, haptics, actions) { itemId, shown ->
@@ -291,23 +303,26 @@ fun FullPlayer(
                         Modifier.fillMaxWidth().padding(top = 60.dp).height(MeltTop + side + MeltHeight - 60.dp).graphicsLayer { alpha = segment(sheet.progress, 0.6f, 1f) },
                     )
                 }
+                val lineSlot = Modifier.padding(top = MeltTop + side - 44.dp - LyricBleed).height(MeltHeight + 30.dp + LyricBleed * 2)
+                if (!lyricsOpen && saying == null) Box(lineSlot.fillMaxWidth().padding(horizontal = 20.dp, vertical = LyricBleed).graphicsLayer { alpha = segment(sheet.progress, 0.85f, 1f) * (1f - maxOf(reading, speaking.value)) }, Alignment.BottomStart) { MixingLine(mixing, 30.sp) }
                 if (showLyricLine && !lyricsOpen && saying == null) LiveLyric(
-                    lyrics, translation, liveMs, now.isPlaying, actions.toggleLyrics,
+                    lyrics, translation, liveMs, playing, actions.toggleLyrics,
                     // Kapağın zemine eridiği yerde durur, düzeni itmez.
-                    Modifier.padding(top = MeltTop + side - 44.dp - LyricBleed).height(MeltHeight + 30.dp + LyricBleed * 2).graphicsLayer { alpha = segment(sheet.progress, 0.85f, 1f) * (1f - maxOf(reading, speaking.value)) },
+                    lineSlot.graphicsLayer { alpha = segment(sheet.progress, 0.85f, 1f) * (1f - maxOf(reading, speaking.value, mixed.value)) },
                 )
-                if (lyricsOpen || reading > 0f) {
+                if (awake && (lyricsOpen || reading > 0f)) {
                     val short = MeltTop + side + MeltHeight - 60.dp
                     val shortPx = with(LocalDensity.current) { short.toPx() }
                     // Uzun hali: altta yalnız şarkının adı kalana dek.
                     val tall = with(LocalDensity.current) { controls.height.toDp() } + short
                     LyricsPanel(
-                        lyrics, translation, liveMs, now.isPlaying, actions.seek, actions.lyrics,
+                        lyrics, translation, liveMs, playing, actions.seek, actions.lyrics,
                         above = short * 0.26f,
                         bottomPx = { shortPx + controls.height * controls.amount },
                         Modifier.fillMaxWidth().padding(top = 60.dp).height(if (hasLyrics) tall else short)
-                            .graphicsLayer { alpha = reading * segment(sheet.progress, 0.6f, 1f) },
+                            .graphicsLayer { alpha = reading * segment(sheet.progress, 0.6f, 1f) * (1f - mixed.value) },
                     )
+                    MixingLine(mixing, 38.sp, Modifier.padding(24.dp, 60.dp + short * 0.26f, 24.dp, 0.dp).graphicsLayer { alpha = reading * segment(sheet.progress, 0.6f, 1f) })
                 }
                 Column(
                     // Alttaki bütün alan, kenarlar ve en alt da sayılır. Ad kayar ama bu kaymaz; parmak buna göre ölçülür.
@@ -393,6 +408,7 @@ fun FullPlayer(
                                 MenuLine(R.drawable.ic_download, stringResource(R.string.download)) { growing.close(); actions.download() }.takeIf { song.online },
                                 // Sözler açıkken kalbin yerinde çeviri durur; beğenme buradan.
                                 MenuLine(if (song.liked) R.drawable.ic_heart_filled else R.drawable.ic_heart, stringResource(if (song.liked) R.string.unlike else R.string.like)) { growing.close(); haptics.confirm(); actions.like() },
+                                MenuLine(R.drawable.ic_smart, stringResource(R.string.radio_from_song)) { growing.close(); actions.mix() },
                                 MenuLine(R.drawable.ic_volume, stringResource(R.string.sound_title)) { growing.close(); actions.openSound() },
                                 MenuLine(R.drawable.ic_quality, stringResource(R.string.file_info)) { growing.open(Growing.QUALITY) },
                                 MenuLine(R.drawable.ic_playlist_add, stringResource(R.string.add_to_playlist)) { growing.close(); actions.addToPlaylist() },

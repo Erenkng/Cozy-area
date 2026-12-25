@@ -1,5 +1,12 @@
 package com.eren.muzik.ui.onboarding
 
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.zIndex
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.foundation.layout.wrapContentWidth
+import com.eren.muzik.ui.player.MixingLine
+import com.eren.muzik.ui.player.MixingLook
+import com.eren.muzik.ui.radio.GenreMix
 import com.eren.muzik.ui.components.rememberBackdrop
 import com.eren.muzik.ui.components.feeds
 import androidx.compose.ui.draw.clipToBounds
@@ -97,6 +104,8 @@ import kotlin.math.sin
 
 /** Güncellemeyle gelen özellik. [since] geldiği sürüm kodu; o sürümden önce son kez bakan görür. */
 enum class News(val since: Int, @param:StringRes val title: Int, @param:StringRes val text: Int) {
+    RADIO(40, R.string.news_radio, R.string.news_radio_text),
+    MIXING(40, R.string.news_mixing, R.string.news_mixing_text),
     GLASS(38, R.string.news_glass, R.string.news_glass_text),
     DJ(37, R.string.news_dj, R.string.news_dj_text),
     MIX(37, R.string.news_mix, R.string.news_mix_text),
@@ -128,6 +137,8 @@ fun NewsScreen(news: List<News>, covers: List<SongListItem>, onDone: () -> Unit)
             Box(Modifier.fillMaxSize()) {
                 Box(Modifier.fillMaxSize().clearAndSetSemantics { }) {
                     when (item) {
+                        News.RADIO -> RadioShow()
+                        News.MIXING -> MixingShow(covers)
                         News.DJ -> DjShow()
                         News.GLASS -> GlassShow(covers)
                         News.MIX -> MixShow(covers)
@@ -191,6 +202,55 @@ private fun DjShow() {
     DjHorizon(null, COLORS[line * 2 % COLORS.size], playing = true, talking, working = false, word, lines[line], remember { BeatFlow() }, Modifier.fillMaxSize(), edge = 0.56f)
     BoxWithConstraints(Modifier.fillMaxSize()) {
         SpokenLine(lines[line], word, talking, stageStyle(lines[line]), Modifier.padding(28.dp, maxHeight * 0.15f, 28.dp, 0.dp))
+    }
+}
+
+/** Türlerin kartları iki sıra halinde ters yönlere kayar. */
+@Composable
+private fun RadioShow() = BoxWithConstraints(Modifier.fillMaxSize()) {
+    val names = stringArrayResource(R.array.radio_genres)
+    val time = clock(40)
+    val step = 160.dp
+    val ground = MaterialTheme.colorScheme.background
+    Column(
+        Modifier.fillMaxWidth().padding(top = maxHeight * 0.13f).drawWithContent {
+            drawContent()
+            drawRect(Brush.verticalGradient(0.62f to Color.Transparent, 1f to ground.copy(alpha = 0.7f)))
+        }.wrapContentWidth(Alignment.Start, unbounded = true),
+        Arrangement.spacedBy(12.dp),
+    ) {
+        repeat(3) { row ->
+            val way = if (row % 2 == 0) time.value / 40f else 1f - time.value / 40f
+            // Altı kart bir tur; ikinci altı birincinin aynısıdır, başa dönüş görünmez.
+            Row(Modifier.graphicsLayer { translationX = -way * 6 * step.toPx() }, Arrangement.spacedBy(12.dp)) {
+                repeat(12) { i -> ((row * 4 + i % 6) % names.size).let { at -> GenreMix(names[at], at, working = false, Modifier.width(148.dp)) {} } }
+            }
+        }
+    }
+}
+
+/** İki kapak yan yana, yazı birinin renginden ötekine akar. */
+@Composable
+private fun MixingShow(covers: List<SongListItem>) = BoxWithConstraints(Modifier.fillMaxSize()) {
+    val time = clock(9)
+    val from = Color(covers.getOrNull(0)?.coverColor ?: COLORS[0])
+    val to = Color(covers.getOrNull(1)?.coverColor ?: COLORS[1])
+    val look = remember(from, to) { MixingLook().apply { on = true; colors(from, to) } }
+    LaunchedEffect(time) { snapshotFlow { time.value }.collect { look.part = (it / 8f).coerceAtMost(1f) } }
+    val side = maxWidth * 0.52f
+    Box(Modifier.fillMaxWidth().padding(top = maxHeight * 0.12f)) {
+        listOf(0, 1).forEach { i ->
+            Art(covers, i, Modifier.align(Alignment.TopCenter).size(side).graphicsLayer {
+                // Gelen büyüyüp öne geçer, giden küçülür.
+                val near = if (i == 0) 1f - look.part else look.part
+                translationX = (if (i == 0) -1 else 1) * size.width * 0.34f
+                scaleX = 0.72f + 0.34f * near
+                scaleY = scaleX
+                alpha = 0.45f + 0.55f * near
+                rotationZ = (if (i == 0) -1 else 1) * 5f * (1f - near)
+            }.zIndex(if (i == 0) 0.5f else time.value / 9f), 34)
+        }
+        MixingLine(look, 42.sp, Modifier.align(Alignment.TopCenter).padding(top = side + 44.dp), detail = false)
     }
 }
 

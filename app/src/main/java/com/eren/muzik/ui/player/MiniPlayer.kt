@@ -128,6 +128,7 @@ fun MiniPlayer(
                         scaleX = bump.value
                         scaleY = bump.value
                     },
+                    mixing = LocalMixing.current,
                 )
                 // Komşular kenarda bekler, parmakla birlikte girer.
                 val (left, right) = swipe.held ?: (before to after)
@@ -167,7 +168,7 @@ fun MiniPlayer(
 
 /** Kapak, ad ve sanatçı. [plain]: kaydırarak gelindi, ad zaten yerinde; yeniden belirmez. */
 @Composable
-private fun MiniSong(song: PlayableSong, line: String, modifier: Modifier, plain: () -> Boolean = { true }, coverLook: GraphicsLayerScope.() -> Unit = {}) = Row(
+private fun MiniSong(song: PlayableSong, line: String, modifier: Modifier, plain: () -> Boolean = { true }, coverLook: GraphicsLayerScope.() -> Unit = {}, mixing: MixingLook? = null) = Row(
     modifier.fillMaxWidth().padding(start = MiniCoverLeft - MiniMargin), Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
 ) {
     Cover(song.coverKey, song.coverColor, Modifier.size(MiniCoverSize).graphicsLayer(coverLook), shape = RoundedCornerShape(MiniCoverCorner))
@@ -183,7 +184,8 @@ private fun MiniSong(song: PlayableSong, line: String, modifier: Modifier, plain
     ) { (shown, under) ->
         Column {
             Text(shown.title, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(under, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = ReadableColor.SECONDARY_ALPHA), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (mixing?.on == true) MixingShort(mixing, MaterialTheme.typography.bodySmall)
+            else Text(under, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = ReadableColor.SECONDARY_ALPHA), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }

@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.youtube
 
+import androidx.compose.foundation.shape.CircleShape
 import com.eren.muzik.ui.components.LocalBottomSpace
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -45,6 +46,7 @@ fun PlaylistImportScreen(
     viewModel: YouTubeViewModel,
     onBack: () -> Unit,
     onPlay: (List<YouTubeVideo>) -> Unit,
+    onShuffle: (List<YouTubeVideo>) -> Unit,
     onDownload: (List<YouTubeVideo>) -> Unit,
 ) {
     LaunchedEffect(playlistId) { viewModel.openPlaylist(playlistId) }
@@ -67,9 +69,13 @@ fun PlaylistImportScreen(
             }
         }
         if (list.videos.any { it.available }) {
-            FilledTonalButton({ onPlay(list.videos) }, Modifier.padding(16.dp, 0.dp, 16.dp, 8.dp).fillMaxWidth().heightIn(min = 48.dp), shape = MaterialTheme.shapes.medium) {
-                Icon(painterResource(R.drawable.ic_play), null, Modifier.size(20.dp))
-                Text(stringResource(R.string.listen_online), Modifier.padding(start = 8.dp))
+            Row(Modifier.padding(16.dp, 0.dp, 16.dp, 8.dp), Arrangement.spacedBy(8.dp)) {
+                listOf(Triple(R.drawable.ic_play, R.string.play_all, onPlay), Triple(R.drawable.ic_shuffle, R.string.play_shuffled, onShuffle)).forEach { (icon, label, action) ->
+                    FilledTonalButton({ action(list.videos) }, Modifier.weight(1f).heightIn(min = 48.dp), shape = CircleShape) {
+                        Icon(painterResource(icon), null, Modifier.size(20.dp))
+                        Text(stringResource(label), Modifier.padding(start = 8.dp), maxLines = 1)
+                    }
+                }
             }
         }
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 16.dp)) {
