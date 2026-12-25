@@ -614,7 +614,12 @@ Eren yirmi seçenekten on ikisini seçti (1, 2, 3, 4, 5, 7, 12, 13, 15, 16, 17, 
 - **Çeviri kaybolmaz:** söz yenilenirken (`LyricsTranslation.carry`) aynı kalan satırlar çevirisini korur; kalan satır varsa kaynak `yarim` olur ve yalnız onlar çevrilir. Aynı söz başka kayıtta çevrilmişse oradan alınır.
 - **DJ'in sözleri** 1000'i aşkındır (`dj_*`). `SaidLines` söylenenlerin yerini `dj-soylenen.txt` içinde tutar; küme bitmeden hiçbiri yinelenmez.
 - **Vuruş ve ölçü** (`mix/BeatFinder`): tempo 50 saniyeden, vuruşların yeri karışımın geçeceği 16 saniyeden okunur; vuruşlar tek tek izlenir, "bir"in yeri 16 özellikle (davul, bas, akor ve tını değişimi) bulunur. `trust` ve `bar` artık 0-1 arası ihtimaldir, ağırlıklar elle işaretli 500 parçadan (GTZAN-Rhythm). Eski ölçümler (`method` 0) kullanılmaz, yeniden ölçülür; veritabanı 9.
-- **Efektler** (`MixStyle`): `BLEND` iki taraf da kesinse; `SOFT` ölçü başı kesin değilse, kısa ve gelenin davulu geç; tempolar uymuyorsa ya da tonlar çatışıyorsa sırayla `ROLL` (sıklaşan döngü), `ECHO`, `BRAKE` (duran plak); hiçbiri olmuyorsa `FADE`.
+- **Efektler** (`MixStyle`, 0.32.0'da genişledi):
+  - Tempolar yakın, iki taraf da kesinse üst üste: `BLEND`, `WASH` (reverb), `LOOP` (gidenin son ölçüsü döngüde), `SINK` (su altı), `JET` (flanger).
+  - Ölçü başı kesin değilse `SOFT`: kısa, gelenin davulu geç.
+  - Tempolar uymuyorsa ya da tonlar çatışıyorsa kesimli: `ROLL`, `RISE` (yükselen rüzgâr), `GATE` (kesik kesik), `REVERB`, `SPIN` (geri sarma), `ECHO`, `BRAKE`. Ölçü başı kesin değilse yalnız `REVERB`, `ECHO`, `SPIN`, `BRAKE`.
+  - Hiçbiri olmuyorsa `FADE`.
+  - Hangisinin geleceği ikilinin kimliğinden çıkar: aynı ikili hep aynı geçişi yapar. Reverb ve flanger `mix/Room.kt` içinde kendi kodumuz, kütüphane yok. Her efekt gidenin kendisiyle başlar, gelenin örneği örneğine aynısıyla biter.
 - **Mix kapağı** (`components/MixArt`) iki uygulamada ortaktır. Son mixler ayarlarda durur (`PastMixes`). Mix hazırlanırken `LocalMaking` doludur; oynatıcıdaki ses biçimi hapının yerine `GlowPill` gelir.
 
 ## Bilgisayar uygulaması (25.12.2026)

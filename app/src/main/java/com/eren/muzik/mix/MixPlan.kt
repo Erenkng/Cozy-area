@@ -10,6 +10,18 @@ enum class MixStyle {
     /** İki şarkı vuruş vuruşa üst üste: baslar el değiştirir, giden incelir, gelen boğuktan açılır. */
     BLEND,
 
+    /** Üst üste; giden sonunda büyük bir salonda çalıyormuş gibi yankıya karışıp erir. */
+    WASH,
+
+    /** Üst üste; giden uzaklaşırken jet sesi gibi süpürülür. */
+    JET,
+
+    /** Üst üste; giden suyun altına batar gibi boğuklaşıp kaybolur. */
+    SINK,
+
+    /** Üst üste; gidenin son ölçüsü döngüye girip gelenin altında köprü olur. */
+    LOOP,
+
     /** Üst üste ama kısa ve hafif: gelenin davulu son ana dek arkada kalır. Ölçü başlarından biri kesin değilken. */
     SOFT,
 
@@ -23,10 +35,32 @@ enum class MixStyle {
     ROLL,
 
     /** Plak elle durdurulmuş gibi: giden iki vuruşta pesleşerek durur, gelen sessizliğin ardından girer. */
-    BRAKE;
+    BRAKE,
+
+    /** Giden son ölçüsünde gittikçe büyüyen bir salona girer, kesilince salonun sesi gelenin altında söner. */
+    REVERB,
+
+    /** Gidenin altı boşalırken rüzgâr gibi bir ses yükselir, tepede gelen patlar. */
+    RISE,
+
+    /** Giden vuruşa uyarak kesik kesik duyulur, kesikler sıklaşır. */
+    GATE,
+
+    /** Plak geri sarılır: giden son vuruşta hızla geriye akar. */
+    SPIN;
 
     /** Giden bir yerde kesilir, gelen aynı örnekte girer. */
-    val cuts get() = this == ECHO || this == ROLL || this == BRAKE
+    val cuts get() = this in CUTS
+
+    companion object {
+        /** Hepsi sırayla; [ANYWHERE] ölçü başı kesin değilken de güzel duranlar. */
+        internal val CUTS = listOf(ROLL, RISE, GATE, REVERB, SPIN, ECHO, BRAKE)
+        internal val ANYWHERE = listOf(REVERB, ECHO, SPIN, BRAKE)
+        internal val BLENDS = listOf(WASH, LOOP, BLEND, SINK, JET)
+
+        /** Bu kadar farklı sıra yeter: her küme eşit dolaşılır. */
+        const val TURNS = 280
+    }
 }
 
 /**
@@ -65,14 +99,13 @@ data class MixPlan(val from: Double, val cue: Double, val beats: Int, val period
         /** Şarkıların kesilebilecek en uzun sessiz başı ve sonu. */
         private const val MOST_CUT = 15.0
 
-        /** Karıştırılamıyorsa null: şarkılar kısa ya da sonları uygun değil. */
-        /** [turn] aynı koşuldaki geçişlerin hep aynı efekti almamasını sağlar; aynı ikili hep aynı geçişi yapar. */
+        /** Karıştırılamıyorsa null: şarkılar kısa ya da sonları uygun değil. [turn] aynı koşuldaki geçişlerin hep aynı efekti almamasını sağlar; aynı ikili hep aynı geçişi yapar. */
         fun of(a: SongShape, b: SongShape, turn: Int = 0): MixPlan? {
             if (a.end - a.start < 40 || b.end - b.start < 40) return null
-            val blend = beats(a, b)
+            val blend = beats(a, b, turn)
             // Tonları çatışan iki şarkı uzun uzun üst üste binmesin; arada bir döngüyle geçilir.
             if (blend != null && (fits(a.key, b.key) || turn % 2 == 0)) return blend
-            return cut(a, b, turn) ?: blend ?: fade(a, b)
+            return cut(a, b, turn / 2) ?: blend ?: fade(a, b)
         }
 
         /** Gidenin bittiği yer: dolu bölümden sonra karışımın yarısı kadar daha sürer. */
@@ -96,12 +129,12 @@ data class MixPlan(val from: Double, val cue: Double, val beats: Int, val period
             // Gelenin başı oynatıcıdan geçerken yeri aranır; ona pay kalmalı.
             if (cue + (a.end - cut) < 1) cut -= barA
             if (cut < a.end - MOST_CUT || cut - barA < a.start + 20) return null
-            // Döngü ancak ölçü başı kesinse güzel durur; öteki ikisi her yerde.
-            val styles = if (tail.bar >= BAR) listOf(MixStyle.ROLL, MixStyle.ECHO, MixStyle.BRAKE) else listOf(MixStyle.ECHO, MixStyle.BRAKE)
+            // Döngü, yükseliş ve kesikler ancak ölçü başı kesinse güzel durur; ötekiler her yerde.
+            val styles = if (tail.bar >= BAR) MixStyle.CUTS else MixStyle.ANYWHERE
             return MixPlan(cut - barA, cue, 0, tail.period, 0.0, fade = 2 * barA, style = styles[turn.mod(styles.size)])
         }
 
-        private fun beats(a: SongShape, b: SongShape): MixPlan? {
+        private fun beats(a: SongShape, b: SongShape, turn: Int): MixPlan? {
             val tail = a.tail?.takeIf { it.trust >= TRUST } ?: return null
             val head = b.head?.takeIf { it.trust >= TRUST } ?: return null
             // 75 ile 150 aynı nabızdır: gelen iki kat hızlı ya da yavaş sayılabilir.
@@ -122,7 +155,7 @@ data class MixPlan(val from: Double, val cue: Double, val beats: Int, val period
             // Ölçü başının hemen öncesine düşen giriş bir ölçü beklemesin.
             val cue = head.first + ceil((entry(b, length) - 0.1 - head.first) / barB) * barB
             if (cue < 0 || cue + count * period > b.end - 20) return null
-            return MixPlan(from, cue, count, tail.period, period, style = if (sure) MixStyle.BLEND else MixStyle.SOFT)
+            return MixPlan(from, cue, count, tail.period, period, style = if (sure) MixStyle.BLENDS[turn.mod(MixStyle.BLENDS.size)] else MixStyle.SOFT)
         }
 
         /** Aynı ton, göreli minör ya da beşli çemberinde komşu. */

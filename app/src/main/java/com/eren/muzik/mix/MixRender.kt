@@ -8,6 +8,7 @@ import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.tan
+import kotlin.random.Random
 
 /** Şarkının bir parçası: 48 kHz, iki kanal iç içe. [start] ilk karenin şarkıdaki yeri. */
 class Pcm(val samples: ShortArray, val start: Long) {
@@ -128,13 +129,21 @@ object MixRender {
         val open = Sweep()
         // Yankı: gidenin son vuruşu yarım vuruş arayla söner.
         val line = if (plan.style.cuts) DoubleArray(2 * (plan.periodA / 2 * rate).roundToInt()) else null
+        val room = if (plan.style in HALL) Room() else null
+        val clean = Sweep().also { it.tune(260.0) }
+        val swirl = if (plan.style == MixStyle.JET) Swirl() else null
+        // Rüzgârın iki yanı; aynı ikili hep aynı sesi versin diye zar da aynıdır.
+        val floor = Sweep()
+        val top = Sweep()
+        val dice = Random(1)
+        var loud = 0.0
         val cut = length / 2
         // Bas süzgeci otursun diye biraz önceden başlanır; o kısım yazılmaz.
         for (n in -WARM until total) {
             val t = n / rate
             val beat = if (n < 0) 0.0 else plan.beatAt(t)
             val x = if (plan.beats == 0) t / plan.fade else beat / plan.beats
-            val placeA = if (plan.style.cuts && n >= 0) from + played(plan, n, cut, rate) else if (plan.beats == 0 || n < 0) from + n.toDouble() else from + beat * plan.periodA * rate
+            val placeA = if (plan.style.cuts && n >= 0) from + played(plan, n, cut, rate) else if (plan.beats == 0 || n < 0) from + n.toDouble() else from + (if (plan.style == MixStyle.LOOP) looped(plan, beat) else beat) * plan.periodA * rate
             // Sonu tam [join]'e denk gelir: gelen, kendi hızında, örneği örneğine canlı sese bağlanır.
             val placeB = if (n >= length) (join + (n - length)).toDouble() else if (plan.beats == 0) join - length + n.toDouble() else if (n < 0) join - plan.beats * plan.periodB * rate + n else join - (plan.beats - beat) * plan.periodB * rate
             going.read(placeA)
@@ -149,15 +158,43 @@ object MixRender {
             val lowB = sin(swap)
             if (line != null) {
                 // Kesime doğru gidenin altı boşalır, kesimde susar; gelen aynı örnekte bütün gücüyle girer.
-                val roll = plan.style == MixStyle.ROLL
-                val brake = plan.style == MixStyle.BRAKE
-                thin.tune(30 * (if (roll) 34.0 else if (brake) 1.0 else 14.0).pow(smooth(x * 2)))
-                // Döngüde yalnız son çeyrekler, duran plakta hiçbir şey yankılanmaz.
-                val send = if (brake) 0.0 else if (n in cut - (plan.periodA * (if (roll) 0.5 else 1.0) * rate).toInt() until cut) (if (roll) 0.5 else 1.0) else 0.0
-                // Duran plağın son sesi kesilmeden söner.
-                val dry = (1 - smooth((n - cut + EDGE / 2) / EDGE)) * (if (brake) 1 - smooth(((n - cut) / rate / plan.periodA + 0.45) / 0.45) else if (roll) seam(plan, n, cut, rate) else 1.0)
+                val style = plan.style
+                // Kesime kadar ve kesimden sonra kaç vuruş.
+                val beats = (n - cut) / rate / plan.periodA
+                val build = smooth(x * 2)
+                thin.tune(30 * EMPTY.getValue(style).pow(build))
+                val send = when (style) {
+                    MixStyle.ECHO -> if (beats in -1.0..<0.0) 1.0 else 0.0
+                    MixStyle.ROLL -> if (beats in -0.5..<0.0) 0.5 else 0.0
+                    else -> 0.0
+                }
+                // Salona giden pay; ilk vuruşta sıfırdır ki başlangıç şarkının kendisi olsun.
+                val hall = if (n >= cut) 0.0 else when (style) {
+                    MixStyle.REVERB -> 0.7 * build
+                    MixStyle.RISE -> 0.5 * build
+                    MixStyle.GATE -> 0.3 * smooth(beats + 3)
+                    MixStyle.SPIN -> 0.35 * smooth((beats + 1.5) * 2)
+                    else -> 0.0
+                }
+                val shape = when (style) {
+                    // Duran plağın son sesi kesilmeden söner.
+                    MixStyle.BRAKE -> 1 - smooth((beats + 0.45) / 0.45)
+                    MixStyle.SPIN -> (1 - 0.35 * smooth((beats + 1.5) * 4)) * (1 - smooth((beats + 0.6) / 0.6))
+                    MixStyle.ROLL -> seam(plan, n, cut, rate)
+                    MixStyle.GATE -> gate(beats, plan.periodA)
+                    MixStyle.REVERB -> 1 - 0.45 * build
+                    else -> 1.0
+                }
+                val dry = (1 - smooth((n - cut + EDGE / 2) / EDGE)) * shape
                 val drop = smooth((n - cut + EDGE) / EDGE)
-                val tail = if (n < cut) 0.0 else 0.85 * (1 - smooth((x - 0.5) * 2))
+                val left = 1 - smooth((x - 0.5) * 2)
+                val tail = if (n < cut) 0.0 else 0.85 * left
+                loud += (abs(going.out[0]) + abs(going.out[1]) - loud) * 0.0002
+                val wind = if (style == MixStyle.RISE) smooth((beats + 4) / 4).pow(2) * loud * 1.1 * (1 - smooth((n - cut + EDGE) / EDGE)) else 0.0
+                if (wind > 0) {
+                    floor.tune(250 * 16.0.pow(build))
+                    top.tune(900 * 16.0.pow(build))
+                }
                 for (c in 0..1) {
                     thin.low(c, going.out[c])
                     val wet = smooth(x * 5)
@@ -165,22 +202,46 @@ object MixRender {
                     val i = (2 * n + c) % line.size
                     val back = line[i]
                     line[i] = a * send + back * 0.62
-                    sound[2 * n + c] = if (n >= length) coming.out[c] else a * dry + back * tail + coming.out[c] * drop
+                    var air = 0.0
+                    if (wind > 0) {
+                        floor.low(c, dice.nextDouble(-1.0, 1.0))
+                        air = top.low(c, floor.high) * wind
+                    }
+                    var far = 0.0
+                    if (room != null) {
+                        // Salona bas girmez; gelenin bası temiz kalır.
+                        clean.low(c, (a * shape * hall + air * 0.5))
+                        far = room.run(c, clean.high) * left
+                    }
+                    sound[2 * n + c] = if (n >= length) coming.out[c] else a * dry + air + back * tail + far + coming.out[c] * drop
                 }
                 continue
             }
             // Giden, ikinci yarıda incelerek uzaklaşır; gelen, başta perdenin arkasından gelir gibi boğuk açılır.
-            val away = smooth((x - 0.45) / 0.15)
+            val sink = plan.style == MixStyle.SINK
+            val away = if (sink) smooth((x - 0.2) / 0.1) else smooth((x - 0.45) / 0.15)
             // Ölçü başı kesin değilken gelen, davulu duyulmadan süzgeç arkasında bekler.
             val near = if (plan.style == MixStyle.SOFT) smooth((x - 0.5) / 0.2) else smooth((x - 0.25) / 0.2)
-            thin.tune(30 * 30.0.pow(smooth((x - 0.45) / 0.55)))
+            // Suya batan gidenin üstü kapanır, ötekilerin altı boşalır.
+            thin.tune(if (sink) 16_000 * 0.02.pow(smooth((x - 0.25) / 0.45)) else 30 * 30.0.pow(smooth((x - 0.45) / 0.55)))
+            val link = if (plan.style == MixStyle.LOOP && beat > plan.beats / 2 - 2) smooth((beat.mod(4.0).let { minOf(it, 4 - it) } * plan.periodA) / 0.003) else 1.0
             if (plan.style == MixStyle.SOFT) open.tune(320 * 40.0.pow(((x - 0.3) / 0.4).coerceIn(0.0, 1.0))) else open.tune(500 * 30.0.pow((x / 0.45).coerceIn(0.0, 1.0)))
+            val jet = if (swirl == null) 0.0 else smooth((x - 0.12) / 0.25)
+            val melt = if (room == null) 0.0 else smooth((x - 0.5) / 0.2)
+            val left = 1 - smooth((x - 0.8) / 0.2)
             for (c in 0..1) {
-                val a = (going.out[c] - going.bass[c]) * highA + going.bass[c] * lowA
+                val tune = going.out[c] - going.bass[c]
+                val a = ((swirl?.run(c, n, tune, beat / 8, jet) ?: tune) * highA + going.bass[c] * lowA) * link
                 val b = if (n >= length) coming.out[c] else (coming.out[c] - coming.bass[c]) * highB + coming.bass[c] * lowB
-                thin.low(c, a)
+                val under = thin.low(c, a)
+                val gone = if (sink) under else thin.high
                 val dull = open.low(c, b)
-                sound[2 * n + c] = if (n >= length) b else a * (1 - away) + thin.high * away + dull * (1 - near) + b * near
+                var far = 0.0
+                if (room != null) {
+                    clean.low(c, a * melt)
+                    far = room.run(c, clean.high) * 0.9 * left
+                }
+                sound[2 * n + c] = if (n >= length) b else (a * (1 - away) + gone * away) * (1 - 0.4 * melt) + far + dull * (1 - near) + b * near
             }
         }
         limit(sound)
@@ -208,8 +269,25 @@ object MixRender {
                 val start = cut - 2 * beat
                 if (n < start) n.toDouble() else ((n - start) / (2 * beat)).let { t -> start + 2 * beat * (t - t.pow(2.4) / 2.4) }
             }
+            // Bir buçuk vuruş kala plak elle tutulup geriye çekilir: hız birden eksiye iner, sonra yavaşlar.
+            MixStyle.SPIN -> {
+                val t = (n - (cut - 1.5 * beat)) / (1.5 * beat)
+                if (t < 0) n.toDouble() else cut - 1.5 * beat + 1.5 * beat * (if (t < GRAB) t - t * t * (1 + BACK) / (2 * GRAB) else GRAB * (1 - BACK) / 2 - BACK * (t - GRAB) + BACK * 0.6 * (t - GRAB).pow(2) / (2 * (1 - GRAB)))
+            }
             else -> n.toDouble()
         }
+    }
+
+    /** Yarısından sonra gidenin son dört vuruşu yinelenir. */
+    private fun looped(plan: MixPlan, beat: Double) = (plan.beats / 2).let { half -> if (beat < half) beat else half - 4 + (beat - half).mod(4.0) }
+
+    /** Kesik kesik: ilk vuruş bütün, sonraki iki vuruş yarımşar, son vuruş çeyrek vuruşluk parçalarla. */
+    private fun gate(beats: Double, period: Double): Double {
+        if (beats < -3 || beats >= 0) return 1.0
+        val piece = if (beats < -1) 0.5 else 0.25
+        val at = beats.mod(piece)
+        val soft = 0.006 / period
+        return 1 - 0.95 * smooth((at - piece * 0.55) / soft) * (1 - smooth((at - piece + soft) / soft))
     }
 
     /** Döngünün ek yerleri üç milisaniyede kısılıp açılır; çıtlamaz. */
@@ -240,6 +318,13 @@ object MixRender {
         if (any) for (i in sound.indices) sound[i] *= gain[i / 2]
     }
 
+    /** Kesime doğru gidenin altı ne kadar boşalır: 30 hertz bunun katına çıkar. */
+    private val EMPTY = mapOf(MixStyle.ECHO to 14.0, MixStyle.ROLL to 34.0, MixStyle.BRAKE to 1.0, MixStyle.REVERB to 10.0, MixStyle.RISE to 26.0, MixStyle.GATE to 8.0, MixStyle.SPIN to 3.0)
+    private val HALL = setOf(MixStyle.WASH, MixStyle.REVERB, MixStyle.RISE, MixStyle.GATE, MixStyle.SPIN)
+
+    /** Geri sarmada elin plağı tuttuğu süre (parçanın payı) ve geriye akış hızı. */
+    private const val GRAB = 0.12
+    private const val BACK = 1.8
     private const val REACH = 240
     private const val WARM = 4_800
 
