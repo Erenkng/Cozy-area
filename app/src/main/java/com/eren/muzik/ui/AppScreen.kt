@@ -1,5 +1,9 @@
 package com.eren.muzik.ui
 
+import androidx.compose.foundation.layout.height
+import com.eren.muzik.ui.tablet.wideTabsHeight
+import com.eren.muzik.ui.components.LocalFold
+import com.eren.muzik.ui.components.Fold
 import com.eren.muzik.ui.dj.DjScreen
 import com.eren.muzik.player.DJ
 import com.eren.muzik.ui.sources.SourcesScreen
@@ -227,7 +231,17 @@ fun AppScreen(
     val sheet = rememberPlayerSheetState()
     val tablet = rememberTabletShape()
     val leftHanded by library.leftHanded.collectAsStateWithLifecycle()
-    LaunchedEffect(tablet) { if (tablet != null) sheet.collapse() }
+    val fold = remember { Fold() }
+    var wasTablet by remember { mutableStateOf(tablet != null) }
+    LaunchedEffect(tablet) {
+        if (tablet != TabletShape.BOOK) fold.side = null else if (fold.side == null) fold.side = Fold.Side.LEFT
+        if (tablet != null) sheet.collapse()
+        // Sözlere bakarken kapatılan katlanabilirde oynatıcı dış ekranda sürer.
+        else if (wasTablet && lyricsOpen && now.song != null) sheet.expand()
+        // Masaya konunca üst yarıda sözler, alt yarıda kadran.
+        if (tablet == TabletShape.TABLETOP && now.isPlaying && lyrics.saved?.lyrics != null) lyricsOpen = true
+        wasTablet = tablet != null
+    }
     // Tablette oynatıcı hep açıktır; kapak yerine sözler açılır.
     fun openPlayer() {
         if (tablet == null) sheet.expand() else lyricsOpen = true
@@ -428,7 +442,7 @@ fun AppScreen(
         ),
     )
 
-    CompositionLocalProvider(LocalSongColor provides now.song?.coverColor) { SongAccent(now.song?.coverColor) {
+    CompositionLocalProvider(LocalSongColor provides now.song?.coverColor, LocalFold provides fold) { SongAccent(now.song?.coverColor) {
         // Telefonlar değince açık paneller kapanır; dalga onların altında kalmasın.
         LaunchedEffect(meeting?.invite) {
             if (meeting == null) return@LaunchedEffect
@@ -617,6 +631,8 @@ fun AppScreen(
                         }, ::select)
                     } else if (tablet == TabletShape.LANDSCAPE) {
                         Spacer(Modifier.navigationBarsPadding())
+                    } else if (tablet == TabletShape.BOOK) {
+                        Spacer(Modifier.height(wideTabsHeight()))
                     }
                 }
                 val song = now.song
@@ -640,17 +656,17 @@ fun AppScreen(
                 }
             } }
             if (tablet == null) main() else TabletFrame(
-                tablet, leftHanded,
-                tabs = { ThumbTabs(tab, accent, if (lyricsOpen) ({ lyricsOpen = false }) else if (pages.isNotEmpty()) ::goBack else null, ::select) },
+                tablet, leftHanded, { fold.side = it },
+                tabs = { wide -> ThumbTabs(tab, accent, if (lyricsOpen) ({ lyricsOpen = false }) else if (pages.isNotEmpty()) ::goBack else null, wide, ::select) },
                 player = { place ->
                     val song = now.song
-                    TabletPlayer(song, now, { position }, leftHanded, lyricsOpen, sleepPlan != null, haptics, song?.let(::playerActions), place)
+                    TabletPlayer(song, now, { position }, leftHanded, lyricsOpen, sleepPlan != null, haptics, saying, song?.let(::playerActions), place)
                 },
             ) {
                 main()
                 AnimatedVisibility(lyricsOpen && now.song != null, enter = fadeIn(Motion.colorFlow()), exit = fadeOut(Motion.colorFlow())) {
                     now.song?.let { song ->
-                        LyricsStage(song, now.isPlaying, livingCover, lyrics, translation, { connection.positionMs }, player.beatMeter, beatPercent, leftHanded, playerActions(song))
+                        LyricsStage(song, now.isPlaying, livingCover, lyrics, translation, { connection.positionMs }, player.beatMeter, beatPercent, leftHanded, playerActions(song), if (tablet == TabletShape.BOOK) wideTabsHeight() else 0.dp)
                     }
                 }
             }
@@ -660,7 +676,7 @@ fun AppScreen(
     var lastMeeting by remember { mutableStateOf(meeting) }
     LaunchedEffect(meeting) { if (meeting != null) lastMeeting = meeting }
     AnimatedVisibility(meeting != null, enter = fadeIn(tween(0)), exit = fadeOut(Motion.colorFlow())) { (meeting ?: lastMeeting)?.let { MeetingScreen(it, now.song, share) } }
-    CompositionLocalProvider(LocalSongColor provides now.song?.coverColor) {
+    CompositionLocalProvider(LocalSongColor provides now.song?.coverColor, LocalFold provides fold) {
         addingToPlaylist?.let { ids ->
             val playlists by collections.playlists.collectAsStateWithLifecycle()
             fun finish() {

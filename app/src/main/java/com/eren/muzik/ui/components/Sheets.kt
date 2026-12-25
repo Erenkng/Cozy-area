@@ -1,5 +1,12 @@
 package com.eren.muzik.ui.components
 
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -28,6 +35,15 @@ import com.eren.muzik.ui.theme.ReadableColor
 /** Çalan şarkının kapak rengi; alttan açılan paneller bununla boyanır. */
 val LocalSongColor = compositionLocalOf<Int?> { null }
 
+/** Açık katlanabilirde alttan açılan panel kıvrımı kesmez, parmağın olduğu yanda açılır. Başka ekranda [side] null. */
+class Fold {
+    enum class Side { LEFT, RIGHT }
+
+    var side by mutableStateOf<Side?>(null)
+}
+
+val LocalFold = staticCompositionLocalOf { Fold() }
+
 private const val WHITE = 0xFFFFFFFF.toInt()
 private const val NIGHT = 0xFF17171A.toInt()
 
@@ -52,8 +68,14 @@ fun SongSheet(onDismiss: () -> Unit, gesturesEnabled: Boolean = true, content: @
         )
     }
     MaterialTheme(colors, if (Motion.enabled) MotionScheme.expressive() else MotionScheme.standard(), MaterialTheme.shapes, MaterialTheme.typography) {
+        // Açıldığı yan, açıkken değişmesin.
+        val fold = LocalFold.current
+        val side = remember { fold.side }
+        val half = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() } / 2
         ModalBottomSheet(
             onDismissRequest = onDismiss,
+            modifier = if (side == null) Modifier else Modifier.offset(x = if (side == Fold.Side.LEFT) -half / 2 else half / 2),
+            sheetMaxWidth = if (side == null) BottomSheetDefaults.SheetMaxWidth else half - 16.dp,
             sheetState = rememberBottomSheetState(SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)),
             sheetGesturesEnabled = gesturesEnabled,
             shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),

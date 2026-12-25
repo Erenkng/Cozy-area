@@ -1,5 +1,20 @@
 package com.eren.muzik.ui.tablet
 
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.LaunchedEffect
+import com.eren.muzik.ui.dj.DjStage
+import com.eren.muzik.ui.dj.DjSaying
+import androidx.compose.ui.draw.clipToBounds
+import com.eren.muzik.ui.components.Fold
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.mediaQuery
+import androidx.compose.ui.UiMediaScope
+import androidx.compose.ui.ExperimentalMediaQueryApi
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -85,73 +100,128 @@ import com.eren.muzik.ui.player.rememberMeshColors
 import com.eren.muzik.ui.theme.ReadableColor
 import com.eren.muzik.player.BeatMeter
 
-/** Tablet düzeni; telefonda null. */
-internal enum class TabletShape { LANDSCAPE, PORTRAIT }
+/** Büyük ekran düzeni; telefonda ve kapalı katlanabilirde null. */
+internal enum class TabletShape {
+    LANDSCAPE, PORTRAIT,
 
-/** Kısa kenarı 600 dp ve üstü: tablet ya da açılmış katlanabilir. */
-@Composable
-internal fun rememberTabletShape(): TabletShape? {
-    val size = LocalWindowInfo.current.containerSize
-    return with(LocalDensity.current) {
-        when {
-            minOf(size.width, size.height).toDp() < 600.dp -> null
-            size.width >= size.height * 1.15f -> TabletShape.LANDSCAPE
-            else -> TabletShape.PORTRAIT
+    /** Açık katlanabilir: kıvrımın iki yanında telefon genişliğinde iki sayfa. */
+    BOOK,
+
+    /** Yarı açık, masada duran katlanabilir: üst yarı bakmak, alt yarı dokunmak için. */
+    TABLETOP;
+
+    companion object {
+        /** Ölçüler dp. [tabletop] kıvrım yatay ve yarı açık, [book] kıvrım dikey ve yarı açık. */
+        fun of(width: Float, height: Float, tabletop: Boolean, book: Boolean): TabletShape? = when {
+            minOf(width, height) < 600 -> null
+            tabletop -> TABLETOP
+            // Kareye yakın geniş ekran yalnız katlanabilirlerde vardır; ikiye bölününce iki yan da telefon eninde kalır.
+            book || width >= 660 && width / height in 0.76f..1.22f -> BOOK
+            width >= height * 1.15f -> LANDSCAPE
+            else -> PORTRAIT
         }
     }
 }
+
+@Composable
+internal fun rememberTabletShape(): TabletShape? {
+    val size = LocalWindowInfo.current.containerSize
+    val tabletop = rememberTabletop()
+    val book = rememberBook()
+    return with(LocalDensity.current) { TabletShape.of(size.width.toDp().value, size.height.toDp().value, tabletop, book) }
+}
+
+/** Kıvrım yatay ve ekran yarı açık mı? */
+@OptIn(ExperimentalMediaQueryApi::class)
+@Composable
+internal fun rememberTabletop(): Boolean = mediaQuery { windowPosture.isTabletop }
+
+@OptIn(ExperimentalMediaQueryApi::class)
+@Composable
+private fun rememberBook(): Boolean = mediaQuery { windowPosture.folds.any { it.state == UiMediaScope.FoldState.HalfOpened && it.orientation == UiMediaScope.FoldOrientation.Vertical } }
 
 /**
  * Tableti iki elle, alt köşelerinden tutarken dokunulan her şey başparmakların altında: bir köşede sekmeler ve geri,
  * ötekinde kadran. Yukarısı yalnız bakılacak şeyler içindir. Yatayda oynatıcı yanda baştan aşağı, dikte altta bant.
- * [left] solak: iki köşe yer değiştirir.
+ * Katlanabilirde hiçbir düğme kıvrımın üstüne gelmez. [left] solak: iki köşe yer değiştirir. [touched] dokunulan yan.
  */
 @Composable
-internal fun TabletFrame(shape: TabletShape, left: Boolean, tabs: @Composable () -> Unit, player: @Composable (Modifier) -> Unit, content: @Composable () -> Unit) {
-    if (shape == TabletShape.LANDSCAPE) BoxWithConstraints {
-        // Açık katlanabilirde sayfaya da yer kalsın.
-        val pane = (maxWidth * 0.31f).coerceIn(316.dp, 420.dp)
-        Row(Modifier.fillMaxSize()) {
-            val side = @Composable { Box(Modifier.width(TabsWidth).fillMaxHeight(), Alignment.BottomCenter) { tabs() } }
-            val now = @Composable { player(Modifier.padding(Gap).width(pane).fillMaxHeight()) }
-            if (left) now() else side()
-            Box(Modifier.weight(1f).fillMaxHeight()) { content() }
-            if (left) side() else now()
+internal fun TabletFrame(shape: TabletShape, left: Boolean, touched: (Fold.Side) -> Unit, tabs: @Composable (wide: Boolean) -> Unit, player: @Composable (Modifier) -> Unit, content: @Composable () -> Unit) {
+    when (shape) {
+        TabletShape.LANDSCAPE -> BoxWithConstraints {
+            val pane = (maxWidth * 0.31f).coerceIn(316.dp, 420.dp)
+            Row(Modifier.fillMaxSize()) {
+                val side = @Composable { Box(Modifier.width(TabsWidth).fillMaxHeight(), Alignment.BottomCenter) { tabs(false) } }
+                val now = @Composable { player(Modifier.padding(Gap).width(pane).fillMaxHeight()) }
+                if (left) now() else side()
+                Box(Modifier.weight(1f).fillMaxHeight()) { content() }
+                if (left) side() else now()
+            }
         }
-    } else Column(Modifier.fillMaxSize()) {
-        Box(Modifier.weight(1f).fillMaxWidth()) { content() }
-        Row(Modifier.fillMaxWidth().height(DialSize + Gap * 2 + bottomInset()), verticalAlignment = Alignment.Bottom) {
-            if (!left) Box(Modifier.width(TabsWidth)) { tabs() }
-            player(Modifier.weight(1f).padding(Gap).fillMaxHeight())
-            if (left) Box(Modifier.width(TabsWidth)) { tabs() }
+        TabletShape.BOOK -> Row(
+            Modifier.fillMaxSize().pointerInput(Unit) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    touched(if (down.position.x < size.width / 2) Fold.Side.LEFT else Fold.Side.RIGHT)
+                }
+            },
+        ) {
+            val now = @Composable { player(Modifier.weight(1f).padding(Gap).fillMaxHeight()) }
+            if (left) now()
+            Box(Modifier.weight(1f).fillMaxHeight().clipToBounds()) {
+                content()
+                // Dış kenara yaslı: kıvrıma yakın düğmeye uzanmak zordur.
+                Box(Modifier.align(if (left) Alignment.BottomEnd else Alignment.BottomStart).padding(horizontal = Gap)) { tabs(true) }
+            }
+            if (!left) now()
+        }
+        TabletShape.PORTRAIT, TabletShape.TABLETOP -> Column(Modifier.fillMaxSize()) {
+            Box(Modifier.weight(1f).fillMaxWidth().clipToBounds()) { content() }
+            Row(
+                Modifier.fillMaxWidth().then(if (shape == TabletShape.TABLETOP) Modifier.weight(1f) else Modifier.height(DialSize + Gap * 2 + bottomInset())),
+                verticalAlignment = Alignment.Bottom,
+            ) {
+                if (!left) Box(Modifier.width(TabsWidth), Alignment.BottomCenter) { tabs(false) }
+                player(Modifier.weight(1f).padding(Gap).fillMaxHeight())
+                if (left) Box(Modifier.width(TabsWidth), Alignment.BottomCenter) { tabs(false) }
+            }
         }
     }
 }
 
+/** Yan yana sekmelerin sayfanın altında kapladığı yer. */
+@Composable
+internal fun wideTabsHeight(): Dp = 80.dp + Gap + bottomInset()
+
 @Composable
 private fun bottomInset(): Dp = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
-/** Alt köşede alt alta sekmeler; açık sayfa varsa üstlerinde geri. Düğmeler 76 x 68. */
+/** Alt köşede sekmeler; açık sayfa varsa en uçta geri. Alt alta 76 x 68, [wide] ise yan yana. */
 @Composable
-internal fun ThumbTabs(selected: Tab, accent: Color, onBack: (() -> Unit)?, onSelect: (Tab) -> Unit) = Column(
-    Modifier.padding(bottom = Gap + bottomInset()).clip(RoundedCornerShape(PanelCorner)).background(MaterialTheme.colorScheme.surfaceContainerLow).padding(6.dp),
-    horizontalAlignment = Alignment.CenterHorizontally,
-) {
-    AnimatedVisibility(onBack != null, enter = expandVertically(Motion.defaultSpatial()) + fadeIn(Motion.fade()), exit = shrinkVertically(Motion.defaultSpatial()) + fadeOut(Motion.fade())) {
-        IconAction(R.drawable.ic_back, stringResource(R.string.back), { onBack?.invoke() }, size = 68.dp, iconSize = 28.dp)
-    }
-    Tab.shown.forEach { tab ->
-        val isOn = tab == selected
-        val ground by animateColorAsState(if (isOn) accent else Color.Transparent, Motion.defaultEffects(), label = "sekme zemini")
-        val tint = if (isOn) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
-        Column(
-            // Panelin köşesi 36 - boşluk 6.
-            Modifier.size(76.dp, 68.dp).clip(RoundedCornerShape(PanelCorner - 6.dp)).background(ground).selectable(isOn, role = Role.Tab) { onSelect(tab) },
-            Arrangement.spacedBy(4.dp, Alignment.CenterVertically), Alignment.CenterHorizontally,
-        ) {
-            Icon(painterResource(tab.icon), null, Modifier.size(26.dp), tint = tint)
-            Text(stringResource(tab.label), style = MaterialTheme.typography.labelMedium, color = tint, maxLines = 1)
+internal fun ThumbTabs(selected: Tab, accent: Color, onBack: (() -> Unit)?, wide: Boolean = false, onSelect: (Tab) -> Unit) {
+    val panel = Modifier.padding(bottom = Gap + bottomInset()).clip(RoundedCornerShape(PanelCorner)).background(MaterialTheme.colorScheme.surfaceContainerLow).padding(6.dp)
+    val back = @Composable { IconAction(R.drawable.ic_back, stringResource(R.string.back), { onBack?.invoke() }, size = 68.dp, iconSize = 28.dp) }
+    val tabs = @Composable {
+        Tab.shown.forEach { tab ->
+            val isOn = tab == selected
+            val ground by animateColorAsState(if (isOn) accent else Color.Transparent, Motion.defaultEffects(), label = "sekme zemini")
+            val tint = if (isOn) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
+            Column(
+                // Panelin köşesi 36 - boşluk 6.
+                Modifier.size(76.dp, 68.dp).clip(RoundedCornerShape(PanelCorner - 6.dp)).background(ground).selectable(isOn, role = Role.Tab) { onSelect(tab) },
+                Arrangement.spacedBy(4.dp, Alignment.CenterVertically), Alignment.CenterHorizontally,
+            ) {
+                Icon(painterResource(tab.icon), null, Modifier.size(26.dp), tint = tint)
+                Text(stringResource(tab.label), style = MaterialTheme.typography.labelMedium, color = tint, maxLines = 1)
+            }
         }
+    }
+    if (wide) Row(panel, verticalAlignment = Alignment.CenterVertically) {
+        AnimatedVisibility(onBack != null, enter = expandHorizontally(Motion.defaultSpatial()) + fadeIn(Motion.fade()), exit = shrinkHorizontally(Motion.defaultSpatial()) + fadeOut(Motion.fade())) { back() }
+        tabs()
+    } else Column(panel, horizontalAlignment = Alignment.CenterHorizontally) {
+        AnimatedVisibility(onBack != null, enter = expandVertically(Motion.defaultSpatial()) + fadeIn(Motion.fade()), exit = shrinkVertically(Motion.defaultSpatial()) + fadeOut(Motion.fade())) { back() }
+        tabs()
     }
 }
 
@@ -165,6 +235,8 @@ internal fun TabletPlayer(
     lyricsOpen: Boolean,
     sleepOn: Boolean,
     haptics: Haptics,
+    /** DJ konuşuyorsa söylediği; kapağın yerini alır. */
+    saying: DjSaying?,
     /** Şarkı yoksa null. */
     actions: PlayerActions?,
     modifier: Modifier,
@@ -196,7 +268,7 @@ internal fun TabletPlayer(
             }
             if (tall) {
                 Column(Modifier.fillMaxWidth().statusBarsPadding().padding(PanelPad), horizontalAlignment = Alignment.CenterHorizontally) {
-                    TabletCover(song, room.coerceAtMost(panel - PanelPad * 2))
+                    TabletCover(song, room.coerceAtMost(panel - PanelPad * 2), saying)
                     words(Modifier.fillMaxWidth().padding(start = 6.dp, top = 12.dp))
                 }
                 Clock(positionMs, song.durationMs, Modifier.align(if (left) Alignment.BottomEnd else Alignment.BottomStart).padding(20.dp, 0.dp, 20.dp, 20.dp + lift))
@@ -205,7 +277,7 @@ internal fun TabletPlayer(
                     Modifier.align(if (left) Alignment.CenterEnd else Alignment.CenterStart).width(panel - DialSize).padding(PanelPad),
                     Arrangement.spacedBy(10.dp),
                 ) {
-                    TabletCover(song, room.coerceAtMost(panel - DialSize - PanelPad * 2))
+                    TabletCover(song, room.coerceAtMost(panel - DialSize - PanelPad * 2), saying)
                     words(Modifier.fillMaxWidth())
                 }
             }
@@ -234,6 +306,7 @@ internal fun TabletPlayer(
             MenuSheet(
                 song.title,
                 listOfNotNull(
+                    actions.dj?.let { line(R.drawable.ic_smart, stringResource(R.string.dj_change), it) },
                     line(R.drawable.ic_shuffle, stringResource(if (now.shuffle) R.string.shuffle_on else R.string.shuffle_off), actions.shuffle),
                     line(
                         if (now.repeat == RepeatMode.ONE) R.drawable.ic_repeat_one else R.drawable.ic_repeat,
@@ -259,8 +332,21 @@ internal fun TabletPlayer(
 }
 
 @Composable
-private fun TabletCover(song: PlayableSong, side: Dp) = AnimatedContent(
-    song, Modifier.size(side.coerceAtLeast(72.dp)), transitionSpec = { fadeIn(Motion.colorFlow()) togetherWith fadeOut(Motion.colorFlow()) }, contentKey = { it.id }, label = "kapak",
+private fun TabletCover(song: PlayableSong, side: Dp, saying: DjSaying?) = Box(Modifier.size(side.coerceAtLeast(72.dp)).clip(RoundedCornerShape(PanelCorner - PanelPad))) {
+    TabletCover(song)
+    var last by remember { mutableStateOf(saying) }
+    LaunchedEffect(saying) { if (saying != null) last = saying }
+    AnimatedVisibility(saying != null, enter = fadeIn(Motion.colorFlow()), exit = fadeOut(Motion.colorFlow())) {
+        val full = remember { mutableFloatStateOf(1f) }
+        (saying ?: last)?.let {
+            DjStage(it, saying != null, song.coverKey, song.coverColor, side * 0.62f, full, Modifier.fillMaxSize().background(Color(ReadableColor.ambient(song.coverColor ?: 0xFF4A4946.toInt()))))
+        }
+    }
+}
+
+@Composable
+private fun TabletCover(song: PlayableSong) = AnimatedContent(
+    song, Modifier.fillMaxSize(), transitionSpec = { fadeIn(Motion.colorFlow()) togetherWith fadeOut(Motion.colorFlow()) }, contentKey = { it.id }, label = "kapak",
 ) { shown ->
     // Panelin köşesi 36 - boşluk 14.
     Cover(shown.coverKey, shown.coverColor, Modifier.fillMaxWidth().aspectRatio(1f), large = true, shape = RoundedCornerShape(PanelCorner - PanelPad))
@@ -287,7 +373,9 @@ internal fun LyricsStage(
     beatPercent: Int,
     left: Boolean,
     actions: PlayerActions,
-) = BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(vertical = Gap).clip(RoundedCornerShape(PanelCorner)).background(Color(ReadableColor.ambient(song.coverColor ?: MaterialTheme.colorScheme.surfaceVariant.toArgb())))) {
+    /** Altta sekmelere bırakılan yer. */
+    bottom: Dp = 0.dp,
+) = BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(top = Gap, bottom = Gap + bottom).clip(RoundedCornerShape(PanelCorner)).background(Color(ReadableColor.ambient(song.coverColor ?: MaterialTheme.colorScheme.surfaceVariant.toArgb())))) {
     CompositionLocalProvider(LocalContentColor provides Color.White) {
         LiquidGround(rememberMeshColors(song.coverKey, song.coverColor, exact = true), rememberCoverClock(living && isPlaying), rememberBeatFlow(beat, beatPercent, isPlaying)) { 1f }
         LyricsPanel(

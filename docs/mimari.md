@@ -476,3 +476,14 @@ Mini oynatıcıdan tam ekrana geçiş parmağı izler, yarıda bırakılabilir v
 ## Ses zenginleştirme (0.23.0)
 
 `Treble` ve `TrebleProcessor`: kayıplı sıkıştırmanın düz kestiği tizleri tamamlar. Kesik, dosyanın adından değil sesin tayfından bulunur; yoksa örnekler hiç değişmeden geçer. Kesiğin altındaki bant tek yan bant kaydırmayla yukarı taşınır, bu yüzden vuruşlarla birlikte yükselip alçalır ve yeni bozulma üretmez. Yüksekliği şarkının oktav başına eğiminden hesaplanır ve yapay durmasın diye 1,5 dB altında tutulur. Kaybolan bilgi geri gelmez, benzeri üretilir. Sony'nin DSEE'si değildir, aynı işi yapan kendi hesabımızdır.
+
+## Katlanabilir ekran (0.24.0, 25.12.2026)
+
+`TabletShape.of` ekranın ölçüsüne ve kıvrımın durumuna göre seçer. Kıvrım Compose'un kendi `mediaQuery` özelliğinden okunur, yeni kütüphane yok (deneysel; `MuzikApp` içinde açılır).
+
+- **Kapalı:** telefon düzeni.
+- **Açık (`BOOK`):** kareye yakın ve en az 660 dp geniş ekran. Kıvrımın iki yanında telefon genişliğinde iki sayfa: bir yanda sayfalar, ötekinde oynatıcı. Sekmeler ve kadran dış alt köşelerde. Alttan açılan paneller kıvrımı kesmez, parmağın son dokunduğu yanda açılır.
+- **Masada yarı açık (`TABLETOP`):** üst yarı bakmak, alt yarı dokunmak için; şarkı çalıyorsa üstte sözler açılır.
+- **Kapaklı telefon yarı açık:** oynatıcıda kapak kıvrımın üstünde, ad ve düğmeler altında.
+- Katlarken ekran baştan kurulmaz (`configChanges`); sözler açıkken kapatılırsa dış ekranda sürer.
+- Onay pencereleri (`AlertDialog`) ekranın ortasındadır, kıvrımın üstüne gelebilir.

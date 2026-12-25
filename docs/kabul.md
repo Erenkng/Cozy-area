@@ -160,3 +160,9 @@ Birim testler: DJ'in bölümleri, dinlenme süreleri, tekrar etmemesi, tür öğ
 **Bulunup düzeltilen:** DJ'in açılamayan şarkıları "beğenilmedi" sayıp sürekli bölüm değiştirmesi; servis açılırken ilk sözün kaybolması.
 
 **Denenmedi:** telefonun Türkçe sesi ve sözcüklerle uyumu, müziğin konuşurken kısılması, zenginleştirmenin gerçek şarkıda kulağa nasıl geldiği, animasyonun akıcılığı.
+
+## 0.24.0 (25.12.2026)
+
+Düzen seçimi birim testte: Galaxy Z Fold, Pixel Fold ölçüleri, yarı açık durumlar, tabletler. Bilgisayarda gerçek uygulamayla 750 x 832, 832 x 750 (masada) ve 411 x 960 (kapaklı, yarı açık) ekran görüntüleri; menüler iki yanda da kıvrımı kesmiyor.
+
+**Denenmedi:** gerçek katlanabilir. Kıvrımın yarı açık olduğu bilgisayarda taklit edildi; açıp kaparken geçişin akıcılığı görülmedi.

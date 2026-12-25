@@ -1,5 +1,7 @@
 package com.eren.muzik
 
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.ComposeUiFlags
 import com.eren.muzik.update.UpdateWorker
 import android.app.Application
 import androidx.work.Configuration
@@ -24,6 +26,9 @@ class MuzikApp : Application(), SingletonImageLoader.Factory, Configuration.Prov
 
     override fun onCreate() {
         super.onCreate()
+        // Katlanma açısı ekranda okunsun.
+        @OptIn(ExperimentalComposeUiApi::class)
+        ComposeUiFlags.isMediaQueryIntegrationEnabled = true
         container = AppContainer(this)
         // Açılışı bekletmesin.
         CoroutineScope(Dispatchers.Default).launch {

@@ -31,10 +31,10 @@ val MeltHeight = 44.dp
  * Kapak ile zemin arasında çizgi yok: net kapak üst ve alt kenarına doğru saydamlaşır, arkasından bulanık
  * kopyası çıkar. Kopya üstte ekranın tepesine kadar uzanır, altta zemine karışır. Yazı bu bölgenin altındadır.
  *
- * [melt] 0 iken sade, keskin kenarlı kapaktır (mini oynatıcı), 1 iken tamamen erir.
+ * [narrow] kapak ekrandan dar: yan kenarları da erir. [melt] 0 iken sade, keskin kenarlı kapaktır (mini oynatıcı), 1 iken tamamen erir.
  */
 @Composable
-fun MeltingCover(coverKey: String?, color: Int?, side: Dp, melt: () -> Float, modifier: Modifier = Modifier, onReady: () -> Unit = {}) {
+fun MeltingCover(coverKey: String?, color: Int?, side: Dp, melt: () -> Float, modifier: Modifier = Modifier, narrow: Boolean = false, onReady: () -> Unit = {}) {
     Box(modifier.fillMaxWidth().height(MeltTop + side + MeltHeight), contentAlignment = Alignment.TopCenter) {
         if (coverKey != null) {
             Box(
@@ -80,6 +80,10 @@ fun MeltingCover(coverKey: String?, color: Int?, side: Dp, melt: () -> Float, mo
                 .drawWithContent {
                     drawContent()
                     drawRect(fadeEdges(top = 0.16f, bottom = 0.36f, strength = melt()), blendMode = BlendMode.DstIn)
+                    if (narrow) {
+                        val gone = Color.Black.copy(alpha = 1 - melt())
+                        drawRect(Brush.horizontalGradient(0f to gone, 0.18f to Color.Black, 0.82f to Color.Black, 1f to gone), blendMode = BlendMode.DstIn)
+                    }
                 },
             large = true,
             shape = RectangleShape,

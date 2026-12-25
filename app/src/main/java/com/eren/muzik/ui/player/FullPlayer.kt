@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.player
 
+import com.eren.muzik.ui.tablet.rememberTabletop
 import com.eren.muzik.ui.dj.DjStage
 import com.eren.muzik.ui.dj.DjSaying
 import androidx.compose.ui.graphics.CompositingStrategy
@@ -243,7 +244,8 @@ fun FullPlayer(
         BoxWithConstraints(modifier.fillMaxSize()) {
             // Kısa ekranda ya da büyük yazıda kapak küçülür, düğmeler hep görünür kalır.
             val width = maxWidth
-            val side = minOf(width, (maxHeight - MeltTop) * 0.5f)
+            // Yarı açık katlanabilirde kapak kıvrımın üstünde, ad ve düğmeler altında.
+            val side = minOf(width, if (rememberTabletop()) maxHeight / 2 - MeltTop - MeltHeight else (maxHeight - MeltTop) * 0.5f)
             val coverHeight = with(LocalDensity.current) { (MeltTop + side).toPx() }
             Box(
                 Modifier.fillMaxSize().playerGestures(sheet, cover, if (lyricsOpen) 0f else coverHeight) { page ->
@@ -480,13 +482,13 @@ private fun CoverArea(
                 }
             }
             DisposableEffect(item?.id) { onDispose { item?.let { cover.mix.landed -= it.id } } }
-            MeltingCover(shown?.coverKey, shown?.coverColor, side, melt) { if (item != null && shown != null) cover.mix.landed[item.id] = Unit }
+            MeltingCover(shown?.coverKey, shown?.coverColor, side, melt, narrow = side < width) { if (item != null && shown != null) cover.mix.landed[item.id] = Unit }
         }
         val coming = queue.items.getOrNull(cover.mix.page)
         if (coming != null) {
             val shown by remember(coming.songId) { songOf(coming.songId) }.collectAsStateWithLifecycle(known[coming.songId])
             LaunchedEffect(coming.id, shown) { shown?.let { onShown(coming.id, it) } }
-            if (shown != null) MeltingCover(shown?.coverKey, shown?.coverColor, side, melt, Modifier.mixes(coming = true) { cover.mix.amount }.then(modifier)) { cover.mix.ready = true }
+            if (shown != null) MeltingCover(shown?.coverKey, shown?.coverColor, side, melt, Modifier.mixes(coming = true) { cover.mix.amount }.then(modifier), narrow = side < width) { cover.mix.ready = true }
         }
         }
         SeekHint(
