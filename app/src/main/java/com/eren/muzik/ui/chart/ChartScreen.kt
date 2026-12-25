@@ -30,7 +30,6 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -108,7 +107,7 @@ fun ChartScreen(
                         val look = DownloadLook(songs.size, songs.size - missing.size - songs.count { it.id in pending && have(it) }, waiting > 0)
                         DownloadRound(look, stringResource(if (look.done) R.string.list_downloaded else R.string.chart_download), colors.ground, place, shape) { if (missing.isNotEmpty()) onDownload(missing) }
                     }
-                    val round = @Composable { download(Modifier.size(54.dp), CircleShape) }
+                    val round = @Composable { download(Modifier, CircleShape) }
                     if (isArtist) {
                         Box {
                             ArtistHero(

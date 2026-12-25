@@ -38,11 +38,11 @@ data class DownloadLook(val total: Int, val ready: Int, val running: Boolean) {
 
 /** Liste başındaki düğme: ok, inerken dolan halka, hepsi inince beyaz zeminde tik. Tek başınayken yuvarlak, bitişik düğmelerin sonundayken hücresinin biçiminde. */
 @Composable
-fun DownloadRound(look: DownloadLook, description: String, ground: Color, modifier: Modifier = Modifier.size(54.dp), shape: Shape = CircleShape, onClick: () -> Unit) {
+fun DownloadRound(look: DownloadLook, description: String, ground: Color, modifier: Modifier = Modifier, shape: Shape = CircleShape, onClick: () -> Unit) {
     val back by animateColorAsState(if (look.done) Color.White else Color.White.copy(alpha = 0.14f), Motion.colorFlow(), label = "indirme zemini")
     val part by animateFloatAsState(if (look.total == 0) 0f else look.ready.toFloat() / look.total, Motion.slowSpatial(), label = "inen")
     Box(
-        modifier.then(if (shape == CircleShape) Modifier.clip(shape).background(back) else Modifier.glass(shape, back)).clickable(look.total > 0, role = Role.Button, onClick = onClick).semantics { contentDescription = description },
+        modifier.then(if (shape == CircleShape) Modifier.size(54.dp).clip(shape).background(back) else Modifier.glass(shape, back)).clickable(look.total > 0, role = Role.Button, onClick = onClick).semantics { contentDescription = description },
         Alignment.Center,
     ) {
         AnimatedContent(
