@@ -163,38 +163,39 @@ private fun rememberBook(): Boolean = mediaQuery { windowPosture.folds.any { it.
  * ötekinde kadran. Yukarısı yalnız bakılacak şeyler içindir. Tablette ve açık katlanabilirde yan yana iki eşit sayfa
  * (sekmeler tablette yanda, katlanabilirde altta), dar tablette oynatıcı altta bant.
  * Katlanabilirde hiçbir düğme kıvrımın üstüne gelmez. [left] solak: iki köşe yer değiştirir. [touched] dokunulan yan.
+ * [unfold] katlanabilir açılırken geçiş, [light] kıvrımdaki ışığın rengi.
  */
 @Composable
-internal fun TabletFrame(shape: TabletShape, left: Boolean, touched: (Fold.Side) -> Unit, tabs: @Composable (wide: Boolean) -> Unit, player: @Composable (Modifier) -> Unit, content: @Composable () -> Unit) {
+internal fun TabletFrame(shape: TabletShape, left: Boolean, unfold: Unfold, light: Color, touched: (Fold.Side) -> Unit, tabs: @Composable (wide: Boolean) -> Unit, player: @Composable (Modifier) -> Unit, content: @Composable () -> Unit) {
     when (shape) {
         TabletShape.WIDE -> Row(Modifier.fillMaxSize()) {
-            val side = @Composable { Box(Modifier.width(TabsWidth).fillMaxHeight(), Alignment.BottomCenter) { tabs(false) } }
-            val now = @Composable { player(Modifier.weight(1f).padding(Gap).fillMaxHeight()) }
+            val side = @Composable { Box(Modifier.width(TabsWidth).fillMaxHeight().then(unfold.landing()), Alignment.BottomCenter) { tabs(false) } }
+            val now = @Composable { player(Modifier.weight(1f).then(unfold.turning(if (left) Unfold.Edge.RIGHT else Unfold.Edge.LEFT)).padding(Gap).fillMaxHeight()) }
             if (left) now() else side()
-            Box(Modifier.weight(1f).fillMaxHeight().clipToBounds()) { content() }
+            Box(Modifier.weight(1f).fillMaxHeight().then(unfold.settling(if (left) -1 else 1)).clipToBounds()) { content() }
             if (left) side() else now()
         }
         TabletShape.BOOK -> Row(
-            Modifier.fillMaxSize().pointerInput(Unit) {
+            Modifier.fillMaxSize().then(unfold.light(light, tall = true)).pointerInput(Unit) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
                     touched(if (down.position.x < size.width / 2) Fold.Side.LEFT else Fold.Side.RIGHT)
                 }
             },
         ) {
-            val now = @Composable { player(Modifier.weight(1f).padding(Gap).fillMaxHeight()) }
+            val now = @Composable { player(Modifier.weight(1f).then(unfold.turning(if (left) Unfold.Edge.RIGHT else Unfold.Edge.LEFT)).padding(Gap).fillMaxHeight()) }
             if (left) now()
-            Box(Modifier.weight(1f).fillMaxHeight().clipToBounds()) {
+            Box(Modifier.weight(1f).fillMaxHeight().then(unfold.settling(if (left) -1 else 1)).clipToBounds()) {
                 content()
                 // Dış kenara yaslı: kıvrıma yakın düğmeye uzanmak zordur.
-                Box(Modifier.align(if (left) Alignment.BottomEnd else Alignment.BottomStart).padding(horizontal = Gap)) { tabs(true) }
+                Box(Modifier.align(if (left) Alignment.BottomEnd else Alignment.BottomStart).then(unfold.landing()).padding(horizontal = Gap)) { tabs(true) }
             }
             if (!left) now()
         }
-        TabletShape.PORTRAIT, TabletShape.TABLETOP -> Column(Modifier.fillMaxSize()) {
-            Box(Modifier.weight(1f).fillMaxWidth().clipToBounds()) { content() }
+        TabletShape.PORTRAIT, TabletShape.TABLETOP -> Column(Modifier.fillMaxSize().then(unfold.light(light, tall = false))) {
+            Box(Modifier.weight(1f).fillMaxWidth().then(unfold.settling(0)).clipToBounds()) { content() }
             Row(
-                Modifier.fillMaxWidth().then(if (shape == TabletShape.TABLETOP) Modifier.weight(1f) else Modifier.height(DialSize + Gap * 2 + bottomInset())),
+                Modifier.fillMaxWidth().then(unfold.turning(Unfold.Edge.TOP)).then(if (shape == TabletShape.TABLETOP) Modifier.weight(1f) else Modifier.height(DialSize + Gap * 2 + bottomInset())),
                 verticalAlignment = Alignment.Bottom,
             ) {
                 if (!left) Box(Modifier.width(TabsWidth), Alignment.BottomCenter) { tabs(false) }

@@ -1,5 +1,10 @@
 package com.eren.muzik.ui
 
+import androidx.compose.ui.graphics.Color
+import com.eren.muzik.ui.theme.ReadableColor
+import com.eren.muzik.ui.tablet.rememberUnfold
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.movableContentOf
 import com.eren.muzik.player.SleepPlan
 import androidx.compose.foundation.layout.height
 import com.eren.muzik.ui.tablet.wideTabsHeight
@@ -656,15 +661,19 @@ fun AppScreen(
                     )
                 }
             } }
-            if (tablet == null) main() else TabletFrame(
-                tablet, leftHanded, { fold.side = it },
+            // Katlanabilir açılıp kapanınca sayfa yeni yerine taşınır, baştan kurulmaz: liste kaldığı yerde kalır.
+            val mainNow by rememberUpdatedState(main)
+            val page = remember { movableContentOf { mainNow() } }
+            val unfold = rememberUnfold(tablet)
+            if (tablet == null) Box(Modifier.fillMaxSize().then(unfold.closing())) { page() } else TabletFrame(
+                tablet, leftHanded, unfold, now.song?.coverColor?.let { Color(ReadableColor.vivid(it)) } ?: Brand, { fold.side = it },
                 tabs = { wide -> ThumbTabs(tab, accent, if (lyricsOpen) ({ lyricsOpen = false }) else if (pages.isNotEmpty()) ::goBack else null, wide, ::select) },
                 player = { place ->
                     val song = now.song
                     TabletPlayer(song, now, queueState, player::song, { position }, { connection.positionMs }, leftHanded, lyricsOpen, sleepPlan != null, sleepPlan == SleepPlan.EndOfSong, haptics, saying, song?.let(::playerActions), place)
                 },
             ) {
-                main()
+                page()
                 AnimatedVisibility(lyricsOpen && now.song != null, enter = fadeIn(Motion.colorFlow()), exit = fadeOut(Motion.colorFlow())) {
                     now.song?.let { song ->
                         LyricsStage(song, now.isPlaying, livingCover, lyrics, translation, { connection.positionMs }, player.beatMeter, beatPercent, leftHanded, playerActions(song), if (tablet == TabletShape.BOOK) wideTabsHeight() else 0.dp)
