@@ -1,5 +1,7 @@
 package com.eren.muzik.ui.home
 
+import com.eren.muzik.ui.components.ChristmasTree
+import com.eren.muzik.ui.components.LocalSnow
 import com.eren.muzik.youtube.YouTubeVideo
 import com.eren.muzik.ui.radio.PastMixes
 import androidx.compose.runtime.State
@@ -93,6 +95,8 @@ fun HomeScreen(
     onOnline: (List<YouTubeVideo>, YouTubeVideo) -> Unit,
     onOnlineMore: (YouTubeVideo) -> Unit,
     viewModel: HomeViewModel,
+    /** Yılbaşı zamanı: arkada ağaç durur. */
+    festive: Boolean = false,
 ) {
     val summary by viewModel.summary.collectAsStateWithLifecycle()
     val mixes by viewModel.mixes.collectAsStateWithLifecycle()
@@ -107,20 +111,29 @@ fun HomeScreen(
     val past by remember { derivedStateOf { list.firstVisibleItemIndex > 0 || list.firstVisibleItemScrollOffset > 130 } }
     val under = rememberBackdrop()
     val veil by animateFloatAsState(if (past) 1f else 0f, Motion.defaultEffects(), label = "üst başlık")
+    val snow = LocalSnow.current
+    val day = remember { java.time.LocalDate.now() }
     Box(Modifier.fillMaxSize()) {
+    Box(Modifier.fillMaxSize().feeds(under)) {
+    // Işık listeyle birlikte yukarı kayar.
+    Spacer(Modifier.fillMaxSize().coverGlow(glow, MaterialTheme.colorScheme.background) { if (list.firstVisibleItemIndex > 0) null else -list.firstVisibleItemScrollOffset.toFloat() })
+    // Yılbaşı ağacı kartların arkasında durur; listeden biraz yavaş kayar ki uzakta olduğu anlaşılsın.
+    if (festive && snow != null) {
+        val away by remember { derivedStateOf { list.firstVisibleItemIndex > 1 } }
+        if (!away) ChristmasTree(snow, Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(end = 2.dp).size(236.dp, 300.dp)) { if (list.firstVisibleItemIndex > 0) -2_000f else -list.firstVisibleItemScrollOffset * 0.86f }
+    }
     LazyColumn(
         state = list,
-        // Işık listeyle birlikte yukarı kayar.
-        modifier = Modifier.fillMaxSize().feeds(under).coverGlow(glow, MaterialTheme.colorScheme.background) {
-            if (list.firstVisibleItemIndex > 0) null else -list.firstVisibleItemScrollOffset.toFloat()
-        },
+        modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = 28.dp + LocalBottomSpace.current),
     ) {
         item {
             Row(Modifier.statusBarsPadding().padding(16.dp, 14.dp, 6.dp, 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(greeting(hour)), Modifier.weight(1f), style = MaterialTheme.typography.headlineLarge)
+                Text(stringResource(if (festive) newYear(day, hour) ?: greeting(hour) else greeting(hour)), Modifier.weight(1f), style = MaterialTheme.typography.headlineLarge)
                 IconAction(R.drawable.ic_settings, stringResource(R.string.settings), onSettings)
             }
+            // Ağacın görünmesi için yer.
+            if (festive) Spacer(Modifier.height(128.dp))
         }
         item("update") { UpdateCard() }
         item("dj") { DjCard(onDj) }
@@ -195,6 +208,7 @@ fun HomeScreen(
         if (shelves.loaded && shelves.recent.isEmpty()) {
             item { EmptyState(R.drawable.ic_note, stringResource(R.string.home_empty)) }
         }
+    }
     }
         // Kaydırınca başlık küçülüp burada durur, altından geçen kapaklar yukarı doğru erir.
         if (veil > 0f) Row(Modifier.fillMaxWidth().hazeBar(MaterialTheme.colorScheme.background, under) { veil }.statusBarsPadding().padding(16.dp, 2.dp, 6.dp, 2.dp).graphicsLayer { alpha = veil }, verticalAlignment = Alignment.CenterVertically) {

@@ -105,6 +105,9 @@ dependencies {
     implementation(libs.youtubedl.library)
     implementation(libs.youtubedl.ffmpeg)
 
+    // DJ'in telefonda üretilen sesi; istatistik göndermez, ağa çıkmaz.
+    implementation(libs.onnxruntime.android)
+
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
 }

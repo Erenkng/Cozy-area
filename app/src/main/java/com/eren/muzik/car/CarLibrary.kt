@@ -1,5 +1,6 @@
 package com.eren.muzik.car
 
+import com.eren.muzik.radio.GenreTaste
 import android.content.Context
 import android.os.Bundle
 import androidx.annotation.DrawableRes
@@ -51,6 +52,8 @@ class CarSources(
     val dj: () -> Dj,
     val radio: () -> Radio,
     val online: suspend () -> Boolean,
+    /** Türlerin sana göre sırası; henüz hesaplanmadıysa null. */
+    val genres: () -> GenreTaste?,
     /** Uygulama kapalıysa DJ'in açtığı bağlantı bırakılır. */
     val settled: () -> Unit,
 )
@@ -103,7 +106,7 @@ class CarLibrary(private val context: Context, private val from: CarSources, pri
         from.library.recentlyPlayed().first().take(SHELF).forEach { add(song(it, PLAYED, resources.getString(R.string.context_played))) }
     }
 
-    private fun genres(): List<MediaItem> = resources.getStringArray(R.array.radio_genres).mapIndexed { i, name -> play(CarId("$GENRE$i"), name, null, art.genre(i)) }
+    private fun genres(): List<MediaItem> = resources.getStringArray(R.array.radio_genres).let { names -> (from.genres()?.order ?: names.indices.toList()).map { i -> play(CarId("$GENRE$i"), names[i], null, art.genre(i)) } }
 
     private suspend fun lists(): List<MediaItem> = buildList {
         val own = resources.getString(R.string.section_playlists)

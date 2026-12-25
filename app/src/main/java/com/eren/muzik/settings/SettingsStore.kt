@@ -1,5 +1,6 @@
 package com.eren.muzik.settings
 
+import com.eren.muzik.ui.components.SnowMode
 import com.eren.muzik.radio.PastMixes
 import com.eren.muzik.radio.PastMix
 import com.eren.muzik.link.PairedPc
@@ -258,6 +259,22 @@ class SettingsStore(private val store: DataStore<Preferences>) : DjPrefs {
     override val djTaste: Flow<DjTaste> = read(DJ_TASTE) { name -> DjTaste.entries.find { it.name == name } ?: DjTaste.BALANCED }
     override val djRest: Flow<Int> = read(DJ_REST) { (it ?: 3).coerceIn(1, 30) }
     override val djMemory: Flow<DjMemory> = read(DJ_MEMORY, DjMemory::restore)
+    override val djSeen: Flow<Long> = read(DJ_SEEN) { it ?: 0L }
+    override suspend fun setDjSeen(at: Long) {
+        store.edit { it[DJ_SEEN] = at }
+    }
+
+    val snow: Flow<SnowMode> = read(SNOW) { name -> SnowMode.entries.find { it.name == name } ?: SnowMode.WINTER }
+    suspend fun setSnow(mode: SnowMode) {
+        store.edit { it[SNOW] = mode.name }
+    }
+
+    /** DJ'in sesi, yüzde; müziğinkinden ayrı. */
+    val djVolume: Flow<Int> = read(DJ_VOLUME) { (it ?: 100).coerceIn(5, 100) }
+    suspend fun setDjVolume(percent: Int) {
+        store.edit { it[DJ_VOLUME] = percent.coerceIn(5, 100) }
+    }
+
     suspend fun setDjVoice(value: Boolean) {
         store.edit { it[DJ_VOICE] = value }
     }
@@ -384,7 +401,7 @@ class SettingsStore(private val store: DataStore<Preferences>) : DjPrefs {
             "library_grid" to Boolean::class, "library_by_name" to Boolean::class, "complete_tags" to Boolean::class, "living_cover" to Boolean::class,
             "beat_percent_2" to Int::class, "translation_first" to Boolean::class, "translate_lyrics" to Boolean::class, "download_quality" to String::class, "download_wifi_only" to Boolean::class,
             "translation_model" to String::class, "left_handed" to Boolean::class, "find_lyrics" to Boolean::class, "lyric_line" to Boolean::class, "auto_update" to Boolean::class, "near_share" to Boolean::class,
-            "swipe_mini" to Boolean::class, "lyrics_files" to Boolean::class, "mix" to String::class, "level" to String::class, "treble" to Boolean::class, "dj_voice" to Boolean::class, "dj_taste" to String::class, "dj_rest" to Int::class, "dj_memory" to String::class, "sound" to String::class,
+            "swipe_mini" to Boolean::class, "lyrics_files" to Boolean::class, "mix" to String::class, "level" to String::class, "treble" to Boolean::class, "dj_voice" to Boolean::class, "dj_taste" to String::class, "dj_rest" to Int::class, "dj_volume" to Int::class, "snow" to String::class, "dj_memory" to String::class, "sound" to String::class,
         )
         val LYRICS_FILES = booleanPreferencesKey("lyrics_files")
         val OWN_SOURCES = stringPreferencesKey("own_sources")
@@ -392,6 +409,9 @@ class SettingsStore(private val store: DataStore<Preferences>) : DjPrefs {
         val LEVEL = stringPreferencesKey("level")
         val TREBLE = booleanPreferencesKey("treble")
         val DJ_VOICE = booleanPreferencesKey("dj_voice")
+        val SNOW = stringPreferencesKey("snow")
+        val DJ_VOLUME = intPreferencesKey("dj_volume")
+        val DJ_SEEN = longPreferencesKey("dj_seen")
         val DJ_TASTE = stringPreferencesKey("dj_taste")
         val DJ_REST = intPreferencesKey("dj_rest")
         val PAST_MIXES = stringPreferencesKey("past_mixes")

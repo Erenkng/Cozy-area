@@ -1,5 +1,7 @@
 package com.eren.muzik.ui.radio
 
+import kotlinx.coroutines.flow.map
+import com.eren.muzik.radio.GenreTaste
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.flowOf
@@ -104,11 +106,16 @@ class RadioViewModel(app: Application) : AndroidViewModel(app) {
     val found: StateFlow<RadioFound> = _found
     private var job: Job? = null
 
+    /** Sana göre sıralanmış türler; ilk hesap bir anda biter, o zamana dek raf çizilmez ki yer değiştirmesin. */
+    val taste: StateFlow<GenreTaste?> = container.genres
+    init { viewModelScope.launch { container.weighGenres() } }
+
     fun start(seed: RadioSeed) = container.radio.start(seed)
     fun forgetProblem() = container.radio.forgetProblem()
     suspend fun thumbnail(url: String): File? = container.thumbnails.file(url)
     val past: StateFlow<List<PastMix>> = container.settings.pastMixes.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     fun song(id: Long) = container.libraryRepo.song(id)
+    fun faceOf(artist: String) = container.libraryRepo.songs(artist).map { songs -> songs.firstOrNull { it.artist == artist && it.coverKey != null } }
 
     /** Yazdıkça: önce şarkılar, yazı durunca YouTube listeleri. */
     fun type(query: String) {
@@ -152,6 +159,7 @@ fun RadioScreen(playing: PlayableSong?, onBack: () -> Unit, onList: (String) -> 
         focus.clearFocus()
         viewModel.start(seed)
     }
+    val taste by viewModel.taste.collectAsStateWithLifecycle()
     val names = stringArrayResource(R.array.radio_genres)
     val searches = stringArrayResource(R.array.radio_genre_searches)
     LazyColumn(Modifier.fillMaxSize().statusBarsPadding().imePadding(), contentPadding = PaddingValues(bottom = 28.dp + LocalBottomSpace.current)) {
@@ -171,7 +179,7 @@ fun RadioScreen(playing: PlayableSong?, onBack: () -> Unit, onList: (String) -> 
             if (playing != null) item("now") { FromSong(playing, state.working == null) { start(RadioSeed.Song(playing.id, playing.title)) } }
             item("past") { PastMixes({ Heading(it) }, viewModel) }
             item("genres") { Heading(R.string.radio_genres_title) }
-            items(names.indices.chunked(2), key = { it.first() }) { row ->
+            items(taste?.order.orEmpty().chunked(2), key = { it.first() }) { row ->
                 Row(Modifier.padding(16.dp, 6.dp), Arrangement.spacedBy(12.dp)) {
                     row.forEach { i -> GenreMix(names[i], i, state.working == names[i], Modifier.weight(1f).height(128.dp)) { start(RadioSeed.Text(names[i], searches[i])) } }
                     if (row.size == 1) Spacer(Modifier.weight(1f))
@@ -269,11 +277,12 @@ private fun PastCard(mix: PastMix, working: Boolean, viewModel: RadioViewModel) 
 @Composable
 fun GenreMixes(viewModel: RadioViewModel = viewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val taste by viewModel.taste.collectAsStateWithLifecycle()
     val names = stringArrayResource(R.array.radio_genres)
     val searches = stringArrayResource(R.array.radio_genre_searches)
     Column {
         LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            itemsIndexed(names, key = { i, _ -> i }) { i, name -> GenreMix(name, i, state.working == name, CardSize) { viewModel.start(RadioSeed.Text(name, searches[i])) } }
+            items(taste?.order.orEmpty(), key = { it }) { i -> GenreMix(names[i], i, state.working == names[i], CardSize) { viewModel.start(RadioSeed.Text(names[i], searches[i])) } }
         }
         RadioProgress(state)
     }
@@ -327,9 +336,17 @@ internal fun ListRow(list: CatalogList, load: suspend (String) -> File?, onOpen:
 }
 
 /** Ana ekranda: türler yan yana, sonda hepsi. */
+/** Sevdiğin sanatçının mix'i; içinde kendi kapağı. */
+@Composable
+private fun ArtistMixCard(name: String, working: Boolean, viewModel: RadioViewModel, onClick: () -> Unit) {
+    val face by remember(name) { viewModel.faceOf(name) }.collectAsStateWithLifecycle(null)
+    MixCard(name, null, mixIndex(name), CardSize, working, face?.let { song -> { place -> Cover(song.coverKey, song.coverColor, place, shape = CircleShape, crop = true) } }, onClick)
+}
+
 @Composable
 fun RadioShelf(onAll: () -> Unit, viewModel: RadioViewModel = viewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val taste by viewModel.taste.collectAsStateWithLifecycle()
     val names = stringArrayResource(R.array.radio_genres)
     val searches = stringArrayResource(R.array.radio_genre_searches)
     Column {
@@ -344,7 +361,12 @@ fun RadioShelf(onAll: () -> Unit, viewModel: RadioViewModel = viewModel()) {
                     Icon(painterResource(R.drawable.ic_search), null, Modifier.size(22.dp), tint = BrandInk)
                 }
             }
-            itemsIndexed(names.take(10), key = { i, _ -> i }) { i, name -> GenreMix(name, i, state.working == names[i], CardSize) { viewModel.start(RadioSeed.Text(names[i], searches[i])) } }
+            // Önce sevdiğin sanatçılar, arada sana en yakın türler.
+            val cards = taste?.let { own -> own.order.take(9).flatMapIndexed { i, genre -> listOfNotNull(own.artists.getOrNull(i)?.takeIf { i < 4 }, genre) } }.orEmpty()
+            items(cards, key = { it }) { card ->
+                if (card is String) ArtistMixCard(card, state.working == card, viewModel) { viewModel.start(RadioSeed.Text(card)) }
+                else (card as Int).let { i -> GenreMix(names[i], i, state.working == names[i], CardSize) { viewModel.start(RadioSeed.Text(names[i], searches[i])) } }
+            }
         }
         RadioProgress(state)
     }

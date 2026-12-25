@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.player
 
+import com.eren.muzik.ui.components.snowy
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.SizeTransform
 import com.eren.muzik.ui.components.mixIndex
@@ -298,7 +299,7 @@ fun FullPlayer(
                         song.coverKey, song.coverColor, playing, saying != null, working = false, (saying ?: lastSaying)?.word ?: 0, (saying ?: lastSaying)?.line, remember { BeatFlow() },
                         Modifier.fillMaxSize().graphicsLayer { alpha = speaking.value },
                     )
-                    if (awake && (lyricsOpen || reading > 0f)) LiquidGround(rememberMeshColors(song.coverKey, song.coverColor, exact = true), clock, rememberBeatFlow(beat, beatPercent, lyricsOpen && playing)) { reading }
+                    if (awake && (lyricsOpen || reading > 0f)) LiquidGround(rememberMeshColors(song.coverKey, song.coverColor, exact = true, atOnce = true), clock, rememberBeatFlow(beat, beatPercent, lyricsOpen && playing)) { reading }
                 }
                 Box(Modifier.graphicsLayer { alpha = 1f - maxOf(reading, speaking.value) }) {
                     CoverArea(song, queue, songOf, side, width, sheet, cover, Modifier.livingCover(clock, coverLife), positionMs, haptics, actions) { itemId, shown ->
@@ -763,7 +764,7 @@ private fun MainControls(now: NowPlaying, background: State<Color>, haptics: Hap
             now.shuffle, Color.White, actions.shuffle,
         )
         IconAction(R.drawable.ic_previous, stringResource(R.string.previous), withClick(actions.previous), size = 64.dp, iconSize = 42.dp)
-        PlayButton(now.isPlaying, Color.White, background.value, 76.dp, withClick(actions.toggle), connecting = now.connecting)
+        Box(Modifier.snowy(14, 38.dp, 7.dp)) { PlayButton(now.isPlaying, Color.White, background.value, 76.dp, withClick(actions.toggle), connecting = now.connecting) }
         IconAction(R.drawable.ic_next, stringResource(R.string.next), withClick(actions.next), size = 64.dp, iconSize = 42.dp)
         ToggleIcon(
             if (now.repeat == RepeatMode.ONE) R.drawable.ic_repeat_one else R.drawable.ic_repeat,

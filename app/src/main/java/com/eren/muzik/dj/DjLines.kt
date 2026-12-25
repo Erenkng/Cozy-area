@@ -43,8 +43,8 @@ internal class SaidLines(private val file: File?, private val random: Random) {
 class DjLines(private val resources: Resources, file: File? = null, private val random: Random = Random.Default) {
     private val said = SaidLines(file, random)
 
-    /** [hour] doluysa oturumun ilk sözüdür. [apology]: önceki bölüm tutmadı. */
-    fun of(block: DjBlock, hour: Int?, apology: Boolean, from: Pair<Int, String?>?): String {
+    fun of(block: DjBlock, cue: DjCue): String {
+        val (hour, apology, from, remark) = cue
         val facts = block.facts
         val main = when (block.kind) {
             DjKind.NOW -> facts.name?.let { one(R.array.dj_now, it) } ?: one(R.array.dj_now_plain)
@@ -58,13 +58,27 @@ class DjLines(private val resources: Resources, file: File? = null, private val 
             DjKind.RELEASE -> one(R.array.dj_release, facts.name.orEmpty())
             DjKind.REQUEST -> one(R.array.dj_request, facts.name.orEmpty())
         }
-        val before = when {
+        val noticed = remark?.takeIf { it.kind != DjRemark.Kind.ASIDE }?.let {
+            when (it.kind) {
+                DjRemark.Kind.BACK -> one(R.array.dj_back, it.number)
+                DjRemark.Kind.WEEKEND -> one(R.array.dj_weekend)
+                DjRemark.Kind.LATE -> one(R.array.dj_late)
+                DjRemark.Kind.CHANGED -> one(R.array.dj_change_said)
+                DjRemark.Kind.RESTLESS -> one(R.array.dj_restless, it.number)
+                DjRemark.Kind.REFUSED -> one(R.array.dj_refused)
+                DjRemark.Kind.STREAK -> one(R.array.dj_streak, it.number)
+                DjRemark.Kind.ASIDE -> null
+            }
+        }
+        val before = noticed ?: when {
             hour != null -> one(if (hour in 5..10) R.array.dj_morning else if (hour in 11..17) R.array.dj_day else if (hour in 18..22) R.array.dj_evening else R.array.dj_night)
             apology -> one(R.array.dj_changed)
             else -> null
         }
         val more = from?.takeIf { before == null }?.let { about(facts.name.orEmpty(), it) }
         val text = listOfNotNull(before, main, more).joinToString(" ")
+        // Kendi fikri: kısa sözün ardına, bölümün önüne geçmeden.
+        if (remark?.kind == DjRemark.Kind.ASIDE && more == null && main.length <= 90) return "$text ${one(R.array.dj_aside)}"
         // Arada bir, kısa sözün ardına radyocu kapanışı.
         return if (before == null && more == null && main.length <= 80 && random.nextInt(3) == 0) "$text ${one(R.array.dj_sign)}" else text
     }
@@ -103,6 +117,8 @@ class DjLines(private val resources: Resources, file: File? = null, private val 
             R.array.dj_unheard to "unheard", R.array.dj_decade to "decade", R.array.dj_discover to "discover", R.array.dj_discover_plain to "discover_plain",
             R.array.dj_release to "release", R.array.dj_request to "request", R.array.dj_changed to "changed", R.array.dj_about_place to "about_place",
             R.array.dj_about_year to "about_year", R.array.dj_sign to "sign",
+            R.array.dj_back to "back", R.array.dj_weekend to "weekend", R.array.dj_late to "late", R.array.dj_change_said to "change_said", R.array.dj_restless to "restless",
+            R.array.dj_refused to "refused", R.array.dj_streak to "streak", R.array.dj_aside to "aside",
         )
     }
 }

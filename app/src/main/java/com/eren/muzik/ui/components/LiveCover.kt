@@ -22,7 +22,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.toArgb
@@ -136,8 +135,6 @@ fun LiveCover(name: String, style: CoverStyle, modifier: Modifier = Modifier, co
         name, Modifier.padding(16.dp * part, 13.dp * part), Color.White, maxLines = 3, overflow = TextOverflow.Ellipsis,
         style = MaterialTheme.typography.headlineLarge.copy(fontSize = (25 * part).sp, lineHeight = (27 * part).sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.5).sp),
     )
-    // Logonun iki oluğu: kapağın bizden olduğu belli olsun.
-    Box(Modifier.align(Alignment.BottomStart).padding(16.dp * part).size(18.dp * part).drawBehind { drawRecord(Offset(size.width / 2, size.height / 2), size.width / 2, Color.Black.copy(alpha = 0.55f), -40f, alpha = 0.92f, hub = 0f) })
 }
 
 /** Bir döngü, saniye. */

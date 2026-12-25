@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.player
 
+import androidx.compose.animation.core.snap
 import android.graphics.BitmapFactory
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
@@ -18,13 +19,13 @@ import kotlinx.coroutines.withContext
 
 /** Çalan kapağın ağ renkleri; şarkı değişince birbirine akar. [exact] kapağın renkleri olduğu gibi: sözlerin zemini. */
 @Composable
-internal fun rememberMeshColors(coverKey: String?, coverColor: Int?, exact: Boolean = false): List<State<Color>> {
+internal fun rememberMeshColors(coverKey: String?, coverColor: Int?, exact: Boolean = false, /** Geçişi çizen kendisi yapıyorsa renkler akmadan değişir. */ atOnce: Boolean = false): List<State<Color>> {
     val covers = LocalCovers.current
     val plain = remember(coverColor) { (coverColor ?: 0xFF4A4946.toInt()).let { color -> List(4) { if (exact) ReadableColor.behindLyrics(color) else ReadableColor.background(color) } } }
     val colors by produceState(plain, coverKey, plain) {
         value = (if (coverKey == null) null else withContext(Dispatchers.IO) { covers.small(coverKey).let { if (exact) CoverPalette.read(it)?.map(ReadableColor::behindLyrics) else read(it.path) } }) ?: plain
     }
-    return List(4) { animateColorAsState(Color(colors[it]), tween(900), label = "ağ rengi") }
+    return List(4) { animateColorAsState(Color(colors[it]), if (atOnce) snap() else tween(900), label = "ağ rengi") }
 }
 
 private fun read(path: String): List<Int>? {

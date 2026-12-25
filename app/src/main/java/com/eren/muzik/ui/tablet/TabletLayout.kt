@@ -457,7 +457,7 @@ internal fun LyricsStage(
     val mixing = LocalMixing.current
     val mixed = animateFloatAsState(if (mixing.on) 1f else 0f, Motion.colorFlow(), label = "karışım")
     CompositionLocalProvider(LocalContentColor provides Color.White) {
-        LiquidGround(rememberMeshColors(song.coverKey, song.coverColor, exact = true), rememberCoverClock(living && isPlaying), rememberBeatFlow(beat, beatPercent, isPlaying)) { 1f }
+        LiquidGround(rememberMeshColors(song.coverKey, song.coverColor, exact = true, atOnce = true), rememberCoverClock(living && isPlaying), rememberBeatFlow(beat, beatPercent, isPlaying)) { 1f }
         LyricsPanel(
             lyrics, translation, liveMs, isPlaying, actions.seek, actions.lyrics, above = maxHeight * 0.3f, bottomPx = { constraints.maxHeight.toFloat() },
             Modifier.fillMaxSize().padding(horizontal = ((maxWidth - 720.dp) / 2).coerceAtLeast(12.dp)).graphicsLayer { alpha = 1f - mixed.value },

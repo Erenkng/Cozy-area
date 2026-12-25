@@ -77,7 +77,7 @@ internal fun Stage(song: PlayableSong, clock: State<Float>, beat: BeatFlow, word
     val talking by app.dj.talking.collectAsState()
     val dj by app.dj.state.collectAsState()
     val word by app.speaker.word.collectAsState()
-    val colors = rememberMeshColors(song.coverKey, song.coverColor, exact = true)
+    val colors = rememberMeshColors(song.coverKey, song.coverColor, exact = true, atOnce = true)
     LaunchedEffect(Unit) { words.watch() }
     val speaking = animateFloatAsState(if (talking && state.context == DJ) 1f else 0f, Motion.colorFlow(), label = "dj")
     val mixing = LocalMixing.current

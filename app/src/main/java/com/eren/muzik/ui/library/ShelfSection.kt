@@ -105,8 +105,8 @@ internal fun ShelfSection(
     )
     val shown = remember(shelf, type, byName) {
         shelf.orEmpty()
-            // Karışık rafta tek şarkılık albüm ve sanatçılar kalabalık eder; kendi süzgeçlerinde görünürler.
-            .filter { if (type == null) it.type == CollectionType.PLAYLIST || it.count > 1 else it.type == type }
+            // Karışık rafta sanatçılar hiç durmaz, tek şarkılık albümler de kalabalık eder; kendi süzgeçlerinde görünürler.
+            .filter { if (type == null) it.type == CollectionType.PLAYLIST || it.type == CollectionType.ALBUM && it.count > 1 else it.type == type }
             .let { list -> if (byName) list.sortedBy { TextKey.norm(it.title) } else list }
     }
     val own = fixed + shown.map { entry ->

@@ -16,6 +16,8 @@ media3 = "1.11.2"
 work = "2.12.0"
 mlkit-translate = "17.0.3"
 mlkit-language-id = "17.0.6"
+# DJ'in doğal sesi (Supertonic 3) bununla çalışır; Eren sesi seçti, 25.12.2026.
+onnxruntime = "1.32.0"
 # Bilgisayar uygulaması (desktop); Eren onayladı, 25.12.2026.
 composeDesktop = "1.13.0"
 sqliteBundled = "2.7.1"
@@ -43,6 +45,8 @@ androidx-sqlite-bundled = { module = "androidx.sqlite:sqlite-bundled", version.r
 compose-material3-desktop = { module = "org.jetbrains.compose.material3:material3", version.ref = "composeDesktop" }
 jna-platform = { module = "net.java.dev.jna:jna-platform", version.ref = "jna" }
 kotlinx-coroutines-swing = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-swing", version.ref = "coroutines" }
+onnxruntime-android = { module = "com.microsoft.onnxruntime:onnxruntime-android", version.ref = "onnxruntime" }
+onnxruntime-jvm = { module = "com.microsoft.onnxruntime:onnxruntime", version.ref = "onnxruntime" }
 junit = { module = "junit:junit", version.ref = "junit" }
 kotlin-gradle-plugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
 kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }

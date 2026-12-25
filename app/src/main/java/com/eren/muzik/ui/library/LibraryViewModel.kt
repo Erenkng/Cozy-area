@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.library
 
+import com.eren.muzik.ui.components.SnowMode
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.mapLatest
@@ -175,6 +176,10 @@ class LibraryViewModel(private val app: Application) : AndroidViewModel(app) {
             }
         }
     }
+
+    /** Ayar okunana dek yağmaz; kapalıysa bir an bile görünmesin. */
+    val snow: StateFlow<SnowMode> = container.settings.snow.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SnowMode.NEVER)
+    fun setSnow(mode: SnowMode) { viewModelScope.launch { container.settings.setSnow(mode) } }
 
     val livingCover: StateFlow<Boolean> = container.settings.livingCover.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
 

@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.home
 
+import com.eren.muzik.catalog.CatalogRepo
 import kotlinx.coroutines.delay
 import com.eren.muzik.catalog.Suggestions
 import com.eren.muzik.catalog.FreshFinder
@@ -56,8 +57,10 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
 
     private val _charts = MutableStateFlow<List<CatalogList>>(emptyList())
 
-    /** Hazır listeler; önce kayıtlı olanlar, çevrimiçi olunca yenileri. */
-    val charts: StateFlow<List<CatalogList>> = _charts
+    /** Hazır listeler; önce kayıtlı olanlar, çevrimiçi olunca yenileri. Ağırlıklı yabancı dinleyene dünya listesi başta gelir. */
+    val charts: StateFlow<List<CatalogList>> = combine(_charts, container.genres) { lists, taste ->
+        if (taste == null || taste.turkish >= 0.4) lists else lists.sortedBy { it.id == CatalogRepo.APPLE_TR || it.id == CatalogRepo.DEEZER_TR }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     init {
         viewModelScope.launch {
@@ -108,6 +111,10 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
 
     fun hour(): Int = Instant.ofEpochMilli(container.clock.wallMs()).atZone(ZoneId.systemDefault()).hour
 }
+
+/** Yılın son akşamı ve ilk günü. */
+@StringRes
+internal fun newYear(day: java.time.LocalDate, hour: Int): Int? = if (day.monthValue == 12 && day.dayOfMonth == 31 && hour >= 17 || day.dayOfYear == 1) R.string.happy_new_year else null
 
 @StringRes
 internal fun greeting(hour: Int): Int = when (hour) {

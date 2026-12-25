@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.search
 
+import com.eren.muzik.ui.components.snowy
 import com.eren.muzik.ui.radio.FoundMixes
 import com.eren.muzik.stream.OnlineResults
 import com.eren.muzik.ui.radio.ListRow
@@ -259,7 +260,7 @@ private fun SearchBox(query: String, suggestions: List<String>, onChange: (Strin
             focusedIndicatorColor = Color.Transparent,
             unfocusedIndicatorColor = Color.Transparent,
         ),
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).snowy(15, 28.dp, 8.dp),
     )
 }
 

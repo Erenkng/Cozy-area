@@ -1,5 +1,8 @@
 package com.eren.muzik.catalog
 
+import com.eren.muzik.data.db.ArtistInfoDao
+import com.eren.muzik.radio.GenreTaste
+import com.eren.muzik.radio.ArtistTaste
 import com.eren.muzik.core.Clock
 import com.eren.muzik.core.TextKey
 import com.eren.muzik.data.CatalogTrack
@@ -113,6 +116,25 @@ object TasteRank {
 
     /** "(feat. …)", "- Remastered 2011": aynı şarkının başka yazılışı yeni sayılmasın. */
     private val EXTRA = Regex("\\s*[(\\[].*?[)\\]]|\\s+-\\s+.*(remaster|version|edit|mix|live).*$", RegexOption.IGNORE_CASE)
+}
+
+/** Türlerin sırası: indirdiklerin, kitaplığın, dinlediklerin ve sanatçıların bilinen türleri. İnternet gerekmez. */
+suspend fun genreTaste(library: LibraryRepo, playback: PlaybackDao, info: ArtistInfoDao, follows: FollowedArtistDao, now: Long): GenreTaste {
+    val plays = playback.events(now - 200L * 24 * 60 * 60 * 1000).map { DjPlay(it.songId, it.startedAt, it.listenedMs, it.endReason == "completed") }
+    val local = library.songs("").first()
+    val others = library.playable((plays.mapTo(HashSet()) { it.songId } - local.mapTo(HashSet()) { it.id }).toList())
+    val songs = local.map { DjSong(it.id, it.title, it.artist, liked = it.liked, local = !it.online) } + others.map { DjSong(it.id, it.title, it.artist, liked = it.liked, local = !it.online) }
+    val traits = info.traits().associateBy { TextKey.norm(it.name) }
+    return withContext(Dispatchers.Default) {
+        val taste = TasteRank.taste(songs, plays, follows.observe().first().mapTo(HashSet()) { it.nameKey }, now)
+        GenreTaste.of(
+            songs.filter { it.artist != null }.groupBy { TextKey.norm(it.artist!!) }.map { (key, own) ->
+                // İndirilen şarkı bilerek seçilmiştir; çok şarkısı olan sanatçı ötekileri ezmesin.
+                val weight = own.count { it.local }.toDouble().pow(0.7) + 1.4 * (taste[key] ?: 0.0).coerceAtLeast(0.0)
+                ArtistTaste(own.first().artist!!, weight, traits[key]?.place, traits[key]?.genres?.lines().orEmpty(), own.take(8).map { it.title })
+            },
+        )
+    }
 }
 
 /** Ana sayfanın önerileri. Hesap telefondadır; katalogdan yalnız sanatçı adıyla o sanatçının çevresi istenir. */

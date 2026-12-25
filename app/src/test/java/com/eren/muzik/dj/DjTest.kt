@@ -73,7 +73,7 @@ class DjTest {
             override fun wallMs() = 1_000L
             override fun elapsedMs() = scope.currentTime
         }
-        val dj = Dj(source, prefs, deck, voice, { block, _, apology, _ -> "${block.kind}${if (apology) "!" else ""}" to "başlık" }, MutableStateFlow(true), clock) { settled[0]++ }
+        val dj = Dj(source, prefs, deck, voice, { block, cue -> "${block.kind}${if (cue.apology) "!" else ""}" to "başlık" }, MutableStateFlow(true), clock) { settled[0]++ }
         backgroundScope.launch { dj.watch() }
         runCurrent()
         return Rig(dj, deck, prefs, voice, source, settled)

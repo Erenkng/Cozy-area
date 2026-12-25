@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.player
 
+import com.eren.muzik.dj.DjState
 import kotlinx.coroutines.flow.flowOn
 import com.eren.muzik.radio.Radio
 import com.eren.muzik.mix.Mixing
@@ -96,6 +97,10 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     val djSaying: StateFlow<DjSaying?> = combine(container.dj.talking, container.dj.state, container.djVoice.word) { talking, state, word ->
         state.line?.takeIf { talking }?.let { DjSaying(it, word) }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** DJ yeni bölüm arıyor ya da konuşuyor: sahne buna göre döner. */
+    val dj: StateFlow<DjState> = container.dj.state
+    val djTalking: StateFlow<Boolean> = container.dj.talking
 
     val mixing: StateFlow<Mixing?> = container.mixing
 

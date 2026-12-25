@@ -1,5 +1,9 @@
 package com.eren.muzik
 
+import kotlinx.coroutines.flow.StateFlow
+import com.eren.muzik.radio.GenreTaste
+import com.eren.muzik.catalog.genreTaste
+import com.eren.muzik.dj.VoicePack
 import com.eren.muzik.catalog.Suggester
 import com.eren.muzik.link.PcLink
 import com.eren.muzik.car.CarSources
@@ -129,6 +133,12 @@ class AppContainer(private val context: Context) {
     val songDao by lazy { database.songDao() }
     val libraryRepo by lazy { LibraryRepo(songDao) }
     val songSound: SongSound by lazy { SongDecoder(context) { playbackSources } }
+    private val _genres = MutableStateFlow<GenreTaste?>(null)
+
+    /** Türlerin sana göre sırası; hesaplanana dek null. */
+    val genres: StateFlow<GenreTaste?> = _genres
+    suspend fun weighGenres() { _genres.value = genreTaste(libraryRepo, database.playbackDao(), database.artistInfoDao(), followedArtists, clock.wallMs()) }
+
     /** Ana sayfanın günlük önerileri. */
     val suggester by lazy { Suggester(libraryRepo, database.playbackDao(), catalogRepo, followedArtists, clock) }
     val mixDirector by lazy { MixDirector(songDao, songSound) }
@@ -298,7 +308,11 @@ class AppContainer(private val context: Context) {
     }
 
     private val djLines by lazy { DjLines(context.resources, File(context.filesDir, "dj-soylenen.txt")) }
-    val djVoice by lazy { DjVoice(context) }
+    val voicePack by lazy { VoicePack(File(context.filesDir, "dj-ses/jessica"), http, appScope) }
+    val djVoice by lazy { DjVoice(context, voicePack, settings.djVolume, appScope) }
+
+    /** Ölçülü bağlantıda yüz megabaytlık ses kendiliğinden inmez. */
+    fun fetchVoice() { if (!isMetered()) voicePack.fetch() }
 
     val dj by lazy {
         Dj(
@@ -309,7 +323,7 @@ class AppContainer(private val context: Context) {
                 override fun start(songs: List<Long>) = playerConnection.startDj(songs)
                 override fun extend(songs: List<Long>, now: Boolean) = playerConnection.extendDj(songs, now)
             },
-            djVoice, { block, hour, apology, from -> djLines.of(block, hour, apology, from) to djLines.title(block) }, playing, clock,
+            djVoice, { block, cue -> djLines.of(block, cue) to djLines.title(block) }, playing, clock,
             mixed = { mixing.first { it == null } },
             // Uygulama kapalıyken açılan bağlantı işi bitince bırakılır.
             settled = { if (!screenOpen) playerConnection.release() },
@@ -337,7 +351,7 @@ class AppContainer(private val context: Context) {
         CarLibrary(
             context,
             CarSources(
-                libraryRepo, collectionRepo, { queueRepo.plays().first() }, catalogRepo, onlineSongs, playerConnection, { dj }, { radio }, { online.first() },
+                libraryRepo, collectionRepo, { queueRepo.plays().first() }, catalogRepo, onlineSongs, playerConnection, { dj }, { radio }, { online.first() }, { genres.value },
                 settled = { if (!screenOpen) playerConnection.release() },
             ),
             CarArt(context, coverStore), appScope, clock,

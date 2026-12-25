@@ -27,6 +27,7 @@ class ArtistInfoRepoTest {
 
     private val rows = mutableMapOf<Long, ArtistInfoEntity>()
     private val dao = object : ArtistInfoDao {
+        override suspend fun traits() = emptyList<com.eren.muzik.data.db.ArtistTraits>()
         override fun observe(artistId: Long): Flow<ArtistInfoEntity?> = flowOf(rows[artistId])
         override suspend fun get(artistId: Long) = rows[artistId]
         override suspend fun save(info: ArtistInfoEntity) { rows[info.artistId] = info }

@@ -1,5 +1,7 @@
 package com.eren.muzik.pc.ui
 
+import com.eren.muzik.radio.GenreTaste
+import com.eren.muzik.ui.components.SnowMode
 import com.eren.muzik.ui.components.mixIndex
 import com.eren.muzik.ui.components.MixCard
 import androidx.compose.foundation.background
@@ -94,6 +96,7 @@ fun RadioPage() {
     val genres = remember { app.resources.getStringArray(R.array.radio_genres) }
     val searches = remember { app.resources.getStringArray(R.array.radio_genre_searches) }
     val past by app.settings.pastMixes.collectAsState(emptyList())
+    val taste by produceState<GenreTaste?>(null) { value = app.weighGenres() }
     val songs by remember(text) { app.library.songs(text) }.collectAsState(emptyList())
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 14.dp, bottom = Bottom)) {
         item("title") { PageTitle(stringResource(R.string.radio_title)) { Field(text, { text = it }, stringResource(R.string.radio_hint), Modifier.width(340.dp)) { if (text.isNotBlank()) app.radio.start(RadioSeed.Text(text.trim())) } } }
@@ -110,7 +113,8 @@ fun RadioPage() {
         item("genres") {
             Heading(stringResource(R.string.radio_genres_title))
             FlowRow(Modifier.padding(horizontal = 28.dp), Arrangement.spacedBy(14.dp), Arrangement.spacedBy(14.dp)) {
-                genres.forEachIndexed { i, name ->
+                (taste?.order ?: genres.indices.toList()).forEach { i ->
+                    val name = genres[i]
                     MixCard(name, null, i, Modifier.size(186.dp, 200.dp), state.working == name) { app.radio.start(RadioSeed.Text(name, searches[i])) }
                 }
             }
@@ -359,6 +363,8 @@ private fun WindowGroup() {
         Toggle(stringResource(R.string.pc_tray), stringResource(R.string.pc_tray_note), tray) { save { app.pc.setCloseToTray(it) } }
         val living by settings.livingCover.collectAsState(true)
         Toggle(stringResource(R.string.living_cover), null, living) { save { settings.setLivingCover(it) } }
+        val snow by settings.snow.collectAsState(SnowMode.WINTER)
+        Toggle(stringResource(R.string.snow), stringResource(R.string.pc_snow_note), snow != SnowMode.NEVER) { save { settings.setSnow(if (it) SnowMode.WINTER else SnowMode.NEVER) } }
         Text(stringResource(R.string.pc_keys), style = MaterialTheme.typography.bodyLarge)
         Text(stringResource(R.string.pc_keys_text), color = Quiet, style = MaterialTheme.typography.bodyMedium)
     }
