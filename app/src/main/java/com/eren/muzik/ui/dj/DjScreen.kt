@@ -1,5 +1,7 @@
 package com.eren.muzik.ui.dj
 
+import com.eren.muzik.ui.components.spins
+import com.eren.muzik.ui.components.raised
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.unit.sp
@@ -207,10 +209,12 @@ fun DjScreen(onBack: () -> Unit, viewModel: DjViewModel = viewModel()) {
                 songs.forEach { song -> SetCover(song, song.id == now.song?.id) { haptics.click(); viewModel.play(song.id) } }
             }
             Column(Modifier.fillMaxWidth().padding(16.dp, 6.dp, 16.dp, 16.dp), Arrangement.spacedBy(16.dp)) {
-                if (active) Row(Modifier.fillMaxWidth(), Arrangement.SpaceEvenly, Alignment.CenterVertically) {
-                    StageButton(R.drawable.ic_remove, R.string.dj_less, !state.working) { haptics.click(); viewModel.less() }
+                // Yandaki düğmelerin ortası çalma düğmesininkiyle aynı hizada; yazıları altta.
+                if (active) Row(Modifier.fillMaxWidth(), Arrangement.SpaceEvenly) {
+                    var changing by remember { mutableStateOf(false) }
+                    StageButton(R.drawable.ic_remove, R.string.dj_less, !state.working) { haptics.click(); changing = false; viewModel.less() }
                     PlayButton(now.isPlaying, Color.White, BrandInk, 88.dp, { haptics.click(); viewModel.toggle() }, connecting = state.working)
-                    StageButton(R.drawable.ic_refresh, R.string.dj_change, !state.working) { haptics.click(); viewModel.change() }
+                    StageButton(R.drawable.ic_refresh, R.string.dj_change, !state.working, turning = changing && state.working) { haptics.click(); changing = true; viewModel.change() }
                 } else Button(
                     { haptics.click(); viewModel.start() }, Modifier.fillMaxWidth().heightIn(min = 68.dp), !state.working, CircleShape, ButtonDefaults.buttonColors(Color.White, BrandInk, Color.White.copy(alpha = 0.5f), BrandInk),
                 ) { Text(stringResource(if (state.working) R.string.dj_working else R.string.dj_start), style = MaterialTheme.typography.titleLarge) }
@@ -247,13 +251,13 @@ private fun SetCover(song: PlayableSong, playing: Boolean, onClick: () -> Unit) 
 }
 
 @Composable
-private fun StageButton(icon: Int, label: Int, enabled: Boolean, onClick: () -> Unit) = Column(Modifier.width(112.dp), Arrangement.spacedBy(6.dp), Alignment.CenterHorizontally) {
+private fun StageButton(icon: Int, label: Int, enabled: Boolean, turning: Boolean = false, onClick: () -> Unit) = Column(Modifier.width(112.dp).padding(top = 12.dp), Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) {
     val text = stringResource(label)
     val source = remember { MutableInteractionSource() }
     Box(
-        Modifier.pressScale(source, 0.92f).size(64.dp).clip(RoundedCornerShape(24.dp)).background(Color.White.copy(alpha = 0.14f)).clickable(source, null, enabled, role = Role.Button, onClick = onClick).semantics { contentDescription = text },
+        Modifier.pressScale(source, 0.92f).size(64.dp).clip(CircleShape).raised().clickable(source, null, enabled, role = Role.Button, onClick = onClick).semantics { contentDescription = text },
         Alignment.Center,
-    ) { Icon(painterResource(icon), null, Modifier.size(28.dp), tint = Color.White.copy(alpha = if (enabled) 1f else 0.4f)) }
+    ) { Icon(painterResource(icon), null, Modifier.size(28.dp).spins(turning), tint = Color.White.copy(alpha = if (enabled || turning) 1f else 0.4f)) }
     Text(text, Modifier.clearAndSetSemantics { }, Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center, maxLines = 1)
 }
 

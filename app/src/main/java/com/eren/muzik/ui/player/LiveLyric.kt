@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.player
 
+import com.eren.muzik.ui.components.LocalDepth
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.AnimatedContent
@@ -68,8 +69,10 @@ internal fun LiveLyric(view: LyricsView, translation: TranslationView, liveMs: (
     val offset by rememberUpdatedState(saved.offsetMs)
     var time by remember(view.songId) { mutableLongStateOf(liveMs() + saved.offsetMs) }
     var active by remember(rows) { mutableIntStateOf(activeRow(rows, time)) }
+    val depth = LocalDepth.current
     LaunchedEffect(rows, isPlaying) {
         do {
+            depth.clear()
             withFrameMillis {
                 time = live() + offset
                 // Satır, söz başlamadan az önce gelir ki göz yetişsin.

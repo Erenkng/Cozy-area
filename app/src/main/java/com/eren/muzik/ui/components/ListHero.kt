@@ -1,5 +1,9 @@
 package com.eren.muzik.ui.components
 
+import java.util.Collections
+import androidx.compose.runtime.SideEffect
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.AnimationSpec
 import com.eren.muzik.ui.theme.Harmony
 import kotlin.math.abs
 import android.graphics.RuntimeShader
@@ -73,11 +77,16 @@ private const val WHITE = 0xFFFFFFFF.toInt()
 private const val NIGHT = 0xFF0E0E11.toInt()
 private val CALM = listOf(0xFF5C5B58, 0xFF403F3D, 0xFF4B4A47, 0xFF2B2A28).map { it.toInt() }
 
+/** Son açılan sayfaların renkleri; ikinci açılışta kapak yeniden okunmaz. */
+private val known: MutableMap<List<File>, List<Int>> = Collections.synchronizedMap(object : LinkedHashMap<List<File>, List<Int>>(32, 0.75f, true) {
+    override fun removeEldestEntry(eldest: MutableMap.MutableEntry<List<File>, List<Int>>?) = size > 96
+})
+
 /** Tek kapakta dört köşesi, çok kapakta her birinin en canlı köşesi. */
 @Composable
 fun rememberListColors(covers: List<File>): ListColors {
-    val found by produceState(CALM, covers) {
-        value = withContext(Dispatchers.IO) {
+    val read by produceState(CALM, covers) {
+        value = known[covers] ?: withContext(Dispatchers.IO) {
             val each = covers.take(4).mapNotNull { MeshColors.read(it) }
             when {
                 each.isEmpty() -> CALM
@@ -85,11 +94,16 @@ fun rememberListColors(covers: List<File>): ListColors {
                 each.size == 1 -> CoverPalette.read(covers.first()) ?: each[0]
                 else -> List(4) { i -> each[i % each.size][i] }
             }
-        }
+        }.also { if (it !== CALM) known[covers] = it }
     }
+    val found = known[covers] ?: read
+    // İlk renkler doğrudan gelir: açılan sayfa kayarken her karede baştan boyanırsa geçiş takılır. Kapak sonradan değişirse akar.
+    val before = remember { arrayOf(CALM) }
+    val change: AnimationSpec<Color> = if (before[0] === CALM) snap() else Motion.colorFlow()
+    SideEffect { before[0] = found }
     // Birkaç kapağın renkleri çatışabilir, tek kapağınkiler zaten bir aradadır.
     val family = remember(found) { if (covers.size == 1) found.map(ReadableColor::behindLyrics) else Harmony.of(found) }
-    val mesh = List(4) { animateColorAsState(Color(family[it]), Motion.colorFlow(), label = "liste rengi").value }
+    val mesh = List(4) { animateColorAsState(Color(family[it]), change, label = "liste rengi").value }
     val ground = remember(mesh) { Color(ReadableColor.mix(NIGHT, ReadableColor.background(mesh[3].toArgb()), 0.5)) }
     return remember(mesh, ground) { ListColors(mesh, ground, found.map(::Color)) }
 }

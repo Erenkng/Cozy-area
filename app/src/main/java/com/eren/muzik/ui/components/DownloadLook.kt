@@ -1,5 +1,9 @@
 package com.eren.muzik.ui.components
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -15,7 +19,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -33,12 +36,15 @@ data class DownloadLook(val total: Int, val ready: Int, val running: Boolean) {
     val done: Boolean get() = total > 0 && ready >= total
 }
 
-/** Liste başındaki yuvarlak düğme: ok, inerken dolan halka, hepsi inince beyaz dairede tik. */
+/** Liste başındaki düğme: ok, inerken dolan halka, hepsi inince beyaz zeminde tik. Tek başınayken yuvarlak, bitişik düğmelerin sonundayken hücresinin biçiminde. */
 @Composable
-fun DownloadRound(look: DownloadLook, description: String, ground: Color, onClick: () -> Unit) {
+fun DownloadRound(look: DownloadLook, description: String, ground: Color, modifier: Modifier = Modifier, shape: Shape = CircleShape, onClick: () -> Unit) {
     val back by animateColorAsState(if (look.done) Color.White else Color.White.copy(alpha = 0.14f), Motion.colorFlow(), label = "indirme zemini")
     val part by animateFloatAsState(if (look.total == 0) 0f else look.ready.toFloat() / look.total, Motion.slowSpatial(), label = "inen")
-    IconButton(onClick, Modifier.size(54.dp).background(back, CircleShape).semantics { contentDescription = description }, enabled = look.total > 0) {
+    Box(
+        modifier.then(if (shape == CircleShape) Modifier.size(54.dp).clip(shape).background(back) else Modifier.glass(shape, back)).clickable(look.total > 0, role = Role.Button, onClick = onClick).semantics { contentDescription = description },
+        Alignment.Center,
+    ) {
         AnimatedContent(
             if (look.done) 2 else if (look.running) 1 else 0,
             transitionSpec = {

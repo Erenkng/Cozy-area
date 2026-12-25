@@ -1,6 +1,8 @@
 package com.eren.muzik.ui.player
 
+import com.eren.muzik.ui.components.LocalDepth
 import androidx.compose.ui.graphics.asComposeRenderEffect
+import com.eren.muzik.ui.components.WaitingRing
 import com.eren.muzik.ui.components.edgeHaze
 import androidx.compose.animation.core.spring
 import com.eren.muzik.translate.TranslationModel
@@ -37,7 +39,6 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
@@ -239,6 +240,7 @@ private fun Flowing(lyrics: Lyrics, translation: List<String>?, swapped: Boolean
     // Her karede değil, yalnız değişince: aksi halde bütün panel saniyede 60 kez yeniden kurulur.
     val held by remember { derivedStateOf { heldUntil > frame } }
     val list = rememberLazyListState(active.coerceAtLeast(0))
+    val depth = LocalDepth.current
     LaunchedEffect(list) {
         list.interactionSource.interactions.collect { if (it is DragInteraction.Start) heldUntil = frame + 4_000 }
     }
@@ -249,6 +251,8 @@ private fun Flowing(lyrics: Lyrics, translation: List<String>?, swapped: Boolean
             var gliding = false
             var last = 0L
             while (true) {
+                // Ayarlar açıkken sözler durur; kapanınca söylenen satırdan sürer.
+                depth.clear()
                 withFrameMillis { now ->
                     val dt = now - last
                     last = now
@@ -383,7 +387,7 @@ internal fun TranslateButton(view: TranslationView, onClick: () -> Unit) = Box(c
         if (filled) Modifier.background(Color.White, CircleShape) else Modifier,
         tint = if (filled) Color.Black else Color.White.copy(alpha = if (view.on && !view.needed) 0.4f else 1f),
     )
-    if (view.working) CircularProgressIndicator(Modifier.size(44.dp), if (filled) Color.Black else Color.White, 2.dp)
+    if (view.working) WaitingRing(Modifier.size(44.dp), if (filled) Color.Black else Color.White, 2.dp)
     if (view.on && view.missing.isNotEmpty()) Box(Modifier.align(Alignment.TopEnd).padding(9.dp).size(9.dp).background(Color.White, CircleShape))
 }
 

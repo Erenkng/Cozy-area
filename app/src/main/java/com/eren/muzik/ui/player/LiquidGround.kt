@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.player
 
+import com.eren.muzik.ui.components.LocalDepth
 import kotlinx.coroutines.delay
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -68,6 +69,7 @@ internal class BeatFlow {
 @Composable
 internal fun rememberBeatFlow(meter: BeatMeter, percent: Int, running: Boolean, restMs: Long = 0): BeatFlow {
     val flow = remember { BeatFlow() }
+    val depth = LocalDepth.current
     val on = running && percent > 0 && Motion.enabled
     DisposableEffect(on) {
         if (on) meter.use()
@@ -77,7 +79,7 @@ internal fun rememberBeatFlow(meter: BeatMeter, percent: Int, running: Boolean, 
         // Kulak gibi: az yüzde de fark edilsin, çoğu patlamasın.
         val strength = (percent / 100f).pow(0.6f)
         var last = withFrameMillis { it }
-        while (on || flow.pulse.floatValue > 0.002f) withFrameMillis { now ->
+        while (on || flow.pulse.floatValue > 0.002f) depth.clear().also { withFrameMillis { now ->
             val steps = if (restMs > 0) 2 else 1
             val dt = (now - last).coerceAtMost(50) / 1000f
             last = now
@@ -85,7 +87,7 @@ internal fun rememberBeatFlow(meter: BeatMeter, percent: Int, running: Boolean, 
             val ease = if (target > flow.pulse.floatValue) 0.55f else 0.16f
             repeat(steps) { flow.pulse.floatValue += (target - flow.pulse.floatValue) * ease }
             flow.push.floatValue += flow.pulse.floatValue * dt * 7f
-        }.also { if (restMs > 0) delay(restMs) }
+        } }.also { if (restMs > 0) delay(restMs) }
     }
     return flow
 }

@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.player
 
+import com.eren.muzik.ui.components.LocalDepth
 import kotlinx.coroutines.delay
 import android.graphics.RenderEffect
 import android.graphics.RuntimeShader
@@ -26,10 +27,15 @@ import kotlin.math.sin
 @Composable
 internal fun rememberCoverClock(running: Boolean, restMs: Long = 0): State<Float> {
     val seconds = remember { mutableFloatStateOf(0f) }
+    val depth = LocalDepth.current
     LaunchedEffect(running) {
         if (!running || !Motion.enabled) return@LaunchedEffect
         var last = withFrameMillis { it }
         while (true) {
+            if (depth.open > 0) {
+                depth.clear()
+                last = withFrameMillis { it }
+            }
             withFrameMillis { now ->
                 seconds.floatValue += (now - last) / 1000f
                 last = now

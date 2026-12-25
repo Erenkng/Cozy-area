@@ -595,3 +595,12 @@ Eren yirmi seçenekten on ikisini seçti (1, 2, 3, 4, 5, 7, 12, 13, 15, 16, 17, 
   - **Ses:** "… çal" sırayla kendi listelerinde, sanatçılarda, şarkılarda aranır; telefonda yoksa YouTube'dan mix. Boş söz kitaplığı karıştırır.
   - **Kısıt:** Android Auto mağazadan gelmeyen uygulamayı gizler; bir kez geliştirici ayarlarından "Bilinmeyen kaynaklar" açılmalı. Adımlar Ayarlar, Diğer'de. Araçta sıra ekranı yok: Media3 bin şarkılık sırayı resimleriyle taşırken ana iş parçacığını bekletiyor.
 - **Buluşma ekranı** baştan: `AURA` iki rengin dönen bulutu (yarım boyda çizilir), `LIQUID_PAIR` yivli renkli plaklar ve onları saran cam sıvı; hepsi tek gölgelendiricide. Karşının plağı üstten damla gibi kopar, bir tur dönüp birleşirler (4,3 sn). Yazılar sırayla netleşir. Kapanış açılışın tersidir.
+
+## 0.30.1 (25.12.2026)
+
+- **Bildirimler** alt çubuklardan sonra çizilir: çubukların bulanıklığı 44 dp yukarı taşar ve sayfanın kopyasını çizer, altta kalan örtülür.
+- **`sinks`:** panel açılınca arkadaki ekranın bulanık resmi bir kez alınır, panel açık kaldıkça yenilenmez. Arkada akan saatler (`rememberCoverClock`, `rememberBeatFlow`, sözlerin kare döngüsü) `Depth.clear()` ile bekler. Kapanırken altta canlı ekran belirir.
+- **`WaitingRing`** belirsiz beklemenin tek görünümüdür; Material'ın halkası kullanılmaz. **`glass(shape, ink)`** köşeleri birbirinden farklı camlar içindir.
+- Ayarlardaki dil adları ve sayımı arka planda hazırlanır.
+- **Sayfalar sekme başına tutulur** (`PageStacks`); aynı sekmeye yeniden basmak yığını boşaltır.
+- **Sayfa geçişi:** yeni sayfa kurulduktan iki kare sonra kayar; kayan sayfa `CompositingStrategy.Offscreen` ile tek resimdir, alttaki sayfanın bulanıklığı bir kez alınan küçük resimdir. Sayfa renkleri (`rememberListColors`) saklanır ve ilk gelişte akmadan yerine oturur. `rememberCoverShade` ve gezinmenin rengi çizerken okunur; şarkı değişince ekran yeniden kurulmaz.

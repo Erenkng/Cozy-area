@@ -1,5 +1,10 @@
 package com.eren.muzik.ui.components
 
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.border
+import kotlinx.coroutines.flow.first
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.geometry.RoundRect
@@ -137,10 +142,12 @@ class Glass internal constructor(radiusPx: Float, copy: GraphicsLayer?, private 
     /** Camı çizen öğenin ekrandaki yeri. */
     var root by mutableStateOf(Offset.Zero)
 
-    fun draw(scope: DrawScope, at: Rect, corner: Float, ink: Color, alpha: Float = 1f) = with(scope) {
+    /** [rim] false ise ince kenar çizilmez: köşeleri birbirinden farklı olan öğe kenarını kendi biçimiyle çizer. */
+    fun draw(scope: DrawScope, at: Rect, corner: Float, ink: Color, alpha: Float = 1f, rim: Boolean = true) = with(scope) {
         if (alpha <= 0.01f || at.width < 1f || at.height < 1f) return@with
         under.draw(this, at, corner, alpha, effect, backdrop, root)
         drawRoundRect(ink, at.topLeft, at.size, CornerRadius(corner), alpha = alpha)
+        if (!rim) return@with
         // Camın ışığı yakalayan ince kenarı.
         val line = 1.dp.toPx()
         drawRoundRect(Color.White.copy(alpha = 0.13f * alpha), at.topLeft + Offset(line / 2, line / 2), Size(at.width - line, at.height - line), CornerRadius(corner - line / 2), style = Stroke(line))
@@ -169,6 +176,13 @@ fun rememberGlass(radius: Dp = 22.dp, backdrop: Backdrop? = null): Glass {
 fun Modifier.glass(corner: Dp, ink: Color = GlassInk, radius: Dp = 22.dp, backdrop: Backdrop? = null): Modifier {
     val glass = rememberGlass(radius, backdrop)
     return onGloballyPositioned { glass.root = it.positionInRoot() }.drawBehind { glass.draw(this, Rect(0f, 0f, size.width, size.height), minOf(corner.toPx(), size.minDimension / 2), ink) }
+}
+
+/** Köşeleri birbirinden farklı cam; kırpması, zemini ve kenarı aynı [shape]'i izler. */
+@Composable
+fun Modifier.glass(shape: Shape, ink: Color): Modifier {
+    val glass = rememberGlass()
+    return clip(shape).drawBehind { glass.draw(this, Rect(0f, 0f, size.width, size.height), 0f, ink, rim = false) }.border(1.dp, Color.White.copy(alpha = 0.13f), shape)
 }
 
 /** Koyu cam. */
@@ -226,6 +240,11 @@ fun edgeHaze(radiusPx: Float, topPx: Float, bottomPx: Float, endPx: Float): Rend
 @Stable
 class Depth {
     var open by mutableIntStateOf(0)
+
+    /** Panel açıkken bekler; kapanınca hemen döner. Arkada akan her şey bununla durur, panel bütün işlemciyi alır. */
+    suspend fun clear() {
+        if (open > 0) snapshotFlow { open }.first { it == 0 }
+    }
 }
 
 val LocalDepth = staticCompositionLocalOf { Depth() }
@@ -241,9 +260,9 @@ fun SinkBehind() {
 }
 
 /**
- * Üstünde panel açılınca bulanıklaşan ekran. Ekranın altıda bir boyundaki kopyası sabit bir yarıçapla bulanıklaşıp üste
- * belirir; tam belirince aslı hiç çizilmez. Bütün ekranı her karede artan yarıçapla bulanıklaştırmak panelin açılışını
- * takıyordu.
+ * Üstünde panel açılınca bulanıklaşan ekran. Panel açıldığı anda ekranın altıda bir boyunda, bulanık tek bir resmi alınır
+ * ve üste belirir; panel açık kaldıkça ne aslı ne resmi yeniden çizilir. Her karede yeniden çizilince altta akan sözler ve
+ * sıvı zemin panelin düğmelerini takıyordu.
  */
 @Composable
 fun Modifier.sinks(depth: Depth): Modifier {
@@ -253,15 +272,25 @@ fun Modifier.sinks(depth: Depth): Modifier {
     val small = rememberGraphicsLayer()
     val radius = with(LocalDensity.current) { 18.dp.toPx() } / SINK
     val blur = remember(radius) { BlurEffect(radius, radius, TileMode.Clamp) }
+    // Ekran boyu değişince (katlama, döndürme) resim yenilenir.
+    val taken = remember { arrayOfNulls<Size>(1) }
     return drawWithContent {
         val shown = amount.value
-        if (shown <= 0.01f) return@drawWithContent drawContent()
-        whole.record { this@drawWithContent.drawContent() }
-        if (shown < 0.99f) drawLayer(whole)
-        small.record(IntSize(ceilDiv(size.width.toInt(), SINK), ceilDiv(size.height.toInt(), SINK))) {
-            drawRect(ground)
-            scale(1f / SINK, Offset.Zero) { drawLayer(whole) }
+        if (shown <= 0.01f) {
+            taken[0] = null
+            return@drawWithContent drawContent()
         }
+        val sinking = depth.open > 0
+        if (taken[0] != size) {
+            taken[0] = size
+            whole.record { this@drawWithContent.drawContent() }
+            small.record(IntSize(ceilDiv(size.width.toInt(), SINK), ceilDiv(size.height.toInt(), SINK))) {
+                drawRect(ground)
+                scale(1f / SINK, Offset.Zero) { drawLayer(whole) }
+            }
+        }
+        // Kapanırken altta canlısı belirir: panelden açılan sayfa hemen görünsün.
+        if (!sinking) drawContent() else if (shown < 0.99f) drawLayer(whole)
         small.renderEffect = blur
         small.alpha = shown
         scale(SINK.toFloat(), Offset.Zero) { drawLayer(small) }

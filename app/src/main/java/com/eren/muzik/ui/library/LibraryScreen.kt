@@ -1,5 +1,7 @@
 package com.eren.muzik.ui.library
 
+import androidx.compose.runtime.State
+import com.eren.muzik.ui.components.spins
 import com.eren.muzik.ui.components.EmptyState
 import com.eren.muzik.ui.youtube.YouTubeViewModel
 import com.eren.muzik.ui.downloads.DownloadsScreen
@@ -119,7 +121,7 @@ fun LibraryScreen(
     viewModel: LibraryViewModel,
     collections: CollectionViewModel,
     songs: SongActions,
-    glow: List<Color>,
+    glow: List<State<Color>>,
     onOpen: (CollectionRef) -> Unit,
     onMessage: (String) -> Unit,
     onSettings: () -> Unit,
@@ -158,7 +160,7 @@ fun LibraryScreen(
                     Text(status, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                 }
             }
-            IconAction(R.drawable.ic_refresh, stringResource(R.string.rescan), { if (granted) viewModel.startScan() })
+            IconAction(R.drawable.ic_refresh, stringResource(R.string.rescan), { if (granted) viewModel.startScan() }, Modifier.spins(scan.progress != null && scan.progress !is ScanProgress.Done))
             IconAction(R.drawable.ic_settings, stringResource(R.string.settings), onSettings)
         }
         SectionChips(section) { section = it }

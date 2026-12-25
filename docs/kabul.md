@@ -221,3 +221,16 @@ Ekran görüntüsüyle: iki satırlık ad, açık ve masada katlanabilirde şark
 - Geçti (birim test): araç kimlikleri.
 - Geçti (çizim): buluşmanın bütün akışı kare kare, uygulamadaki gölgelendiricilerle; ekran görüntüsünde yazıların sırayla gelişi ve yenilik sayfaları.
 - Denenmedi: gerçek araba ya da Android Auto uygulaması, araçta DJ ve mix, sesli yardımcı; iki telefonla buluşma, animasyonun telefonda akıcılığı.
+
+## 0.30.1: düzeltmeler (25.12.2026)
+
+| Ölçüt | Durum |
+|---|---|
+| Bildirim (sıraya eklendi, mix hazırlanıyor) alt çubuğun bulanıklığının üstünde, tamamı görünür | Geçti (ekran görüntüsü) |
+| Mini oynatıcıda ve çalma düğmesinde bekleme halkası tam çember, kuyruğu eriyen ışık | Geçti (ekran görüntüsü) |
+| "Havayı değiştir" ve "Bundan az çal" çalma düğmesiyle aynı hizada, simge düzgün, DJ çalışırken döner | Görüntü geçti; dönüş telefonda görülecek |
+| Oynatıcıdaki DJ yazısı canlı zeminli, "Kayıpsız" ile yan yana | Geçti (ekran görüntüsü) |
+| Sanatçı sayfasındaki bitişik düğmelerin kenarı köşelerde sürekli, indirme hücresini doldurur | Geçti (ekran görüntüsü) |
+| Söz ve çeviri ayarları açıkken takılma yok | Arkadaki çizim durduruldu; akıcılık telefonda görülecek |
+| Sekmeye dönünce açık sayfa yerinde; aynı sekmeye yeniden basınca başa döner | Test ve ekran görüntüsüyle |
+| Sayfa geçişi takılmaz | Kayarken yeniden çizim kaldırıldı; akıcılık telefonda görülecek |

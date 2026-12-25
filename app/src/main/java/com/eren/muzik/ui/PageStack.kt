@@ -1,5 +1,14 @@
 package com.eren.muzik.ui
 
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.runtime.withFrameMillis
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.BlurEffect
 import androidx.activity.BackEventCompat
@@ -71,6 +80,7 @@ fun PageStack(
     val layers = remember { mutableStateListOf<Layer>().apply { pages.forEach { add(Layer(it, out = 0f)) } } }
     val scope = rememberCoroutineScope()
     val saved = rememberSaveableStateHolder()
+    val ground = MaterialTheme.colorScheme.background
     LaunchedEffect(pages) {
         val top = layers.lastOrNull { !it.leaving }
         layers.filter { !it.leaving && it.name !in pages }.forEach { layer ->
@@ -88,7 +98,11 @@ fun PageStack(
             layer.leaving = false
             layers.add(layer)
             scope.launch { layer.pull.animateTo(0f, Motion.defaultSpatial()) }
-            scope.launch { layer.out.animateTo(0f, Motion.defaultSpatial()) }
+            scope.launch {
+                // Sayfanın kurulması ilk kareyi uzatır; kayma o kareden sonra başlar ki takılmasın.
+                if (layer.out.value == 1f) repeat(SETTLE) { withFrameMillis {} }
+                layer.out.animateTo(0f, Motion.defaultSpatial())
+            }
         }
     }
     PredictiveBackHandler(backEnabled) { events ->
@@ -105,7 +119,7 @@ fun PageStack(
         }
     }
 
-    Box(Modifier.fillMaxSize().beneath { layers.firstOrNull() }.quietIf(layers.isNotEmpty()), content = under)
+    Box(Modifier.fillMaxSize().beneath(ground) { layers.firstOrNull() }.quietIf(layers.isNotEmpty()), content = under)
     layers.forEachIndexed { i, layer ->
         // En üstteki ikisi hazır durur; daha alttakiler sırası gelince kaldığı yerden kurulur.
         if (i < layers.size - 2) return@forEachIndexed
@@ -113,7 +127,7 @@ fun PageStack(
             Box(
                 Modifier
                     .fillMaxSize()
-                    .beneath { layers.getOrNull(layers.indexOf(layer) + 1) }
+                    .beneath(ground) { layers.getOrNull(layers.indexOf(layer) + 1) }
                     .graphicsLayer { place(layer) }
                     .quietIf(i < layers.size - 1),
             ) {
@@ -133,6 +147,8 @@ private fun GraphicsLayerScope.place(layer: Layer) {
         alpha = 1f - out
         return
     }
+    // Kayarken sayfa hazır bir resim gibi taşınır; içindeki yazılar ve ışıklar her karede yeniden çizilmez.
+    if (out > 0f || layer.pull.value > 0f) compositingStrategy = CompositingStrategy.Offscreen
     val pulled = layer.eased.coerceIn(0f, 1f)
     val scale = 1f - 0.1f * pulled
     scaleX = scale
@@ -145,19 +161,55 @@ private fun GraphicsLayerScope.place(layer: Layer) {
     }
 }
 
-/** Üstündeki sayfa açıldıkça yerine kayar ve aydınlanır; tamamen örtülüyken çizilmez. */
-private fun Modifier.beneath(above: () -> Layer?): Modifier = drawWithContent {
-    drawContent()
-    // Karartma kaymaz; yoksa kenarda aydınlık şerit kalır.
-    above()?.takeIf { it.reveal > 0f }?.let { drawRect(Color.Black, alpha = lerp(0.5f, 0f, it.reveal)) }
-}.graphicsLayer {
-    val layer = above() ?: return@graphicsLayer
-    if (layer.reveal <= 0f) alpha = 0f
-    if (Motion.enabled) translationX = -layer.side * size.width * 0.16f * (1f - layer.reveal)
-    // Döneceğin sayfa bulanıktan nete gelir.
-    val blur = 14.dp.toPx() * (1f - layer.reveal) * (1f - layer.reveal)
-    renderEffect = if (Motion.enabled && layer.reveal > 0f && blur > 0.5f) BlurEffect(blur, blur, TileMode.Clamp) else null
+/**
+ * Üstündeki sayfa açıldıkça yerine kayar ve aydınlanır; tamamen örtülüyken çizilmez. Döneceğin sayfa bulanıktan nete
+ * gelir: hareketin başında bir kez alınan küçük, bulanık resim gittikçe saydamlaşır. Bulanıklığı her karede yeniden
+ * hesaplamak geçişi takıyordu.
+ */
+@Composable
+private fun Modifier.beneath(ground: Color, above: () -> Layer?): Modifier {
+    val whole = rememberGraphicsLayer()
+    val small = rememberGraphicsLayer()
+    val radius = with(LocalDensity.current) { 12.dp.toPx() } / SHRINK
+    val blur = remember(radius) { BlurEffect(radius, radius, TileMode.Clamp) }
+    val taken = remember { booleanArrayOf(false) }
+    return drawWithContent {
+        drawContent()
+        // Karartma kaymaz; yoksa kenarda aydınlık şerit kalır.
+        above()?.takeIf { it.reveal > 0f }?.let { drawRect(Color.Black, alpha = lerp(0.5f, 0f, it.reveal)) }
+    }.graphicsLayer {
+        val layer = above() ?: return@graphicsLayer
+        if (layer.reveal <= 0f) alpha = 0f
+        if (Motion.enabled) translationX = -layer.side * size.width * 0.16f * (1f - layer.reveal)
+    }.drawWithContent {
+        val reveal = above()?.reveal ?: 1f
+        if (reveal <= 0f || reveal >= 1f || !Motion.enabled) {
+            // Örtülüyken içeriği değişmiş olabilir; resim her harekette yeniden alınır.
+            taken[0] = false
+            if (reveal > 0f) drawContent()
+            return@drawWithContent
+        }
+        if (!taken[0]) {
+            taken[0] = true
+            whole.compositingStrategy = androidx.compose.ui.graphics.layer.CompositingStrategy.Offscreen
+            whole.record { this@drawWithContent.drawContent() }
+            small.record(IntSize(size.width.toInt() / SHRINK + 1, size.height.toInt() / SHRINK + 1)) {
+                drawRect(ground)
+                scale(1f / SHRINK, Offset.Zero) { drawLayer(whole) }
+            }
+            small.renderEffect = blur
+        }
+        drawLayer(whole)
+        small.alpha = 1f - reveal * reveal
+        scale(SHRINK.toFloat(), Offset.Zero) { drawLayer(small) }
+    }
 }
+
+/** Bulanık resmin küçültme oranı. */
+private const val SHRINK = 6
+
+/** Yeni sayfa kaymadan önce geçen kare. */
+private const val SETTLE = 2
 
 /** Örtülü içerik ekran okuyucuda okunmasın. */
 private fun Modifier.quietIf(covered: Boolean): Modifier = if (covered) clearAndSetSemantics {} else this

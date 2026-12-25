@@ -83,7 +83,6 @@ import com.eren.muzik.ui.youtube.YouTubeViewModel
 import com.eren.muzik.ui.youtube.text
 import com.eren.muzik.youtube.YouTubeProblem
 import kotlinx.coroutines.launch
-import java.util.Locale
 
 /** Ayarların bölümleri; her biri kendi sayfasında. */
 enum class SettingsPart(val title: Int, val detail: Int, val icon: Int) {
@@ -177,14 +176,14 @@ fun SettingsPartScreen(
                 val languages by library.languages.collectAsStateWithLifecycle()
                 LaunchedEffect(Unit) { library.loadLanguages() }
                 var deleting by remember { mutableStateOf(false) }
-                val turkish = Locale.forLanguageTag("tr")
+                val info by library.languageInfo.collectAsStateWithLifecycle()
                 Item(
                     stringResource(R.string.languages_installed),
-                    languages.joinToString { Locale.forLanguageTag(it).getDisplayLanguage(turkish) }.ifEmpty { stringResource(R.string.languages_empty) },
+                    info.names.ifEmpty { stringResource(R.string.languages_empty) },
                 ) { if (languages.isNotEmpty()) deleting = true }
                 val bulk by library.allLanguages.collectAsStateWithLifecycle()
                 var askingAll by remember { mutableStateOf(false) }
-                val missing = remember(languages) { library.missingLanguages().size }
+                val missing = info.missing
                 val size = String.format(LocalLocale.current.platformLocale, "%.1f", missing * LANGUAGE_MEGABYTES / 1000f)
                 if (missing > 0 || bulk.running) {
                     Item(
