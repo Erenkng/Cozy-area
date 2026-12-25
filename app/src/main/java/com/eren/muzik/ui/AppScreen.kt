@@ -650,11 +650,6 @@ fun AppScreen(
                         )
                     }
                 }
-                Box(Modifier.fillMaxSize().padding(bottom = bottomSpace)) {
-                    SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter)) { data ->
-                        GlassNotice(data, backdrop)
-                    }
-                }
                 Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().onSizeChanged { barHeight = it.height }) {
                     AnimatedVisibility(selection.active) {
                         val playlist = (pages.lastOrNull()?.let(Page::restore) as? Page.Collection)?.ref?.takeIf { it.type == CollectionType.PLAYLIST }?.id?.toLong()
@@ -704,6 +699,12 @@ fun AppScreen(
                         Spacer(Modifier.navigationBarsPadding())
                     } else if (tablet == TabletShape.BOOK) {
                         Spacer(Modifier.height(wideTabsHeight()))
+                    }
+                }
+                // Çubukların önünde: arkalarındaki bulanıklık yukarı taşar, altta kalan bildirimin yarısını örtüyordu.
+                Box(Modifier.fillMaxSize().padding(bottom = bottomSpace)) {
+                    SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter)) { data ->
+                        GlassNotice(data, backdrop)
                     }
                 }
                 val song = now.song

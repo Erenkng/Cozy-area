@@ -1,5 +1,6 @@
 **Android 16** ya da yenisi ve 64 bit ARM telefon ister.
 
+- **Düzeltme:** “Sıraya eklendi” gibi bildirimlerin altı artık kesilmiyor, yazısı ve “Geri al” düğmesi görünüyor.
 - **Android Auto:** DJ, mix, karışımların, listelerin ve kitaplığın arabada. Tek dokunuşla ya da sesinle çalar. Görünmesi için bir kerelik adımlar Ayarlar, Diğer’de.
 - **Yaklaştırıp paylaşma animasyonu** baştan çizildi: iki renkli plak, cam gibi sıvı, dönen bulut.
 - **Alt çubuk yenilendi:** gezinme ortada yüzen cam bir hap, yanında ayrık artı düğmesi. Mini oynatıcı inceldi ve hep tam boy.
