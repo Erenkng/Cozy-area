@@ -1,0 +1,363 @@
+package com.eren.muzik.ui.library
+
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.mapLatest
+import com.eren.muzik.translate.TranslationModel
+import com.eren.muzik.translate.DeepLException
+import com.eren.muzik.translate.DeepLProblem
+import com.eren.muzik.translate.DeepLUsage
+import com.eren.muzik.youtube.ApiKeyStore
+import android.os.storage.StorageManager
+import kotlinx.coroutines.withContext
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.eren.muzik.MuzikApp
+import com.eren.muzik.data.DownloadQuality
+import com.eren.muzik.data.NavLabels
+import com.eren.muzik.data.OnlineQuality
+import com.eren.muzik.data.SongListItem
+import com.eren.muzik.data.SongSort
+import com.eren.muzik.library.ScanProgress
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import java.io.IOException
+
+data class ScanState(val progress: ScanProgress? = null, val failed: Boolean = false)
+
+/** [letters] harf çubuğu için; harfe göre sıralı değilse boş. */
+data class SortedSongs(val songs: List<SongListItem>, val sort: SongSort, val letters: List<Pair<String, Int>>)
+
+/** [changed] bitince değişen kapak sayısı. */
+data class CoverRefresh(val running: Boolean = false, val looked: Int = 0, val changed: Int? = null)
+
+data class LanguageDownload(val running: Boolean = false, val done: Int = 0, val total: Int = 0, val failed: Boolean = false, val noSpace: Boolean = false)
+
+/** Bir dil paketi yaklaşık 30 MB; telefonda ayrıca yer kalsın. */
+const val LANGUAGE_MEGABYTES = 30
+private const val LANGUAGE_BYTES = LANGUAGE_MEGABYTES * 1_000_000L
+private const val SPARE_BYTES = 1_000_000_000L
+
+data class BenchmarkState(val running: Boolean = false, val result: BenchmarkResult? = null)
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class LibraryViewModel(private val app: Application) : AndroidViewModel(app) {
+    private val container = (app as MuzikApp).container
+    private val _scan = MutableStateFlow(ScanState())
+    private val _query = MutableStateFlow("")
+    private val _benchmark = MutableStateFlow(BenchmarkState())
+    private var scanJob: Job? = null
+
+    val scan: StateFlow<ScanState> = _scan
+    val query: StateFlow<String> = _query
+    val benchmark: StateFlow<BenchmarkState> = _benchmark
+
+    /** null: veritabanı henüz okunmadı. */
+    val songs: StateFlow<SortedSongs?> = combine(container.libraryRepo.songs(""), container.settings.songSort) { songs, sort ->
+        val sorted = sort.apply(songs)
+        SortedSongs(sorted, sort, sort.letters(sorted))
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    val results: StateFlow<List<SongListItem>?> = _query.flatMapLatest { text ->
+        if (text.isBlank()) flowOf(emptyList()) else container.libraryRepo.songs(text)
+    }.shared()
+
+    /** Sözünde aranan geçen şarkılar; yazarken bekler. */
+    val lyricHits: StateFlow<List<Pair<SongListItem, String>>> = _query.mapLatest { text ->
+        if (text.trim().length < 4) return@mapLatest emptyList()
+        delay(250)
+        val hits = container.careRepo.lyrics(text)
+        val mine = container.libraryRepo.songs("").first().associateBy { it.id }
+        hits.mapNotNull { hit -> mine[hit.songId]?.let { it to hit.line } }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val wifiQuality: StateFlow<OnlineQuality> = container.settings.wifiQuality.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), OnlineQuality.HIGH)
+    val mobileQuality: StateFlow<OnlineQuality> = container.settings.mobileQuality.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), OnlineQuality.HIGH)
+    val completeTags: StateFlow<Boolean> = container.settings.completeTags.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+    val untagged: StateFlow<Int> = container.libraryRepo.untaggedCount().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
+    private val _tagging = MutableStateFlow(false)
+    val tagging: StateFlow<Boolean> = _tagging
+
+    fun setCompleteTags(value: Boolean) {
+        viewModelScope.launch { container.settings.setCompleteTags(value) }
+    }
+
+    /** Eksiklerin hepsini şimdi arar; kalan sayısı ekranda azalır. */
+    fun tagAll() {
+        if (_tagging.value) return
+        _tagging.value = true
+        viewModelScope.launch {
+            try {
+                container.songTagger.cleanNames()
+                container.songTagger.complete(Int.MAX_VALUE)
+            } finally {
+                _tagging.value = false
+            }
+        }
+    }
+
+    val navLabels: StateFlow<NavLabels> = container.settings.navLabels.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), NavLabels.ALWAYS)
+    val grid: StateFlow<Boolean> = container.settings.libraryGrid.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+    val byName: StateFlow<Boolean> = container.settings.libraryByName.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    /** null: henüz okunmadı. */
+    val beatPercent: StateFlow<Int?> = container.settings.beatPercent.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    fun setBeatPercent(value: Int) {
+        viewModelScope.launch { container.settings.setBeatPercent(value) }
+    }
+
+    val swipeRows: StateFlow<Boolean> = container.settings.swipeRows.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+
+    val swipeMini: StateFlow<Boolean> = container.settings.swipeMini.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+
+    fun setSwipeMini(value: Boolean) {
+        viewModelScope.launch { container.settings.setSwipeMini(value) }
+    }
+
+    val lyricsFiles: StateFlow<Boolean> = container.settings.lyricsFiles.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+
+    fun setLyricsFiles(value: Boolean) {
+        viewModelScope.launch { container.settings.setLyricsFiles(value) }
+    }
+
+    val nearShare: StateFlow<Boolean> = container.settings.nearShare.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+
+    fun setNearShare(value: Boolean) {
+        viewModelScope.launch { container.settings.setNearShare(value) }
+    }
+
+    fun setSwipeRows(value: Boolean) {
+        viewModelScope.launch { container.settings.setSwipeRows(value) }
+    }
+
+    fun toggleLiked(songId: Long) {
+        viewModelScope.launch { container.libraryRepo.toggleLiked(songId) }
+    }
+
+    fun toggleNeverPlay(songId: Long) {
+        viewModelScope.launch { container.libraryRepo.toggleNeverPlay(songId) }
+    }
+
+    fun setNavLabels(value: NavLabels) {
+        viewModelScope.launch { container.settings.setNavLabels(value) }
+    }
+
+    fun setGrid(value: Boolean) {
+        viewModelScope.launch { container.settings.setLibraryGrid(value) }
+    }
+
+    fun setByName(value: Boolean) {
+        viewModelScope.launch { container.settings.setLibraryByName(value) }
+    }
+
+    private val _covers = MutableStateFlow(CoverRefresh())
+    val covers: StateFlow<CoverRefresh> = _covers
+
+    /** Küçük, bulanık ya da eksik kapakları şimdi yeniler. */
+    fun refreshCovers() {
+        if (_covers.value.running) return
+        _covers.value = CoverRefresh(running = true)
+        viewModelScope.launch {
+            var changed: Int? = null
+            try {
+                changed = container.songTagger.refreshCovers(Int.MAX_VALUE, all = true, container::isPoorCover) { _covers.update { it.copy(looked = it.looked + 1) } }
+            } finally {
+                _covers.update { it.copy(running = false, changed = changed) }
+            }
+        }
+    }
+
+    val livingCover: StateFlow<Boolean> = container.settings.livingCover.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+
+    fun setLivingCover(value: Boolean) {
+        viewModelScope.launch { container.settings.setLivingCover(value) }
+    }
+
+    val findLyrics: StateFlow<Boolean> = container.settings.findLyrics.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+
+    val downloadQuality: StateFlow<DownloadQuality> = container.settings.downloadQuality.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DownloadQuality.COMPATIBLE)
+    val downloadWifiOnly: StateFlow<Boolean> = container.settings.downloadWifiOnly.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    fun setDownloadQuality(quality: DownloadQuality) {
+        viewModelScope.launch { container.settings.setDownloadQuality(quality) }
+    }
+
+    fun setDownloadWifiOnly(value: Boolean) {
+        viewModelScope.launch {
+            container.settings.setDownloadWifiOnly(value)
+            // Bekleyen iş yeni koşulla kurulsun.
+            container.restartDownloads()
+        }
+    }
+
+    val leftHanded: StateFlow<Boolean> = container.settings.leftHanded.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    fun setLeftHanded(value: Boolean) {
+        viewModelScope.launch { container.settings.setLeftHanded(value) }
+    }
+
+    val translationModel: StateFlow<TranslationModel> = container.settings.translationModel.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TranslationModel.QUALITY)
+
+    fun setTranslationModel(value: TranslationModel) {
+        viewModelScope.launch { container.settings.setTranslationModel(value) }
+    }
+
+    val hasDeepL: StateFlow<Boolean?> = container.deepLKeys.hasKey.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** Çalışıyorsa kaydeder ve null döner. Hakkı bitmiş anahtar da doğru anahtardır. */
+    suspend fun saveDeepL(pasted: String): DeepLProblem? {
+        val key = ApiKeyStore.clean(pasted)
+        if (key.isEmpty()) return DeepLProblem.NO_KEY
+        try {
+            container.deepL.usage(testKey = key)
+        } catch (e: DeepLException) {
+            if (e.problem != DeepLProblem.QUOTA) return e.problem
+        } catch (_: IOException) {
+            return DeepLProblem.OFFLINE
+        }
+        container.deepLKeys.save(key)
+        container.deepL.wake()
+        return null
+    }
+
+    /** Bu ayki kullanım; öğrenilemezse null. */
+    suspend fun deepLUsage(): DeepLUsage? = try {
+        container.deepL.usage()
+    } catch (_: IOException) {
+        null
+    }
+
+    suspend fun maskedDeepL(): String? = container.deepLKeys.get()?.let(ApiKeyStore::mask)
+
+    fun deleteDeepL() {
+        viewModelScope.launch { container.deepLKeys.delete() }
+    }
+
+    private val _languages = MutableStateFlow<List<String>>(emptyList())
+
+    /** İnen dil paketleri; ayarlar açılınca sorulur. */
+    val languages: StateFlow<List<String>> = _languages
+
+    fun loadLanguages() {
+        viewModelScope.launch { _languages.value = languagesOrEmpty() }
+    }
+
+    /** Kaç dil daha var ve yaklaşık boyutu. */
+    fun missingLanguages(): List<String> = container.translator.all() - languages.value.toSet()
+
+    private val _allLanguages = MutableStateFlow(LanguageDownload())
+    val allLanguages: StateFlow<LanguageDownload> = _allLanguages
+    private var languageJob: Job? = null
+
+    /** Eksik dilleri sırayla indirir. İnenler kalır; yarıda kalırsa yeniden basınca kaldığı yerden sürer. */
+    fun downloadAllLanguages() {
+        if (languageJob?.isActive == true) return
+        val missing = missingLanguages()
+        _allLanguages.value = LanguageDownload(running = true, total = missing.size)
+        languageJob = viewModelScope.launch {
+            if (freeBytes() < missing.size * LANGUAGE_BYTES + SPARE_BYTES) {
+                _allLanguages.value = LanguageDownload(noSpace = true)
+                return@launch
+            }
+            var failed = false
+            try {
+                missing.forEach { language ->
+                    container.translator.download(language)
+                    _allLanguages.update { it.copy(done = it.done + 1) }
+                }
+            } catch (_: IOException) {
+                failed = true
+            } finally {
+                _allLanguages.update { it.copy(running = false, failed = failed) }
+            }
+            _languages.value = languagesOrEmpty()
+        }
+    }
+
+    private suspend fun freeBytes(): Long = withContext(Dispatchers.IO) {
+        val storage = app.getSystemService(StorageManager::class.java)
+        try {
+            storage.getAllocatableBytes(storage.getUuidForPath(app.filesDir))
+        } catch (_: IOException) {
+            // Öğrenilemiyorsa engelleme; yer yetmezse indirme kendisi durur.
+            Long.MAX_VALUE
+        }
+    }
+
+    fun stopLanguages() {
+        languageJob?.cancel()
+        loadLanguages()
+    }
+
+    fun deleteLanguages() {
+        viewModelScope.launch {
+            try {
+                _languages.value.forEach { container.translator.delete(it) }
+            } catch (_: IOException) {
+                // Kalanlar listede görünmeye devam eder.
+            }
+            _languages.value = languagesOrEmpty()
+        }
+    }
+
+    private suspend fun languagesOrEmpty() = try {
+        container.translator.downloaded()
+    } catch (_: IOException) {
+        emptyList()
+    }
+
+    fun setWifiQuality(quality: OnlineQuality) {
+        viewModelScope.launch { container.settings.setWifiQuality(quality) }
+    }
+
+    fun setMobileQuality(quality: OnlineQuality) {
+        viewModelScope.launch { container.settings.setMobileQuality(quality) }
+    }
+
+    fun setFindLyrics(value: Boolean) {
+        viewModelScope.launch { container.settings.setFindLyrics(value) }
+    }
+
+    fun setSort(sort: SongSort) {
+        viewModelScope.launch { container.settings.setSongSort(sort) }
+    }
+
+    fun setQuery(text: String) {
+        _query.value = text
+    }
+
+    /** İzin verilince ve elle; süren tarama varsa ikincisi başlamaz. */
+    fun startScan() {
+        if (scanJob?.isActive == true) return
+        _scan.value = ScanState()
+        scanJob = viewModelScope.launch {
+            container.libraryScanner.scan()
+                .catch { _scan.value = ScanState(failed = true) }
+                .collect { _scan.value = ScanState(it) }
+            container.songTagger.cleanNames()
+        }
+    }
+
+    fun runBenchmark() {
+        if (_benchmark.value.running) return
+        _benchmark.value = BenchmarkState(running = true)
+        viewModelScope.launch { _benchmark.value = BenchmarkState(result = SearchBenchmark.run(app)) }
+    }
+
+    private fun kotlinx.coroutines.flow.Flow<List<SongListItem>>.shared(): StateFlow<List<SongListItem>?> =
+        stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+}

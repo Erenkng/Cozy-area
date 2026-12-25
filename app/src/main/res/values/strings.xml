@@ -1,0 +1,997 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="tr">
+    <string name="app_name">Müzik</string>
+
+    <!-- Oynatma -->
+    <string name="like">Beğen</string>
+    <string name="unlike">Beğeniyi kaldır</string>
+    <string name="play">Çal</string>
+    <string name="pause">Duraklat</string>
+    <string name="next">Sonraki</string>
+    <string name="previous">Önceki</string>
+    <string name="seek">İlerleme</string>
+    <string name="open_player">Oynatıcıyı aç</string>
+    <string name="collapse_player">Oynatıcıyı küçült</string>
+    <string name="unknown_song">Bu şarkı</string>
+    <string name="problem_missing">%1$s çalınamadı: dosya bulunamadı</string>
+    <string name="problem_unsupported">%1$s çalınamadı: telefon bu ses biçimini açamıyor</string>
+    <string name="problem_broken">%1$s çalınamadı: dosya bozuk olabilir</string>
+    <string name="problem_offline">%1$s çalınamadı: internet yok</string>
+    <string name="problem_online_busy">%1$s çalınamadı: YouTube bir süre beklememizi istiyor</string>
+    <string name="problem_online_gone">%1$s çalınamadı: video kaldırılmış ya da kısıtlı</string>
+    <string name="problem_online_engine">%1$s çalınamadı: YouTube motoru hazırlanamadı. İnterneti kontrol edip yeniden dene</string>
+    <string name="problem_online_no_match">%1$s çalınamadı: YouTube’da güvenilir bir karşılığı bulunamadı</string>
+    <string name="problem_online_failed">%1$s çalınamadı: YouTube sesi vermedi</string>
+    <string name="connecting">Bağlanıyor…</string>
+    <string name="online">Çevrimiçi</string>
+    <string name="tap_to_play">Çalmak için dokun</string>
+    <string name="shuffle_on">Karıştırma açık</string>
+    <string name="shuffle_off">Karıştırma kapalı</string>
+    <string name="repeat_off">Tekrar kapalı</string>
+    <string name="repeat_all">Listeyi tekrarla</string>
+    <string name="repeat_one">Şarkıyı tekrarla</string>
+    <string name="queue">Sıra</string>
+    <string name="queue_now">Şimdi</string>
+    <string name="queue_user">Sıraya eklediklerin</string>
+    <string name="queue_context">%1$s listesinden</string>
+    <string name="queue_end">Sırada başka şarkı yok</string>
+    <string name="remove_from_queue">%1$s: sıradan çıkar</string>
+    <string name="added_to_queue">Sıraya eklendi</string>
+    <string name="queue_replaced">Sıra değişti</string>
+    <string name="drag_song">%1$s: yerini değiştirmek için sürükle</string>
+    <string name="seek_forward">+10 sn</string>
+    <string name="seek_back">−10 sn</string>
+    <string name="more">Diğer seçenekler</string>
+    <string name="never_play">Bir daha kendiliğinden çalma</string>
+    <string name="allow_play">Yeniden sıraya girebilsin</string>
+    <string name="file_info">Dosya bilgileri</string>
+    <string name="megabytes">%1$s MB</string>
+    <string name="kbps">%1$d kbps</string>
+    <string name="lossless">Kayıpsız</string>
+    <string name="hi_res">Hi-Res</string>
+    <string name="audio_output">Ses çıkışı</string>
+    <string name="undo">Geri al</string>
+    <string name="shuffle_play">Karışık çal</string>
+    <string name="context_all">Tüm şarkılar</string>
+    <string name="context_search">Arama sonuçları</string>
+    <string name="context_recent">Son eklenenler</string>
+    <string name="context_played">Son döndürdüklerin</string>
+    <string name="context_forgotten">Bir süredir çalmadın</string>
+
+    <!-- Uyku zamanlayıcı -->
+    <string name="sleep_timer">Uyku zamanlayıcı</string>
+    <string name="sleep_explain">Süre dolunca müzik durur; son 30 saniyede ses yavaşça kısılır.</string>
+    <string name="sleep_left">%1$d dakika kaldı</string>
+    <string name="sleep_at_song_end">Bu şarkı bitince duracak</string>
+    <string name="sleep_extend">15 dakika ekle</string>
+    <string name="sleep_cancel">Zamanlayıcıyı kapat</string>
+    <string name="minutes">%1$d dakika</string>
+    <string name="end_of_song">Şarkı bitince</string>
+    <string name="song_end_short">Şarkı sonu</string>
+    <string name="minutes_short">%1$d dk</string>
+    <string name="hours_minutes">%1$d sa %2$d dk</string>
+
+    <!-- Seçim ve çalma listeleri -->
+    <string name="selection_clear">Seçimi kapat</string>
+    <string name="selection_count">%1$d seçildi</string>
+    <string name="selection_queue">Seçilenleri sıraya ekle</string>
+    <string name="added_count_to_queue">%1$d şarkı sıraya eklendi</string>
+    <string name="add_to_playlist">Listeye ekle</string>
+    <string name="added_to_playlist">“%1$s” listesine eklendi</string>
+    <string name="already_in_playlist">“%1$s” listesinde zaten var</string>
+    <string name="remove_from_playlist">Listeden çıkar</string>
+    <string name="remove_song">%1$s: listeden çıkar</string>
+    <string name="removed_from_playlist">%1$s listeden çıkarıldı</string>
+    <string name="new_playlist">Yeni liste</string>
+    <string name="playlist_name">Liste adı</string>
+    <string name="edit_playlist">Düzenle</string>
+    <string name="rename">Adını değiştir</string>
+    <string name="delete_playlist">Listeyi sil</string>
+    <string name="delete_playlist_title">“%1$s” silinsin mi?</string>
+    <string name="delete_playlist_explain">Yalnız liste silinir. Şarkılar telefonda ve kitaplıkta kalır.</string>
+    <string name="delete">Sil</string>
+    <string name="done">Bitti</string>
+    <string name="save">Kaydet</string>
+    <string name="back">Geri</string>
+    <string name="playlist_empty">Bu liste boş. Bir şarkıya uzun basıp “Listeye ekle”yi seç.</string>
+    <string name="liked_empty">Henüz beğendiğin şarkı yok. Oynatıcıda kalbe dokun.</string>
+    <string name="liked_songs">Beğendiklerim</string>
+    <string name="open_artist">Sanatçıya git</string>
+    <string name="section_songs">Şarkılar</string>
+    <string name="section_playlists">Listeler</string>
+    <string name="section_albums">Albümler</string>
+    <string name="section_artists">Sanatçılar</string>
+    <string name="section_folders">Klasörler</string>
+    <string name="root_folder">Ana klasör</string>
+    <string name="library_empty">Telefonda müzik bulunamadı. Şarkı attıktan sonra sağ üstteki düğmeyle yeniden tara.</string>
+    <string name="sort_title">Ada göre</string>
+    <string name="sort_artist">Sanatçıya göre</string>
+    <string name="sort_added">Son eklenen</string>
+    <string name="sort_played">En çok çalınan</string>
+    <!-- Sanatçı sayfası -->
+    <string name="artist_most_played">En çok dinlediklerin</string>
+    <string name="artist_about">Hakkında</string>
+    <string name="artist_albums">Kitaplığındaki albümler</string>
+    <string name="artist_discography">Diskografi</string>
+    <string name="group">Grup</string>
+    <string name="founded">Kuruluş %1$d</string>
+    <string name="born">Doğum %1$d</string>
+    <string name="read_more">Devamını oku</string>
+    <string name="read_less">Kısalt</string>
+    <string name="wikipedia">Vikipedi’de aç</string>
+    <string name="show_all">Tümünü göster (%1$d)</string>
+    <string name="in_library">Kitaplığında var</string>
+    <string name="artist_source">Bilgiler MusicBrainz, Vikipedi (CC BY-SA) ve Deezer’dan, %1$s tarihinde alındı. Bunun için internete yalnız sanatçının adı gönderilir.</string>
+    <string name="artist_loading">Sanatçı bilgisi getiriliyor</string>
+    <string name="artist_offline">İnternete bağlanınca sanatçının fotoğrafı ve bilgileri burada görünecek; sonra çevrimdışı da açılır.</string>
+    <string name="artist_failed">Sanatçı bilgisi alınamadı; MusicBrainz ya da Vikipedi’ye ulaşılamadı.</string>
+    <string name="artist_busy">Bilgi sunucusu şu an yoğun, birazdan yeniden dene.</string>
+    <string name="artist_unknown">Bu sanatçı için kesin eşleşen bir bilgi bulunamadı.</string>
+    <string name="artist_refresh">Bilgileri yenile</string>
+    <string name="artist_wrong">Bu bilgi yanlış, kaldır</string>
+    <string name="section_empty">Burada henüz bir şey yok</string>
+
+    <!-- Karşılama -->
+    <string name="welcome_title">Müziğin senin.</string>
+    <string name="welcome_text">Telefonundaki bütün şarkılar tek yerde. Reklam yok, hesap yok.</string>
+    <string name="welcome_start">Başla</string>
+    <string name="welcome_next">Devam</string>
+    <string name="welcome_music_title">Müziğini bulalım.</string>
+    <string name="welcome_looking">Müziğin aranıyor.</string>
+    <string name="welcome_none">Telefonunda henüz şarkı yok.</string>
+    <string name="welcome_none_text">Sorun değil. İstediğini arayıp dinleyebilir, telefonuna indirebilirsin.</string>
+    <plurals name="welcome_found">
+        <item quantity="one">%d şarkı bulundu.</item>
+        <item quantity="other">%d şarkı bulundu.</item>
+    </plurals>
+    <string name="welcome_found_text">Kapaklar ve albümler arkada hazırlanıyor, beklemen gerekmez.</string>
+    <string name="welcome_swipe_title">Şarkıyı çek, bırak.</string>
+    <string name="welcome_swipe_text">Sağa çekince sıraya girer, sola çekince beğenilir. Üstteki satırda dene.</string>
+    <string name="welcome_swipe_queued">Sıraya böyle eklenir.</string>
+    <string name="welcome_swipe_liked">Böyle beğenilir.</string>
+    <string name="welcome_swipe_song">Örnek şarkı</string>
+    <string name="welcome_swipe_artist">Yalnız deneme, bir şey değişmez</string>
+    <string name="welcome_lists_title">Listelerin de gelsin.</string>
+    <string name="welcome_lists_text">Başka uygulamadaki listenin bağlantısını yapıştır, şarkıları bulalım. İstersen sonra da yaparsın.</string>
+    <string name="welcome_lists_from">Spotify, Apple Music, Deezer ya da CSV</string>
+    <plurals name="welcome_lists_done">
+        <item quantity="one">%d liste kitaplığında. Bir tane daha getirebilirsin.</item>
+        <item quantity="other">%d liste kitaplığında. Bir tane daha getirebilirsin.</item>
+    </plurals>
+    <string name="welcome_keys_title">Daha iyisi için.</string>
+    <string name="welcome_keys_text">İkisi de isteğe bağlı ve ücretsiz. Girmesen de her şey çalışır, Ayarlar’dan sonra da eklenir.</string>
+    <string name="welcome_deepl">Şarkı sözlerinde çok daha doğal çeviri</string>
+    <string name="welcome_youtube">YouTube listelerini açmak için</string>
+    <string name="welcome_online_title">Aklına gelen şarkı.</string>
+    <string name="welcome_online_text">Ara, hemen dinle, beğendiğini telefonuna indir. Hesap da anahtar da gerekmez.</string>
+    <string name="welcome_finish">Dinlemeye başla</string>
+    <string name="dismiss">Vazgeç</string>
+    <string name="not_now">Şimdi değil</string>
+    <string name="show_welcome">Karşılamayı baştan oynat</string>
+
+    <!-- Ayarlar ve API anahtarı -->
+    <string name="settings">Ayarlar</string>
+    <string name="settings_other">Diğer</string>
+    <string name="engine_test_about">İndirme motorunu ölçen ekran</string>
+    <string name="key_title">YouTube anahtarı (isteğe bağlı)</string>
+    <string name="key_set">Kayıtlı</string>
+    <string name="key_unset">Gerekmiyor; eklersen arama için yedek yol olur</string>
+    <string name="key_intro">Arama ve dinleme anahtarsız çalışır. Kendi ücretsiz anahtarını eklersen, YouTube araması aksadığında yedek yol olarak kullanılır (günde 100 arama).</string>
+    <string name="key_works">Anahtar çalışıyor</string>
+    <string name="key_saved">Anahtar kayıtlı</string>
+    <string name="searches_left">Bugün %1$d arama hakkın kaldı</string>
+    <string name="key_step_1">Google Cloud’da yalnız bu uygulama için yeni bir proje aç.</string>
+    <string name="key_step_2">O projede “YouTube Data API v3”ü bul, Etkinleştir’e bas.</string>
+    <string name="key_step_3">Kimlik bilgileri sayfasında API anahtarı oluştur. API kısıtlamalarında yalnız “YouTube Data API v3”ü seç.</string>
+    <string name="key_step_4">Anahtarı kopyala, buraya yapıştır.</string>
+    <string name="open_page">Sayfayı aç</string>
+    <string name="key_field">Anahtar</string>
+    <string name="key_test">Dene ve kaydet</string>
+    <string name="key_testing">Deneniyor…</string>
+    <string name="skip">Atla</string>
+    <string name="key_privacy">Anahtar şifrelenip yalnız bu telefonda saklanır; Google’a yalnız YouTube’da ararken gider. Google hesabın uygulamaya girilmez.</string>
+
+    <!-- Görünüm ve kapaklar -->
+    <string name="settings_look">Görünüm</string>
+    <string name="nav_labels">Alt çubuktaki yazılar</string>
+    <string name="nav_always">Hep görünsün</string>
+    <string name="nav_always_detail">Her simgenin altında adı yazar.</string>
+    <string name="nav_selected">Yalnız seçili</string>
+    <string name="nav_selected_detail">Bulunduğun sekmenin adı yazar.</string>
+    <string name="nav_never">Gizle</string>
+    <string name="nav_never_detail">Yalnız simgeler; çubuk biraz alçalır.</string>
+    <string name="covers_refresh">Kapakları güncelle</string>
+    <string name="covers_running">Kapaklar güncelleniyor…</string>
+    <string name="covers_note">Eksik, küçük ya da kare olmayan kapakları Deezer’daki büyük halleriyle değiştirir. Müzik dosyaların değişmez.</string>
+    <string name="covers_looked">%1$d şarkıya bakıldı</string>
+    <string name="covers_changed">%1$d kapak yenilendi</string>
+    <string name="show_controls">Denetimleri göster</string>
+
+    <string name="languages_all">Bütün dilleri indir</string>
+    <string name="languages_all_running">Diller iniyor, durdurmak için dokun</string>
+    <string name="languages_all_progress">%1$d / %2$d dil indi</string>
+    <string name="languages_all_note">%1$d dil, yaklaşık %2$s GB. Sonra hiçbir şarkıda sormaz.</string>
+    <string name="languages_all_text">%1$d dil daha inecek; telefonda yaklaşık %2$s GB yer kaplar. Wi-Fi’dayken indirmen iyi olur. Uygulama kapanırsa durur, yeniden basınca kaldığı yerden sürer.</string>
+    <string name="languages_all_failed">Yarıda kaldı. İnenler duruyor, devam etmek için dokun.</string>
+    <string name="languages_all_space">Yer yetmiyor: yaklaşık %1$s GB gerekiyor.</string>
+
+    <!-- Şarkı paneli ve satırı çekme -->
+    <string name="swipe_queue">Sıraya ekle</string>
+    <string name="song_menu">Seçenekler</string>
+    <string name="song_menu_of">%1$s: seçenekler</string>
+    <string name="open_album">Albüme git</string>
+    <string name="select_many">Birden çok seç</string>
+    <string name="song_facts">Şarkı bilgileri</string>
+    <string name="song_downloading">İndiriliyor</string>
+    <string name="on_phone">Telefonunda var</string>
+    <string name="like_toggle">Beğen ya da geri al</string>
+    <string name="liked_done">Beğendiklerin güncellendi</string>
+    <string name="unliked_done">Beğendiklerinden çıkarıldı</string>
+    <string name="list_downloaded">Hepsi telefonunda</string>
+    <string name="fact_format">Biçim</string>
+    <string name="fact_played">Çalınma</string>
+    <string name="fact_times">%1$d kez</string>
+    <string name="left_handed">Kadran solda</string>
+    <string name="left_handed_note">Çalma kadranı sol köşeye, sekmeler sağa geçer.</string>
+    <string name="swipe_mini">Oynatıcıda kaydırma</string>
+    <string name="swipe_mini_note">Mini oynatıcıyı sola çekince sonraki, sağa çekince önceki şarkı. Sözlerde denetimler yukarı çekince gelir; dokunmak da yeter.</string>
+    <string name="swipe_rows">Şarkıyı sağa sola çekme</string>
+    <string name="swipe_rows_note">Sağa çekince sıraya ekler, sola çekince beğenir. İkisi üç nokta menüsünde de var.</string>
+
+    <string name="main_lyric">Büyük yazılan</string>
+    <string name="main_lyric_original">Özgün söz</string>
+    <string name="main_lyric_translation">Çeviri</string>
+    <string name="beat_title">Zemin vuruşa uysun</string>
+    <string name="percent">%%%1$d</string>
+    <string name="edit_translation">Çeviriyi düzelt</string>
+    <string name="edit_translation_hint">Türkçesi</string>
+    <string name="edit_translation_note">Yazdığın bu telefonda kalır, üstüne yazılmaz. Boş bırakırsan bu satırın çevirisi görünmez.</string>
+    <string name="lyrics_timing">Sözün zamanı</string>
+
+    <!-- Kapak tasarlama -->
+    <string name="design_cover">Kapağını tasarla</string>
+    <string name="design_pattern">Desen</string>
+    <string name="design_ground">Zemin</string>
+    <string name="design_accent">Desenin rengi</string>
+    <string name="design_text">Listenin adı yazsın</string>
+    <string name="design_photo">Fotoğraf seç</string>
+    <string name="design_save">Kapağı kaydet</string>
+    <string name="design_reset">Şarkıların kapaklarına dön</string>
+    <string name="pattern_plain">Düz</string>
+    <string name="pattern_record">Plak</string>
+    <string name="pattern_arcs">Yaylar</string>
+    <string name="pattern_bars">Çubuklar</string>
+    <string name="pattern_rays">Işınlar</string>
+    <string name="pattern_dots">Noktalar</string>
+    <string name="pattern_wave">Dalga</string>
+    <string name="pattern_covers">Kapaklar</string>
+    <string name="pattern_photo">Fotoğraf</string>
+
+    <!-- Ana ekran widget'ları -->
+    <string name="widget_player">Şimdi çalan</string>
+    <string name="widget_player_about">Çalan şarkının kapağı ve düğmeleri. Boyuna göre biçim değiştirir.</string>
+    <string name="widget_quick">Hızlı çal</string>
+    <string name="widget_quick_about">Tek dokunuşla günün karışımı, beğendiklerin ya da bütün şarkıların.</string>
+    <string name="widget_empty">Müzik’i aç, bir şarkı seç</string>
+    <string name="widget_all">Hepsi, karışık</string>
+
+    <!-- Liste aktarma -->
+    <string name="part_look">Alt çubuk, kaydırmalar, karşılama</string>
+    <string name="part_player">Canlı kapak, ekolayzır, çalma hızı</string>
+    <string name="part_lyrics">Bulma, çeviri, diller</string>
+    <string name="part_online_title">Çevrimiçi ve indirme</string>
+    <string name="part_online">Ses kalitesi, mobil veri</string>
+    <string name="part_library_title">Kitaplık ve yedek</string>
+    <string name="part_library">Yedek al, kopyaları bul, bilgileri tamamla</string>
+    <string name="part_share">Yanındaki telefonla müzik alıp ver</string>
+    <string name="part_update">Yeni sürüm ve otomatik kurulum</string>
+    <string name="part_other">Ölçümler ve YouTube anahtarı</string>
+    <string name="kind_smart">Akıllı liste</string>
+    <string name="smart_about">Akıllı liste · kendini günceller</string>
+    <string name="smart_top">En çok çaldıkların</string>
+    <string name="smart_month">Son 30 günde eklenenler</string>
+    <string name="smart_unheard">Hiç çalınmayanlar</string>
+    <string name="smart_forgotten">Beğenip unuttukların</string>
+    <string name="smart_lossless">Kayıpsız kalitedekiler</string>
+    <string name="smart_empty">Şimdilik bu listeye giren şarkı yok.</string>
+    <string name="dj">DJ</string>
+    <string name="dj_card">Sana göre çalar, arada iki laf eder</string>
+    <string name="dj_intro">Neyi ne zaman dinlediğine, neyi atladığına bakar; dörder şarkılık bölümler hazırlar. Sen durdurana kadar sürer.</string>
+    <string name="dj_start">DJ’i başlat</string>
+    <string name="dj_change">Havayı değiştir</string>
+    <string name="dj_less">Bundan az çal</string>
+    <string name="dj_working">Hazırlanıyor</string>
+    <string name="dj_ask">Ne çalsın?</string>
+    <string name="dj_ask_hint">Sanatçı, tür, yıl ya da ruh hali</string>
+    <string name="dj_ask_send">İste</string>
+    <string name="dj_wish_liked">Beğendiklerim</string>
+    <string name="dj_wish_old">Unuttuklarım</string>
+    <string name="dj_wish_new">Yeni bir şey</string>
+    <string name="dj_wish_90">90’lar</string>
+    <string name="dj_taste">Ne kadar yeni?</string>
+    <string name="dj_taste_familiar">Tanıdık</string>
+    <string name="dj_taste_balanced">Dengeli</string>
+    <string name="dj_taste_new">Yeni</string>
+    <string name="dj_rest">Dinlediğim şarkı tekrar gelmeden önce</string>
+    <plurals name="dj_days">
+        <item quantity="one">%1$d gün</item>
+        <item quantity="other">%1$d gün</item>
+    </plurals>
+    <string name="dj_voice">Konuşsun</string>
+    <string name="dj_voice_note">Bölüm başında kısa bir söz. Telefonun kendi sesiyle, internetsiz.</string>
+    <string name="dj_voice_missing">Telefonda internetsiz Türkçe ses yok, sözler yalnız yazıyla görünür. Android ayarlarında metin okuma bölümünden Türkçeyi indirebilirsin.</string>
+    <string name="dj_voice_settings">Metin okuma ayarları</string>
+    <string name="dj_empty">DJ için yeterli şarkı yok. Telefona en az üç şarkı ekle.</string>
+    <string name="dj_not_found">Buna uygun bir şey bulunamadı. Başka türlü yazmayı dene.</string>
+    <string name="dj_offline">Bu istek kitaplığında yok, aramak için internet gerekiyor.</string>
+    <string name="dj_forget">DJ’in öğrendiklerini sıfırla</string>
+    <string name="dj_forgotten">Sıfırlandı. Dinleme geçmişin duruyor.</string>
+    <string name="dj_morning">Günaydın.</string>
+    <string name="dj_day">Selam.</string>
+    <string name="dj_evening">İyi akşamlar.</string>
+    <string name="dj_night">Geç saat oldu, sessizce başlayalım.</string>
+    <string-array name="dj_now">
+        <item>Bu saatlerde en çok açtığın isim %1$s. Onunla başlayalım.</item>
+        <item>Günün bu vaktinde hep aynı isme dönüyorsun: %1$s.</item>
+        <item>Saat bu olunca aklına gelen isim belli. Karşında %1$s.</item>
+    </string-array>
+    <string-array name="dj_now_plain">
+        <item>Bu saatlerde dinlemeyi sevdiklerinle sürüyoruz.</item>
+        <item>Günün bu vaktine alıştığın sesler geliyor.</item>
+    </string-array>
+    <string-array name="dj_repeat">
+        <item>Şunu son iki haftada %2$d kez açmışsın: %1$s. Bir kez daha.</item>
+        <item>Son günlerde elinden düşmeyenler. Sırada %1$s, iki haftada %2$d kez.</item>
+    </string-array>
+    <string-array name="dj_repeat_plain">
+        <item>Son günlerde elinden düşmeyenlerle devam.</item>
+    </string-array>
+    <string-array name="dj_throwback">
+        <item>Bunları özlemiş olabilirsin. İlk şarkıyı en son %2$d ay önce açmışsın: %1$s.</item>
+        <item>Biraz geriye gidelim. %1$s, en son %2$d ay önce.</item>
+    </string-array>
+    <string-array name="dj_throwback_plain">
+        <item>Bir süredir açmadığın ama sevdiğin şarkılar.</item>
+        <item>Biraz geriye gidelim.</item>
+    </string-array>
+    <string-array name="dj_artist">
+        <item>Birkaç şarkı boyunca sahne onun: %1$s.</item>
+        <item>Şimdi tek bir isim: %1$s.</item>
+    </string-array>
+    <string-array name="dj_liked">
+        <item>Kalp bıraktığın şarkılardan bir demet.</item>
+        <item>Bunları bir zamanlar beğenmiştin. Bakalım hâlâ öyle mi?</item>
+    </string-array>
+    <string-array name="dj_unheard">
+        <item>Bunlar telefonunda duruyor ama hiç çalmadın. Şans verelim.</item>
+        <item>Kitaplığında tozlanan şarkılar var. İlk kez açıyoruz.</item>
+    </string-array>
+    <string-array name="dj_decade">
+        <item>Zamanda küçük bir yolculuk. Yıl %1$d ve sonrası.</item>
+        <item>Takvimi geri alıyorum: %1$d ile başlayan yıllar.</item>
+    </string-array>
+    <string-array name="dj_discover">
+        <item>Şimdi yeni bir şey. Bunlar %1$s dinleyenlerin de sevdiği, senin hiç açmadığın şarkılar.</item>
+        <item>Keşif zamanı. Çıkış noktamız %1$s, gerisi sana yeni.</item>
+    </string-array>
+    <string-array name="dj_discover_plain">
+        <item>Keşif zamanı. Bunları daha önce hiç açmadın.</item>
+    </string-array>
+    <string-array name="dj_release">
+        <item>Taze çıkanlar. İlk sırada %1$s.</item>
+        <item>Sevdiğin isimlerden yeni şarkılar var. Önce %1$s.</item>
+    </string-array>
+    <string-array name="dj_request">
+        <item>İsteğini aldım: %1$s.</item>
+        <item>Hemen geliyor: %1$s.</item>
+    </string-array>
+    <string-array name="dj_changed">
+        <item>Bu tutmadı, değiştiriyorum.</item>
+        <item>Tamam, başka bir şey deneyelim.</item>
+    </string-array>
+    <string name="dj_about_place">Kısa bilgi: %1$s, kuruluş %2$d, %3$s.</string>
+    <string name="dj_about_year">Kısa bilgi: %1$s, kuruluş %2$d.</string>
+    <string name="dj_title_now">Bu saatlerde</string>
+    <string name="dj_title_repeat">Elinden düşmeyenler</string>
+    <string name="dj_title_throwback">Özlediklerin</string>
+    <string name="dj_title_liked">Beğendiklerinden</string>
+    <string name="dj_title_unheard">İlk kez</string>
+    <string name="dj_title_decade">%1$d ve sonrası</string>
+    <string name="dj_title_discover">Keşif</string>
+    <string name="dj_title_release">Yeni çıkanlar</string>
+    <string name="sound_title">Ses ve hız</string>
+    <string name="sound_note">Eşit ses, zenginleştirme, bas, tiz ve hız</string>
+    <string name="eq_on">Ekolayzır</string>
+    <string name="eq_note">Kapalıyken ses hiç değişmeden çalar. Noktaları yukarı aşağı çek.</string>
+    <string name="eq_band">%1$s hertz</string>
+    <string name="eq_flat">Düz</string>
+    <string name="eq_bass">Bas</string>
+    <string name="eq_vocal">Vokal</string>
+    <string name="eq_bright">Parlak</string>
+    <string name="eq_rock">Rock</string>
+    <string name="eq_electronic">Elektronik</string>
+    <string name="eq_acoustic">Akustik</string>
+    <string name="eq_small">Telefon hoparlörü</string>
+    <string name="treble_on">Ses zenginleştirme</string>
+    <string name="treble_note">Sıkıştırılmış şarkının kaybettiği tizleri şarkının kendi sesinden, abartmadan yeniden kurar. Kayıpsız dosyaya dokunmaz.</string>
+    <string name="treble_working">Bu şarkının %1$sHz üstü kesik, şu an tamamlanıyor.</string>
+    <string name="level_title">Eşit ses</string>
+    <string name="level_off">Kapalı</string>
+    <string name="level_quiet">Kısık</string>
+    <string name="level_normal">Normal</string>
+    <string name="level_loud">Yüksek</string>
+    <string name="level_note">Kısık ve yüksek kaydedilmiş şarkılar aynı duyulur. Albüm sırayla çalarken şarkıların arasındaki fark korunur. Dosyalar değişmez.</string>
+    <string name="level_progress">%1$d / %2$d şarkı ölçüldü. Kalanlar şarjdayken ölçülür.</string>
+    <string name="level_now">Şimdi ölç</string>
+    <string name="level_stop">Durdur</string>
+    <string name="speed_title">Çalma hızı</string>
+    <string name="speed_note">Sesin tonu değişmez. Uygulama kapanınca normale döner.</string>
+    <string name="care_title">Yedek ve bakım</string>
+    <string name="backup_save">Yedek al</string>
+    <string name="backup_note">Listeler, beğeniler, dinleme geçmişi, takip ettiklerin ve ayarlar tek dosyada. Müzikler ve anahtarlar girmez.</string>
+    <string name="backup_working">Çalışıyor</string>
+    <string name="backup_saved">Yedek kaydedildi</string>
+    <string name="backup_restore">Yedeği geri yükle</string>
+    <string name="backup_restore_note">Var olanların üstüne eklenir, hiçbir şey silinmez</string>
+    <string name="backup_ask">Yedekteki listeler ve beğeniler buradakilere eklenir, ayarlar yedektekiyle değişir. Müzik dosyaları telefonda yoksa önce onları kopyalayıp kitaplığı tarat.</string>
+    <string name="backup_pick">Dosya seç</string>
+    <string name="backup_not">Bu dosya Müzik yedeği değil</string>
+    <string name="backup_failed">Dosya açılamadı</string>
+    <string name="backup_restored">%1$d şarkının izi ve %2$d liste geri geldi.</string>
+    <string name="backup_missing">%1$d şarkı bu telefonda yok.</string>
+    <string name="twins_title">Kopya şarkılar</string>
+    <string name="twins_note">Aynı şarkının fazladan dosyalarını bul</string>
+    <string name="twins_about">En iyi kalitedeki kalır. Listelerin ve dinleme geçmişin ona geçer. Silmeden önce Android sana sorar.</string>
+    <string name="twins_searching">Aranıyor</string>
+    <string name="twins_none">Kopya şarkı yok.</string>
+    <string name="twins_delete">%1$d fazlalığı sil, %2$s</string>
+    <string name="twins_keep">Kalır</string>
+    <string name="twins_goes">Silinir</string>
+    <string name="twins_leave">Dokunma</string>
+    <string name="twins_include">Ekle</string>
+    <string name="edit_song">Bilgileri düzenle</string>
+    <string name="edit_title">Şarkı adı</string>
+    <string name="edit_artist">Sanatçı</string>
+    <string name="edit_album">Albüm</string>
+    <string name="edit_note">Yalnız bu uygulamada değişir, dosyaya dokunulmaz.</string>
+    <string name="edit_save">Kaydet</string>
+    <string name="delete_song">Telefondan sil</string>
+    <string name="song_deleted">Şarkı silindi</string>
+    <string name="lyrics_load">Sözü dosyadan al</string>
+    <string name="lyrics_save">Sözü dosyaya kaydet</string>
+    <string name="lyrics_loaded">Söz dosyadan alındı</string>
+    <string name="lyrics_load_failed">Bu dosyada söz bulunamadı</string>
+    <string name="lyrics_saved">Söz kaydedildi</string>
+    <string name="search_lyrics">Sözlerinde geçiyor</string>
+    <string name="share_title">Yaklaştırıp paylaş</string>
+    <string name="share_lead">İki telefonda da Müzik açık olsun. Arkalarını birbirine yaklaştır.</string>
+    <string name="share_how">Uç uca değil, sırt sırta: NFC telefonun arkasında. Bulamazsa yavaşça kaydır, kılıf kalınsa çıkar.</string>
+    <string name="share_how_wifi">Şarkılar iki telefonun kendi arasında kurduğu ağdan gider. İnternet harcanmaz.</string>
+    <string name="share_looking">Telefon aranıyor</string>
+    <string name="share_nfc_off">NFC kapalı</string>
+    <string name="share_nfc_on">NFC’yi aç</string>
+    <string name="share_no_nfc">Bu telefonda NFC yok.</string>
+    <string name="share_off">Yaklaştırma Ayarlar’dan kapatılmış.</string>
+    <string name="share_turn_on">Aç</string>
+    <string name="share_setting">Yaklaşan telefonu bul</string>
+    <string name="share_setting_note">Uygulama açıkken Müzik açık bir telefon değerse paylaşma ekranı gelir</string>
+    <string name="share_send">Gönder</string>
+    <string name="share_receive">Al</string>
+    <string name="share_choose">Ne yapalım?</string>
+    <string name="share_both_want">İkiniz de Al dediniz. Biriniz Gönder’e dokunsun.</string>
+    <string name="share_linking">Bağlanıyor</string>
+    <string name="share_linked">Bağlandı</string>
+    <string name="share_pick">Ne gönderilsin?</string>
+    <string name="share_asked">%1$s senden müzik istiyor</string>
+    <string name="share_playing">Şimdi çalan</string>
+    <string name="share_send_count">%1$d şarkıyı gönder</string>
+    <string name="share_nothing">Listen yok. Bir şarkı çal, onu gönderebilirsin.</string>
+    <string name="share_waiting">%1$s seçiyor</string>
+    <string name="share_waiting_note">Gönder’e dokununca şarkılar gelmeye başlar.</string>
+    <string name="share_asking">%1$s bekleniyor</string>
+    <string name="share_asking_note">%1$d şarkı hazır, karşıdan onay gelince gider.</string>
+    <string name="share_incoming">%1$s sana müzik gönderiyor</string>
+    <string name="share_incoming_note">%1$d şarkı, %2$s</string>
+    <string name="share_refuse">İstemiyorum</string>
+    <string name="share_sending">Gönderiliyor</string>
+    <string name="share_receiving">Alınıyor</string>
+    <string name="share_progress">%1$d / %2$d · %3$s / %4$s</string>
+    <string name="share_keep_open">Bitene dek iki telefon da yakında ve uygulama açık kalsın.</string>
+    <string name="share_sent">%1$d şarkı gitti</string>
+    <string name="share_got">%1$d şarkı geldi</string>
+    <string name="share_owned">%1$d şarkı zaten vardı</string>
+    <string name="share_missed">%1$d şarkı aktarılamadı</string>
+    <string name="share_more">Başka bir şey</string>
+    <string name="share_done">Bitti</string>
+    <string name="share_cancel">Vazgeç</string>
+    <string name="share_retry">Yeniden dene</string>
+    <string name="share_open_settings">Ayarları aç</string>
+    <string name="share_problem_permission">Telefonun yakındaki cihazlara bağlanma izni yok.</string>
+    <string name="share_problem_wifi">Wi-Fi kapalı. Bir ağa bağlı olman gerekmez, açık olması yeter.</string>
+    <string name="share_problem_link">Bağlanamadı. Telefonları yeniden yaklaştır.</string>
+    <string name="share_problem_lost">Bağlantı koptu. Telefonları yeniden yaklaştır.</string>
+    <string name="share_problem_refused">Karşıdaki istemedi.</string>
+    <string name="share_problem_space">Telefonda yer kalmadı.</string>
+    <string name="settings_update">Güncelleme</string>
+    <string name="auto_update">Otomatik güncelle</string>
+    <string name="auto_update_note">Yeni sürümü Wi-Fi’deyken indirir. İlkini sen onaylarsın, sonrakiler müzik çalmazken kendiliğinden kurulur.</string>
+    <string name="update_check">Yeni sürüme bak</string>
+    <string name="update_installed">Kurulu sürüm %1$s</string>
+    <string name="update_checking">Bakılıyor</string>
+    <string name="update_latest">En yeni sürüm kurulu: %1$s</string>
+    <string name="update_loading">%1$s iniyor, yüzde %2$d</string>
+    <string name="update_ready">%1$s hazır</string>
+    <string name="update_install">Kur</string>
+    <string name="update_installing">Kuruluyor</string>
+    <string name="update_restart_note">Kurulurken müzik durur, uygulama kapanır.</string>
+    <string name="update_offline">Bakılamadı. İnternet bağlantını kontrol et.</string>
+    <string name="update_failed">İnen dosya doğrulanamadı, kurulmadı.</string>
+    <string name="update_allow">Android önce Müzik’in uygulama kurmasına izin vermeni istiyor. Açılan sayfada izni aç, geri dönüp yeniden Kur’a dokun.</string>
+    <string name="transfer_title">Listeni getir</string>
+    <string name="transfer_short">Listeni getir</string>
+    <string name="transfer_about">Başka bir uygulamadaki listenin paylaşım bağlantısını yapıştır. Liste herkese açık olmalı.</string>
+    <string name="transfer_field">Bağlantı ya da şarkı listesi</string>
+    <string name="transfer_go">Listeyi oku</string>
+    <string name="transfer_file">Dosyadan al</string>
+    <string name="transfer_other">Bağlantısı olmayan liste için şarkıları her satıra “Sanatçı - Şarkı” diye yapıştır ya da CSV dosyası seç.</string>
+    <string name="transfer_reading">Liste okunuyor</string>
+    <string name="transfer_matching">Şarkılar bulunuyor, %1$d / %2$d</string>
+    <string name="transfer_found">%2$d şarkının %1$d tanesi bulundu</string>
+    <string name="transfer_owned">Telefonunda</string>
+    <string name="transfer_missing">Bulunamadı</string>
+    <string name="transfer_name">Listenin adı</string>
+    <string name="transfer_default">Aktarılan liste</string>
+    <string name="transfer_save">Kitaplığa ekle</string>
+    <string name="transfer_part">Bağlantıdan yalnız ilk %1$d şarkı okunabildi. Tamamı için listeyi CSV olarak dışa aktarıp dosyadan al.</string>
+    <string name="transfer_unknown">Bu bağlantı tanınmadı. Spotify, Apple Music, Deezer ve YouTube listeleri okunur.</string>
+    <string name="transfer_private">Liste açılamadı. Gizli olabilir; paylaşım ayarını herkese açık yapıp yeniden dene.</string>
+    <string name="transfer_offline">Ulaşılamadı. İnterneti denetleyip yeniden dene.</string>
+    <string name="transfer_empty">Okunacak şarkı bulunamadı.</string>
+
+    <!-- Çeviriyi yenile -->
+    <string name="redo_translation">Çeviriyi yenile</string>
+    <string name="model_quality">DeepL, en iyi</string>
+    <string name="model_quality_note">En doğal çeviri. Birkaç saniye sürebilir.</string>
+    <string name="model_fast">DeepL, hızlı</string>
+    <string name="model_fast_note">Başka bir model; bazen başka sözcükler seçer.</string>
+    <string name="model_phone">Telefonda</string>
+    <string name="model_phone_note">İnternetsiz çalışır, söz telefondan çıkmaz.</string>
+    <string name="model_locked">Önce DeepL anahtarını gir</string>
+    <string name="model_now">Şu anki</string>
+    <string name="redo_note">Seçtiğin, sonraki şarkılarda da kullanılır. Yenisi gelmezse şimdiki çeviri kalır.</string>
+    <string name="redo_note_edited">Bu şarkıda elle düzelttiğin satırlar da yenilenir. Yenisi gelmezse şimdiki çeviri kalır.</string>
+    <string name="redo_done">Çeviri yenilendi</string>
+    <string name="redo_quota">DeepL’de bu ayki hakkın bitti. Telefonda çevirmeyi seçebilirsin.</string>
+
+    <!-- DeepL -->
+    <string name="deepl_title">DeepL ile çeviri</string>
+    <string name="deepl_on">Açık: sözler DeepL’de çevrilir</string>
+    <string name="deepl_off">Kapalı: çeviri telefonda yapılır</string>
+    <string name="deepl_intro">Kendi ücretsiz anahtarınla sözler çok daha doğal çevrilir. Ayda 500.000 karakter ücretsizdir, bu yaklaşık 400 şarkı eder. İnternet yoksa ya da hakkın biterse çeviri telefonda yapılır. Bir kez çevrilen söz telefonunda kalır, internetsiz de açılır.</string>
+    <string name="deepl_step_1">deepl.com’da hesap aç ve “DeepL API Free” planını seç.</string>
+    <string name="deepl_step_2">Hesabında “API Keys” sayfasını aç, anahtarı kopyala. Ücretsiz anahtar :fx ile biter.</string>
+    <string name="deepl_step_3">Aşağıya yapıştır, dene ve kaydet.</string>
+    <string name="deepl_used">Bu ay %1$s / %2$s karakter</string>
+    <string name="deepl_bad">DeepL bu anahtarı kabul etmedi. Eksik kopyalanmış olabilir.</string>
+    <string name="deepl_offline">DeepL’ye ulaşılamadı. İnterneti denetle.</string>
+    <string name="deepl_empty">Önce anahtarı yapıştır.</string>
+    <string name="deepl_privacy">Anahtar telefonunda şifreli durur. Çevrilen şarkının sözleri DeepL’ye gider; elle düzelttiğin satırlara dokunulmaz.</string>
+
+    <!-- Sana özel -->
+    <string name="for_you">Sana özel</string>
+    <string name="mix_daily">Günün karışımı</string>
+    <string name="mix_daily_about">Sevdiklerin, unuttukların ve hiç açmadıkların. Yarın yenisi gelir.</string>
+    <string name="mix_hours">Bu saatlerin müziği</string>
+    <string name="mix_hours_about">Günün bu vaktinde en çok çaldıkların</string>
+    <string name="mix_unheard">Hiç çalmadıkların</string>
+    <string name="mix_unheard_about">Telefonunda duruyor, sırasını bekliyor</string>
+    <string name="mix_artist">%1$s karışımı</string>
+    <string name="mix_artist_about">Onu dinlediğin günlerde yanında çalanlarla</string>
+    <string name="mix_repeat">Dilinden düşmeyenler</string>
+    <string name="mix_repeat_about">Son iki haftada en çok döndüklerin</string>
+    <string name="mix_liked">Beğendiklerin, karışık</string>
+    <string name="mix_liked_about">Kalp verdiklerinden her gün başka bir sıra</string>
+    <string name="mix_capsule">Zaman kapsülü</string>
+    <string name="mix_capsule_about">Bir zamanlar severdin, iki aydır açmadın</string>
+    <string name="mix_added">Yeni gelenler</string>
+    <string name="mix_added_about">Son haftalarda kitaplığına eklenenler</string>
+    <string name="mix_decade_a">%1$s’lar</string>
+    <string name="mix_decade_e">%1$s’ler</string>
+    <string name="mix_decade_about">Kitaplığındaki o yılların şarkıları</string>
+    <string name="mix_short">Yarım saatlik mola</string>
+    <string name="mix_short_about">Sevdiklerinden tam 30 dakika</string>
+    <string name="mix_long">Uzun yol</string>
+    <string name="mix_long_about">İki buçuk saat, hiç dokunmadan</string>
+    <string name="follow">Takip et</string>
+    <string name="following">Takiptesin</string>
+    <string name="following_shelf">Takip ettiklerin</string>
+    <string name="nothing_playing">Bir şarkı seç, burada çalsın.</string>
+    <string name="from_library">Kitaplığından</string>
+    <string name="discover_new">Keşfet</string>
+    <string name="discovery">Haftanın keşfi</string>
+    <string name="discovery_about">Zevkine yakın başka sanatçılar. Her hafta yenilenir.</string>
+    <string name="artist_radio">%1$s radyosu</string>
+    <string name="artist_radio_about">O ve ona benzeyenler, hep başka bir sıra</string>
+    <string name="mix_keep">Liste olarak sakla</string>
+    <string name="fresh_releases">Sanatçılarından yeni</string>
+    <string name="new_artists">Bunları da sevebilirsin</string>
+    <string name="stats_week">Hafta</string>
+    <string name="stats_month">Ay</string>
+    <string name="stats_year">Yıl</string>
+    <string name="stats_month_title">Son 30 günde dinledin</string>
+    <string name="stats_year_title">Son 12 ayda dinledin</string>
+    <string name="stats_month_more">Önceki 30 günden %1$s fazla</string>
+    <string name="stats_month_less">Önceki 30 günden %1$s az</string>
+    <string name="stats_year_more">Önceki yıldan %1$s fazla</string>
+    <string name="stats_year_less">Önceki yıldan %1$s az</string>
+    <string name="stats_plays">%1$d dinleme, %2$d ayrı şarkı</string>
+    <string name="stats_hour">En çok saat %1$02d.00 ile %2$02d.00 arasında dinliyorsun</string>
+    <string name="week_title">Bu hafta dinledin</string>
+    <string name="week_top">En çok: %1$s</string>
+    <string name="week_more">Geçen haftadan %1$s fazla</string>
+    <string name="week_less">Geçen haftadan %1$s az</string>
+    <string name="week_artists">En çok dinlediğin sanatçılar</string>
+    <string name="week_songs">En çok dinlediğin şarkılar</string>
+    <string name="streak">%1$d gün üst üste</string>
+    <string name="streak_long">%1$d gündür her gün müzik dinliyorsun</string>
+    <string name="fact_songs">şarkı</string>
+    <string name="fact_hours">saat</string>
+    <string name="fact_artists">sanatçı</string>
+
+    <!-- Sanatçı rafları -->
+    <string name="artist_popular">Popüler</string>
+    <string name="artist_your_songs">Kitaplığındaki şarkılar</string>
+    <string name="artist_latest">Son çıkan</string>
+    <string name="artist_releases">Albümler</string>
+    <string name="artist_singles">Tekliler ve EP’ler</string>
+    <string name="artist_collections">Derleme ve canlı</string>
+    <string name="artist_related">Benzer sanatçılar</string>
+    <string name="kind_single">Tekli</string>
+    <string name="kind_ep">EP</string>
+    <string name="kind_collection">Derleme</string>
+
+    <!-- Kitaplık -->
+    <string name="library_all">Bütün şarkılar</string>
+    <string name="library_clear">Süzgeci kaldır</string>
+    <string name="library_recent">Son dinlenen</string>
+    <string name="library_grid">Izgara görünümü</string>
+    <string name="library_list">Liste görünümü</string>
+    <string name="kind_playlist">Liste</string>
+    <string name="kind_album">Albüm</string>
+    <string name="kind_artist">Sanatçı</string>
+    <string name="kind_pinned">Sabit</string>
+    <string name="updated_today">Bugün güncellendi</string>
+    <plurals name="updated_days">
+        <item quantity="one">%d gün önce güncellendi</item>
+        <item quantity="other">%d gün önce güncellendi</item>
+    </plurals>
+    <string name="queue_all">Hepsini sıraya ekle</string>
+
+    <!-- Büyüyen kartlar -->
+    <string name="output_phone">Bu telefon</string>
+    <string name="output_wired">Kablolu kulaklık</string>
+    <string name="output_bluetooth">Bluetooth ile bağlı</string>
+    <string name="output_other">Bağlı cihaz</string>
+    <string name="battery">Şarj</string>
+    <string name="battery_level">Kulaklık şarjı yüzde %1$d</string>
+    <string name="battery_unknown">Şarj bilgisi okunamadı. Bu kulaklık bildirmiyor ya da telefon uygulamalara göstermiyor olabilir.</string>
+    <string name="battery_permission">Şarjını görebilmek için “Yakındaki cihazlar” izni gerekiyor. Yalnız bağlı kulaklığın için kullanılır.</string>
+    <string name="battery_show">İzin ver</string>
+    <string name="volume">Ses düzeyi</string>
+    <string name="switch_output">Başka cihaza geç</string>
+    <string name="quality_note_online">YouTube’dan çalıyor. Kalitesini Ayarlar’dan seçebilirsin.</string>
+    <string name="quality_note_hires">Kayıpsız ve CD’den daha ayrıntılı kayıt.</string>
+    <string name="quality_note_lossless">Kayıpsız: kaydın hiçbir parçası atılmamış.</string>
+    <string name="quality_note_lossy">Yer kaplamasın diye sıkıştırılmış ses.</string>
+    <string name="quality_bitrate">Bit hızı</string>
+    <string name="quality_rate">Örnekleme</string>
+    <string name="quality_bits">Derinlik</string>
+    <string name="quality_size">Boyut</string>
+    <string name="quality_album">Albüm</string>
+    <string name="quality_folder">Klasör</string>
+    <string name="bits">%1$d bit</string>
+
+    <!-- Karıştırma biçimleri -->
+    <string name="shuffle_none">Sırayla</string>
+    <string name="shuffle_smart">Akıllı</string>
+    <string name="shuffle_pure">Tam rastgele</string>
+    <string name="shuffle_discover">Keşfet</string>
+    <string name="shuffle_favorites">Sevdiklerin</string>
+    <string name="shuffle_fresh">Yeniler</string>
+    <string name="shuffle_none_detail">Şarkılar listedeki sırasıyla çalar.</string>
+    <string name="shuffle_smart_detail">Aynı sanatçı üst üste gelmez, az önce dinlediklerin sona kalır.</string>
+    <string name="shuffle_pure_detail">Hiç kural yok; aynı sanatçı üst üste gelebilir.</string>
+    <string name="shuffle_discover_detail">Az dinlediğin şarkılar öne çıkar.</string>
+    <string name="shuffle_favorites_detail">Beğendiklerin ve çok dinlediklerin öne çıkar.</string>
+    <string name="shuffle_fresh_detail">Son eklediklerin öne çıkar.</string>
+
+    <!-- Etiketleme -->
+    <string name="settings_tags">Şarkı bilgileri</string>
+    <string name="complete_tags">Eksik bilgileri tamamla</string>
+    <string name="complete_tags_note">Sanatçısı, albümü ya da kapağı olmayan şarkılar Deezer’da aranır; yalnız şarkının adı gider. Müzik dosyaların değişmez.</string>
+    <string name="tag_now">Şimdi tamamla</string>
+    <string name="tagging">Tamamlanıyor…</string>
+    <plurals name="untagged">
+        <item quantity="one">%d şarkının bilgisi eksik</item>
+        <item quantity="other">%d şarkının bilgisi eksik</item>
+    </plurals>
+
+    <!-- Oynatıcı ayarları -->
+    <string name="settings_player">Oynatıcı</string>
+    <string name="living_cover">Canlı kapak</string>
+    <string name="living_cover_note">Şarkı çalarken kapak ve zemin yavaşça hareket eder. Kapatınca pil biraz daha az harcanır.</string>
+
+    <!-- Çevrimiçi kalite -->
+    <string name="settings_quality">Çevrimiçi ses kalitesi</string>
+    <string name="quality_wifi">Wi-Fi’de</string>
+    <string name="quality_mobile">Mobil veride</string>
+    <string name="quality_high">En yüksek</string>
+    <string name="quality_high_detail">Videonun en iyi sesi, çoğunlukla Opus 160 kbps. Dakikada yaklaşık 1,2 MB</string>
+    <string name="quality_normal">Dengeli</string>
+    <string name="quality_normal_detail">AAC 128 kbps. Dakikada yaklaşık 1 MB</string>
+    <string name="quality_low">Veri tasarrufu</string>
+    <string name="quality_low_detail">50–70 kbps. Dakikada yaklaşık 0,5 MB</string>
+    <string name="quality_note">Sonraki çalınan şarkıdan başlayarak geçerli olur. YouTube kayıpsız ses vermez.</string>
+
+    <!-- Şarkı sözleri -->
+    <string name="settings_lyrics">Şarkı sözleri</string>
+    <string name="main_translator">Ana çeviri motoru</string>
+    <string name="lyrics_files">Sözleri müzik klasörüne kaydet</string>
+    <string name="lyrics_files_note">Telefondaki şarkının sözü, şarkının yanına aynı adla .lrc dosyası olarak yazılır. Başka müzik uygulamaları da okur.</string>
+    <string name="find_lyrics">Sözleri internetten bul</string>
+    <string name="find_lyrics_note">lrclib.net’e yalnız şarkının ve sanatçının adı gider. Bulunan söz telefona kaydedilir, internetsiz de açılır.</string>
+    <string name="lyrics_open">Sözleri göster</string>
+    <string name="lyrics_close">Kapağı göster</string>
+    <string name="lyrics_untimed">Bu sözlerin zamanlaması yok; kendin kaydırabilirsin.</string>
+    <string name="lyrics_searching">Söz aranıyor</string>
+    <string name="lyrics_instrumental">Bu parça sözsüz</string>
+    <string name="lyrics_offline">Söz için internet gerekiyor. Bir kez bulununca telefonda kalır.</string>
+    <string name="lyrics_none">Bu şarkının sözü bulunamadı</string>
+    <string name="lyrics_search">Yeniden ara</string>
+    <string name="lyrics_jump">Buradan çal</string>
+    <string name="lyrics_options">Söz seçenekleri</string>
+    <string name="lyrics_later">Geciktir</string>
+    <string name="lyrics_earlier">Öne al</string>
+    <string name="seconds">%1$s sn</string>
+    <string name="lyrics_other">Sözün başka sürümünü dene</string>
+    <string name="lyrics_no_other">Başka zamanlanmış söz bulunamadı</string>
+    <string name="lyrics_wrong">Bu sözler yanlış, kaldır</string>
+
+    <!-- Söz çevirisi -->
+    <string name="translate_on">Türkçeye çevir</string>
+    <string name="translate_off">Çeviriyi kapat</string>
+    <string name="and">" ve "</string>
+    <string name="languages_title">Dil paketi gerekiyor</string>
+    <string name="languages_text">%1$s telefonuna insin mi? Yaklaşık %2$d MB. Bir kez iner, sonra sözler internetsiz çevrilir.</string>
+    <string name="languages_downloading">İniyor; bitince çeviri kendiliğinden açılır</string>
+    <string name="languages_failed">İnmedi. İnternetini kontrol edip yeniden dene.</string>
+    <string name="languages_installed">Çeviri dilleri</string>
+    <string name="languages_empty">Henüz inen dil yok</string>
+    <string name="languages_delete">İnen diller silinsin mi?</string>
+    <string name="languages_delete_text">Yapılmış çeviriler kalır. Yeni bir şarkı çevrilecekse dil yeniden iner.</string>
+
+    <!-- YouTube -->
+    <string name="youtube">YouTube</string>
+    <string name="search_hint">Şarkı ara ya da bağlantı yapıştır</string>
+    <string name="search_try">“%1$s” dene</string>
+    <string name="best_result">En iyi sonuç</string>
+    <string name="recent_searches">Son aramaların</string>
+    <string name="forget_searches">Temizle</string>
+    <string name="trending">Şu an Türkiye bunu dinliyor</string>
+    <string name="browse">Göz at</string>
+    <string name="genre_pop">Pop</string>
+    <string name="genre_rap">Rap</string>
+    <string name="genre_rock">Rock</string>
+    <string name="genre_electro">Elektronik</string>
+    <string name="genre_rnb">R&amp;B</string>
+    <string name="genre_alternative">Alternatif</string>
+    <string name="genre_dance">Dans</string>
+    <string name="genre_jazz">Caz</string>
+    <string name="genre_classical">Klasik</string>
+    <string name="genre_metal">Metal</string>
+    <string name="genre_soul">Soul ve funk</string>
+    <string name="genre_film">Film ve oyun</string>
+    <string name="search_online_hint">Şarkı, sanatçı ya da albüm yaz. Sonuçlar Deezer kataloğundan ve YouTube’dan gelir, ses YouTube’dan çalar.</string>
+    <string name="search_also_youtube">YouTube’a da bakılıyor</string>
+    <string name="charts">Hazır listeler</string>
+    <string name="chart_apple_tr">Türkiye ilk 50</string>
+    <string name="chart_deezer_tr">Türkiye’de popüler</string>
+    <string name="chart_deezer_world">Dünyada popüler</string>
+    <string name="source_apple">Apple Music</string>
+    <string name="source_deezer">Deezer</string>
+    <string name="chart_download">Tümünü indir</string>
+    <string name="chart_missing">Bu liste henüz alınamadı. İnternete bağlanınca açılır, sonra çevrimdışı da görünür.</string>
+    <string name="search_local">Kitaplığında</string>
+    <string name="load_more">Daha fazla</string>
+    <string name="retry">Yeniden dene</string>
+    <string name="yt_no_key">Önce kendi YouTube anahtarını ekle.</string>
+    <string name="yt_bad_key">Bu anahtar tanınmadı. Eksik kopyalanmış olabilir.</string>
+    <string name="yt_api_disabled">Anahtar doğru ama projede YouTube Data API v3 açık değil. 2. adımı yap, birkaç dakika sonra yeniden dene.</string>
+    <string name="yt_key_blocked">Anahtarın kısıtlamaları izin vermiyor. API kısıtlamalarında “YouTube Data API v3” seçili, uygulama kısıtlaması “Yok” olmalı.</string>
+    <string name="yt_quota">Bugünkü arama hakkı bitti. Saat %1$s’da yenilenir. Bağlantı yapıştırarak eklemeye devam edebilirsin.</string>
+    <string name="yt_busy">YouTube kısa süre beklememizi istiyor. Biraz sonra yeniden dene.</string>
+    <string name="yt_not_found">Bu liste bulunamadı; gizli ya da silinmiş olabilir.</string>
+    <string name="yt_offline">İnternet yok. Telefondaki şarkıların yukarıda.</string>
+    <string name="yt_other">YouTube beklenmeyen bir cevap verdi. Biraz sonra yeniden dene.</string>
+    <string name="video_untitled">Adsız video</string>
+    <string name="video_loading">Video bilgisi getiriliyor</string>
+    <string name="video_unavailable">Kullanılamıyor</string>
+    <string name="download_video">%1$s: indirme sırasına ekle</string>
+    <string name="already_queued">%1$s: zaten sırada ya da kitaplığında</string>
+    <string name="video_more">%1$s: diğer seçenekler</string>
+    <string name="listen">Dinle</string>
+    <string name="listen_online">Listeyi çevrimiçi dinle</string>
+    <string name="queue_video">Sıraya ekle</string>
+    <string name="open_youtube">YouTube’da aç</string>
+    <string name="open_whole_list">Listenin tamamı</string>
+    <string name="youtube_list">YouTube listesi</string>
+    <string name="select_all">Tümünü seç</string>
+    <string name="select_none">Seçimi kaldır</string>
+    <string name="download_selected">%1$d video ekle · %2$s</string>
+    <string name="queued_count">%1$d video sıraya eklendi</string>
+    <string name="added_to_downloads">İndirme sırasına eklendi</string>
+    <string name="already_in_queue">Bu video zaten sırada</string>
+    <string name="already_owned">Bu şarkı zaten kitaplığında</string>
+    <string name="not_youtube_link">Paylaşılan metinde tanınan bir müzik bağlantısı yok</string>
+    <plurals name="downloading_songs">
+        <item quantity="one">%d şarkı iniyor</item>
+        <item quantity="other">%d şarkı iniyor</item>
+    </plurals>
+    <string name="step_resolving">Hazırlanıyor</string>
+    <string name="step_slow">Biraz uzun sürüyor, yedek yol da denenebilir</string>
+    <string name="step_downloading">İndiriliyor</string>
+    <string name="step_processing">Etiket ve kapak ekleniyor</string>
+    <string name="step_importing">Kitaplığa ekleniyor</string>
+    <string name="step_percent">%1$s · %%%2$d</string>
+    <string name="downloads_queue">Sırada</string>
+    <string name="downloads_failed">İnemeyenler</string>
+    <string name="downloads_done">Bitenler</string>
+    <string name="downloads_pause">Duraklat</string>
+    <string name="downloads_resume">Sürdür</string>
+    <string name="downloads_paused">Duraklatıldı; inen kısımlar duruyor</string>
+    <string name="downloads_offline">İnternet yok, bağlanınca sürecek. Kitaplığın çalışmaya devam ediyor.</string>
+    <string name="downloads_rest">YouTube kısa süre beklememizi istiyor. %1$s’da kendiliğinden sürecek.</string>
+    <string name="downloads_clear">Listeyi temizle</string>
+    <string name="cancel_download">%1$s: indirmeyi iptal et</string>
+    <string name="remove">Kaldır</string>
+    <string name="context_downloads">İndirilenler</string>
+    <string name="notice_title">Bir kez hatırlatalım</string>
+    <string name="notice_text">Yalnız indirme hakkın olan içeriği indir. YouTube’un şartları izinsiz indirmeyi yasaklar.</string>
+    <string name="notice_ok">Anladım, indir</string>
+    <string name="settings_download">İndirme</string>
+    <string name="download_quality">İndirme kalitesi</string>
+    <string name="download_compatible">AAC (önerilen)</string>
+    <string name="download_compatible_detail">Yaklaşık 128 kbps, her cihazda açılır, kapağı dosyanın içindedir</string>
+    <string name="sources_title">Kendi kaynakların</string>
+    <string name="sources_note">Kendi müzik sunucundan ya da klasöründen indir</string>
+    <string name="sources_intro">Bir şarkıyı indirirken önce burada eklediklerine bakılır. Orada varsa oradan, yoksa her zamanki gibi iner. Yalnız indirme hakkın olan müzikler için kullan.</string>
+    <string name="sources_kind_subsonic">Müzik sunucusu</string>
+    <string name="sources_kind_folder">Web klasörü</string>
+    <string name="sources_about_subsonic">Subsonic uyumlu sunucular: Navidrome, Airsonic, Gonic. Dosyanın aslı iner, FLAC ise FLAC gelir.</string>
+    <string name="sources_about_folder">Dosyalarını listeleyen bir adres. Dosya adları “Sanatçı - Şarkı” ya da sanatçı klasörünün içinde “01 Şarkı” gibi olmalı.</string>
+    <string name="sources_url">Adres</string>
+    <string name="sources_user">Kullanıcı adı</string>
+    <string name="sources_user_optional">Kullanıcı adı (varsa)</string>
+    <string name="sources_password">Parola</string>
+    <string name="sources_add">Dene ve ekle</string>
+    <string name="sources_testing">Deneniyor</string>
+    <string name="sources_added">Kaynak çalışıyor, eklendi.</string>
+    <string name="sources_bad_address">Bu bir adrese benzemiyor. Örnek: muzik.example.com ya da 192.168.1.20:4533</string>
+    <string name="sources_insecure">İnternetteki bir adres https ile başlamalı. Şifresiz bağlantı yalnız ev ağında kullanılır.</string>
+    <string name="sources_offline">Ulaşılamadı. Adresi ve aynı ağda olduğunu kontrol et.</string>
+    <string name="sources_login">Kullanıcı adı ya da parola yanlış.</string>
+    <string name="sources_wrong_kind">Bu adreste seçtiğin türde bir kaynak yok.</string>
+    <string name="sources_empty">Bu klasörde müzik dosyası bulunamadı.</string>
+    <string name="sources_privacy">Parola telefonda şifreli durur, yedeğe girmez. Kaynağa yalnız şarkı ve sanatçı adı gider.</string>
+    <string name="download_lossless">Kayıpsız (FLAC), bulunursa</string>
+    <string name="download_lossless_detail">Şarkı ve sanatçı adıyla Internet Archive’ın ücretsiz ve izinli kayıtlarında FLAC aranır. Bilinen şarkıların çoğu orada yoktur; bulunamayan Opus olarak iner. Dosyalar 5–10 kat büyüktür.</string>
+    <string name="download_high">Yüksek (Opus)</string>
+    <string name="download_high_detail">Yaklaşık 160 kbps. Kapağı yalnız bu uygulamada görünür</string>
+    <string name="download_wifi">Yalnız Wi-Fi’de indir</string>
+    <string name="download_wifi_detail">Kapalıyken mobil veriyle de iner; şarkı başına yaklaşık 4–5 MB</string>
+
+    <!-- Gezinme ve ekranlar -->
+    <string name="tab_home">Ana</string>
+    <string name="tab_search">Ara</string>
+    <string name="tab_library">Kitaplık</string>
+    <string name="tab_downloads">İndirilenler</string>
+    <string name="continue_listening">Devam et</string>
+    <string name="now_playing">Şimdi çalıyor</string>
+    <string name="good_morning">Günaydın</string>
+    <string name="good_day">İyi günler</string>
+    <string name="good_evening">İyi akşamlar</string>
+    <string name="good_night">İyi geceler</string>
+    <string name="home_empty">Telefonunda henüz şarkı yok. Ara sekmesinde bir şarkı bul ya da Kitaplık’ta listeni getir.</string>
+    <string name="downloads_empty">Henüz bir şey yok. Ara sekmesinden ya da YouTube’un paylaş menüsünden ekleyebilirsin.</string>
+
+    <!-- Kütüphane (Aşama 1, geçici ekran) -->
+    <plurals name="song_count">
+        <item quantity="one">%d şarkı</item>
+        <item quantity="other">%d şarkı</item>
+    </plurals>
+    <string name="clear_search">Aramayı temizle</string>
+    <string name="no_match">Sonuç yok</string>
+    <string name="permission_why">Telefondaki müziği listeleyebilmem için ses dosyalarına erişim izni gerekiyor. Dosyalar telefondan çıkmaz.</string>
+    <string name="permission_refused">İzin verilmedi, bu yüzden şarkılar taranamıyor. “İzin ver” bir şey açmıyorsa Ayarlar’a gir, İzinler → Müzik ve ses → İzin ver’i seç.</string>
+    <string name="permission_grant">İzin ver</string>
+    <string name="open_settings">Telefon ayarları</string>
+    <string name="scan_listing">Müzik dosyaları aranıyor</string>
+    <string name="scan_songs">Şarkılar ekleniyor: %1$d / %2$d</string>
+    <string name="scan_covers">Kapaklar hazırlanıyor: %1$d / %2$d</string>
+    <string name="scan_done">Tarama bitti: %1$d yeni, %2$d güncellendi, %3$d eksik</string>
+    <string name="scan_failed">Tarama yarıda kaldı. Sağ üstteki düğmeyle yeniden dene.</string>
+    <string name="rescan">Yeniden tara</string>
+    <string name="benchmark_run">Arama hızını ölç</string>
+    <string name="benchmark_running">Ölçülüyor…</string>
+    <string name="benchmark_result">5.000 şarkıda arama: ortanca %1$.1f ms, en yavaş %2$.1f ms (hedef 50 ms altı)</string>
+    <string name="file_missing">Dosya bulunamadı</string>
+    <string name="unknown_artist">Bilinmeyen sanatçı</string>
+
+    <string name="engine_test_title">Motor denemesi</string>
+    <string name="engine_versions">yt-dlp %1$s · Python %2$s · QuickJS %3$s</string>
+    <string name="unknown">?</string>
+    <string name="link_label">Video bağlantısı</string>
+    <string name="mode_fast">Hızlı</string>
+    <string name="mode_compat">Uyumlu</string>
+    <string name="resolve">Çöz</string>
+    <string name="download">İndir</string>
+    <string name="cancel">İptal</string>
+    <string name="update_engine">Motoru güncelle</string>
+    <string name="open_elsewhere">Başka uygulamada aç</string>
+    <string name="log_title">Günlük</string>
+    <string name="share_log">Günlüğü paylaş</string>
+    <string name="measurements_title">Ölçümler</string>
+    <string name="share_report">Raporu paylaş (ölçümler + günlük)</string>
+    <string name="share_csv">CSV olarak paylaş</string>
+    <string name="summary_fast">Hızlı: %1$d / %2$d indi, çözümleme ortancası %3$s (hedef 9 / 10 ve 8 sn altı)</string>
+    <string name="summary_compat">Uyumlu: %1$d / %2$d indi, çözümleme ortancası %3$s (hedef en az 3)</string>
+
+    <string name="busy_preparing">Motor hazırlanıyor. İlk açılışta biraz sürer.</string>
+    <string name="busy_updating">Motor güncelleniyor</string>
+    <string name="busy_resolving">Çözümleniyor</string>
+    <string name="busy_downloading">İndiriliyor</string>
+    <string name="busy_cancelling">İptal ediliyor, kalan süreç var mı bakılıyor</string>
+
+    <string name="bad_link">Bağlantı https:// ile başlamalı</string>
+    <string name="engine_updated">Motor güncel</string>
+    <string name="engine_init_failed">Motor açılamadı. Günlüğü paylaş.</string>
+    <string name="engine_update_failed">Motor güncellenemedi. İnterneti kontrol edip “Motoru güncelle”ye bas; eski motorla Hızlı mod ölçülemez.</string>
+    <string name="engine_run_failed">Motor çalıştırılamadı. Günlüğü paylaş.</string>
+    <string name="engine_too_old">Bu motor Hızlı modu tanımıyor, ölçüm sayılmadı. “Motoru güncelle”ye bas.</string>
+    <string name="download_done">İndi. Başka bir müzik çalarda açıp dinle.</string>
+    <string name="resolve_done">Çözüldü</string>
+    <string name="cancel_clean">İptal edildi. 3 saniye sonra çalışan süreç kalmadı.</string>
+    <string name="cancel_dirty">İptal edildi ama geride çalışan süreç kaldı. Günlüğü paylaş.</string>
+
+    <string name="col_action">İşlem</string>
+    <string name="col_mode">Mod</string>
+    <string name="col_network">Ağ</string>
+    <string name="col_video">Video</string>
+    <string name="col_resolve">Çözme</string>
+    <string name="col_total">Toplam</string>
+    <string name="col_format">Biçim</string>
+    <string name="col_size">Boyut</string>
+    <string name="col_exit">Çıkış</string>
+    <string name="col_error">Hata</string>
+    <string name="col_cover">Kapak</string>
+    <string name="col_tags">Etiket</string>
+    <string name="col_leftover">Kalan süreç</string>
+
+    <!-- docs/mimari.md bölüm 5, "Hatalar" tablosu -->
+    <string name="error_format_yok">Bu videonun sesi alınamadı</string>
+    <string name="error_http_403">YouTube isteği reddetti</string>
+    <string name="error_js_yok">İndirme motorunu güncelleyelim</string>
+    <string name="error_bot_kontrolu">YouTube şimdilik izin vermiyor</string>
+    <string name="error_hiz_siniri">YouTube kısa süre beklememizi istiyor</string>
+    <string name="error_yas">Bu video giriş istiyor, indirilemez</string>
+    <string name="error_bolge">Bu video Türkiye’de açık değil</string>
+    <string name="error_yok">Bu video kaldırılmış ya da gizli</string>
+    <string name="error_henuz_yok">Bu video henüz yayınlanmadı</string>
+    <string name="error_yer_yok">Telefonda yer kalmadı</string>
+    <string name="error_ag_yok">İnternet yok, bağlanınca sürecek</string>
+    <string name="error_zaman_asimi">YouTube zamanında cevap vermedi</string>
+    <string name="error_eslesmedi">Bu şarkının YouTube’da güvenilir bir karşılığı bulunamadı</string>
+    <string name="error_bozuk">İnen dosya eksik çıktı, yeniden dene</string>
+    <string name="error_motor_yok">İndirme motoru hazırlanamadı. İnterneti kontrol edip yeniden dene</string>
+    <string name="error_bilinmeyen">İndirilemedi. Günlüğü paylaş</string>
+</resources>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Numara ShareCard.AID ile aynı. -->
+<host-apdu-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/share_title"
+    android:requireDeviceUnlock="true">
+    <aid-group
+        android:category="other"
+        android:description="@string/share_title">
+        <aid-filter android:name="F04D555A494B01" />
+    </aid-group>
+</host-apdu-service>

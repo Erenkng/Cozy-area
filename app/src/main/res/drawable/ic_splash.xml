@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sistemin açılış ekranı. Animasyonu telefonun kendisi çizer; uygulama arkada yüklenirken takılmaz: plak büyüyerek gelir,
+     dönerken olukları çizilir, yavaşlayıp durur. Son hali ui/components/LogoMark.kt ile aynı. -->
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:ignore="VectorRaster">
+    <aapt:attr name="android:drawable">
+        <vector
+            android:width="288dp"
+            android:height="288dp"
+            android:viewportWidth="288"
+            android:viewportHeight="288">
+            <group
+                android:name="record"
+                android:pivotX="144"
+                android:pivotY="144">
+                <path
+                    android:fillColor="#F6F1E7"
+                    android:fillType="evenOdd"
+                    android:pathData="M92,144 A52,52 0 1,1 196,144 A52,52 0 1,1 92,144 Z M128.4,144 A15.6,15.6 0 1,1 159.6,144 A15.6,15.6 0 1,1 128.4,144 Z" />
+                <path
+                    android:name="outer"
+                    android:pathData="M144,108.64 A35.36,35.36 0 0,1 144,179.36"
+                    android:strokeColor="@color/background"
+                    android:strokeWidth="4.99"
+                    android:trimPathEnd="0" />
+                <path
+                    android:name="inner"
+                    android:pathData="M144,120.08 A23.92,23.92 0 0,1 144,167.92"
+                    android:strokeColor="@color/background"
+                    android:strokeWidth="4.99"
+                    android:trimPathEnd="0" />
+            </group>
+        </vector>
+    </aapt:attr>
+    <target android:name="record">
+        <aapt:attr name="android:animation">
+            <set>
+            <objectAnimator
+                android:duration="880"
+                android:interpolator="@android:interpolator/decelerate_cubic"
+                android:propertyName="rotation"
+                android:valueFrom="-420"
+                android:valueTo="0"
+                android:valueType="floatType" />
+            <objectAnimator
+                android:duration="520"
+                android:interpolator="@android:interpolator/decelerate_quint"
+                android:propertyName="scaleX"
+                android:valueFrom="0.4"
+                android:valueTo="1"
+                android:valueType="floatType" />
+            <objectAnimator
+                android:duration="520"
+                android:interpolator="@android:interpolator/decelerate_quint"
+                android:propertyName="scaleY"
+                android:valueFrom="0.4"
+                android:valueTo="1"
+                android:valueType="floatType" />
+            </set>
+        </aapt:attr>
+    </target>
+    <target android:name="outer">
+        <aapt:attr name="android:animation">
+            <set>
+            <objectAnimator
+                android:duration="460"
+                android:interpolator="@android:interpolator/fast_out_slow_in"
+                android:propertyName="trimPathEnd"
+                android:startOffset="160"
+                android:valueFrom="0"
+                android:valueTo="1"
+                android:valueType="floatType" />
+            </set>
+        </aapt:attr>
+    </target>
+    <target android:name="inner">
+        <aapt:attr name="android:animation">
+            <set>
+            <objectAnimator
+                android:duration="420"
+                android:interpolator="@android:interpolator/fast_out_slow_in"
+                android:propertyName="trimPathEnd"
+                android:startOffset="300"
+                android:valueFrom="0"
+                android:valueTo="1"
+                android:valueType="floatType" />
+            </set>
+        </aapt:attr>
+    </target>
+</animated-vector>

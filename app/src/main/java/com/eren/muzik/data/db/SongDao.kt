@@ -1,0 +1,401 @@
+package com.eren.muzik.data.db
+
+import com.eren.muzik.data.RecentAlbum
+import androidx.room.ColumnInfo
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.Query
+import androidx.room.Transaction
+import com.eren.muzik.core.TextKey
+import com.eren.muzik.data.CoverCandidate
+import com.eren.muzik.data.CoverResult
+import com.eren.muzik.data.KnownSong
+import com.eren.muzik.data.OnlineRow
+import com.eren.muzik.data.OnlineSong
+import com.eren.muzik.data.OnlineUri
+import com.eren.muzik.data.PlayableSong
+import com.eren.muzik.data.SongDraft
+import com.eren.muzik.data.SongListItem
+import com.eren.muzik.data.TagTarget
+import kotlinx.coroutines.flow.Flow
+import kotlin.math.abs
+
+data class SongYear(val id: Long, val year: Int)
+
+@Dao
+abstract class SongDao {
+    // cover_key '' : kapak arandı, yok.
+    @Query("$SONG_LIST_COLUMNS WHERE $LOCAL ORDER BY s.search_text, s.id")
+    abstract fun observeAll(): Flow<List<SongListItem>>
+
+    @Query("$SONG_LIST_COLUMNS WHERE $LOCAL AND s.id IN (SELECT docid FROM songs_fts WHERE songs_fts MATCH :fts) ORDER BY s.search_text, s.id")
+    abstract fun observeMatches(fts: String): Flow<List<SongListItem>>
+
+    @Query("$SONG_LIST_COLUMNS WHERE $LOCAL AND s.id IN (SELECT docid FROM songs_fts WHERE songs_fts MATCH :fts) ORDER BY s.search_text, s.id")
+    abstract suspend fun matches(fts: String): List<SongListItem>
+
+    @Query(
+        """SELECT al.id, al.name AS title, ar.name AS artist, COUNT(*) AS count, MAX(NULLIF(s.cover_key, '')) AS cover_key, s.cover_color,
+        (SELECT MAX(x.added_at) FROM songs x WHERE x.album_id = al.id AND x.missing = 0) AS added_at
+        FROM songs s JOIN albums al ON al.id = s.album_id LEFT JOIN artists ar ON ar.id = al.artist_id
+        WHERE $LOCAL AND s.missing = 0 GROUP BY al.id HAVING COUNT(*) >= 2 ORDER BY added_at DESC LIMIT :limit""",
+    )
+    abstract fun observeRecentAlbums(limit: Int): Flow<List<RecentAlbum>>
+
+    /** "Son eklenenler"in tek duran şarkıları: albümünden telefonda başka şarkı olmayanlar. */
+    @Query("$SONG_LIST_COLUMNS WHERE $LOCAL AND s.missing = 0 AND (s.album_id IS NULL OR (SELECT COUNT(*) FROM songs x WHERE x.album_id = s.album_id AND x.missing = 0 AND x.media_uri NOT LIKE 'youtube:%') < 2) ORDER BY s.added_at DESC, s.id DESC LIMIT :limit")
+    abstract fun observeRecentlyAdded(limit: Int): Flow<List<SongListItem>>
+
+    /** "Son döndürdüklerin" */
+    @Query("$SONG_LIST_COLUMNS WHERE s.missing = 0 AND s.last_played_at IS NOT NULL ORDER BY s.last_played_at DESC LIMIT :limit")
+    abstract fun observeRecentlyPlayed(limit: Int): Flow<List<SongListItem>>
+
+    /** "Bir süredir çalmadın": eskiden çok çalınan, [before]'dan beri çalınmayan. */
+    @Query(
+        """$SONG_LIST_COLUMNS WHERE $LOCAL AND s.missing = 0 AND s.never_play = 0 AND s.last_played_at < :before
+        ORDER BY s.play_count DESC, s.last_played_at LIMIT :limit""",
+    )
+    abstract fun observeForgotten(before: Long, limit: Int): Flow<List<SongListItem>>
+
+    @Query("$PLAYABLE_COLUMNS WHERE s.id IN (:ids)")
+    abstract suspend fun playable(ids: List<Long>): List<PlayableSong>
+
+    @Query("$PLAYABLE_COLUMNS WHERE s.id = :id")
+    abstract fun observePlayable(id: Long): Flow<PlayableSong?>
+
+    @Query("UPDATE songs SET liked = NOT liked WHERE id = :id")
+    abstract suspend fun toggleLiked(id: Long)
+
+    @Query("UPDATE songs SET never_play = NOT never_play WHERE id = :id")
+    abstract suspend fun toggleNeverPlay(id: Long)
+
+    @Query("SELECT id, media_uri, size_bytes, modified_at, duration_ms, missing FROM songs s WHERE $LOCAL")
+    abstract suspend fun known(): List<KnownSong>
+
+    @Query("UPDATE songs SET missing = :missing WHERE id IN (:ids)")
+    abstract suspend fun setMissing(ids: List<Long>, missing: Boolean)
+
+    @Query("SELECT id, media_uri FROM songs s WHERE $LOCAL AND lufs IS NULL AND missing = 0 AND id IN (:ids)")
+    abstract suspend fun unmeasured(ids: List<Long>): List<CoverTarget>
+
+    /** Çok dinlenenler önce ölçülür. */
+    @Query("SELECT id, media_uri FROM songs s WHERE $LOCAL AND lufs IS NULL AND missing = 0 ORDER BY play_count DESC, id LIMIT :most")
+    abstract suspend fun unmeasured(most: Int): List<CoverTarget>
+
+    @Query("UPDATE songs SET lufs = :lufs, peak_db = :peakDb WHERE id = :id")
+    abstract suspend fun setLoudness(id: Long, lufs: Double, peakDb: Double)
+
+    @Query("SELECT COUNT(lufs) AS done, COUNT(*) AS total FROM songs s WHERE $LOCAL AND missing = 0")
+    abstract fun measuredCount(): Flow<MeasuredCount>
+
+    @Query("SELECT id, lufs, peak_db, duration_ms FROM songs WHERE id IN (:ids)")
+    abstract fun loudness(ids: List<Long>): Flow<List<SongLoudness>>
+
+    @Query("SELECT lufs FROM songs WHERE lufs IS NOT NULL")
+    abstract suspend fun allLoudness(): List<Double>
+
+    @Query("SELECT id, media_uri FROM songs s WHERE $LOCAL AND cover_key IS NULL AND missing = 0 ORDER BY id")
+    abstract suspend fun withoutCover(): List<CoverTarget>
+
+    @Query("UPDATE songs SET cover_key = :key, cover_color = :color WHERE id = :id")
+    protected abstract suspend fun setCover(id: Long, key: String, color: Int?)
+
+    @Transaction
+    open suspend fun setCovers(covers: List<CoverResult>) =
+        covers.forEach { setCover(it.songId, it.key.orEmpty(), it.color) }
+
+    @Query("SELECT s.id, al.year FROM songs s JOIN albums al ON al.id = s.album_id WHERE al.year BETWEEN 1900 AND 2100")
+    abstract suspend fun years(): List<SongYear>
+
+    /**
+     * Aynı video ya da katalog şarkısı varsa onun kimliği verilir, satır bozulmaz. Katalog şarkısı telefonda dosya
+     * olarak duruyorsa o çalınır.
+     */
+    @Transaction
+    open suspend fun saveOnline(songs: List<OnlineSong>, now: Long): List<Long> = songs.map { song ->
+        val catalog = OnlineUri.isCatalog(song.key)
+        val existing = (if (catalog) sameLocal(song) else findVideo(song.key)) ?: findUri(OnlineUri.of(song.key))
+        if (existing != null) {
+            touchOnline(existing, now)
+            return@map existing
+        }
+        val artistId = song.artist?.let { artistId(it) }
+        insertSong(
+            SongEntity(
+                title = song.title,
+                titleRaw = song.titleRaw,
+                artistId = artistId,
+                albumId = song.album?.let { albumId(it, artistId, null) },
+                trackNo = null,
+                durationMs = song.durationMs,
+                mediaUri = OnlineUri.of(song.key),
+                folder = "",
+                sizeBytes = 0,
+                modifiedAt = 0,
+                codec = null,
+                bitrate = null,
+                searchText = TextKey.norm(listOfNotNull(song.title, song.artist).joinToString(" ")),
+                videoId = song.key.takeIf { !catalog },
+                channelTitle = song.channel,
+                addedAt = now,
+            ),
+        )
+    }
+
+    private suspend fun sameLocal(song: OnlineSong): Long? {
+        val artist = song.artist ?: return null
+        val title = TextKey.norm(song.title)
+        return localBy(TextKey.norm(artist)).firstOrNull { it.name == title && (song.durationMs == 0L || abs(it.durationMs - song.durationMs) < 5_000) }?.id
+    }
+
+    private suspend fun localBy(artistKey: String) = localOf(artistKey).map { it.copy(name = TextKey.norm(it.name)) }
+
+    @Query("SELECT s.id, s.title AS name, s.duration_ms FROM songs s JOIN artists ar ON ar.id = s.artist_id WHERE $LOCAL AND s.missing = 0 AND ar.name_key = :artistKey")
+    protected abstract suspend fun localOf(artistKey: String): List<LocalSong>
+
+    @Query(
+        """SELECT s.id, s.title, ar.name AS artist, al.name AS album, s.duration_ms, s.video_id, s.cover_key, s.cover_color FROM songs s
+        LEFT JOIN artists ar ON ar.id = s.artist_id LEFT JOIN albums al ON al.id = s.album_id WHERE s.media_uri = :uri""",
+    )
+    abstract suspend fun onlineRow(uri: String): OnlineRow?
+
+    /** Video başka satırdaysa dokunmaz. */
+    @Query("UPDATE OR IGNORE songs SET video_id = :videoId WHERE id = :id")
+    abstract suspend fun setVideo(id: Long, videoId: String)
+
+    @Query("SELECT id FROM songs WHERE video_id = :videoId")
+    protected abstract suspend fun findVideo(videoId: String): Long?
+
+    @Query("UPDATE songs SET added_at = :now WHERE id = :id AND media_uri LIKE 'youtube:%'")
+    protected abstract suspend fun touchOnline(id: Long, now: Long)
+
+    @Query("UPDATE songs SET duration_ms = :durationMs WHERE id = :id AND duration_ms = 0")
+    abstract suspend fun fillDuration(id: Long, durationMs: Long)
+
+    /** Beğenilmemiş, listede ve sırada olmayan eski çevrimiçi satırlar. Dosyası olan şarkıya dokunmaz. */
+    @Query(
+        """DELETE FROM songs WHERE media_uri LIKE 'youtube:%' AND liked = 0 AND never_play = 0 AND added_at < :before
+        AND id NOT IN (SELECT song_id FROM playlist_songs) AND id NOT IN (SELECT song_id FROM queue_items)""",
+    )
+    abstract suspend fun deleteOldOnline(before: Long)
+
+    /** Kullanıcının elle düzenlediği şarkıya dokunulmaz. */
+    @Query("$TAG_COLUMNS WHERE $LOCAL AND s.user_edited = 0")
+    abstract suspend fun tagTargets(): List<TagTarget>
+
+    /** Sanatçısı, albümü ya da kapağı eksik olup [before]'dan beri aranmamışlar; çok dinlenen önce. */
+    @Query(
+        """$TAG_COLUMNS WHERE $LOCAL AND s.user_edited = 0 AND s.missing = 0 AND s.duration_ms BETWEEN 40000 AND 900000
+        AND (s.artist_id IS NULL OR s.album_id IS NULL OR s.cover_key = '') AND (s.tagged_at IS NULL OR s.tagged_at < :before)
+        ORDER BY s.artist_id IS NOT NULL, s.play_count DESC, s.id DESC LIMIT :limit""",
+    )
+    abstract suspend fun untagged(before: Long, limit: Int): List<TagTarget>
+
+    @Query(
+        """SELECT COUNT(*) FROM songs s WHERE $LOCAL AND s.user_edited = 0 AND s.missing = 0 AND s.duration_ms BETWEEN 40000 AND 900000
+        AND (s.artist_id IS NULL OR s.album_id IS NULL OR s.cover_key = '') AND s.tagged_at IS NULL""",
+    )
+    abstract fun untaggedCount(): Flow<Int>
+
+    @Query(
+        """SELECT s.id, s.title, s.title_raw, ar.name AS artist, s.duration_ms, s.cover_key, s.video_id IS NOT NULL AS from_video
+        FROM songs s LEFT JOIN artists ar ON ar.id = s.artist_id
+        WHERE $LOCAL AND s.user_edited = 0 AND s.missing = 0 AND s.duration_ms BETWEEN 40000 AND 900000 AND (:all OR s.tagged_at IS NULL)
+        ORDER BY s.play_count DESC, s.id DESC""",
+    )
+    abstract suspend fun coverTargets(all: Boolean): List<CoverCandidate>
+
+    @Query("UPDATE songs SET tagged_at = :at WHERE id = :id")
+    abstract suspend fun markTagged(id: Long, at: Long)
+
+    /** [album] null ise eskisi kalır. Adı değişen şarkının bulunamamış sözü yeniden aranır. */
+    @Transaction
+    open suspend fun retag(id: Long, title: String, artist: String?, album: String?) {
+        val old = tagTarget(id) ?: return
+        val artistId = artist?.let { artistId(it) }
+        val shownAlbum = old.album ?: album
+        val albumId = if (shownAlbum == null) null else albumOf(id) ?: albumId(shownAlbum, artistId, null)
+        updateNames(id, title, old.titleRaw, artistId, albumId, trackOf(id), TextKey.norm(listOfNotNull(title, artist, shownAlbum).joinToString(" ")))
+        forgetMissingLyrics(id)
+    }
+
+    /** Kullanıcının yazdığı ad; bundan sonra tarama ve etiket tamamlama bu şarkıya dokunmaz. */
+    @Transaction
+    open suspend fun edit(id: Long, title: String, artist: String?, album: String?) {
+        val artistId = artist?.let { artistId(it) }
+        val same = album != null && tagTarget(id)?.album?.let(TextKey::norm) == TextKey.norm(album)
+        val albumId = if (album == null) null else if (same) albumOf(id) else albumId(album, artistId, null)
+        writeEdit(id, title, artistId, albumId, TextKey.norm(listOfNotNull(title, artist, album).joinToString(" ")))
+        forgetMissingLyrics(id)
+    }
+
+    @Query("UPDATE songs SET title = :title, artist_id = :artistId, album_id = :albumId, search_text = :searchText, user_edited = 1 WHERE id = :id")
+    protected abstract suspend fun writeEdit(id: Long, title: String, artistId: Long?, albumId: Long?, searchText: String)
+
+    @Query("$TAG_COLUMNS WHERE s.id = :id")
+    protected abstract suspend fun tagTarget(id: Long): TagTarget?
+
+    @Query("SELECT album_id FROM songs WHERE id = :id")
+    protected abstract suspend fun albumOf(id: Long): Long?
+
+    @Query("SELECT track_no FROM songs WHERE id = :id")
+    protected abstract suspend fun trackOf(id: Long): Int?
+
+    @Query("DELETE FROM lyrics WHERE song_id = :id AND state = 'none'")
+    protected abstract suspend fun forgetMissingLyrics(id: Long)
+
+    @Transaction
+    open suspend fun save(drafts: List<SongDraft>) = drafts.forEach { saveOne(it) }
+
+    /**
+     * İndirilen şarkı. Aynı video çevrimiçi çalınmışsa onun satırı dosyaya döner; beğeni, listeler ve söz kalır.
+     * Tarama dosyayı önce gördüyse iki satır birleşir.
+     */
+    @Transaction
+    open suspend fun importDownload(draft: SongDraft, key: String, channel: String?): Long {
+        val catalog = OnlineUri.isCatalog(key)
+        val known = if (catalog) findUri(OnlineUri.of(key)) else findVideo(key)
+        val scanned = findUri(draft.mediaUri)
+        if (known != null && scanned != null && known != scanned) deleteSong(scanned)
+        val id = saveOne(draft.copy(existingId = known ?: scanned))
+        if (!catalog) setVideo(id, key)
+        setSource(id, channel, draft.addedAt)
+        return id
+    }
+
+    @Transaction
+    open suspend fun importFile(draft: SongDraft): Long = saveOne(draft)
+
+    @Query("SELECT id FROM songs WHERE media_uri = :uri")
+    protected abstract suspend fun findUri(uri: String): Long?
+
+    /** Yalnız satır; dosyaya dokunmaz. */
+    @Query("DELETE FROM songs WHERE id = :id")
+    protected abstract suspend fun deleteSong(id: Long)
+
+    @Query("UPDATE songs SET channel_title = :channel, added_at = :addedAt WHERE id = :id")
+    protected abstract suspend fun setSource(id: Long, channel: String?, addedAt: Long)
+
+    private suspend fun saveOne(draft: SongDraft): Long {
+        val artistId = draft.artist?.let { artistId(it) }
+        val albumArtistId = (draft.albumArtist ?: draft.artist)?.let { artistId(it) }
+        val albumId = draft.album?.let { albumId(it, albumArtistId, draft.year) }
+        val searchText = TextKey.norm(listOfNotNull(draft.title, draft.artist, draft.album).joinToString(" "))
+        // Tarama sürerken indirme aynı dosyayı eklemiş olabilir.
+        val existing = draft.existingId ?: findUri(draft.mediaUri)
+        if (existing == null) {
+            return insertSong(
+                SongEntity(
+                    title = draft.title,
+                    titleRaw = draft.titleRaw,
+                    artistId = artistId,
+                    albumId = albumId,
+                    trackNo = draft.trackNo,
+                    durationMs = draft.durationMs,
+                    mediaUri = draft.mediaUri,
+                    folder = draft.folder,
+                    sizeBytes = draft.sizeBytes,
+                    modifiedAt = draft.modifiedAt,
+                    codec = draft.codec,
+                    bitrate = draft.bitrate,
+                    searchText = searchText,
+                    addedAt = draft.addedAt,
+                ),
+            )
+        } else {
+            updateFile(
+                existing, draft.durationMs, draft.mediaUri, draft.folder, draft.sizeBytes, draft.modifiedAt,
+                draft.codec, draft.bitrate,
+            )
+            updateNames(existing, draft.title, draft.titleRaw, artistId, albumId, draft.trackNo, searchText)
+            return existing
+        }
+    }
+
+    private suspend fun artistId(name: String): Long {
+        val key = TextKey.norm(name).ifEmpty { name }
+        return findArtist(key) ?: insertArtist(ArtistEntity(name = name, nameKey = key))
+    }
+
+    private suspend fun albumId(name: String, artistId: Long?, year: Int?): Long {
+        val key = TextKey.norm(name).ifEmpty { name }
+        return findAlbum(key, artistId)
+            ?: insertAlbum(AlbumEntity(name = name, nameKey = key, artistId = artistId, year = year))
+    }
+
+    @Insert
+    protected abstract suspend fun insertSong(song: SongEntity): Long
+
+    @Insert
+    protected abstract suspend fun insertArtist(artist: ArtistEntity): Long
+
+    @Insert
+    protected abstract suspend fun insertAlbum(album: AlbumEntity): Long
+
+    @Query("SELECT id FROM artists WHERE name_key = :key")
+    protected abstract suspend fun findArtist(key: String): Long?
+
+    /** Sanatçısı bilinmeyen albümde artist_id NULL'dır; UNIQUE bunu yakalamaz, IS yakalar. */
+    @Query("SELECT id FROM albums WHERE name_key = :key AND artist_id IS :artistId")
+    protected abstract suspend fun findAlbum(key: String, artistId: Long?): Long?
+
+    /** Dosya değişti: kapak yeniden aranır, beğeni ve sayaçlar kalır. */
+    @Query(
+        """UPDATE songs SET duration_ms = :durationMs, media_uri = :mediaUri, folder = :folder,
+        size_bytes = :sizeBytes, modified_at = :modifiedAt, codec = :codec, bitrate = :bitrate,
+        cover_key = NULL, cover_color = NULL, missing = 0, tagged_at = NULL, lufs = NULL, peak_db = NULL WHERE id = :id""",
+    )
+    protected abstract suspend fun updateFile(
+        id: Long,
+        durationMs: Long,
+        mediaUri: String,
+        folder: String,
+        sizeBytes: Long,
+        modifiedAt: Long,
+        codec: String?,
+        bitrate: Int?,
+    )
+
+    /** Kullanıcının düzenlediği ad ezilmez. */
+    @Query(
+        """UPDATE songs SET title = :title, title_raw = :titleRaw, artist_id = :artistId, album_id = :albumId,
+        track_no = :trackNo, search_text = :searchText WHERE id = :id AND user_edited = 0""",
+    )
+    protected abstract suspend fun updateNames(
+        id: Long,
+        title: String,
+        titleRaw: String,
+        artistId: Long?,
+        albumId: Long?,
+        trackNo: Int?,
+        searchText: String,
+    )
+
+    private companion object {
+        const val TAG_COLUMNS = """SELECT s.id, s.title, s.title_raw, ar.name AS artist, al.name AS album, s.duration_ms,
+            COALESCE(s.cover_key, '') <> '' AS has_cover
+            FROM songs s LEFT JOIN artists ar ON ar.id = s.artist_id LEFT JOIN albums al ON al.id = s.album_id"""
+        const val PLAYABLE_COLUMNS = """SELECT s.id, s.title, ar.name AS artist, al.name AS album, s.artist_id,
+            s.duration_ms, s.media_uri, NULLIF(s.cover_key, '') AS cover_key, s.cover_color, s.missing, s.liked,
+            s.never_play, s.codec, s.bitrate, s.folder, s.size_bytes, s.play_count, s.last_played_at, s.added_at, s.album_id
+            FROM songs s LEFT JOIN artists ar ON ar.id = s.artist_id LEFT JOIN albums al ON al.id = s.album_id"""
+    }
+}
+
+data class LocalSong(val id: Long, val name: String, @ColumnInfo(name = "duration_ms") val durationMs: Long)
+
+data class CoverTarget(val id: Long, @ColumnInfo(name = "media_uri") val mediaUri: String)
+
+/** Şarkı satırı için sütunlar; ardından WHERE ya da ORDER BY gelir. */
+internal const val SONG_LIST_COLUMNS = """SELECT s.id, s.title, ar.name AS artist, al.name AS album, s.duration_ms,
+    NULLIF(s.cover_key, '') AS cover_key, s.cover_color, s.missing, s.added_at, s.play_count,
+    s.media_uri LIKE 'youtube:%' AS online, s.liked,
+    CASE WHEN s.media_uri LIKE 'youtube:%' THEN substr(s.media_uri, 9) END AS online_key
+    FROM songs s LEFT JOIN artists ar ON ar.id = s.artist_id LEFT JOIN albums al ON al.id = s.album_id"""
+
+/** Telefonda dosyası olan şarkılar; çevrimiçi çalınanlar kütüphanede görünmez. */
+internal const val LOCAL = "s.media_uri NOT LIKE 'youtube:%'"
+
+data class MeasuredCount(val done: Int, val total: Int)
+
+data class SongLoudness(val id: Long, val lufs: Double?, @ColumnInfo(name = "peak_db") val peakDb: Double?, @ColumnInfo(name = "duration_ms") val durationMs: Long)

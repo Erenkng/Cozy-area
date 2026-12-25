@@ -1,0 +1,106 @@
+package com.eren.muzik.ui
+
+import com.eren.muzik.ui.settings.SettingsPart
+import com.eren.muzik.ui.collection.CollectionRef
+
+/** Sekmelerin üstüne açılan sayfalar. Metne çevrilir ki ekran yeniden kurulunca açık kalsın. */
+sealed interface Page {
+    fun save(): String
+
+    data class Collection(val ref: CollectionRef) : Page {
+        override fun save() = "c:" + ref.save()
+    }
+
+    data class YouTubeList(val id: String) : Page {
+        override fun save() = "y:$id"
+    }
+
+    /** Ana ekrandaki hazır liste. */
+    data class Chart(val id: String) : Page {
+        override fun save() = "l:$id"
+    }
+
+    /** Ana ekrandaki karışım. */
+    data class Mix(val id: String) : Page {
+        override fun save() = "m:$id"
+    }
+
+    /** Kullanıcının indirme kaynakları. */
+    data object Sources : Page {
+        override fun save() = "sources"
+    }
+
+    data object Dj : Page {
+        override fun save() = "dj"
+    }
+
+    data object Sound : Page {
+        override fun save() = "sound"
+    }
+
+    /** Aynı şarkının kopyaları. */
+    data object Twins : Page {
+        override fun save() = "twins"
+    }
+
+    data class Setting(val part: SettingsPart) : Page {
+        override fun save() = "s:${part.name}"
+    }
+
+    /** Yanındaki telefonla paylaşma. */
+    data object Share : Page {
+        override fun save() = "n:"
+    }
+
+    /** Başka müzik uygulamasından liste. [text] paylaşılan bağlantı; elle girilecekse boş. */
+    data class Transfer(val text: String) : Page {
+        override fun save() = "t:$text"
+    }
+
+    /** Çalma listesinin kapağını tasarlama. */
+    data class CoverDesign(val playlistId: Long) : Page {
+        override fun save() = "k:$playlistId"
+    }
+
+    data object Summary : Page {
+        override fun save() = "summary"
+    }
+
+    data object Settings : Page {
+        override fun save() = "settings"
+    }
+
+    data object ApiKey : Page {
+        override fun save() = "key"
+    }
+
+    data object DeepL : Page {
+        override fun save() = "deepl"
+    }
+
+    data object EngineTest : Page {
+        override fun save() = "engine"
+    }
+
+    companion object {
+        fun restore(text: String): Page = when {
+            text.startsWith("c:") -> Collection(CollectionRef.restore(text.drop(2)))
+            text.startsWith("y:") -> YouTubeList(text.drop(2))
+            text.startsWith("l:") -> Chart(text.drop(2))
+            text.startsWith("m:") -> Mix(text.drop(2))
+            text.startsWith("k:") -> CoverDesign(text.drop(2).toLong())
+            text.startsWith("t:") -> Transfer(text.drop(2))
+            text == "n:" -> Share
+            text.startsWith("s:") -> SettingsPart.entries.find { it.name == text.drop(2) }?.let(::Setting) ?: Settings
+            text == "dj" -> Dj
+            text == "sound" -> Sound
+            text == "sources" -> Sources
+            text == "twins" -> Twins
+            text == "summary" -> Summary
+            text == "key" -> ApiKey
+            text == "deepl" -> DeepL
+            text == "engine" -> EngineTest
+            else -> Settings
+        }
+    }
+}

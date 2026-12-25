@@ -1,0 +1,144 @@
+package com.eren.muzik.data
+
+import kotlinx.coroutines.flow.map
+import androidx.room.ColumnInfo
+import com.eren.muzik.core.Clock
+import com.eren.muzik.data.db.CollectionDao
+import com.eren.muzik.data.db.PlaylistEntity
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.flowOf
+
+/** [dbName] sıranın nereden geldiği olarak player_state'e de yazılır. */
+enum class CollectionType(val dbName: String) {
+    PLAYLIST("playlist"), LIKED("liked"), ALBUM("album"), ARTIST("artist"), FOLDER("folder"),
+
+    /** Kendini güncelleyen liste; kimliği [SmartList] adı. */
+    SMART("smart");
+
+    companion object {
+        fun of(dbName: String?): CollectionType? = entries.find { it.dbName == dbName }
+    }
+}
+
+/** İçeriği dinledikçe değişen hazır listeler; elle düzenlenmez. */
+enum class SmartList { TOP, MONTH, UNHEARD, FORGOTTEN, LOSSLESS }
+
+data class CollectionRow(
+    val id: String,
+    val title: String,
+    val subtitle: String?,
+    val count: Int,
+    @ColumnInfo(name = "cover_key") val coverKey: String?,
+    @ColumnInfo(name = "cover_color") val coverColor: Int?,
+)
+
+data class CollectionUse(val type: String, val id: String, @ColumnInfo(name = "used_at") val usedAt: Long)
+
+/** Kitaplığın karışık listesindeki bir satır. */
+data class ShelfEntry(
+    val type: CollectionType,
+    val id: String,
+    val title: String,
+    /** Albümde sanatçının adı. */
+    val owner: String?,
+    val count: Int,
+    val covers: List<Pair<String, Int?>>,
+    val usedAt: Long,
+)
+
+data class PlaylistRow(val id: Long, val name: String, val count: Int, @ColumnInfo(name = "cover_key") val coverKey: String?, @ColumnInfo(name = "cover_color") val coverColor: Int?)
+
+data class PlaylistCover(
+    @ColumnInfo(name = "playlist_id") val playlistId: Long,
+    @ColumnInfo(name = "cover_key") val coverKey: String,
+    @ColumnInfo(name = "cover_color") val coverColor: Int?,
+)
+
+data class Playlist(val id: Long, val name: String, val count: Int, val covers: List<PlaylistCover>)
+
+private const val DAY_MS = 24 * 60 * 60 * 1000L
+
+class CollectionRepo(private val dao: CollectionDao, private val clock: Clock) {
+    val albums = dao.albums()
+    val artists = dao.artists()
+    val folders = dao.folders()
+    val likedCount = dao.likedCount()
+
+    /** Son değişen üstte; her birinin ilk dört kapağıyla. */
+    val playlists: Flow<List<Playlist>> = combine(dao.playlists(), dao.playlistCovers()) { rows, covers ->
+        val byList = covers.groupBy { it.playlistId }
+        rows.map { row ->
+            val own = row.coverKey?.let { listOf(PlaylistCover(row.id, it, row.coverColor)) }
+            Playlist(row.id, row.name, row.count, own ?: byList[row.id].orEmpty().distinctBy(PlaylistCover::coverKey).take(4))
+        }
+    }
+
+    /** Listeler, albümler ve sanatçılar bir arada; son çalınan üstte. */
+    val shelf: Flow<List<ShelfEntry>> = combine(playlists, albums, artists, dao.uses()) { lists, albums, artists, uses ->
+        val used = uses.associate { (it.type to it.id) to it.usedAt }
+        fun row(type: CollectionType, row: CollectionRow) = ShelfEntry(
+            type, row.id, row.title, row.subtitle, row.count, listOfNotNull(row.coverKey?.let { it to row.coverColor }), used[type.dbName to row.id] ?: 0,
+        )
+        val all = lists.map { list ->
+            val id = list.id.toString()
+            ShelfEntry(CollectionType.PLAYLIST, id, list.name, null, list.count, list.covers.map { it.coverKey to it.coverColor }, used["playlist" to id] ?: 0)
+        } + albums.map { row(CollectionType.ALBUM, it) } + artists.map { row(CollectionType.ARTIST, it) }
+        all.sortedByDescending { it.usedAt }
+    }.flowOn(Dispatchers.Default)
+
+    fun albumsOf(artistId: Long): Flow<List<CollectionRow>> = dao.albumsOf(artistId)
+
+    fun songs(type: CollectionType, id: String): Flow<List<SongListItem>> = when (type) {
+        CollectionType.PLAYLIST -> dao.playlistSongs(id.toLong())
+        CollectionType.LIKED -> dao.likedSongs()
+        CollectionType.ALBUM -> dao.albumSongs(id.toLong())
+        CollectionType.ARTIST -> dao.artistSongs(id.toLong())
+        CollectionType.FOLDER -> dao.folderSongs(id)
+        CollectionType.SMART -> when (SmartList.entries.find { it.name == id }) {
+            SmartList.TOP -> dao.mostPlayed(100)
+            SmartList.MONTH -> dao.addedSince(clock.wallMs() - 30 * DAY_MS)
+            SmartList.UNHEARD -> dao.unheard()
+            SmartList.FORGOTTEN -> dao.likedBefore(clock.wallMs() - 60 * DAY_MS)
+            SmartList.LOSSLESS -> dao.lossless()
+            null -> flowOf(emptyList())
+        }
+    }
+
+    /** Çalma listesinin en son kaç gün önce değiştiği; ötekilerde null. */
+    fun updatedDaysAgo(type: CollectionType, id: String): Flow<Int?> =
+        if (type != CollectionType.PLAYLIST) flowOf(null) else dao.playlistUpdated(id.toLong()).map { at -> at?.let { ((clock.wallMs() - it) / DAY_MS).toInt().coerceAtLeast(0) } }
+
+    /** Beğenilenlerin adı ekranda yazılır; null döner. */
+    fun name(type: CollectionType, id: String?): Flow<String?> = when (type) {
+        CollectionType.PLAYLIST -> dao.playlistName(id?.toLongOrNull() ?: -1)
+        CollectionType.ALBUM -> dao.albumName(id?.toLongOrNull() ?: -1)
+        CollectionType.ARTIST -> dao.artistName(id?.toLongOrNull() ?: -1)
+        CollectionType.FOLDER -> flowOf(id?.substringAfterLast('/'))
+        CollectionType.LIKED, CollectionType.SMART -> flowOf(null)
+    }
+
+    suspend fun create(name: String): Long =
+        clock.wallMs().let { now -> dao.insert(PlaylistEntity(name = name.trim(), createdAt = now, updatedAt = now)) }
+
+    suspend fun rename(id: Long, name: String) = dao.rename(id, name.trim(), clock.wallMs())
+
+    /** Tasarlanan kapağın anahtarı; yoksa null. */
+    fun ownCover(id: Long): Flow<String?> = dao.playlistCover(id)
+
+    suspend fun design(id: Long): String? = dao.playlistDesign(id)
+
+    /** Hepsi null ise kapak yeniden şarkılardan oluşur. */
+    suspend fun setCover(id: Long, key: String?, color: Int?, design: String?) = dao.setPlaylistCover(id, key, color, design)
+
+    /** Yalnız liste silinir; şarkılar ve dosyaları kalır. */
+    suspend fun delete(id: Long) = dao.delete(id)
+
+    suspend fun add(playlistId: Long, songIds: List<Long>): Int = dao.add(playlistId, songIds, clock.wallMs())
+
+    suspend fun remove(playlistId: Long, songIds: List<Long>) = dao.remove(playlistId, songIds, clock.wallMs())
+
+    suspend fun reorder(playlistId: Long, songIds: List<Long>) = dao.reorder(playlistId, songIds)
+}

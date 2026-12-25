@@ -1,0 +1,174 @@
+# Kabul durumu
+
+Aşama 0 için `docs/olcumler.md`.
+
+## Aşama 1: Veri ve tarama (24.12.2026)
+
+| Ölçüt | Sonuç | Not |
+|---|---|---|
+| Üç TSV'deki tüm satırlar geçiyor [Q21] | geçti | Ayrıca 200.000 rastgele başlıkta `TextRules.java` ile aynı sonuç (tek seferlik deneme) |
+| 5.000 şarkıda arama telefonda 50 ms altında | denenemedi | Bilgisayarda en çok 3 ms. Uygulamadaki "Arama hızını ölç" telefonda ölçer |
+| Dosyası silinen şarkı "eksik" oluyor, satırı ve beğenisi duruyor [F29] | birim testte geçti, telefonda denenemedi | |
+| İzin reddedilince çökmüyor, ne yapılacağını söylüyor | denenemedi | Ekran yazıldı |
+| Room şeması `sema.sql` ile aynı | geçti | `SchemaTest`. Tek fark: `player_state` CHECK kuralı Room'da yazılamıyor, sınıfın kendisi denetliyor |
+
+## Aşama 2: Oynatma motoru (24.12.2026)
+
+| Ölçüt | Sonuç | Not |
+|---|---|---|
+| 500 şarkı karışıkta tekrar ve liste dışı şarkı yok [Q34] | birim testte geçti | |
+| Başka listeye dokununca eskisinden şarkı gelmiyor [Q35] | birim testte geçti | "Geri al" 5 saniye görünür |
+| Zorla kapatma sonrası en çok 5 saniye fark [Q36] | telefonda denenemedi | Konum 5 saniyede bir ve her duraklatmada yazılır; kaydın geri okunduğu bilgisayarda görüldü |
+| Uçak modunda soğuk açılış ve çalma [Q33] | telefonda denenemedi | |
+| `set-enable-hardening throw` açıkken ekran kapalı çalma [Q26] | telefonda denenemedi | |
+
+Bilgisayarda, kalıcı olmayan bir denemede (Robolectric, Android 17 görüntüsü) uygulama, servis ve gerçek Room birlikte açıldı. Karıştır, ekle, çıkar, taşı, liste değiştir ve geri al işlemlerinin her birinden sonra ekrandaki sıra oynatıcıdakiyle aynıydı. Test ortamında gerçek müzik dosyası yok; sesin telefonda geldiğini Eren doğruladı (24.12.2026).
+
+## Aşama 3: Arayüz (sürüyor)
+
+| Ölçüt | Sonuç | Not |
+|---|---|---|
+| Yön testi, 20 derece sapma [Q37] | geçti | `AxisLockTest`; ayrıca bilgisayarda gerçek ekranda sahte parmakla |
+| Kapak %20 çekilince yerine döner [Q09] | geçti | Aynı şekilde |
+| Beyaz, siyah, neon kapakta 4,5:1 [Q23] | geçti | `ReadableColorTest` |
+| Mini oynatıcıda kenardan geri jesti şarkı değiştirmez [Q08] | geçti sayılır | Mini oynatıcıda yatay jest yok |
+| Jestler kapalıyken her iş düğmeyle yapılıyor [Q11] | düğmeler var, anahtarlar yok | Ayarlar ekranı gelince |
+| En büyük yazıda düğmeler taşmıyor [Q24] | denenemedi | |
+| 1.000 satırda kare kaybı %1 altında | denenemedi | Telefon gerekiyor |
+
+Bilgisayardaki deneme gerçek bir hata buldu ve düzeltildi: sırada satır taşırken panel de kayıp kapanıyordu.
+
+Yapıldı: tema, bileşenler, mini ve tam ekran oynatıcı, kapak kaydırma, çift dokunma, sıra ekranı ve sürükleme, titreşim, animasyonların tamamı (`docs/tasarim.md`), Ana, Ara, Kütüphane > Şarkılar.
+
+Kütüphane bölümleri, çalma listeleri (oluştur, ad değiştir, sil, ekle, çıkar ve geri al, sırala), çoklu seçim ve uyku zamanlayıcı (F15, v1'den öne alındı) da yapıldı. Çalma listesi işlemleri ve zamanlayıcının sesi kısıp durdurması bilgisayarda gerçek Room ve oynatıcıyla denendi; telefonda denenmedi.
+
+Kaldı: satırı kaydırarak sıraya ekleme; ayarlar ve jest anahtarları; açık tema; JankStats ölçümü.
+
+## Sanatçı bilgisi (24.12.2026)
+
+Birim testler: eşleştirme, çevrimdışı okuma, kopan bağlantı, "yanlış" deme, toplu yenileme sınırı. Bilgisayarda bir kez denendi: gerçek MusicBrainz, Wikidata ve Vikipedi cevaplarıyla ayrıştırma ve sürüm 1 veritabanının yükseltilmesi (şarkı, beğeni ve liste korundu). Uygulamanın kendisinin internete çıkması ve uçak modundan dönünce tazelemesi telefonda denenmedi.
+
+## Aşama 4: YouTube araması (24.12.2026)
+
+| Ölçüt | Sonuç | Not |
+|---|---|---|
+| Boş, hatalı, API'si kapalı, kotası dolmuş anahtar için dört ayrı mesaj [Q13, Q14] | geçti | `YouTubeTest`, sahte HTTP sunucusu. Hatalı anahtar cevabı Google'dan gerçek; öteki ikisi belgelerdeki biçimle yazıldı |
+| Anahtar logda, hata metninde, URL'de yok; tarayan test var | geçti | Aynı test: istek adresleri, istisnalar, önbellek ve kaynak kod taranır |
+| `link.tsv` geçiyor [Q15] | geçti | `LinkParserTest` |
+| Uçak modunda yerel sonuçlar var, YouTube bölümü durumu söylüyor | bağlantısızlık birim testte geçti, telefonda denenemedi | |
+
+Gerçek bir anahtarla **hiç arama yapılmadı**: anahtar Eren'de. Anahtarın Keystore ile şifrelenmesi de yalnız telefonda denenebilir. İndirme düğmesi yalnız kuyruğa ekler; indirme Aşama 5'te.
+
+## Çevrimiçi çalma (24.12.2026)
+
+Birim testler: Hızlı ve Uyumlu mod sırası, geri çevrilen adres, motor güncelleme, hız sınırında bekleme. Bilgisayarda bir kez, gerçek Media3 ve yerel sunucuyla denendi: parça parça okuma, ortadan başlama, 403'te yenileme, internetsiz önbellekten okuma, sıraya ve listeye girme, kütüphanede görünmeme. YouTube'dan çevrimiçi çalmanın telefonda çalıştığını Eren doğruladı (0.8.0); bu ortamdan YouTube'a ulaşılamıyor. Aşama 0'daki Hızlı mod 403'ü burada da görülebilir; o zaman Uyumlu moda geçilir ve başlama yaklaşık 25 saniye sürer.
+
+## Şarkı sözü ve çevrimiçi kalite (24.12.2026)
+
+Birim testler: LRC ve LRCLIB biçimleri, eşleştirme, süre denetimi, çevrimdışı okuma, izin kapalıyken istek gitmemesi, kelime dolumu, etiketteki söz. Bilgisayarda bir kez: 153 gerçek LRCLIB kaydının hepsi okundu, canlı aramada üç şarkının sözü bulundu, olmayan şarkıya söz yakıştırılmadı, sürüm 1 veritabanı sürüm 3'e yükseldi. Sözün sesle aynı anda aktığı ve kalite seçiminin gerçek YouTube'da çalıştığı **telefonda denenmedi**.
+
+## Aşama 5: İndirme (24.12.2026)
+
+| Ölçüt | Sonuç | Not |
+|---|---|---|
+| İptal, ağ kesilmesi, öldürülme, yer kalmaması sonrası doğru yerden sürüyor, geçici dosya kalmıyor [Q16-Q18] | birim testte geçti, telefonda denenemedi | `DownloadEngineTest`, sahte motorla |
+| `fast` bozulunca `compat`'a geçiyor [Q30] | birim testte geçti | Olmazsa motoru güncelleyip yeniden dener |
+| Yalnız video biçimi varsa inmiyor [Q31] | birim testte geçti | |
+| İnen şarkı bittiği anda kütüphanede ve çalınabilir | veritabanı kısmı bilgisayarda geçti, MediaStore'a yazma denenemedi | Telefon gerekiyor |
+| İndirme sürerken çalan müzik takılmıyor | denenemedi | Telefon gerekiyor |
+
+Opus komutu bilgisayarda gerçek yt-dlp 2026.12.12 ile denendi: yeniden kodlamadan `.opus` çıktı. Aşama 0'daki ölçümler tamamlanmadan bu aşamaya Eren'in kararıyla geçildi.
+
+## Katalog araması ve hazır listeler (24.12.2026)
+
+Birim testler: gerçek Deezer ve Apple cevaplarından örnekler, 12 saatlik saklama, internetsiz açılma, video eşleştirme, harmanlama. Bilgisayarda gerçek servislerle bir kez: Ana ekranda 11 liste, Apple listesinde 50 şarkı, arama sonuçları geldi; katalog şarkısı indirilince aynı satır dosyaya döndü. Şarkının YouTube'daki karşılığını bulma ve motorla arama **telefonda denenmedi**.
+
+## Çeviri, kapak geçişi, karıştırma biçimleri, etiketleme (24.12.2026)
+
+Birim testler: çeviri akışı (sahte çevirmenle), istatistik parçalarının manifestte çıkarılması, beş karıştırma biçimi, ad temizleme, etiket eşleştirme. Bilgisayarda bir kez: gerçek Deezer ile dağınık adlı 6 dosyadan 5'i doğru etiketlendi, tanınmayan kayıt etiketsiz kaldı; sürüm 1 veritabanı sürüm 4'e yükseldi; gölgelendiriciler CanvasKit'te çizildi. **Telefonda denenmedi:** ML Kit'in dil indirmesi ve çevirisi, kapak efektlerinin akıcılığı ve pil etkisi.
+
+## Büyüyen düğmeler ve kulaklık şarjı (24.12.2026)
+
+Bilgisayarda ekran görüntüsüyle görüldü: üç düğmenin büyüyüp kapanması, geri tuşu, şarjlı ve şarjı okunamayan kulaklık kartı (değerler elle verildi). **Telefonda denenmedi:** izin sorusu, gerçek kulaklığın şarjının okunması, animasyonun akıcılığı.
+
+## Takılma, sıra paneli, yüzen mini oynatıcı, sanatçı sayfası (24.12.2026)
+
+Bilgisayarda: sıra panelinin önce tam ekran açılıp yarıya düştüğü görüldü, düzeltmeden sonra tek yönde açıldı. Kapak geçişi, hapın ekrana büyümesi ve dört ekran görüntüyle denetlendi; renk ağı CanvasKit'te çizildi. 1000 şarkılık sırada uzun karelerin %96'sı çizim çıktı, uygulama kodunda tıkanma yok. **Telefonda denenmedi:** gerçek kare hızı, release sürümün kurulması ve motorun onda çalışması, sanatçı bilgisinin gelmesi.
+
+## Kitaplık rafı, liste sayfası, söz ekranı, çok dilli çeviri (24.12.2026)
+
+Bilgisayarda ekran görüntüsüyle görüldü: raf (liste ve ızgara), süzgeç, liste sayfası, denetimlerin 5 saniyede çekilip dokununca dönmesi, sıra paneli. Birim testler: satır satır dil, söz yaylarının sıçramaması, çerçeveli kapak, sanatçı yedeği, sanatçının bütün şarkıları. Canlı Deezer'da bir sanatçının şarkı sayısı 50'den 206'ya çıktı. **Telefonda denenmedi:** açılış animasyonu, kapakların yenilenmesi, dillerin toplu inmesi, iki dilli sözün gerçek çevirisi, akıcılık.
+
+## Şarkı paneli, satırı çekme, sanatçı rafları, sıvı zemin (24.12.2026)
+
+Bilgisayarda görüldü: sağa ve sola çekme (sıra uzadı, beğeni değişti), basılı tutunca panel, liste indirme düğmesi, gerçek Deezer verisiyle sanatçı sayfası, çevirinin büyük yazılması. Spotify'ın davranışı arama sonuçlarından alındı; kaynak sayfalar buradan açılamadı. **Telefonda denenmedi:** jestlerin hissi ve titreşimi, liste ekrandayken inmesi, sözlerin akıcılığı.
+
+## Dolu Ana ekran, yeni Ayarlar, vuruşa uyan zemin, çeviri düzeltme (24.12.2026)
+
+Birim testler: haftanın özeti, karışımların gün boyu aynı kalması, vuruşun duyulduğu anda yükselmesi (yapay davul sesiyle), elle düzeltilen satırın korunması. Ekranlar bilgisayarda görüldü; sürüm 1 veritabanı sürüm 5'e yükseldi. **Telefonda denenmedi:** vuruşun gerçek şarkıda sesle eş zamanlı olması, Bluetooth kulaklıkta gecikme.
+
+## Yeni logo ve renkler, karşılama, üçlü indirme, DeepL (24.12.2026)
+
+Birim testler: üç şarkının birlikte inmesi, dördüncünün yer açılınca başlaması, birinin iptali, hız sınırından sonra tek tek düzene dönmesi; DeepL isteğinin biçimi, anahtarın gövdeye ve hata metnine girmemesi, hak bitince beklemesi, telefondaki çeviriye dönmesi; renklerin tek aileye toplanması. Açılış, karşılama, Ayarlar ve indirme ekranı bilgisayarda görüldü.
+
+**Denenmedi:** gerçek YouTube ile üçlü indirme ve kazanılan süre, gerçek DeepL anahtarı, sistem açılış animasyonunun telefondaki akıcılığı, sürüm 5'ten 6'ya geçiş telefonda.
+
+## Kapak renginde söz zemini, düz çizgi, çeviriyi yenileme (24.12.2026)
+
+Birim testler: kapaktaki renklerin karışmadan gelmesi, zeminde beyaz yazının okunması, yenilemenin seçilen modelle yapılması, olmazsa eski çevirinin kalması. Zeminin rengi sekiz örnek kapakla, yenileme paneli bilgisayarda görüldü.
+
+**Denenmedi:** gerçek kapaklarda ve telefonda zeminin rengi, vuruşun yüzde 25 hissi, DeepL'in iki modeli gerçek anahtarla.
+
+## 0.19.0 (24.12.2026)
+
+Birim testler: bağlantı tanıma, CSV ve metin okuma, Spotify ve Apple sayfası, sürüm seçimi. Bilgisayarda, gerçek veritabanı ve ağla: liste işlemleri, tasarlanan kapak, beğenme, arama, takip, karışımlar, Deezer listesi, radyo, keşif, metinden aktarma, sıra, karıştırma, tekrar, hızlı atlama, kaydırma. Spotify ve Apple Music sayfaları gerçek birer listeyle okundu. Şarkı geçişi kare kare ölçüldü: kareler arası en büyük değişim 10,1'den 2,9'a, son karedeki sıçrama 4,25'ten 0,05'e indi.
+
+**Denenmedi:** telefonda widget düğmeleri (uygulama kapalıyken de), geçişin akıcılığı, tam çözünürlükte söz zemininin pil ve ısı etkisi, gerçek tablet, kısaltılmış paylaşım bağlantıları, sürüm 6'dan 7'ye geçiş telefonda.
+
+## 0.20.0 (24.12.2026)
+
+Birim testler: NFC iletileri, iki telefonun bütün konuşması gerçek bir soketle (al, gönder, reddet, zaten olan, aktarılamayan, yabancı telefon, kopma), sürüm okuma ve karşılaştırma. Bilgisayarda: paylaşma ekranının bütün adımları, gelen listelerin kurulması, GitHub'a sürüm sorma.
+
+**Denenmedi, iki telefon gerekiyor:** NFC ile bulunma, Wi-Fi Direct bağlantısı ve hızı, dalganın akıcılığı. **Telefonda denenmedi:** güncellemenin inip kurulması; ancak 0.20.0'dan sonraki ilk sürümde görülür.
+
+### Gece eklenenler (25.12.2026)
+
+Birim testler: yedeğin yazılıp okunması ve eşleşmesi, eşitleyicinin her bandı ve taşmaması, kopya bulma, ay ve yıl özeti. Bilgisayarda gerçek veritabanıyla: yedekle, sil, geri yükle, iki kez yükle; düzenleme, birleştirme, silme, sözlerde arama, söz dosyası. Uygulamada rastgele 700'den çok dokunuş ve kaydırma, telefon ve tablet boyunda.
+
+**Bulunup düzeltilen:** sıra paneli açıkken şarkı değişince çökme; şarkı taşınırken sıra ilerlerse yanlış şarkının taşınması; tablette sözlerin hiç görünmemesi.
+
+Veritabanı: 1-6 arası bütün eski sürümler içinde şarkı, liste, geçmiş ve sözle kurulup 7'ye geçirildi, hepsi yerinde. Telefondaki gerçek dosyayla denenmedi.
+
+**Denenmedi:** ekolayzırın kulaktaki sesi, dosya seçici, Android'in silme onayı, telefonda hız ayarı.
+
+## 0.21.0 (25.12.2026)
+
+Birim testler: kayıpsız seçimi (izin, sürüm, süre), motorun FLAC'ten YouTube'a dönmesi, dosya indirme ve parmak izi, söz dosyasının adı ve içeriği. Gerçek arşivle: netlabel şarkıları bulundu; Tarkan ve Daft Punk için beklendiği gibi bir şey bulunmadı.
+
+**Denenmedi:** arşivden gerçek bir FLAC'in baştan sona inmesi (bu ortam dosya sunucularına kapalı), telefonda `.lrc` dosyasının `Music/Muzik` içine yazılması.
+
+## 0.22.0 (25.12.2026)
+
+Birim testler: sunucuda ve klasörde bulma, giriş, yanlış adres ve türler, parolanın açık gönderilmemesi, şifresiz bağlantının yalnız ev ağında olması. Sahte sunucuyla.
+
+**Denenmedi:** gerçek bir Navidrome ya da NAS ile, telefonda yerel ağ izni.
+
+## 0.23.0 (25.12.2026)
+
+Birim testler: DJ'in bölümleri, dinlenme süreleri, tekrar etmemesi, tür öğrenmesi, istekleri anlaması, iki atlamada değişmesi, yavaş ve kesik internette yerelle sürmesi, başka liste açılınca bitmesi. Ses zenginleştirme: kesiğin bulunması, eğim, kayıpsız sesin hiç değişmemesi. Gerçek MP3 ve AAC (64 kb/s, üretilmiş ses): MP3'te 17-19 kHz aslından 68,8 dB eksikken 4,1 dB eksik; vuruşlarla uyumu 0,95. 8 saniyelik ses bilgisayarda 45 ms'de işlendi.
+
+**Bulunup düzeltilen:** DJ'in açılamayan şarkıları "beğenilmedi" sayıp sürekli bölüm değiştirmesi; servis açılırken ilk sözün kaybolması.
+
+**Denenmedi:** telefonun Türkçe sesi ve sözcüklerle uyumu, müziğin konuşurken kısılması, zenginleştirmenin gerçek şarkıda kulağa nasıl geldiği, animasyonun akıcılığı.
+
+## 0.24.0 (25.12.2026)
+
+Düzen seçimi birim testte: Galaxy Z Fold, Pixel Fold ölçüleri, yarı açık durumlar, tabletler. Bilgisayarda gerçek uygulamayla 750 x 832, 832 x 750 (masada) ve 411 x 960 (kapaklı, yarı açık) ekran görüntüleri; menüler iki yanda da kıvrımı kesmiyor.
+
+**Denenmedi:** gerçek katlanabilir. Kıvrımın yarı açık olduğu bilgisayarda taklit edildi; açıp kaparken geçişin akıcılığı görülmedi.
+
+## 0.25.0 (25.12.2026)
+
+Birim testler: EBU Tech 3341'in işaretleri üç örnekleme hızında 0,1 içinde; kazanç sınırları, albüm, ortanca, kayma, sarılan şarkının ölçülmemesi. Ölçer dört dosyada `ffmpeg ebur128` ile 0,1 LUFS içinde aynı. Gerçek ExoPlayer ile (bilgisayarda) biri farklı örnekleme hızında üç şarkı boşluksuz çalındı: 294.000 örneğin hepsi doğru kazançla çıktı.
+
+**Denenmedi:** telefonun çözücüsüyle dosya ölçümü ve süresi, şarjdayken arka planda ölçüm, kulakla karşılaştırma.

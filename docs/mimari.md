@@ -1,0 +1,499 @@
+# Mimari
+
+Tarih: 24 Aralık 2026. "Denendi" yazan parçalar bu doküman hazırlanırken çalıştırıldı. Diğer sayılar başlangıç değeri; telefonda ölçüp düzelt.
+
+## 1. Kararlar
+
+### Kişisel kullanım neyi değiştiriyor
+
+| Konu | Karar | Neden |
+|---|---|---|
+| Hedef cihaz | Yalnız Galaxy A55 5G | Tek telefon |
+| İşlemci | Yalnız `arm64-v8a` | APK küçülür; emülatör gerekirse debug'a `x86_64` ekle |
+| Android sürümü | `minSdk 37`, `targetSdk 37` (Android 17) | Eren'in kararı, 24.12.2026. Telefon Android 17'ye geçmeden uygulama kurulmaz; eski sürüm için kod yazılmaz |
+| Kurulum | `adb install -r` | Geliştirici doğrulamasından muaf |
+| Dağıtım | Yok | youtubedl-android GPL-3.0. Uygulamayı kimseye vermediğin sürece kaynak kodunu paylaşman gerekmez |
+| Dil | Yalnız Türkçe | Tek kullanıcı |
+| Hata takibi | Telefonda günlük dosyası, elle dışa aktarma | Dış servis yok |
+| Kurulum sihirbazı | Yok | İzin ekranı yeter; API anahtarı ayarlarda |
+
+### Kişisel kullanım neyi değiştirmiyor
+
+YouTube'un kuralları kişisel kullanımda da geçerli. Data API kullanan bir istemcinin izinsiz indirmesi, sesi videodan ayırması ve görünmeyen oynatıcıdan çalması yasak. Telif de aynı şekilde geçerli. Uygulamaya etkisi:
+
+- İndirmeyi kendi yüklediğin, izinli ya da açık lisanslı içerik için kullan.
+- API anahtarını yalnız bu uygulama için açılmış ayrı bir Google Cloud projesinden al. Kurallar zaten her istemciye ayrı proje istiyor. Proje kapatılırsa başka işin etkilenmez.
+- API anahtarı olmadan da uygulama tam çalışır: yerel müzik ve link yapıştırma anahtara bağlı değil.
+- YouTube sonuçları yerel sonuçlarla aynı listede karışmaz ve YouTube'dan geldiği yazar.
+- API'den gelen veri en çok 30 gün saklanır.
+
+### İmza anahtarı
+
+Uygulamayı hem Windows PC'de hem MacBook'ta derleyeceksen iki makinede **aynı keystore** olmalı. Farklı imzayla `adb install -r` çalışmaz; uygulamayı silmen gerekir ve kütüphane veritabanın gider.
+
+- Bir kez `muzik.jks` üret, git'e koyma, güvenli bir yerde yedekle.
+- Debug ve release aynı anahtarı kullansın. Yolu ve parolayı `local.properties` ya da ortam değişkeninden oku.
+
+## 2. Yapı
+
+Tek Gradle modülü, paket sınırlarıyla:
+
+```
+com.eren.muzik
+├─ core/       TextKey, TitleRules, Clock, Result, günlük
+├─ data/       Room, DAO'lar, depolar (LibraryRepo, QueueRepo, DownloadRepo)
+├─ library/    MediaStore tarama, içe aktarma, kapaklar
+├─ player/     PlaybackService, QueueEngine, PlayerConnection
+├─ artist/     ArtistInfoRepo, WebArtistSource, ArtistMatcher (internetten sanatçı bilgisi)
+├─ lyrics/     LyricsRepo, LrcLib, LyricsMatcher, LyricsFile (şarkı sözü)
+├─ tags/       SongTagger, NameCleaner, TagMatcher (eksik etiketleri tamamlama)
+├─ translate/  MlKitTranslator, LyricsTranslation (sözün telefonda çevirisi)
+├─ catalog/    DeezerCatalog, AppleCharts, CatalogRepo (hazır listeler ve arama)
+├─ stream/     AudioResolver, OnlineDataSource, PlaybackSources, OnlineSongs, VideoLocator, VideoMatcher, YouTubeSearch (çevrimiçi çalma)
+├─ net/        Http (yalnız GET, günlüksüz), Json
+├─ youtube/    ApiKeyStore, YouTubeApi, YouTubeRepo, QuotaTracker, LinkParser
+├─ download/   YtDlpRunner, DownloadEngine, DownloadWorker, ErrorMap
+├─ settings/   DataStore
+└─ ui/         theme, motion, gesture, components, ekranlar
+```
+
+Bağımlılık yönü: `ui → stream → player, library, artist, lyrics, youtube, download → data → core`. `player` ve `library`, internete çıkan `artist`, `youtube`, `download`, `stream` ve `net` paketlerini hiç görmez; çevrimiçi ses ona `DataSource.Factory` olarak verilir. Böylece YouTube tarafı bozulunca müzik çalmaya devam eder.
+
+```
+MediaStore ──► library ──► Room ◄── download ◄── yt-dlp
+                            │            ▲
+                            ▼            │
+          PlaybackService ◄─ player      youtube (API, link)
+                 │            │            │
+                 └──────► ui (Compose) ◄───┘
+```
+
+Ekran durumu: her ekranda bir `ViewModel`, bir `StateFlow<UiState>`. Oynatıcı durumu tek kaynaktan gelir: `PlayerConnection`, `MediaController`'ı sarar. Ekran kendi tahminini göstermez; oynatıcı ne diyorsa onu gösterir. Henüz bilinmiyorsa kısa yer tutucu koyar, yanlış şarkı göstermez.
+
+## 3. Oynatma
+
+- `PlaybackService : MediaLibraryService`, `foregroundServiceType="mediaPlayback"`. Android Auto şimdi yok ama bu sınıf sonradan ağaç eklemeyi kolaylaştırır.
+- Media3 en az 1.11.2. ExoPlayer ayarları:
+  - Ses odağı otomatik (`handleAudioFocus = true`), kulaklık çıkınca durakla (`setHandleAudioBecomingNoisy(true)`).
+  - `setPreloadConfiguration` ile sıradaki parçayı hazırla; varsayılanı kapalıdır.
+  - İlerleme çubuğu sürüklenirken yalnız gösterge oynar, sarma parmak kalkınca bir kez yapılır. Bu yüzden `setScrubbingModeEnabled` gerekmez.
+- Media3 duraklatmadan sonra servisi 10 dakika tutar, sonra bırakır. Bu yüzden `onPlaybackResumption` ve `MediaButtonReceiver` şart: 15 dakika sonra kulaklık düğmesine basınca kaldığı yerden sürmeli.
+- Konumu kaydet: çalarken 5 saniyede bir, ayrıca duraklatma, şarkı değişimi ve `onTaskRemoved` anında.
+- Android 17 kuralları (`minSdk 37` olduğu için baştan geçerli): çalmayı kullanıcı dokunuşu başlatır, telefon açılışında çalma yok, uyku zamanlayıcı sistem sesini değil `player.volume` değerini kısar. Ses odağı reddedilirse "Çalmak için dokun" göster.
+
+### Ses biçimleri
+
+Media3 1.11.2 ile, üretilmiş dosyalarla bilgisayarda denendi. "Açılıyor" dosyanın okunduğu ve biçimin tanındığı anlamına gelir; ses telefonda dinlenmedi.
+
+| Biçim | Durum |
+|---|---|
+| FLAC (16 bit, 24 bit / 96 kHz), MP3, AAC / M4A, OGG Vorbis, Opus | Açılıyor; çözücü Android'in kendisinde |
+| WAV (stereo, 24 bit / 192 kHz'e kadar) | Açılıyor, çözücü gerekmiyor |
+| ALAC (`.m4a`) | Dosya açılıyor, çalması telefonda çözücü olmasına bağlı |
+| WMA, AIFF | Açılmıyor |
+| Mono WAV, 24 bit ya da 48 kHz üstü | Açılmıyor (Media3, başlıktaki kanal bilgisini AudioTrack'in tanımadığı biçimde veriyor) |
+
+- Çözücüsü olmayan biçimde ExoPlayer hata vermez: süre işler, ses çıkmaz. `PlaybackService.skipIfSilent` bunu yakalar.
+- Çalınamayan şarkıda neden ekranda yazar (`PlaybackProblem`) ve sıradakine geçilir; üst üste 5'ten sonra durur.
+
+### Sıra (QueueEngine)
+
+Karıştırmayı ExoPlayer'a bırakma; `shuffleModeEnabled` hep kapalı. Sırayı uygulama kurar ve ExoPlayer'a düz liste verir. Böylece görünen sıra ile çalan sıra hep aynıdır.
+
+- Sıranın bellekteki tek kopyası `PlaybackQueue`. Oynatıcıdaki `mediaId` şarkının değil sıradaki öğenin kimliğidir; aynı şarkı sırada iki kez olabilir.
+- Dosyası açılamayan şarkı çalarken atlanır (üst üste en çok 5). Çalmıyorken atlanmaz ki açılışta ses kendiliğinden başlamasın.
+- Listeden bir şarkıya dokunulunca: sıra o listeyle baştan kurulur (`origin = context`), dokunulan şarkı hemen çalar. Eski sıra tamamen gider, 5 saniyelik "Geri al" çıkar.
+- "Sıraya ekle": çalan şarkıdan ve daha önce elle eklenenlerden sonra, listeden gelenlerden önce (`origin = user`).
+- Karıştır: çalan şarkı yerinde kalır, kalan `context` şarkıları karılır. Kapatınca `source_index` sırasına döner.
+- Karıştırma biçimi (`ShuffleMode`) sıra ekranından seçilir ve saklanır: Akıllı (sanatçılar listeye eşit yayılır, son 6 saatte dinlenen ikinci yarıya kalır), Tam rastgele, Keşfet (az dinlenen), Sevdiklerin (beğenilen ve çok dinlenen), Yeniler. Son üçü ağırlıklı rastgeledir: öne çıkarır ama her seferinde sıra değişir. Hepsinde her şarkı bir kez gelir. Tam rastgele dışındakilerde aynı sanatçı arka arkaya gelmesin diye bir düzeltme geçişi yapılır; olmuyorsa zorlanmaz.
+- Bildirim denetleyicisine `COMMAND_GET_TIMELINE` verilmez. Verilirse Media3 her şarkı geçişinde bütün sırayı ana iş parçacığında yeniden kurar; uzun sırada takılma yapar.
+- `never_play` ve `missing` şarkılar otomatik sıraya girmez. Doğrudan dokunulursa `never_play` yine çalar.
+- Sürükleme `position` değerini iki komşunun ortası yapar. Aralık 0,0001'in altına inerse tüm sırayı yeniden numarala.
+- Şarkı 30 saniyeden ya da süresinin yarısından fazla çaldıysa `play_count` artar. İlk 5 saniyede atlanırsa `play_events` içinde `skipped` olarak kalır.
+
+## 4. Kütüphane
+
+- İzinler: `READ_MEDIA_AUDIO`, `POST_NOTIFICATIONS`. Tüm dosya erişimi isteme.
+- Tarama MediaStore'dan. 30 saniyeden kısa dosyaları, ses kayıtlarını ve WhatsApp seslerini varsayılan olarak dışla. Bulunan şarkı tarama bitmeden listede görünür ve çalınır.
+- Yalnız `modified_at` ya da `size_bytes` değişen dosyayı yeniden oku. `user_edited = 1` satırın adını ezme.
+- Dosya MediaStore'da yoksa hemen "eksik" deme: `openFileDescriptor` ile dene, açılamıyorsa `missing = 1`. Satır, listeler ve beğeni silinmez.
+- Taşınan dosya MediaStore'dan yeni adresle gelir. Eski adresi açılmayan, boyutu ve süresi aynı olan satıra bağlanır; beğeni ve listeler kalır.
+- Ad: sanatçı etiketi varsa yalnız `TitleRules.clean`, yoksa `TitleRules.split`. Etiketsiz dosyada MediaStore'un albüm diye verdiği klasör adı albüm sayılmaz.
+- Kapak yoksa `cover_key` boş metin olur, dosya değişene dek yeniden aranmaz. Kapaklar en çok 2 iş parçacığında, şarkılar yazıldıktan sonra hazırlanır.
+- Kapaklar `files/covers` altında 300 ve 1080 piksel. Baskın rengi bir kez hesapla, `cover_color` olarak sakla.
+
+### Çevrimiçi çalma
+
+Eren'in isteği, 24.12.2026.
+
+- YouTube şarkısı `songs` içinde `media_uri = "youtube:KİMLİK"` olan bir satırdır. Böylece sıra, beğeni, liste ve sayaçlar aynen çalışır; indirilince satır aynı kalıp adresi dosyaya döner. Kütüphane, yerel arama, klasör ve sanatçı sorguları bu satırları dışarıda bırakır (`LOCAL`); tarama hiç görmez.
+- Yerel dosya doğrudan açılır: motor, önbellek ve ağ kodu kurulmaz bile (`PlaybackSources`). Motor bozulursa yerel çalma etkilenmez.
+- Ses adresini yt-dlp verir (`YtDlpCommand.address`): önce Hızlı, olmazsa Uyumlu, o da olmazsa motor bir kez güncellenir. Adres birkaç saat bellekte tutulur, saklanmaz ve günlüğe yazılmaz. Sunucu 403 derse bir kez yenisi alınır.
+- Sıradaki şarkı ExoPlayer'ın ön yüklemesiyle önceden çözülür. Arama yapınca motor arkada açılır.
+- Hız sınırı ya da bot kontrolünde 10 dakika yeni istek gönderilmez.
+- Kalite Wi-Fi ve mobil veri için ayrı seçilir (`OnlineQuality`), varsayılan ikisinde de en yüksek: hesapsız YouTube en çok yaklaşık 160 kbps Opus verir.
+- Dinlenen ses `cache/cevrimici` içinde en çok 400 MB tutulur; tamamı oradaysa internetsiz de çalar. Önbellek anahtarında biçim numarası vardır, 403 sonrası adres de aynı biçimde istenir; yoksa iki biçimin parçaları karışır.
+- Beğenilmemiş, listede ve sırada olmayan çevrimiçi satır 30 gün sonra silinir. Bu bir müzik dosyası değildir.
+
+### Katalog: arama ve hazır listeler
+
+Eren'in isteği, 24.12.2026.
+
+- Arama ve listeler API anahtarı istemez. Ad, sanatçı, albüm ve kapak Deezer'ın herkese açık servisinden; "Türkiye ilk 50" Apple'ın herkese açık liste yayınından gelir. İkisinden de ses alınmaz. Giden bilgi yalnız aranan metindir.
+- Katalog şarkısının satırı `media_uri = "youtube:deezer/123"` biçimindedir. İlk çalınışta motorla YouTube'da aranır (`YouTubeSearch`), `VideoMatcher` ad, sanatçı ve süreye göre seçer, sonuç `video_id` içine yazılır ve bir daha aranmaz. Emin değilse hiçbir şey çalmaz: karaoke, cover ve başka sanatçının şarkısı elenir.
+- Aynı ad, sanatçı ve süredeki şarkı telefonda varsa dosya çalınır.
+- Arama ekranında katalog sonucu yazdıkça gelir; yazı durunca YouTube'a da bakılır ve katalogda olmayanlar aynı listeye katılır (`SearchBlend`).
+- Sanatçı, albüm ve tür sayfaları da aynı liste ekranıdır (`deezer/artist-1`, `deezer/album-1`, `deezer/chart-132`). Son aramalar yalnız telefonda durur.
+- Listeler 12 saatte bir yenilenir ve internetsiz de açılır; `search_cache` içinde durur.
+- API anahtarı isteğe bağlı kaldı: motorla arama olmazsa yedek yoldur.
+- Apple Music'in hareketli kapakları herkese açık bir servisten verilmiyor; alınmaz.
+
+### Şarkı sözü
+
+Eren'in isteği, 24.12.2026. Kaynak LRCLIB: hesapsız, anahtarsız; yalnız şarkının ve sanatçının adı gider, ayardan kapanır.
+
+- Sıra: `lyrics` tablosu, dosyanın etiketine gömülü söz (USLT, ©lyr, LYRICS), sonra internet. Bulunan söz tabloda LRC olarak kalır ve internetsiz açılır. Müzik dosyasına yazılmaz: Android her dosya için ayrı onay ister, etiket yazmak yeni kütüphane gerektirir ve dosya bozma riski taşır.
+- LRCLIB cevabındaki `lyricsfile` alanı bazı şarkılarda kelime zamanı taşır; varsa kelimeler söylendikçe dolar, yoksa satır satır akar. Kelime zamanı uydurulmaz.
+- Zamanlı söz yalnız süre 3 saniyeden az farklıysa kullanılır; değilse düz metin. Aynı şarkının zamanı bozuk kopyaları olduğu için başlangıcı çoğunlukla uyuşan kayıt seçilir (`LyricsMatcher`).
+- Uygulama öne gelince eksik sözler toplanır: girişte en çok 40, mobil veride 5, 1,2 saniyede bir.
+- Panel konumu her karede oynatıcıdan sorar; saniyede dört kez yenilenen ilerleme değeri söze yetmez.
+
+### Ses çıkışı ve kulaklık şarjı
+
+- `BLUETOOTH_CONNECT` ("Yakındaki cihazlar", Eren istedi) yalnız bağlı kulaklığın şarjı içindir. Kulaklık bağlıyken ses çıkışı kartı ilk açıldığında istenir; reddedilince yalnız düğmeyle yeniden sorulur. İzin yoksa çalma ve çıkış adı aynen sürer.
+- Android'in açık API'sinde kulaklık şarjı yok. `getBatteryLevel` yansımayla çağrılır, olmazsa sistemin `BATTERY_LEVEL_CHANGED` yayınının içindeki değer kullanılır. İkisi de belgelenmemiştir: sistem güncellemesiyle kesilebilir, o zaman "okunamadı" yazar.
+
+### Söz çevirisi
+
+Eren 24.12.2026'da ML Kit Translation'ı istatistik göndermemesi şartıyla onayladı.
+
+- Dil tanıma ve çeviri telefonda yapılır; söz dışarı çıkmaz. Dil paketi (yaklaşık 30 MB) yalnız kullanıcı "İndir" deyince iner. Çeviriler İngilizce üzerinden geçer: İspanyolca söz için İspanyolca ve Türkçe paketi gerekir.
+- Kütüphanenin Google'a istatistik gönderen üç parçası (`com.google.android.datatransport…`) manifestte `tools:node="remove"` ile çıkarılır. Baytkoduna bakıldı: gönderici bulunamayınca olay ne saklanır ne gönderilir. Geri konmaması `LyricsTranslationTest` ile denetlenir. Kütüphane yükseltilirse bu yol yeniden doğrulanmalı.
+- ML Kit açılışta değil ilk çeviride kurulur.
+- Dil satır satır tanınır (`LineLanguages`). Bir dil en az üç ayrı satırda ya da sözün altıda birinde geçmiyorsa sayılmaz; kısa satır öncekinin dilindedir. Türkçe satırın altı boş kalır.
+- Ayarlardan bütün diller sırayla indirilebilir; önce boyut söylenir, boş yer denetlenir.
+- Satıra basılı tutunca çeviri elle düzeltilir (`translation_edited`); böyle sözün çevirisi kendiliğinden silinmez.
+- DeepL (Eren istedi, 24.12.2026): kullanıcı kendi ücretsiz anahtarını girerse çeviri oradan gelir (`DeepL`). Dışarı giden yalnız sözlerdir. Anahtar telefonda şifreli durur, yalnız istek başlığına konur. Anahtar yoksa, internet yoksa ya da hak bittiyse telefondaki çevirmen sürer; hak bitince altı saat sorulmaz. Elle düzeltilmiş çeviriye kendiliğinden dokunulmaz.
+- Ana çeviri motoru Ayarlar'dan da seçilir.
+- "Çeviriyi yenile": kullanıcı DeepL en iyi, DeepL hızlı ya da telefon arasından seçer (`TranslationModel`); seçtiği sonraki şarkılarda da kullanılır. Yenisi gelmezse eskisi kalır, gelirse elle düzeltilenler dahil yerini alır (ekranda yazar). Neyle çevrildiği `translation_source` içindedir. Çeviri sözle birlikte saklanır, internetsiz okunur.
+- Çeviri `lyrics.translation` içinde satır satır saklanır; söz değişince silinir.
+
+### Eksik etiketler
+
+- Taramadan sonra adlar internetsiz temizlenir (`NameCleaner`): sıra numarası, addaki sanatçı, "Sanatçı - Şarkı" biçimi, kütüphanede bilinen sanatçı adı.
+- Sanatçısı, albümü ya da kapağı eksik şarkı Deezer'da aranır (`TagMatcher`): sanatçı dosya adında geçiyor ve süre 4 saniyeden az farklıysa kesindir. Yalnız şarkı adı varsa ad birebir ve süre 2 saniye içinde tutmalı, o adda tek sanatçı olmalı. Yoksa etiketlenmez.
+- Yalnız veritabanı değişir, müzik dosyası değişmez. `title_raw` durur, `user_edited = 1` satırlara dokunulmaz. Bulunamayan bir ay sonra yeniden denenir (`tagged_at`).
+
+### Sanatçı rafları
+
+- Yayınlar, benzer sanatçılar ve popüler şarkılar Deezer'dan (`artistShelf`), yalnız okunan alanlarıyla saklanır; 12 saatte bir yenilenir, internetsiz de açılır. Sıra: şarkıların, kitaplığındaki albümler, popüler, son çıkan, albümler, tekli ve EP, derleme ve canlı, benzerler, hakkında.
+
+### Kapak yenileme
+
+- Eksik, 480 pikselden küçük, kare olmayan ya da çevresi düz çerçeveli (`CoverFrame`) kapaklar ile YouTube'dan gelenlerin kapağı, kesin eşleşme varsa Deezer'dakiyle değişir. Yalnız uygulamanın kapak deposu değişir, müzik dosyası değişmez.
+
+### Sanatçı bilgisi (internet)
+
+- Önce Deezer'dan fotoğraf ve albümler gelir (adı birebir tutan, en çok takipçili sanatçı), sonra MusicBrainz ve Vikipedi üstüne eklenir. Ansiklopediye ulaşılamazsa sayfa katalog bilgisiyle kalır, bir saat sonra yeniden denenir.
+- `onlineFlow` ilk değer olarak gerçek durumu verir. Önceden hep `false` ile başlıyordu; `first()` ile soran liste sayfası bu yüzden hiç açılmıyordu (0.13.0).
+- Bağlantı önceden sorulmaz, denenir; olmazsa nedeni yazar. Android'in `VALIDATED` işaretine güvenilmez: reklam engelleyen DNS'te internet çalışırken bile gelmez.
+
+Eren'in isteği, 24.12.2026. Sayfa her zaman telefondaki `artist_info` tablosundan ve kendi şarkılarından açılır; internet yalnız tazeler. Gerçek cevaplarla ayrıştırma denendi.
+
+- Kaynaklar hesapsız ve anahtarsız: MusicBrainz (kimlik, tür, albümler), Wikidata (doğru Vikipedi maddesi), Vikipedi (metin, fotoğraf; önce Türkçe). Dışarı giden tek bilgi sanatçının adıdır; sayfanın altında yazar.
+- Madde adı tahmin edilmez: "Duman" maddesi grubu değil dumanı anlatıyor. Yol hep MusicBrainz → Wikidata → Vikipedi.
+- Yalnız adı ya da takma adı birebir tutan aday kabul edilir (`ArtistMatcher`). Aynı adda birkaç sanatçı varsa Türkiye'den olan, o da ayırmıyorsa hiçbiri. Yanlışsa sayfadaki menüden kaldırılır ve kendiliğinden geri gelmez.
+- Fotoğraf Vikipedi'nin özet servisinden alınır; öteki servis Barış Manço için imzasını veriyordu. Küçük, yassı ya da adında logo/imza geçen resim alınmaz.
+- Yenileme: sayfa çevrimiçi açılınca bir günden eskiyse; uygulama çevrimiçi öne gelince bir haftadan eski ve hiç bakılmamış sanatçılar, çok şarkılı olandan başlayarak, girişte en çok 25 (mobil veride 5). MusicBrainz'e saniyede bir istek. 429 ya da kopan bağlantıda durulur, eldeki bilgi bozulmaz.
+
+### Metin kuralları (denendi)
+
+`TextKey.norm`: `İ → i`, `I → ı`, küçült, NFD, birleşen işaretleri at, `ı → i`, harf ve rakam dışını boşluk yap. Referans kod `docs/ornek/TextRules.java`; JVM'de tüm test verileriyle geçti. Kotlin'e çevir, `docs/testler/*.tsv` dosyalarını birim test yap. Android'in kural motoru büyük-küçük harf ayırmadan ararken `ı`, `İ` ve `i`'yi bir saymaz, masaüstü Java sayar; bu yüzden `TitleRules` aramayı `i`'ye çevrilmiş kopyada yapar.
+
+SQLite'ın hazır tokenizer'ları "isik" ile "ışık"ı eşleştiremiyor. Bu yüzden arama her zaman `search_text` sütununda, sorgu da `norm` edilip her sözcüğe `*` eklenerek yapılır.
+
+## 5. İndirme
+
+Kütüphane: `io.github.junkfood02.youtubedl-android` (`library` ve `ffmpeg`), en az 0.18.1. Manifest'te `extractNativeLibs="true"`, Gradle'da `packaging.jniLibs.useLegacyPackaging = true`. İlk açılışta ve haftada bir `updateYoutubeDL(STABLE)`; güncelleme başarısızsa eldekiyle devam et.
+
+- 0.18.1 paketinden çıkan yt-dlp 2025.11.12'dir ve `visionos` istemcisini **tanımaz**: uyarı yazıp varsayılan istemcilere döner. İlk güncelleme başarılı olmadan indirme ve çevrimiçi çalma başlamaz (`MOTOR_YOK`); eski sürüm YouTube'u okuyamıyor.
+- Motoru çevrimiçi çalma ile indirme ortak kullanır. `Motor` ikisini sıraya koyar: biri çalışırken güncelleme yapılmaz. Güncelleme haftada bir, bir iş başarısız olunca en çok altı saatte bir denenir.
+- yt-dlp zip'ten değil, `EngineUnpacker`'ın açtığı klasörden çalışır; yoksa python her indirmede baştan derler. Açılamazsa zip'ten sürer. Güncellemeden sonra yeniden açılır.
+- Süreci kütüphanenin `execute()` çağrısı değil, `ProcessHost` başlatır. Kütüphaneden yalnız `init` ve `updateYoutubeDL` kullanılır. Nedenleri `docs/olcumler.md` içinde. Kütüphanenin eklediği `--js-runtimes quickjs:…/libqjs.so` ve `--ffmpeg-location …/libffmpeg.so` seçeneklerini `AndroidYtDlpRunner` aynen verir.
+
+### Komut (yt-dlp 2026.12.12 ile, üretilmiş ses dosyası üzerinde denendi)
+
+```
+--no-playlist
+--match-filters   !is_live
+-f                ba[ext=m4a]/ba
+-x --audio-format best
+--embed-metadata --embed-thumbnail --write-thumbnail
+--convert-thumbnails jpg
+--ppa             ThumbnailsConvertor+ffmpeg_o:-vf 'crop=min(iw\,ih):min(iw\,ih)'
+--write-info-json
+--concurrent-fragments 4
+--cache-dir       <cacheDir>/ytdlp
+--extractor-args  youtube:player_client=visionos      ← yalnız "fast" modda
+--newline
+--progress-template  download:DL|%(progress.downloaded_bytes)s|%(progress.total_bytes)s|%(progress.eta)s
+--progress-template  postprocess:PP|%(info.id)s|%(progress.postprocessor)s|%(progress.status)s
+--print           after_move:FILE|%(filepath)s
+--no-simulate --no-quiet
+-o                <cacheDir>/dl/<downloadId>/%(id)s.%(ext)s
+```
+
+- Bu testte çıkan sonuç: yeniden kodlama yok, etiketler gömülü, kapak yatay ve dikey görselden 720×720 kare. Opus istenip yoksa AAC iniyor. Yalnız video biçimi varsa indirme "Requested format is not available" ile duruyor, yanlışlıkla video inmiyor.
+- Denenmeyen: gerçek YouTube bağlantısı ve telefondaki davranış. Aşama 0 bunun için var.
+- Seçenekleri dizi olarak ver, kabuk metni olarak birleştirme.
+- Kütüphane ilerlemeyi kendi ayrıştırıyorsa ve şablon onu bozuyorsa satır geri çağrısını kendin ayrıştır (`DL|`, `PP|`, `FILE|`).
+
+### İki yol
+
+yt-dlp'nin kendi kaynağında JS motoru yokken kullandığı istemci `visionos`. Hızlı yol bunu doğrudan seçer.
+
+| Mod | Ne yapar | Beklenen çözümleme | Zaman aşımı |
+|---|---|---|---|
+| `fast` | `player_client=visionos` | 1,4-6 sn (başkalarının ölçümü) | 25 sn |
+| `compat` | Seçenek yok; varsayılan istemciler + QuickJS | 15-20 sn | 90 sn |
+
+Kural: önce `fast`. `FORMAT_YOK`, `HTTP_403`, `BOT_KONTROLU` ya da zaman aşımı gelirse bir kez `compat`. O da olmazsa motoru güncelle ve bir kez daha dene. Sonra `FAILED`. Hangi modun çalıştığını sakla; `fast` arka arkaya 5 kez başarısızsa o gün `compat` ile başla.
+
+### Durumlar
+
+```
+QUEUED → RESOLVING → DOWNLOADING → PROCESSING → IMPORTING → DONE
+   │         │            │             │            │
+   ├─ WAITING_WIFI ◄──────┤             └────────────┴──► FAILED
+   └─ WAITING_RETRY ◄─────┘
+```
+
+- Veritabanında yalnız `QUEUED`, `ACTIVE`, `WAITING_NETWORK`, `WAITING_RETRY`, `DONE`, `FAILED` durur. Adım ve yüzde bellektedir (`DownloadEngine.active`): kesilen iş zaten sırasına döner, inen kısmı yt-dlp sürdürür.
+- Kararlar `DownloadRules` içinde saf kuraldır; `DownloadEngine` sahte motor ve saatle test edilir.
+- İnerken 120 saniye ses çıkmazsa ağ kopmuş sayılır. Ağ beklemesi 30 saniyeden başlar, her seferinde ikiye katlanır, en çok 30 dakika.
+- Kullanıcı kuyruğu duraklatabilir; "Yalnız Wi-Fi" ayarı işin ağ koşulunu değiştirir.
+- Aynı anda en çok üç indirme, başlangıçları 0,8-1,8 saniye aralı (Eren 24.12.2026'da hız istedi; önceden tek indirme ve 5-10 saniye beklemeydi). YouTube hız sınırı ya da bot kontrolü koyarsa kuyruk bir saat durur, sonraki 24 saat eski düzene döner: tek tek, 5-10 saniye arayla (`PaceMemory`). İçe aktarma hep tek tek.
+- 6 saniyeden uzun `RESOLVING`: "Biraz uzun sürüyor" yaz.
+- İptal `YtDlpRunner.cancel(downloadId)` çağırır: python'u ve alt süreçlerini (QuickJS, ffmpeg) `/proc` ağacından bulup öldürür. Sonra geçici klasörü siler, süreç gerçekten öldü mü diye bakar. Kütüphanenin `destroyProcessById` çağrısı alt süreçleri öldürmez.
+- `IMPORTING`: MediaStore'a `IS_PENDING = 1` ile `Music/Muzik` altına yaz, kopyala, `IS_PENDING = 0`. Sonra dosyayı açıp süreyi doğrula, `songs` satırını ekle, geçici klasörü sil. Süre 2 saniyeden fazla sapıyorsa `FAILED`.
+- Video daha önce çevrimiçi çalındıysa onun satırı dosyaya döner; beğeni, liste ve söz kalır (`SongDao.importDownload`).
+- "En yüksek (Opus)" kalitede komut `ba[acodec=opus]/ba` ister ve `--embed-thumbnail` vermez: Opus'a kapak gömmek pakette olmayan `mutagen`i ister. Kapak uygulamada saklanır.
+- MediaStore'a tür bildirilmez, uzantıdan bulur; yanlış tür ada ikinci uzantı ekletiyor.
+- Kapak adımı hata verirse ses dosyası sağlamsa kapaksız içe aktar.
+- Ad ve sanatçı: info.json içinde `track` ve `artist` doluysa onlar, değilse `TitleRules`. Ham ad hep `title_raw` içinde kalır.
+- İş `WorkManager` ile, `dataSync` ön plan servisi olarak. Bildirimde aşama ve yüzde.
+
+### Hatalar
+
+Metinler yt-dlp 2026.12.12 kaynağından alındı; işaretli olanlar tahmin, ilk görüldüğünde düzelt. Büyük küçük harf önemsiz. Eşleştirme sırası `ErrorMap` içinde, dar olan önce: "Sign in to confirm your age" hem `YAS` hem `BOT_KONTROLU` metnini içerir; hız sınırı ve bölge hataları "Video unavailable" ile başlayabilir. Önce `ERROR:` satırlarına bakılır.
+
+| Çıktıda geçen | Kod | Otomatik davranış | Kullanıcıya |
+|---|---|---|---|
+| `Requested format is not available` | `FORMAT_YOK` | `compat` dene | Bu videonun sesi alınamadı |
+| `HTTP Error 403` | `HTTP_403` | `compat`, sonra güncelle | YouTube isteği reddetti |
+| `No supported JavaScript runtime` | `JS_YOK` | Güncelle | İndirme motorunu güncelleyelim |
+| `Sign in to confirm you` | `BOT_KONTROLU` | `compat`, sonra 1 saat bekle | YouTube şimdilik izin vermiyor |
+| `rate-limited by YouTube` | `HIZ_SINIRI` | Tüm kuyruğu 60 dakika beklet | YouTube kısa süre beklememizi istiyor. {saat}'te sürecek |
+| `confirm your age` | `YAS` | Deneme | Bu video giriş istiyor, indirilemez |
+| `not made this video available in your country` | `BOLGE` | Deneme | Bu video Türkiye'de açık değil |
+| `Private video`, `Video unavailable` | `YOK` | Deneme | Bu video kaldırılmış ya da gizli |
+| `premieres in` | `HENUZ_YOK` | Deneme | Bu video henüz yayınlanmadı |
+| `No space left on device` (tahmin) | `YER_YOK` | Kuyruğu durdur | Telefonda yer kalmadı |
+| Ağ hatası (tahmin) | `AG_YOK` | Bağlantı gelince sürdür | İnternet yok, bağlanınca sürecek |
+| (25 / 90 sn içinde çözülmedi) | `ZAMAN_ASIMI` | `compat`, sonra güncelle | YouTube zamanında cevap vermedi |
+| (katalog şarkısının karşılığı bulunamadı) | `ESLESMEDI` | Deneme | YouTube'da güvenilir bir karşılığı yok |
+| (inen dosyanın süresi tutmuyor) | `BOZUK` | Deneme | İnen dosya eksik çıktı |
+| (motor açılmadı ya da ilk güncelleme inmedi) | `MOTOR_YOK` | Kuyruğu durdur | İndirme motoru hazırlanamadı |
+| Diğer | `BILINMEYEN` | Bir kez `compat` | İndirilemedi. Günlüğü paylaş |
+
+## 6. YouTube API
+
+- Anahtar: Android Keystore'daki AES-GCM anahtarıyla şifrelenip DataStore'a yazılır. Ekranda maskeli. `X-Goog-Api-Key` başlığıyla gider, URL'ye yazılmaz. HTTP günlüğü kapalı. Otomatik yedek kapalı (`allowBackup="false"`).
+- Kaydetmeden önce bilinen bir kimlikle `videos.list` çağırıp dene; bu 1 birim, arama hakkını harcamaz.
+
+| İş | Çağrı | Kota |
+|---|---|---|
+| Arama | `search.list` `part=snippet&type=video&videoCategoryId=10&maxResults=25&regionCode=TR` | Günde 100 çağrı, ayrı kova |
+| Süre ve durum | `videos.list` `part=snippet,contentDetails,status`, en çok 50 kimlik | 1 birim (günde 10.000) |
+| Liste | `playlistItems.list` `part=snippet&maxResults=50` | 1 birim |
+
+- Yazarken YouTube'a istek atma. Yerel sonuç anında gelir; YouTube için ayrı düğme ya da klavyedeki ara tuşu.
+- Aynı sorgu 24 saat içinde önbellekten gelir. 30 günü geçen satır silinir.
+- Sayaç `api_usage` içinde, gün Pasifik saatine göre döner: Türkiye'de kışın 11.00, yazın 10.00. Hatalı istek de sayılır.
+- `quotaExceeded` gelirse sayacı 100'e çek ve yenilenme saatini göster. Link yapıştırma açık kalır.
+- Hata nedeni iki yerde olabilir: `errors[].reason` ve `details[].reason`. Gerçek hatalı anahtar cevabında ilki yalnız `badRequest`, asıl neden (`API_KEY_INVALID`) ikincide. İkisine de bakılır.
+- Sunucuya ulaşan her istek sayılır; bağlanamayan sayılmaz.
+- Anahtarsız tek video: ad ve kanal YouTube'un `oembed` adresinden gelir. O da olmazsa yalnız kimlikle sıraya girer.
+- Link ayrıştırma kuralları `docs/testler/link.tsv` içinde ve denendi. Paylaş menüsünden gelen metnin içinden de linki bulur.
+
+## 7. Ekranlar ve jestler
+
+Alt gezinme: **Ana**, **Ara**, **Kütüphane**, **İndirilenler**. Üstünde mini oynatıcı.
+
+- **Ana:** Devam et, Sana özel (karışımlar), Son döndürdüklerin, Sanatçılarından yeni, haftanın özeti, Hazır listeler, Bunları da sevebilirsin, Bir süredir çalmadın, Son eklenenler. Karışımlar ve özet telefondaki dinleme geçmişinden hesaplanır (`data/Listening.kt`), dışarı bir şey gitmez; aynı gün aynı kalır, ertesi gün değişir. Yeniler ve benzer sanatçılar Deezer'dan, yalnız sanatçı adıyla.
+- **Kütüphane:** Şarkılar, Albümler, Sanatçılar, Listeler, Klasörler. En çok iki düzey derinlik. Her listenin başında adıyla yazan "Karışık çal".
+- **Tam oynatıcı:** kare kapak (kırpılmaz), ad, ilerleme, önceki / çal / sonraki, altında en çok 4 ikincil eylem. Beğen ve listeye ekle kaydırmadan görünür.
+- **Sıra:** Şimdi, Sıraya eklediklerin, {liste adı} listesinden.
+
+| Jest | Alan | Sonuç | Eşik | Varsayılan |
+|---|---|---|---|---|
+| Yön kilidi | Tüm kaydırmalar | 20 dp bekle, eksenden en çok 30° sapan harekete kilitle, çaprazda hiçbir şey yapma, bırakınca uygula | 20 dp | Hep |
+| Yukarı kaydır ya da dokun | Mini oynatıcı | Tam ekran | %30 ya da hızlı fırlatma | Açık |
+| Aşağı kaydır | Tam ekran | Mini oynatıcı | %25 ya da hızlı fırlatma | Açık |
+| Yatay kaydır | Tam ekran kapak | Önceki / sonraki, kapak parmakla gelir | %35 ya da hızlı fırlatma | Açık |
+| Yatay kaydır | Mini oynatıcı | Atla | %35, kenardan 32 dp ölü bölge | **Kapalı** |
+| Sağa kaydır | Şarkı satırı | Sıraya ekle | %25, kenardan 32 dp ölü bölge | Açık, ayardan kapanır |
+| Sola kaydır | Şarkı satırı | Beğen ya da geri al | %25, kenardan 32 dp ölü bölge | Açık, ayardan kapanır |
+| Çift dokun sağ / sol | Tam ekran kapak | 10 sn ileri / geri | 250 ms | Açık |
+| Uzun bas | Şarkı satırı, Ana ekrandaki kapak | Şarkı paneli; çoklu seçim panelin içinde | 400 ms | Açık |
+
+Dokunma alanı en az 48 dp, çal düğmesi 72 dp. Düğmeler arasında en az 8 dp tepkisiz boşluk. Titreşim yalnız sistem sabitleriyle; liste kaydırmada titreşim yok.
+
+## 8. Görünüm
+
+Seçilen görünüm `docs/tasarim.md` içinde: Kapak Rengi, koyu.
+
+Yön: sade yüzey, tek ifadeli öğe. Rengi kapak verir; gürültüyü çal düğmesi dışında hiçbir şey yapmaz. Bu yönü değiştirmek istersen yalnız bu bölümü ve `ui/theme` paketini değiştir.
+
+- Tema sistem ayarını izler; açık, koyu ve saf siyah seçenekleri var. Kapaktan gelen renkte metin karşıtlığı en az 4,5:1, tutmuyorsa tonu kaydır.
+- Süre sayacı eş genişlikte rakamla yazılır, titremez.
+- Oynatıcı stili seçimi kalıcıdır.
+
+Hareket `ui/motion/Motion.kt` içinde tek yerde durur. Değerler Material 3 Expressive token'ları:
+
+| Ad | Sönüm | Sertlik | Kullanım |
+|---|---|---|---|
+| fastSpatial | 0,6 | 800 | Çal düğmesi şekli, beğeni |
+| defaultSpatial | 0,8 | 380 | Mini oynatıcı ↔ tam ekran |
+| slowSpatial | 0,8 | 200 | Alt sayfa |
+| pager (standart) | 0,9 | 700 | Kapak kaydırma |
+| defaultEffects | 1,0 | 1600 | Solma, renk |
+
+Geri: açık sayfa parmağı izler, küçülür, altında önceki sayfa belirir (`ui/PageStack.kt`). Bırakınca kayıp gider, vazgeçince yerine oturur. Sayfalar bir yığındır; zaten açık olan sayfa yeniden istenirse ona dönülür.
+
+Açılış: sistemin açılış ekranındaki logo ile uygulamanınki aynı yerde ve boydadır (`ic_splash.xml`, `ui/onboarding/Intro.kt`). Kütüphane bu sırada altta okunur; hazır olsa da olmasa da en çok 2,5 saniye beklenir.
+
+Akıcılık kuralları (24.12.2026, telefonda takılma görülünce):
+
+- Telefona **release** APK kurulur (`assembleRelease`, aynı imza, küçültme kapalı). Debug sürümü Compose'u belirgin yavaşlatır.
+- Geniş bulanıklık `lightBlur` ile dörtte bir boyda çizilir. Oynatıcı tam açıkken altındaki ekran çizilmez.
+- Kapak geçişi resim yüklenmeden başlamaz ve geciken karede atlamaz.
+- Açılış animasyonunun ilk yarısını sistem çizer (`ic_splash`, animasyonlu vektör); uygulama o sırada kurulur, en çok 1,8 saniye. İkinci yarı yalnız katman boyu ve saydamlığıdır.
+- Uzaktaki söz satırlarının bulanıklığı basamaklıdır; her karede yeniden hesaplanmaz. Elle gezdikten sonra söylenen satıra kayarak dönülür (`glideStep`).
+- Söz ekranının sıvı zemini sekizde bir boyda çizilir (`LiquidGround`). Vuruşlar `BeatSink` ile ses hoparlöre gitmeden okunur, ses değiştirilmez; yalnız söz ekranı açıkken ölçülür. Hassasiyet yüzde 25 ile başlar.
+- Sözler satır başına bir yayla kayar (`LyricSprings`); hareket sürerken yeni satır gelirse yer ve hız korunur.
+- Alttan açılan paneller `SongSheet` kullanır, çalan şarkının rengindedir; yarım açılma yoktur, boyları sonradan gelen veriye bağlı değildir.
+- Mini oynatıcı ve gezinme içeriğin üstünde yüzer. Kaydırılan her ekran sonunda `LocalBottomSpace` kadar boşluk bırakır.
+
+Kapak geçişi: şarkının son 5,5 saniyesinde sıradaki kapak konumla birlikte belirir (`CoverMix`); durdurunca durur, geri sarınca geri gider. Düğmeyle geçince aynı efekt kısa sürede tamamlanır, parmakla kaydırınca kapaklar yan yana kayar. Efektler AGSL gölgelendiricidir; CanvasKit ile bilgisayarda çizilerek denendi.
+
+Mini oynatıcıdan tam ekrana geçiş parmağı izler, yarıda bırakılabilir ve geri jestiyle aynı ilerlemeyi kullanır. Sistem animasyonları kapalıysa hepsi 150 ms solmaya döner.
+
+## 9. Hedefler
+
+| Ölçü | Hedef |
+|---|---|
+| Soğuk açılıştan listeye | 1 sn altı |
+| Dokunmadan sese (yerel) | 150 ms altı |
+| Sonraki şarkıya geçiş | 100 ms altı |
+| 5.000 şarkıda arama | 50 ms altı (şema masaüstünde 1 ms altında) |
+| Ekran kapalı çalma | 2 saat kesintisiz |
+| `fast` çözümleme | 6 sn altı |
+
+## 10. Riskler
+
+| Risk | İşaret | Plan |
+|---|---|---|
+| `visionos` yolu kapanır | `fast` başarı oranı düşer | `compat` zaten var; mod sırası ayardan değişir |
+| Kütüphane güncellenmez | yt-dlp yeni Python ister | Chaquopy + yt-dlp + QuickJS; `YtDlpRunner` arayüzü bu yüzden ayrı |
+| Samsung uygulamayı uyutur | Çalma ortasında kesinti | Kesinti algılanınca "Hiç uyumayan uygulamalar" ayarına götüren ipucu |
+| Android 17 sesi susturur | `logcat` içinde `AudioHardening` | Bölüm 3 kuralları; `adb shell cmd audio set-enable-hardening throw` |
+| API projesi kapatılır | 403 | Link yapıştırma ve yerel müzik etkilenmez |
+
+## Eren'in 24.12.2026'da istedikleri (0.19.0)
+
+- **Sekmeler:** Ana, Ara, Kitaplık. İndirilenler Kitaplık'ın bir bölümü; inerken orada şerit durur.
+- **Karışımlar** (`DailyMixes`): "Sana özel" dinlediklerinden, "Kitaplığından" yıllar, zaman kapsülü, yarım saat, uzun yol gibi. "Keşfet" internetten: haftanın keşfi ve sanatçı radyoları Deezer'ın herkese açık radyo ucundan, yalnız sanatçı numarasıyla (`deezer/kesif-…`, `deezer/radio-…`).
+- **Takip** (`followed_artists`): telefonda durur, bir yere gönderilmez; yeni yayınları Ana ekranda önde.
+- **Liste aktarma** (`transfer/`): Deezer açık servisten; Spotify (gömülü oynatıcı sayfası, en çok 100 şarkı) ve Apple Music (liste sayfası) herkese açık sayfanın içindeki veriden. Resmî bir uç değildir, biçimi değişirse "metin ya da CSV" yolu kalır. Hesap, giriş ve çerez yok. Şarkılar önce telefonda, sonra Deezer'da aranır; emin olunmayan "bulunamadı" görünür.
+- **Tasarlanan liste kapağı** (`ui/cover`): `playlists.cover_*`; çizim önizlemeyle aynı koddan 1080 piksel kaydedilir.
+- **Tablet** (`ui/tablet`): kısa kenarı 600 dp ve üstü. Alt köşelerin birinde `ThumbTabs`, ötekinde `ThumbDial`; "Kadran solda" ayarı yer değiştirir. Uygulama yine Android 17 ister.
+- **Widget'lar** (`widget/`): "Şimdi çalan" (dört biçim) ve "Hızlı çal". `RemoteViews` ile, yeni kütüphane yok. Çizimi `PlaybackService` tetikler; düğmeler `WidgetButtons`'a gelir.
+- **Renk geçişleri** (`SHADE`): karışım algısal uzayda, bir tonun altında gürültüyle. Söz zemini ekranın kendi çözünürlüğünde çizilir; küçük çizilip büyütülünce kareler görünüyordu.
+- **Şarkı geçişi** (`CoverMix`): iki kapak aynı sınırla ve toplanarak çizilir, 1,75 saniye. Bulanık zemin aynı değerden okur.
+
+## Eren'in 24.12.2026'da istedikleri (0.20.0)
+
+- **Yaklaştırıp paylaşma** (`share/`, `ui/share/`): uygulama ekrandayken yanına gelen telefon NFC ile bulunur. Okuyan telefon bir kez kullanılacak ağ adı, parola ve gizli değer verir (`ShareCard`); öteki kart gibi cevap verir (`ShareCardService`, yalnız uygulama ekrandayken). Dosyalar o telefonun kurduğu Wi-Fi Direct ağından gider (`WifiDirectLink`), modem ve internet kullanılmaz. Bağlanan iki taraf gizli değeri HMAC ile kanıtlar (`ShareTalk`).
+  - Bir şey ancak bu telefonda "Al" denmişse ya da sorulup onaylanmışsa kaydedilir. Zaten olan şarkı yeniden gelmez. Çevrimiçi şarkının yalnız bilgisi gider.
+  - Android'in kendi okuma düzeni kullanılır ki temassız ödeme bozulmasın; okuma ve kart olma yalnız Paylaş sayfası açıkken elle sıralanır.
+  - Yön sezilmez: manyetik alandan yön denendi, Eren'in isteğiyle kaldırıldı. Animasyon ekranın ortasından açılır, sensör okunmaz.
+  - İzin: `NEARBY_WIFI_DEVICES` ve `ACCESS_LOCAL_NETWORK` (Android 17'de yerel soket için), ilk buluşmada tek soru. Ayarlardan kapanır.
+- **Otomatik güncelleme** (`update/`): GitHub'daki son yayın. Uygulama açılınca 12 saatte bir, arka planda günde bir ve yalnız Wi-Fi'de. Dosyanın SHA-256'sı, paket adı, sürüm kodu ve imzası denetlenir. İlk kurulumu kullanıcı onaylar; sonra uygulama ekranda değilken ve müzik çalmazken sorulmadan kurulur. Kapatılabilir. Kişisel hiçbir şey gönderilmez. Yayın etiketi `v0.20.0`, dosya `muzik-0.20.0.apk`; imza anahtarı değişirse güncelleme kurulmaz.
+- **Mini oynatıcıyı kaydırma** (`MiniSwipe`): sola sonraki, sağa önceki şarkı. Çalıyorsa çalmaya, duruyorsa durmaya devam eder. Listenin ucunda esner, başa dönmez. Ayarlardan kapanır.
+
+### Gece eklenenler (25.12.2026, yine 0.20.0)
+
+- **Yedek** (`backup/`): Aşama 6'daki tanım. Tek JSON dosyası, sistemin dosya seçicisiyle. İçinde listeler, beğeniler, "bir daha çalma", geçmiş, elle düzenlenen adlar, takip ve `SettingsStore.PORTABLE`'daki ayarlar. Müzik, kapak ve anahtar yok. Geri yükleme yalnız ekler; iki kez yüklenince çoğalmaz.
+- **Eşitleyici** (`EqualizerProcessor`): Android'in ekolayzırı telefondan telefona değiştiği için hesap uygulamada. Kapalıyken örnekler hiç değişmeden geçer. Yükseltilen bant taşmasın diye bütün ses o kadar kısılır.
+- **Çalma hızı:** kalıcı değildir, servis kapanınca 1 olur.
+- **Kopya şarkılar** (`Twins`): ad ve sanatçı aynı, süre 2,5 saniye yakın. Dosyayı Android'in kendi onay penceresi siler; sonra listeler ve geçmiş kalan şarkıya geçer (`CareDao.merge`).
+- **Elle düzenleme:** `user_edited = 1`; tarama ve etiket tamamlama o şarkıya bir daha dokunmaz. Dosyaya yazılmaz.
+- **Söz dosyası:** .lrc alma ve verme. Kaydırılmış zaman dosyaya işlenir.
+- **Sözlerde arama:** en az 4 harf; sözcük başından eşleşir.
+- **Akıllı listeler** (`CollectionType.SMART`): sorgudur, veritabanında satırı yoktur.
+- **Ayarlar** sekiz bölüme ayrıldı, her biri kendi sayfasında.
+
+## Eren'in 25.12.2026'da istedikleri (0.21.0)
+
+- **Kayıpsız indirme** (`DownloadQuality.LOSSLESS`, `ArchiveLossless`): en üstteki seçenek. Önce Internet Archive'da gerçek FLAC aranır, yoksa Opus iner. YouTube sesi FLAC'e çevrilmez.
+  - Yalnız arşivin denetlediği `netlabels` ve (canlı kayıt isteniyorsa) `etree` koleksiyonları. Herkesin yükleyebildiği yerde "Creative Commons" etiketi kanıt sayılmaz: denemede telifli bir albümün sahte lisanslı sürümü çıktı.
+  - Ad ve sanatçı aynı, süre 2,5 saniye yakın olmalı; remix, canlı ve parantezli başka sürümler alınmaz. SHA-1 tutmazsa dosya kullanılmaz.
+  - Dışarı giden: şarkı, sanatçı ve albüm adı.
+- **Söz dosyaları** (`LyricsFolder`): bulunan söz şarkının klasörüne aynı adla `.lrc` olarak yazılır (indirilenlerde `Music/Muzik`). Android o klasöre koydurmazsa `Documents/Muzik`. Yalnız kendi yazdığı dosya güncellenir, hiçbir dosya silinmez. Ayarlardan kapanır.
+
+## Kendi indirme kaynakların (0.22.0, 25.12.2026)
+
+- `OwnSources`: Subsonic uyumlu müzik sunucusu ya da dosyalarını listeleyen web klasörü. Her indirmede sıra: kendi kaynakları, sonra (Kayıpsız seçiliyse) Internet Archive, sonra YouTube.
+- Belirli hizmetlere özel ekleme yoktur; şifreli yayın çözen kaynak eklenmez.
+- Kaynak çalıştığı görülmeden kaydedilmez. Parola Android Keystore ile şifreli durur, yedeğe girmez. Subsonic'te parola yerine tuzlu özeti gider (protokol gereği adreste); web klasöründe `Authorization` başlığı, yönlendirme izlenmez.
+- Şifresiz `http` yalnız ev ağı ve özel ağ adreslerine (`Http.isHome`). Bunun için `network_security.xml` açık bırakıldı, denetim kodda.
+- Ulaşılamayan kaynağa 5 dakika bakılmaz.
+
+## DJ (0.23.0, 25.12.2026)
+
+`dj/`: `DjBrain` neyin çalınacağını seçer (Android'i ve interneti bilmez), `Dj` oturumu yürütür, `DjLibrary` kitaplığı ve kataloğu bağlar, `DjVoice` konuşur, `DjLines` cümleleri kurar.
+
+- **Bölümler** dörder şarkıdır: bu saatlerde dinlenenler, elden düşmeyenler, özlenenler, tek sanatçı, beğenilenler, hiç çalınmayanlar, bir on yıl, keşif, yeni çıkanlar, istek. Aynı tür art arda gelmez.
+- **Tür seçimi** Thompson örneklemesidir: bitirilen şarkı türünün puanını artırır, yarım dakikadan önce geçilen düşürür. Tutan tür sık gelir, ötekiler yine de ara sıra denenir. Puanlar eskidikçe unutulur.
+- **Şarkı seçimi:** 30 günde yarılanan puan, beğeni, sanatçının puanı ve biraz şans. Dinlenen şarkı 1, 3, 7 ya da 14 gün, atlanan 14 gün dinlenir. Aynı oturumda şarkı tekrar etmez.
+- **Canlı uyum:** iki şarkı üst üste atlanırsa bölüm değişir. Hiç açılamayan şarkı ve duraklatılan süre sayılmaz.
+- **Ağ:** yalnız keşif, yeni çıkanlar ve kitaplıkta olmayan istek internete çıkar. Bağlantı yoksa ya da 12 saniyede gelmezse yerel bölümle sürer; uçak modunda DJ çalışır.
+- **Söz:** yalnız bilinen gerçekler söylenir, dil modeli yoktur. Ses telefonun kendi seslendirmesidir ve yalnız internetsiz çalışan Türkçe ses kullanılır. Konuşurken müzik kısılır; uyku zamanlayıcının kısması bozulmaz.
+- Sıraya `QueueEngine.extend` ile eklenir: çalan ve elle eklenen şarkılar kalır. Dokunulan şarkı yine kendi listesini açar ve DJ biter.
+- Başka uygulamadan alınmış hazır öneri verisi yoktur; geçmiş telefondan çıkmaz. Katalog yalnız sevilen sanatçıların adını görür (ana ekran rafları gibi).
+
+## Ses zenginleştirme (0.23.0)
+
+`Treble` ve `TrebleProcessor`: kayıplı sıkıştırmanın düz kestiği tizleri tamamlar. Kesik, dosyanın adından değil sesin tayfından bulunur; yoksa örnekler hiç değişmeden geçer. Kesiğin altındaki bant tek yan bant kaydırmayla yukarı taşınır, bu yüzden vuruşlarla birlikte yükselip alçalır ve yeni bozulma üretmez. Yüksekliği şarkının oktav başına eğiminden hesaplanır ve yapay durmasın diye 1,5 dB altında tutulur. Kaybolan bilgi geri gelmez, benzeri üretilir. Sony'nin DSEE'si değildir, aynı işi yapan kendi hesabımızdır.
+
+## Katlanabilir ekran (0.24.0, 25.12.2026)
+
+`TabletShape.of` ekranın ölçüsüne ve kıvrımın durumuna göre seçer. Kıvrım Compose'un kendi `mediaQuery` özelliğinden okunur, yeni kütüphane yok (deneysel; `MuzikApp` içinde açılır).
+
+- **Kapalı:** telefon düzeni.
+- **Açık (`BOOK`):** kareye yakın ve en az 660 dp geniş ekran. Kıvrımın iki yanında telefon genişliğinde iki sayfa: bir yanda sayfalar, ötekinde oynatıcı. Sekmeler ve kadran dış alt köşelerde. Alttan açılan paneller kıvrımı kesmez, parmağın son dokunduğu yanda açılır.
+- **Masada yarı açık (`TABLETOP`):** üst yarı bakmak, alt yarı dokunmak için; şarkı çalıyorsa üstte sözler açılır.
+- **Kapaklı telefon yarı açık:** oynatıcıda kapak kıvrımın üstünde, ad ve düğmeler altında.
+- Katlarken ekran baştan kurulmaz (`configChanges`); sözler açıkken kapatılırsa dış ekranda sürer.
+- Onay pencereleri (`AlertDialog`) ekranın ortasındadır, kıvrımın üstüne gelebilir.
+
+## Eşit ses (0.25.0, 25.12.2026)
+
+- **Ölçüm** ITU-R BS.1770 ile (`LoudnessMeter`), sonuç `songs.lufs` ve `songs.peak_db` içinde; şema değişmedi. Dosya değişince silinir. Ölçülemeyen dosya -70 alır ve sesi değiştirilmez.
+- **Ne zaman** (`SoundScan`): çalan ve sonraki iki şarkı hemen, kalanlar günde bir şarjdayken, ya da "Şimdi ölç" ile. Dosya telefonun kendi çözücüsüyle okunur; yazılmaz, internete çıkılmaz. Eski plandaki ffmpeg süreci yerine bu kullanıldı: `content://` adresini doğrudan okur.
+- **Çevrimiçi şarkının** dosyası yoktur; baştan sona bir kez çalınca `LevelProcessor` ölçer. O zamana dek kitaplığın ortancası kadar alçaltılır, yükseltilmez.
+- **Hedef** -14 LUFS (Kısık -19, Yüksek -11, Kapalı). Yükseltirken en yüksek örnek -1 dB'yi geçmez; sıkıştırma ve sınırlayıcı yoktur.
+- **Albüm** karıştırmasız çalınıyorsa bütün şarkıları tek kazanç alır.
+- **Tam sınırda:** ses hoparlöre gitmeden yarım saniye önce işlendiği için ekrandaki şarkı değişimi beklenmez. `SongRenderer` akışın hangi şarkıya ait olduğunu, `SongSink` ilk örneğinin geldiğini bildirir. Çalan şarkının kazancı sonradan öğrenilirse saniyede 4 dB ile kayar.
+- Sesli zincir: eşit ses, zenginleştirme, ekolayzır.

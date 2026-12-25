@@ -1,0 +1,348 @@
+package com.eren.muzik.ui.home
+
+import com.eren.muzik.ui.dj.DjCard
+import com.eren.muzik.ui.components.EmptyState
+import com.eren.muzik.ui.update.UpdateCard
+import com.eren.muzik.data.RecentItem
+import com.eren.muzik.data.RecentAlbum
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.combinedClickable
+import com.eren.muzik.ui.gesture.rememberHaptics
+import com.eren.muzik.ui.components.LocalBottomSpace
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CornerSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.BlurredEdgeTreatment
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import coil3.compose.AsyncImage
+import com.eren.muzik.R
+import com.eren.muzik.ui.chart.ChartTile
+import com.eren.muzik.ui.components.IconAction
+import com.eren.muzik.data.PlayableSong
+import com.eren.muzik.data.SongListItem
+import com.eren.muzik.player.NowPlaying
+import com.eren.muzik.player.PlayContext
+import com.eren.muzik.ui.SongActions
+import com.eren.muzik.ui.components.Cover
+import com.eren.muzik.ui.components.LocalCovers
+import com.eren.muzik.ui.components.PlayButton
+import com.eren.muzik.ui.components.coverGlow
+import com.eren.muzik.ui.components.pressScale
+import com.eren.muzik.ui.motion.Motion
+import com.eren.muzik.ui.player.formatTime
+import com.eren.muzik.ui.theme.ReadableColor
+
+/** Rengi çalan şarkının kapağı verir. Bölümler mimari bölüm 7'dekiler. */
+@Composable
+fun HomeScreen(
+    now: NowPlaying,
+    /** Zemindeki ışığın renkleri. */
+    glow: List<Color>,
+    positionMs: () -> Long,
+    songs: SongActions,
+    onOpen: () -> Unit,
+    onToggle: () -> Unit,
+    onSettings: () -> Unit,
+    onChart: (String) -> Unit,
+    onMix: (String) -> Unit,
+    onSummary: () -> Unit,
+    onDj: () -> Unit,
+    onAlbum: (Long) -> Unit,
+    viewModel: HomeViewModel,
+) {
+    val summary by viewModel.summary.collectAsStateWithLifecycle()
+    val mixes by viewModel.mixes.collectAsStateWithLifecycle()
+    val fresh by viewModel.fresh.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { viewModel.findFresh() }
+    val shelves by viewModel.shelves.collectAsStateWithLifecycle()
+    val charts by viewModel.charts.collectAsStateWithLifecycle()
+    val hour = remember { viewModel.hour() }
+    val list = rememberLazyListState()
+    LazyColumn(
+        state = list,
+        // Işık listeyle birlikte yukarı kayar.
+        modifier = Modifier.fillMaxSize().coverGlow(glow, MaterialTheme.colorScheme.background) {
+            if (list.firstVisibleItemIndex > 0) null else -list.firstVisibleItemScrollOffset.toFloat()
+        },
+        contentPadding = PaddingValues(bottom = 28.dp + LocalBottomSpace.current),
+    ) {
+        item {
+            Row(Modifier.statusBarsPadding().padding(16.dp, 14.dp, 6.dp, 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(greeting(hour)), Modifier.weight(1f), style = MaterialTheme.typography.headlineLarge)
+                IconAction(R.drawable.ic_settings, stringResource(R.string.settings), onSettings)
+            }
+        }
+        item("update") { UpdateCard() }
+        now.song?.let { song -> item { ContinueCard(song, now.isPlaying, positionMs, onOpen, onToggle) } }
+        item("dj") { DjCard(onDj) }
+        val (library, yours) = mixes.partition { it.kind.fromLibrary }
+        if (yours.isNotEmpty()) {
+            item("mixes") {
+                ShelfTitle(R.string.for_you)
+                MixShelf(yours, onMix)
+            }
+        }
+        if (fresh.discoveries.isNotEmpty()) {
+            item("discoveries") {
+                ShelfTitle(R.string.discover_new)
+                DiscoveryShelf(fresh.discoveries, viewModel::thumbnail, onChart)
+            }
+        }
+        if (shelves.played.isNotEmpty()) {
+            item { ShelfTitle(R.string.context_played) }
+            tiles(shelves.played.take(6), shelves.played, songs, PlayContext("played"))
+        }
+        if (fresh.following.isNotEmpty()) {
+            item("following") {
+                ShelfTitle(R.string.following_shelf)
+                NewArtists(fresh.following, viewModel::thumbnail, onChart)
+            }
+        }
+        if (fresh.releases.isNotEmpty()) {
+            item("fresh") {
+                ShelfTitle(R.string.fresh_releases)
+                FreshReleases(fresh.releases, viewModel::thumbnail, onChart)
+            }
+        }
+        if (library.isNotEmpty()) {
+            item("library mixes") {
+                ShelfTitle(R.string.from_library)
+                MixShelf(library, onMix)
+            }
+        }
+        summary?.let { week ->
+            item("summary") {
+                Spacer(Modifier.height(26.dp))
+                SummaryCard(week, onSummary)
+            }
+        }
+        if (charts.isNotEmpty()) {
+            item("charts") {
+                ShelfTitle(R.string.charts)
+                LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    items(charts, key = { it.id }) { chart -> ChartTile(chart, viewModel::thumbnail) { onChart(chart.id) } }
+                }
+            }
+        }
+        if (fresh.artists.isNotEmpty()) {
+            item("artists") {
+                ShelfTitle(R.string.new_artists)
+                NewArtists(fresh.artists, viewModel::thumbnail, onChart)
+            }
+        }
+        coverShelf(R.string.context_forgotten, shelves.forgotten, songs, PlayContext("forgotten"))
+        recentShelf(shelves.recent, wide = shelves.played.isEmpty(), songs, onAlbum)
+        if (shelves.loaded && shelves.recent.isEmpty()) {
+            item { EmptyState(R.drawable.ic_note, stringResource(R.string.home_empty)) }
+        }
+    }
+}
+
+/** Kaldığın şarkı: tek satırlık kart. Altındaki ince çizgi nerede kaldığın; karta dokununca oynatıcı açılır. */
+@Composable
+private fun ContinueCard(song: PlayableSong, isPlaying: Boolean, positionMs: () -> Long, onOpen: () -> Unit, onToggle: () -> Unit) {
+    val background by animateColorAsState(Color(ReadableColor.background(song.coverColor ?: MaterialTheme.colorScheme.surfaceVariant.toArgb())), Motion.colorFlow(), label = "kart")
+    val source = remember { MutableInteractionSource() }
+    Row(
+        Modifier.padding(horizontal = 16.dp).fillMaxWidth().pressScale(source, 0.98f).clip(RoundedCornerShape(22.dp)).background(background)
+            .drawWithContent {
+                drawContent()
+                val fraction = (positionMs().toFloat() / song.durationMs.coerceAtLeast(1)).coerceIn(0f, 1f)
+                val thick = 3.dp.toPx()
+                drawRect(Color.White.copy(alpha = 0.18f), Offset(0f, size.height - thick), Size(size.width, thick))
+                drawRect(Color.White, Offset(0f, size.height - thick), Size(size.width * fraction, thick))
+            }
+            // Kapağın köşesi 14 = kartınki 22 - boşluk 8.
+            .clickable(source, LocalIndication.current, onClickLabel = stringResource(R.string.open_player), onClick = onOpen).padding(8.dp, 8.dp, 12.dp, 11.dp),
+        Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
+    ) {
+        Cover(song.coverKey, song.coverColor, Modifier.size(56.dp), shape = RoundedCornerShape(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(if (isPlaying) R.string.now_playing else R.string.continue_listening), style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = ReadableColor.SECONDARY_ALPHA))
+            Text(song.title, style = MaterialTheme.typography.titleMedium, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(song.artist ?: stringResource(R.string.unknown_artist), style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = ReadableColor.SECONDARY_ALPHA), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        PlayButton(isPlaying, Color.White, background, 48.dp, onToggle)
+    }
+}
+
+/** İki sütun kısa yol; her biri kendi kapağının renginde. */
+private fun LazyListScope.tiles(shown: List<SongListItem>, all: List<SongListItem>, songs: SongActions, from: PlayContext) {
+    items(shown.chunked(2), key = { row -> "t${row.first().id}" }) { row ->
+        Row(Modifier.padding(horizontal = 16.dp, vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            row.forEach { song -> Tile(song, song.id == songs.currentId, Modifier.weight(1f), { songs.openMenu(song, null) }) { songs.play(all, song, from) } }
+            if (row.size == 1) Spacer(Modifier.weight(1f))
+        }
+    }
+}
+
+@Composable
+private fun Tile(song: SongListItem, isCurrent: Boolean, modifier: Modifier, onMenu: () -> Unit, onPlay: () -> Unit) {
+    val surface = MaterialTheme.colorScheme.surfaceVariant
+    val color = song.coverColor?.let { Color(ReadableColor.background(ReadableColor.mix(surface.toArgb(), it, 0.45))) } ?: surface
+    val source = remember { MutableInteractionSource() }
+    Row(
+        modifier
+            .pressScale(source)
+            .clip(MaterialTheme.shapes.small)
+            .background(color)
+            .songClicks(source, onMenu, onPlay)
+            .heightIn(min = 60.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Cover(song.coverKey, song.coverColor, Modifier.size(60.dp), shape = RectangleShape)
+        Text(
+            song.title,
+            Modifier.weight(1f).padding(horizontal = 10.dp),
+            style = if (isCurrent) MaterialTheme.typography.labelLarge else MaterialTheme.typography.bodyMedium,
+            color = Color.White,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+private fun LazyListScope.coverShelf(title: Int, list: List<SongListItem>, songs: SongActions, from: PlayContext) {
+    if (list.isEmpty()) return
+    item { ShelfTitle(title) }
+    item {
+        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            items(list, key = { it.id }) { song -> CoverCard(song, Modifier.width(148.dp), { songs.openMenu(song, null) }) { songs.play(list, song, from) } }
+        }
+    }
+}
+
+/** Son eklenenler: birden çok şarkısı inen albüm albüm olarak durur, tek şarkı şarkı olarak. [wide]: iki sütun, büyük. */
+private fun LazyListScope.recentShelf(list: List<RecentItem>, wide: Boolean, songs: SongActions, onAlbum: (Long) -> Unit) {
+    if (list.isEmpty()) return
+    val singles = list.mapNotNull { (it as? RecentItem.Song)?.song }
+    val card = @Composable { item: RecentItem, modifier: Modifier ->
+        when (item) {
+            is RecentItem.Album -> AlbumCard(item.album, modifier) { onAlbum(item.album.id) }
+            is RecentItem.Song -> CoverCard(item.song, modifier, { songs.openMenu(item.song, null) }) { songs.play(singles, item.song, PlayContext("recent")) }
+        }
+    }
+    fun key(item: RecentItem) = when (item) {
+        is RecentItem.Album -> "a${item.album.id}"
+        is RecentItem.Song -> "s${item.song.id}"
+    }
+    item("recent title") { ShelfTitle(R.string.context_recent) }
+    if (!wide) {
+        item("recent") {
+            LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                items(list, key = ::key) { card(it, Modifier.width(148.dp)) }
+            }
+        }
+    } else items(list.chunked(2), key = { row -> "g" + key(row.first()) }) { row ->
+        Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            row.forEach { card(it, Modifier.weight(1f)) }
+            if (row.size == 1) Spacer(Modifier.weight(1f))
+        }
+    }
+}
+
+/** Arkasından ikinci bir plak görünen kapak: tek şarkı değil, albüm. */
+@Composable
+private fun AlbumCard(album: RecentAlbum, modifier: Modifier, onOpen: () -> Unit) {
+    val source = remember { MutableInteractionSource() }
+    val behind = Color(ReadableColor.background(album.coverColor ?: MaterialTheme.colorScheme.surfaceVariant.toArgb()))
+    Column(modifier.pressScale(source).clickable(source, null, role = Role.Button, onClick = onOpen)) {
+        Box(Modifier.fillMaxWidth().aspectRatio(1f)) {
+            Box(Modifier.fillMaxSize().padding(start = 12.dp, end = 12.dp, bottom = 12.dp).background(behind, MaterialTheme.shapes.medium))
+            Cover(album.coverKey, album.coverColor, Modifier.fillMaxSize().padding(top = 7.dp), large = true, shape = MaterialTheme.shapes.medium)
+        }
+        Text(album.title, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(
+            listOfNotNull(album.artist, pluralStringResource(R.plurals.song_count, album.count, album.count)).joinToString(" · "),
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun CoverCard(song: SongListItem, modifier: Modifier, onMenu: () -> Unit, onPlay: () -> Unit) {
+    // Altı köşeli: yuvarlak köşe sanatçı adının ilk harfini kesiyordu.
+    val touch = MaterialTheme.shapes.medium.copy(bottomStart = CornerSize(0.dp), bottomEnd = CornerSize(0.dp))
+    val source = remember { MutableInteractionSource() }
+    Column(modifier.pressScale(source).clip(touch).songClicks(source, onMenu, onPlay)) {
+        Cover(song.coverKey, song.coverColor, Modifier.fillMaxWidth().aspectRatio(1f), large = true, shape = MaterialTheme.shapes.medium)
+        Text(
+            song.title,
+            Modifier.padding(top = 8.dp),
+            style = MaterialTheme.typography.labelLarge,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            song.artist ?: stringResource(R.string.unknown_artist),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun ShelfTitle(title: Int) =
+    Text(stringResource(title), Modifier.padding(16.dp, 26.dp, 16.dp, 10.dp), style = MaterialTheme.typography.titleMedium.copy(fontSize = 20.sp))
+
+/** Dokununca çalar, basılı tutunca şarkı panelini açar. */
+@Composable
+private fun Modifier.songClicks(source: MutableInteractionSource, onMenu: () -> Unit, onPlay: () -> Unit): Modifier {
+    val haptics = rememberHaptics()
+    return combinedClickable(source, LocalIndication.current, onLongClickLabel = stringResource(R.string.song_menu), onLongClick = { haptics.longPress(); onMenu() }, onClick = onPlay)
+}

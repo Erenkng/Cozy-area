@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Rengi kapaktan verilir; köşe telefonun widget köşesi. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <solid android:color="#FF26262A" />
+    <corners android:radius="@android:dimen/system_app_widget_background_radius" />
+</shape>

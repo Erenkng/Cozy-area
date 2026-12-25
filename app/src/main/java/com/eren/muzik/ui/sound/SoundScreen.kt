@@ -1,0 +1,283 @@
+package com.eren.muzik.ui.sound
+
+import androidx.compose.material3.TextButton
+import com.eren.muzik.data.db.MeasuredCount
+import com.eren.muzik.player.LevelTarget
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.SharingStarted
+import android.app.Application
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.drag
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.eren.muzik.MuzikApp
+import com.eren.muzik.R
+import com.eren.muzik.player.Equalizer
+import com.eren.muzik.player.SoundPreset
+import com.eren.muzik.player.SoundTuning
+import com.eren.muzik.ui.gesture.rememberHaptics
+import com.eren.muzik.ui.settings.PageColumn
+import com.eren.muzik.ui.settings.SwitchItem
+import com.eren.muzik.ui.theme.BrandInk
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlin.math.abs
+import kotlin.math.pow
+import kotlin.math.roundToInt
+
+class SoundViewModel(app: Application) : AndroidViewModel(app) {
+    private val container = (app as MuzikApp).container
+    private val _tuning = MutableStateFlow<SoundTuning?>(null)
+    val tuning: StateFlow<SoundTuning?> = _tuning
+    val speed: StateFlow<Float> = container.playerConnection.speed
+    private var saving: Job? = null
+
+    init {
+        viewModelScope.launch { _tuning.value = container.settings.sound.first() }
+    }
+
+    fun set(tuning: SoundTuning) {
+        _tuning.value = tuning
+        saving?.cancel()
+        // Parmak gezerken saniyede birkaç kez yazılır; ses yine de hemen değişir.
+        saving = viewModelScope.launch {
+            delay(60)
+            container.settings.setSound(tuning)
+        }
+    }
+
+    val level: StateFlow<LevelTarget> = container.settings.levelTarget.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LevelTarget.NORMAL)
+    val measured: StateFlow<MeasuredCount> = container.soundScan.counts.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MeasuredCount(0, 0))
+    val measuring: StateFlow<Boolean> = container.soundScan.running
+    fun setLevel(target: LevelTarget) {
+        viewModelScope.launch { container.settings.setLevelTarget(target) }
+    }
+
+    fun toggleMeasuring() = container.soundScan.toggle()
+
+    val treble: StateFlow<Boolean> = container.settings.treble.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+    val trebleFrom: StateFlow<Int?> = container.trebleFrom
+    fun setTreble(on: Boolean) {
+        viewModelScope.launch { container.settings.setTreble(on) }
+    }
+
+    fun setSpeed(value: Float) = container.playerConnection.setSpeed(value)
+}
+
+/** Eşitleyici ve çalma hızı. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun SoundScreen(onBack: () -> Unit, viewModel: SoundViewModel = viewModel()) = PageColumn(stringResource(R.string.sound_title), onBack) {
+    val tuning = viewModel.tuning.collectAsStateWithLifecycle().value ?: return@PageColumn
+    val speed by viewModel.speed.collectAsStateWithLifecycle()
+    val haptics = rememberHaptics()
+    Column(Modifier.padding(horizontal = 16.dp), Arrangement.spacedBy(18.dp)) {
+        LevelPart(viewModel)
+        val treble by viewModel.treble.collectAsStateWithLifecycle()
+        val from by viewModel.trebleFrom.collectAsStateWithLifecycle()
+        Column(Modifier.clip(RoundedCornerShape(24.dp))) {
+            SwitchItem(
+                stringResource(R.string.treble_on),
+                from?.takeIf { treble }?.let { stringResource(R.string.treble_working, bandName((it / 500f).roundToInt() * 500f)) } ?: stringResource(R.string.treble_note), treble, viewModel::setTreble,
+            )
+        }
+        Column(Modifier.clip(RoundedCornerShape(24.dp))) {
+            SwitchItem(stringResource(R.string.eq_on), stringResource(R.string.eq_note), tuning.on) { viewModel.set(tuning.copy(on = it)) }
+        }
+        Curve(tuning) { band, gain ->
+            // Sıfırı kolay bulsun.
+            val next = if (abs(gain) < 0.6f) 0f else (gain * 2).roundToInt() / 2f
+            if (next != tuning.gains[band]) {
+                if (next == 0f) haptics.click() else haptics.tick()
+                viewModel.set(SoundTuning(true, tuning.gains.toMutableList().also { it[band] = next }))
+            }
+        }
+        FlowRow(Modifier.selectableGroup(), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp)) {
+            SoundPreset.entries.forEach { preset ->
+                Choice(stringResource(preset.label), tuning.on && tuning.gains == preset.gains) { haptics.click(); viewModel.set(SoundTuning(true, preset.gains)) }
+            }
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(stringResource(R.string.speed_title), style = MaterialTheme.typography.titleMedium)
+            Row(Modifier.fillMaxWidth().selectableGroup(), Arrangement.spacedBy(6.dp)) {
+                SPEEDS.forEach { value -> Choice(speedText(value), abs(speed - value) < 0.01f, Modifier.weight(1f)) { haptics.click(); viewModel.setSpeed(value) } }
+            }
+            Text(stringResource(R.string.speed_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+/** Eşit ses: hedef ve ölçümün durumu. */
+@Composable
+private fun LevelPart(viewModel: SoundViewModel) = Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    val level by viewModel.level.collectAsStateWithLifecycle()
+    val measured by viewModel.measured.collectAsStateWithLifecycle()
+    val measuring by viewModel.measuring.collectAsStateWithLifecycle()
+    val haptics = rememberHaptics()
+    val quiet = MaterialTheme.colorScheme.onSurfaceVariant
+    Text(stringResource(R.string.level_title), style = MaterialTheme.typography.titleMedium)
+    Row(Modifier.fillMaxWidth().selectableGroup(), Arrangement.spacedBy(6.dp)) {
+        LevelTarget.entries.forEach { target -> Choice(stringResource(target.label), target == level, Modifier.weight(1f)) { haptics.click(); viewModel.setLevel(target) } }
+    }
+    Text(stringResource(R.string.level_note), style = MaterialTheme.typography.bodySmall, color = quiet)
+    if (level != LevelTarget.OFF && measured.done < measured.total) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(R.string.level_progress, measured.done, measured.total), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = quiet)
+        TextButton({ haptics.click(); viewModel.toggleMeasuring() }) { Text(stringResource(if (measuring) R.string.level_stop else R.string.level_now)) }
+    }
+}
+
+private val LevelTarget.label: Int
+    get() = when (this) {
+        LevelTarget.OFF -> R.string.level_off
+        LevelTarget.QUIET -> R.string.level_quiet
+        LevelTarget.NORMAL -> R.string.level_normal
+        LevelTarget.LOUD -> R.string.level_loud
+    }
+
+private val SPEEDS = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f)
+
+private fun speedText(value: Float) = (if (value % 1f == 0f) value.toInt().toString() else value.toString().replace('.', ',')) + "×"
+
+@Composable
+private fun Choice(text: String, chosen: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) = Box(
+    modifier.clip(CircleShape).background(if (chosen) Color.White else Color.White.copy(alpha = 0.10f)).selectable(chosen, role = Role.RadioButton, onClick = onClick)
+        .heightIn(min = 48.dp).padding(horizontal = if (modifier === Modifier) 18.dp else 2.dp),
+    Alignment.Center,
+) { Text(text, style = MaterialTheme.typography.labelLarge, color = if (chosen) BrandInk else Color.White, maxLines = 1) }
+
+/** Kulağa gidecek eğri. Her bandın sütununda parmak yukarı aşağı gezer; nokta parmağı izler. */
+@Composable
+private fun Curve(tuning: SoundTuning, onGain: (Int, Float) -> Unit) {
+    val change by rememberUpdatedState(onGain)
+    val shown = tuning.gains.mapIndexed { i, gain -> animateFloatAsState(gain, label = "bant $i") }
+    val strength by animateFloatAsState(if (tuning.on) 1f else 0.35f, label = "açık")
+    val accent = MaterialTheme.colorScheme.primary
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Box(Modifier.fillMaxWidth().height(230.dp).clip(RoundedCornerShape(24.dp)).background(Color.White.copy(alpha = 0.06f))) {
+            Canvas(Modifier.fillMaxSize()) {
+                fun y(db: Float) = size.height / 2 - db / Equalizer.MOST_DB * (size.height / 2 - PAD.dp.toPx())
+                val gains = shown.map { it.value }
+                for (db in listOf(-6f, 0f, 6f)) drawLine(Color.White.copy(alpha = if (db == 0f) 0.18f else 0.07f), Offset(0f, y(db)), Offset(size.width, y(db)), 1.dp.toPx())
+                val line = Path()
+                val steps = 96
+                for (i in 0..steps) {
+                    val x = i.toFloat() / steps
+                    val at = Offset(x * size.width, y(Equalizer.response(gains, hzAt(x)).coerceIn(-Equalizer.MOST_DB * 1.1f, Equalizer.MOST_DB * 1.1f)))
+                    if (i == 0) line.moveTo(at.x, at.y) else line.lineTo(at.x, at.y)
+                }
+                val under = Path().apply {
+                    addPath(line)
+                    lineTo(size.width, size.height)
+                    lineTo(0f, size.height)
+                    close()
+                }
+                drawPath(under, Brush.verticalGradient(listOf(accent.copy(alpha = 0.38f * strength), Color.Transparent)))
+                drawPath(line, Color.White.copy(alpha = strength), style = Stroke(3.dp.toPx(), cap = StrokeCap.Round))
+                gains.forEachIndexed { i, gain -> drawCircle(Color.White.copy(alpha = strength), 8.dp.toPx(), Offset(size.width * (i + 0.5f) / gains.size, y(gain))) }
+            }
+            Row(Modifier.fillMaxSize()) {
+                Equalizer.BANDS.forEachIndexed { i, hz ->
+                    val name = stringResource(R.string.eq_band, bandName(hz))
+                    Box(
+                        Modifier.weight(1f).fillMaxHeight().semantics {
+                            contentDescription = name
+                            progressBarRangeInfo = ProgressBarRangeInfo(tuning.gains[i], -Equalizer.MOST_DB..Equalizer.MOST_DB, 23)
+                            setProgress { change(i, it); true }
+                        }.pointerInput(i) {
+                            fun gainAt(y: Float): Float {
+                                val pad = PAD.dp.toPx()
+                                return ((size.height / 2f - y) / (size.height / 2f - pad) * Equalizer.MOST_DB).coerceIn(-Equalizer.MOST_DB, Equalizer.MOST_DB)
+                            }
+                            awaitEachGesture {
+                                val down = awaitFirstDown()
+                                // Sayfa kaymasın; parmak bandı tuttu.
+                                down.consume()
+                                change(i, gainAt(down.position.y))
+                                drag(down.id) {
+                                    it.consume()
+                                    change(i, gainAt(it.position.y))
+                                }
+                            }
+                        },
+                    )
+                }
+            }
+        }
+        Row(Modifier.fillMaxWidth()) {
+            Equalizer.BANDS.forEach { Text(bandName(it), Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
+        }
+    }
+}
+
+private const val PAD = 20
+
+private fun bandName(hz: Float) = if (hz < 1_000) hz.toInt().toString() else (hz / 1_000).let { if (it % 1f == 0f) "${it.toInt()}k" else "${it.toString().replace('.', ',')}k" }
+
+/** Ekranın [x] payındaki sıklık: noktalar bantların tam üstünde olsun diye bantların arasında logaritmik. */
+private fun hzAt(x: Float): Float {
+    val bands = Equalizer.BANDS
+    val at = x * bands.size - 0.5f
+    val i = at.toInt().coerceIn(0, bands.size - 2)
+    return bands[i] * (bands[i + 1] / bands[i]).toDouble().pow((at - i).toDouble()).toFloat()
+}
+
+private val SoundPreset.label: Int
+    get() = when (this) {
+        SoundPreset.FLAT -> R.string.eq_flat
+        SoundPreset.BASS -> R.string.eq_bass
+        SoundPreset.VOCAL -> R.string.eq_vocal
+        SoundPreset.BRIGHT -> R.string.eq_bright
+        SoundPreset.ROCK -> R.string.eq_rock
+        SoundPreset.ELECTRONIC -> R.string.eq_electronic
+        SoundPreset.ACOUSTIC -> R.string.eq_acoustic
+        SoundPreset.SMALL_SPEAKER -> R.string.eq_small
+    }

@@ -1,0 +1,14 @@
+{
+ "type": "standard",
+ "title": "Barış Manço",
+ "thumbnail": {
+  "source": "https://thumb.wikimedia.org/wikipedia/tr/thumb/1/15/Bar%C4%B1%C5%9F_Man%C3%A7o.jpg/330px-Bar%C4%B1%C5%9F_Man%C3%A7o.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+  "width": 330,
+  "height": 247
+ },
+ "originalimage": {
+  "source": "https://upload.wikimedia.org/wikipedia/tr/1/15/Bar%C4%B1%C5%9F_Man%C3%A7o.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "width": 826,
+  "height": 619
+ }
+}

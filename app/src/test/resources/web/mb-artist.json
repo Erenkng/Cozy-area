@@ -1,0 +1,107 @@
+{
+ "id": "33736d61-e2a2-4070-88dd-ad2e173d174c",
+ "name": "Barış Manço",
+ "type": "Person",
+ "country": "TR",
+ "life-span": {
+  "begin": "1943-01-02",
+  "ended": true,
+  "end": "1999-01-31"
+ },
+ "begin-area": {
+  "id": "f9a822ff-adce-434c-9292-a8b6a0a37a8e",
+  "sort-name": "Istanbul",
+  "disambiguation": "",
+  "name": "Istanbul",
+  "type-id": null,
+  "type": null
+ },
+ "genres": [
+  {
+   "disambiguation": "",
+   "name": "anatolian rock",
+   "count": 5,
+   "id": "a6c36824-e5bc-4db3-b704-44941c9dcdf9"
+  },
+  {
+   "id": "445dc48f-5233-4b4f-987f-867ff9ade836",
+   "disambiguation": "",
+   "count": 1,
+   "name": "folk rock"
+  },
+  {
+   "id": "797e2e85-5ffd-495c-a757-8b4079052f0e",
+   "name": "pop rock",
+   "count": 1,
+   "disambiguation": ""
+  },
+  {
+   "id": "ae9b8279-3959-48d8-8a88-741a7f6d4a48",
+   "disambiguation": "",
+   "count": 1,
+   "name": "progressive rock"
+  },
+  {
+   "disambiguation": "",
+   "count": 1,
+   "name": "psychedelic rock",
+   "id": "146ef761-5ad9-48b4-b0b3-483104f7da48"
+  },
+  {
+   "disambiguation": "",
+   "count": 1,
+   "name": "rock",
+   "id": "0e3fc579-2d24-4f20-9dae-736e1ec78798"
+  },
+  {
+   "disambiguation": "",
+   "name": "singer-songwriter",
+   "count": 1,
+   "id": "455f264b-db00-4716-991d-fbd32dc24523"
+  },
+  {
+   "disambiguation": "",
+   "count": 1,
+   "name": "turkish pop",
+   "id": "81f71a6c-bb20-41f8-8755-061a57c5d1be"
+  }
+ ],
+ "relations": [
+  {
+   "target-type": "url",
+   "attributes": [],
+   "target-credit": "",
+   "begin": null,
+   "attribute-values": {},
+   "direction": "forward",
+   "end": null,
+   "ended": false,
+   "attribute-ids": {},
+   "type-id": "04a5b104-a4c2-4bac-99a1-7b837c37d9e4",
+   "url": {
+    "resource": "https://www.discogs.com/artist/948071",
+    "id": "2e5364b0-9da7-4787-9b32-fbba20a33898"
+   },
+   "source-credit": "",
+   "type": "discogs"
+  },
+  {
+   "type-id": "689870a4-a1e4-4912-b17f-7b2664215698",
+   "attribute-ids": {},
+   "source-credit": "",
+   "type": "wikidata",
+   "url": {
+    "id": "815eec46-89ed-440a-b9e7-3bce4658fe91",
+    "resource": "https://www.wikidata.org/wiki/Q442656"
+   },
+   "target-credit": "",
+   "begin": null,
+   "attribute-values": {},
+   "target-type": "url",
+   "attributes": [],
+   "end": null,
+   "ended": false,
+   "direction": "forward"
+  }
+ ]
+}

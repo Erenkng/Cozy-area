@@ -1,0 +1,73 @@
+{
+ "release-group-count": 54,
+ "release-groups": [
+  {
+   "id": "024552ff-2ebd-31be-b614-4283d74b07e4",
+   "title": "Mega Manço",
+   "first-release-date": "1992",
+   "primary-type": "Album",
+   "secondary-types": []
+  },
+  {
+   "id": "081773e0-de8c-4a41-911c-02e6f5f0472f",
+   "title": "Sakla Samanı Gelir Zamanı",
+   "first-release-date": "1976",
+   "primary-type": "Album",
+   "secondary-types": [
+    "Compilation"
+   ]
+  },
+  {
+   "id": "0d7d9e47-6891-4ead-acaa-0e8692bd3d78",
+   "title": "İşte Barış İşte Erkin",
+   "first-release-date": "1990",
+   "primary-type": "Album",
+   "secondary-types": [
+    "Compilation"
+   ]
+  },
+  {
+   "id": "0e3ad7de-f470-49b2-8ca4-948bcbe80a59",
+   "title": "Dağlar Dağlar (İşte Hendek, İşte Deve)",
+   "first-release-date": "",
+   "primary-type": "Album",
+   "secondary-types": [
+    "Compilation"
+   ]
+  },
+  {
+   "id": "1f71d1f3-5f88-318c-af5d-904e502bbd65",
+   "title": "Hal Hal",
+   "first-release-date": "1989-12-22",
+   "primary-type": "Album",
+   "secondary-types": [
+    "Compilation"
+   ]
+  },
+  {
+   "id": "2116dbcd-e80f-430a-948d-a4341e299707",
+   "title": "Sarı Çizmeli Mehmet Ağa",
+   "first-release-date": "1977",
+   "primary-type": "Album",
+   "secondary-types": [
+    "Compilation"
+   ]
+  },
+  {
+   "id": "2af27544-9455-4368-884b-57680e9dbb66",
+   "title": "Genc Osman",
+   "first-release-date": "1999",
+   "primary-type": "Album",
+   "secondary-types": [
+    "Compilation"
+   ]
+  },
+  {
+   "id": "318e9227-b3f5-4a63-a667-3a6f4c9e80d5",
+   "title": "The Blues Alone",
+   "first-release-date": "",
+   "primary-type": "Album",
+   "secondary-types": []
+  }
+ ]
+}

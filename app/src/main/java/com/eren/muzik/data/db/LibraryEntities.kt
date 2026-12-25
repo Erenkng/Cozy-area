@@ -1,0 +1,114 @@
+package com.eren.muzik.data.db
+
+import androidx.room.ColumnInfo
+import androidx.room.Entity
+import androidx.room.ForeignKey
+import androidx.room.Fts4
+import androidx.room.Index
+import androidx.room.PrimaryKey
+
+// Tek kaynak docs/sema.sql. Alanların anlamı orada yazar; farkı SchemaTest yakalar.
+
+@Entity(tableName = "artists", indices = [Index("name_key", unique = true)])
+data class ArtistEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    @ColumnInfo(name = "name_key") val nameKey: String,
+)
+
+@Entity(
+    tableName = "albums",
+    foreignKeys = [
+        ForeignKey(ArtistEntity::class, ["id"], ["artist_id"], onDelete = ForeignKey.SET_NULL),
+    ],
+    indices = [Index("name_key", "artist_id", unique = true)],
+)
+data class AlbumEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    @ColumnInfo(name = "name_key") val nameKey: String,
+    @ColumnInfo(name = "artist_id") val artistId: Long?,
+    val year: Int?,
+)
+
+@Entity(
+    tableName = "songs",
+    foreignKeys = [
+        ForeignKey(ArtistEntity::class, ["id"], ["artist_id"], onDelete = ForeignKey.SET_NULL),
+        ForeignKey(AlbumEntity::class, ["id"], ["album_id"], onDelete = ForeignKey.SET_NULL),
+    ],
+    indices = [
+        Index("artist_id"),
+        Index("album_id"),
+        Index("added_at"),
+        Index("last_played_at"),
+        Index("media_uri", unique = true),
+        Index("video_id", unique = true),
+    ],
+)
+data class SongEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val title: String,
+    @ColumnInfo(name = "title_raw") val titleRaw: String,
+    @ColumnInfo(name = "user_edited", defaultValue = "0") val userEdited: Boolean = false,
+    @ColumnInfo(name = "artist_id") val artistId: Long?,
+    @ColumnInfo(name = "album_id") val albumId: Long?,
+    @ColumnInfo(name = "track_no") val trackNo: Int?,
+    @ColumnInfo(name = "duration_ms") val durationMs: Long,
+    @ColumnInfo(name = "media_uri") val mediaUri: String,
+    val folder: String,
+    @ColumnInfo(name = "size_bytes") val sizeBytes: Long,
+    @ColumnInfo(name = "modified_at") val modifiedAt: Long,
+    val codec: String?,
+    val bitrate: Int?,
+    val lufs: Double? = null,
+    @ColumnInfo(name = "peak_db") val peakDb: Double? = null,
+    @ColumnInfo(name = "cover_key") val coverKey: String? = null,
+    @ColumnInfo(name = "cover_color") val coverColor: Int? = null,
+    @ColumnInfo(name = "search_text") val searchText: String,
+    @ColumnInfo(name = "video_id") val videoId: String? = null,
+    @ColumnInfo(name = "channel_title") val channelTitle: String? = null,
+    @ColumnInfo(name = "added_at") val addedAt: Long,
+    @ColumnInfo(defaultValue = "0") val missing: Boolean = false,
+    @ColumnInfo(defaultValue = "0") val liked: Boolean = false,
+    @ColumnInfo(name = "never_play", defaultValue = "0") val neverPlay: Boolean = false,
+    @ColumnInfo(name = "play_count", defaultValue = "0") val playCount: Int = 0,
+    @ColumnInfo(name = "last_played_at") val lastPlayedAt: Long? = null,
+    @ColumnInfo(name = "resume_ms", defaultValue = "0") val resumeMs: Long = 0,
+    @ColumnInfo(name = "tagged_at") val taggedAt: Long? = null,
+)
+
+@Fts4(contentEntity = SongEntity::class)
+@Entity(tableName = "songs_fts")
+data class SongFtsEntity(
+    @ColumnInfo(name = "search_text") val searchText: String,
+)
+
+@Entity(tableName = "playlists")
+data class PlaylistEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    @ColumnInfo(name = "created_at") val createdAt: Long,
+    @ColumnInfo(name = "updated_at") val updatedAt: Long,
+    /** Tasarlanan kapak; yoksa şarkıların kapaklarından oluşur. */
+    @ColumnInfo(name = "cover_key") val coverKey: String? = null,
+    @ColumnInfo(name = "cover_color") val coverColor: Int? = null,
+    /** CoverDesign.save(); yeniden düzenlemek için. */
+    @ColumnInfo(name = "cover_design") val coverDesign: String? = null,
+)
+
+@Entity(
+    tableName = "playlist_songs",
+    primaryKeys = ["playlist_id", "song_id"],
+    foreignKeys = [
+        ForeignKey(PlaylistEntity::class, ["id"], ["playlist_id"], onDelete = ForeignKey.CASCADE),
+        ForeignKey(SongEntity::class, ["id"], ["song_id"], onDelete = ForeignKey.CASCADE),
+    ],
+    indices = [Index("song_id")],
+)
+data class PlaylistSongEntity(
+    @ColumnInfo(name = "playlist_id") val playlistId: Long,
+    @ColumnInfo(name = "song_id") val songId: Long,
+    val position: Double,
+    @ColumnInfo(name = "added_at") val addedAt: Long,
+)
