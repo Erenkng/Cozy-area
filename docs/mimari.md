@@ -607,6 +607,16 @@ Eren yirmi seçenekten on ikisini seçti (1, 2, 3, 4, 5, 7, 12, 13, 15, 16, 17, 
 - **Sayfalar sekme başına tutulur** (`PageStacks`); aynı sekmeye yeniden basmak yığını boşaltır.
 - **Sayfa geçişi:** yeni sayfa kurulduktan iki kare sonra kayar; kayan sayfa `CompositingStrategy.Offscreen` ile tek resimdir, alttaki sayfanın bulanıklığı bir kez alınan küçük resimdir. Sayfa renkleri (`rememberListColors`) saklanır ve ilk gelişte akmadan yerine oturur. `rememberCoverShade` ve gezinmenin rengi çizerken okunur; şarkı değişince ekran yeniden kurulmaz.
 
+## 0.34.0: yılbaşı (26.12.2026)
+
+- **Kar neden durdu** (`ui/components/SnowStop`): pil tasarrufu ya da kapalı animasyonlar karı durdurur; nedeni ayarda ve geri sayımın altında yazar. İkisi de dinlenir, engel kalkınca kar kendiliğinden başlar. Kar durmuşken ağaç ve ışıklar kıpırdamadan görünür.
+- **Yılbaşı zamanı** tek yerden gelir: `SnowMode.festive`, `Snow.festive`. Aşağıdakilerin hepsi buna bağlıdır; kar ayarı "Hiç" ise hiçbiri yoktur.
+- **Geri sayım ve gösteri** (`data/NewYear`, `ui/home/FestiveHeader`): gösteri gece yarısı uygulama açıksa o an, değilse yılın ilk üç günündeki ilk açılışta, yılda bir kez. Müziği durdurmaz. Ayarlar, Görünüm'den elle de oynatılır.
+- **Havai fişek** (`ui/components/Fireworks`): roket, kıvılcım, hava direnci, yerçekimi; en çok 620 kıvılcım. Gökyüzü boşken saat işlemez.
+- **Günün hediyesi** (`data/DailyGift`): telefondaki bir şarkı, internetsiz. Eskiden dinlenip bırakılan ya da hiç açılmamış olan önce gelir. Zar günden gelir; açılınca şarkı yazılır ki kitaplık değişse de o gün değişmesin.
+- **Işıklar müzikle parlar:** `Snow.pulse` mini oynatıcının ölçtüğü vuruştur; çizerken okunur, ayrıca çizim istemez.
+- **İlerleme çizgisi** yılbaşında şeker bastonu gibi çizgili; mix rafının başında iki yılbaşı kartı; DJ'in yılın son haftası ile ilk üç günü için günde bir kez söylediği iki söz kümesi.
+
 ## 0.33.0: öneriler, hareketli kapaklar, karşılama (25.12.2026)
 
 - **Öneriler** (`catalog/Suggester`, `TasteRank`): dinleme geçmişinden sanatçı başına puan çıkar (30 günde yarılanır; bitirilen artırır, yarım dakikadan önce geçilen düşürür, beğeni ve takip kalıcı). En sevilen yedi sanatçının ve her gün değişen bir başkasının çevresi Deezer'ın sanatçı radyosundan alınır. Birden çok sevilenin çevresinde çıkan şarkı öne geçer; kitaplıktakiler, dinlenmişler ve sevilmeyen sanatçılar elenir; bir sanatçıdan en çok iki şarkı. Zar günden gelir: aynı gün aynı liste. Hesap telefondadır, dışarı yalnız sanatçı adı gider. İnternet yoksa raf görünmez, ana sayfanın geri kalanı beklemez.

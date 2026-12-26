@@ -104,7 +104,7 @@ private fun Countdown(modifier: Modifier) {
     val days = left.toDays().toInt()
     val clock = "%02d:%02d:%02d".format(left.toHoursPart(), left.toMinutesPart(), left.toSecondsPart())
     val label = stringResource(R.string.fireworks)
-    Column(modifier.clickable(remember { MutableInteractionSource() }, null, onClickLabel = label, role = Role.Button) { sky?.launch(3) }.padding(start = 16.dp, end = 8.dp).widthIn(max = 150.dp)) {
+    Column(modifier.clickable(remember { MutableInteractionSource() }, null, onClickLabel = label, role = Role.Button) { sky?.launch(3) }.padding(start = 16.dp).widthIn(max = 118.dp)) {
         val digits = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.ExtraBold, fontSize = 32.sp, lineHeight = 35.sp, fontFeatureSettings = "tnum")
         if (NewYear.fresh(now)) {
             Text("${now.year}", color = Color.White, style = digits.copy(fontSize = 44.sp, lineHeight = 46.sp))
