@@ -1,5 +1,15 @@
 package com.eren.muzik.ui
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.produceState
+import com.eren.muzik.data.NewYear
+import com.eren.muzik.ui.home.NewYearShow
+import com.eren.muzik.ui.components.rememberSnowStop
+import com.eren.muzik.ui.components.LocalFireworks
+import com.eren.muzik.ui.components.FireworksLayer
+import com.eren.muzik.ui.components.Fireworks
 import com.eren.muzik.ui.components.stirs
 import androidx.compose.foundation.layout.offset
 import androidx.compose.runtime.snapshotFlow
@@ -543,11 +553,27 @@ fun AppScreen(
     val mixingLook = rememberMixingLook(mixing, queueState.current?.id, now.isPlaying, { id -> queueState.items.find { it.id == id }?.let { player.song(it.songId) } }) { connection.positionMs }
     val making by player.making.collectAsStateWithLifecycle()
     val snowMode by library.snow.collectAsStateWithLifecycle()
-    val saving = remember { context.getSystemService(android.os.PowerManager::class.java) }
-    val snow = rememberSnow(snowMode.falls(java.time.LocalDate.now().month) && !saving.isPowerSaveMode)
+    val today by produceState(java.time.LocalDate.now()) { while (true) { delay(20_000); value = java.time.LocalDate.now() } }
+    val stopped by rememberSnowStop()
+    val snow = rememberSnow(snowMode.falls(today.month) && stopped == null)
+    val festive = snowMode.festive(today)
+    SideEffect { snow.festive = festive }
+    val sky = remember { Fireworks() }
+    // Gece yarısı gösterisi: uygulama açıksa tam vaktinde, değilse yılın ilk günlerindeki ilk açılışta.
+    var party by remember { mutableStateOf<Int?>(null) }
+    val seenYear by library.newYearSeen.collectAsStateWithLifecycle()
+    LaunchedEffect(festive, seenYear) {
+        val seen = seenYear ?: return@LaunchedEffect
+        if (!festive) return@LaunchedEffect
+        while (true) {
+            val now = java.time.ZonedDateTime.now()
+            NewYear.due(now, seen)?.let { party = it; library.setNewYearSeen(it); return@LaunchedEffect }
+            delay(NewYear.left(now).toMillis().coerceIn(200, 20_000))
+        }
+    }
     val djState by player.dj.collectAsStateWithLifecycle()
     val djTalks by player.djTalking.collectAsStateWithLifecycle()
-    CompositionLocalProvider(LocalSnow provides snow, LocalMaking provides making, LocalSongColor provides now.song?.coverColor, LocalFold provides fold, LocalDepth provides depth, LocalMixing provides mixingLook) { SongAccent(now.song?.coverColor) {
+    CompositionLocalProvider(LocalSnow provides snow, LocalFireworks provides sky, LocalMaking provides making, LocalSongColor provides now.song?.coverColor, LocalFold provides fold, LocalDepth provides depth, LocalMixing provides mixingLook) { SongAccent(now.song?.coverColor) {
         // Telefonlar değince açık paneller kapanır; dalga onların altında kalmasın.
         LaunchedEffect(meeting?.invite) {
             if (meeting == null) return@LaunchedEffect
@@ -593,7 +619,7 @@ fun AppScreen(
                                     under = {
                                         Box(if (shown == Tab.HOME || shown == Tab.LIBRARY) Modifier.fillMaxSize() else Modifier.fillMaxSize().statusBarsPadding()) {
                                             when (shown) {
-                                                Tab.HOME -> HomeScreen(glow, songs, onSettings = { open(Page.Settings) }, onChart = { open(Page.Chart(it)) }, onMix = { open(Page.Mix(it)) }, onSummary = { open(Page.Summary) }, onDj = { open(Page.Dj) }, onRadio = { open(Page.Radio) }, onAlbum = { open(Page.Collection(CollectionRef(CollectionType.ALBUM, it.toString()))) }, onOnline = { list, video -> youTube.play(list, video, null) }, onOnlineMore = { openVideo = OpenVideo(it.id, it, null) }, home, festive = tablet == null && snowMode.festive(java.time.LocalDate.now()))
+                                                Tab.HOME -> HomeScreen(glow, songs, onSettings = { open(Page.Settings) }, onChart = { open(Page.Chart(it)) }, onMix = { open(Page.Mix(it)) }, onSummary = { open(Page.Summary) }, onDj = { open(Page.Dj) }, onRadio = { open(Page.Radio) }, onAlbum = { open(Page.Collection(CollectionRef(CollectionType.ALBUM, it.toString()))) }, onOnline = { list, video -> youTube.play(list, video, null) }, onOnlineMore = { openVideo = OpenVideo(it.id, it, null) }, home, festive = tablet == null && festive)
                                                 Tab.SEARCH -> SearchScreen(
                                                     library, youTube, songs,
                                                     onLink = ::openLink,
@@ -675,6 +701,7 @@ fun AppScreen(
                                                 onEngineTest = { open(Page.EngineTest) },
                                                 onWelcome = onWelcome,
                                                 onNews = onNews,
+                                                onNewYear = if (festive) ({ party = java.time.LocalDate.now().let { if (it.dayOfYear <= 7) it.year else it.year + 1 } }) else null,
                                                 onShare = { open(Page.Share) },
                                                 onSound = { open(Page.Sound) },
                                                 onTwins = { open(Page.Twins) },
@@ -711,7 +738,8 @@ fun AppScreen(
                         val flows = livingCover && now.isPlaying && !sheet.expanded
                         val liquid = rememberMeshColors(now.song?.coverKey, now.song?.coverColor, exact = true)
                         val liquidClock = rememberCoverClock(flows, restMs = 24)
-                        val liquidBeat = rememberBeatFlow(player.beatMeter, beatPercent, flows, restMs = 24)
+                        val liquidBeat = rememberBeatFlow(player.beatMeter, beatPercent, flows || festive && now.isPlaying, restMs = 24)
+                        SideEffect { snow.pulse = { liquidBeat.pulse.floatValue } }
                         FloatingBars(
                             now.song, tab, accent, liquid, liquidClock, liquidBeat, sheet, backdrop, ::select,
                             mini = { place ->
@@ -789,10 +817,16 @@ fun AppScreen(
                         onLanded = { arrivals++; if (flight == current) flight = null },
                     )
                 }
-                val festive = snowMode.festive(java.time.LocalDate.now())
-                if (festive && !sheet.expanded && pages.isEmpty() && tablet == null && (tab == Tab.SEARCH || tab == Tab.LIBRARY)) FairyLights(snow, Modifier.fillMaxWidth().statusBarsPadding().offset(y = (-12).dp).height(26.dp))
+                if (festive && tablet == null) {
+                    val top = pages.lastOrNull()
+                    val under = if (top == null) tab != Tab.HOME else top == Page.Settings.save() || top == Page.Dj.save()
+                    val words by animateFloatAsState(if (lyricsOpen) 0f else 1f, Motion.defaultEffects(), label = "ışıklar")
+                    if (under || sheet.visible) FairyLights(snow, Modifier.fillMaxWidth().statusBarsPadding().offset(y = (-12).dp).height(26.dp).graphicsLayer { alpha = (if (under) 1f - sheet.progress else 0f) + sheet.progress * words })
+                }
                 // Sözler okunurken yağış durur.
                 Snowfall(snow, Modifier.fillMaxSize()) { if (lyricsOpen) 1f - sheet.progress else 1f - 0.45f * sheet.progress }
+                FireworksLayer(sky, Modifier.fillMaxSize())
+                party?.let { NewYearShow(it) { party = null } }
             } }
             // Katlanabilir açılıp kapanınca sayfa yeni yerine taşınır, baştan kurulmaz: liste kaldığı yerde kalır.
             val mainNow by rememberUpdatedState(main)

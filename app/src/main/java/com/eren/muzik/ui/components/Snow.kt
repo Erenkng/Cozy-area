@@ -82,6 +82,12 @@ private class Bit(var x: Float, var y: Float, var vx: Float, var vy: Float, val 
 class Snow internal constructor() {
     internal var time by mutableFloatStateOf(0f)
     internal var on by mutableStateOf(false)
+
+    /** Yılbaşı zamanı: ağaç, ışıklar ve ufak süsler görünür. Kar durmuşsa da kıpırdamadan dururlar. */
+    var festive by mutableStateOf(false)
+
+    /** Çalan şarkının o anki vuruşu, 0-1; ışıklar bununla parlar. */
+    var pulse: () -> Float = { 0f }
     private val ledges = HashMap<Int, Ledge>()
     private val landed = BooleanArray(FLAKES)
     private val turnOf = IntArray(FLAKES) { -1 }
