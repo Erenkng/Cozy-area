@@ -826,7 +826,6 @@ fun AppScreen(
                 // Sözler okunurken yağış durur.
                 Snowfall(snow, Modifier.fillMaxSize()) { if (lyricsOpen) 1f - sheet.progress else 1f - 0.45f * sheet.progress }
                 FireworksLayer(sky, Modifier.fillMaxSize())
-                party?.let { NewYearShow(it) { party = null } }
             } }
             // Katlanabilir açılıp kapanınca sayfa yeni yerine taşınır, baştan kurulmaz: liste kaldığı yerde kalır.
             val mainNow by rememberUpdatedState(main)
@@ -874,6 +873,7 @@ fun AppScreen(
                 onAll = { menu = shown.target }, onDismiss = { held = null },
             )
         }
+        party?.let { NewYearShow(it) { party = null } }
     } }
     // Bitince son hali solarak kaybolur.
     var lastMeeting by remember { mutableStateOf(meeting) }

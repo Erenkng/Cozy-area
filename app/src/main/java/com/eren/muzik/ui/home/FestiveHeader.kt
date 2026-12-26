@@ -254,7 +254,7 @@ internal fun NewYearShow(year: Int, onDone: () -> Unit) {
         close()
     }
     Box(
-        Modifier.fillMaxSize().graphicsLayer { alpha = shown.value }.background(Brush.verticalGradient(listOf(Color(0xF205060F), Color(0xF20D0A1E), Color(0xF21D0B1C))))
+        Modifier.fillMaxSize().graphicsLayer { alpha = shown.value }.background(Brush.verticalGradient(listOf(Color(0xFF05060F), Color(0xFF0D0A1E), Color(0xFF1D0B1C))))
             .pointerInput(Unit) { detectTapGestures { sky.launch(1, it) } },
     ) {
         FireworksLayer(sky, Modifier.fillMaxSize())

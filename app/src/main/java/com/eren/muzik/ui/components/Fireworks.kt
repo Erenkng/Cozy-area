@@ -154,8 +154,11 @@ class Fireworks {
             if (one.twinkle && left < 0.6f) glow *= 0.35f + 0.65f * (0.5f + 0.5f * sin(one.age * 52f + one.life * 90f))
             val ink = lerp(one.ink, Color.White, (1 - one.age * 5f).coerceIn(0f, 0.85f)).copy(alpha = glow.coerceIn(0f, 1f))
             val at = Offset(one.x, one.y)
-            drawLine(ink, Offset(one.x - one.vx * 0.05f, one.y - one.vy * 0.05f), at, one.size * dp, StrokeCap.Round, blendMode = BlendMode.Plus)
-            drawCircle(ink.copy(alpha = ink.alpha * 0.22f), one.size * 2.6f * dp, at, blendMode = BlendMode.Plus)
+            // Hızlıyken uzun iz bırakır, yavaşlayınca noktaya döner; çevresinde kendi renginde geniş, soluk bir iz.
+            val tail = Offset(one.x - one.vx * 0.075f, one.y - one.vy * 0.075f)
+            drawLine(one.ink.copy(alpha = ink.alpha * 0.20f), tail, at, one.size * 4.2f * dp, StrokeCap.Round, blendMode = BlendMode.Plus)
+            drawLine(ink.copy(alpha = ink.alpha * 0.55f), tail, at, one.size * dp, StrokeCap.Round, blendMode = BlendMode.Plus)
+            drawLine(ink, Offset(one.x - one.vx * 0.02f, one.y - one.vy * 0.02f), at, one.size * 1.15f * dp, StrokeCap.Round, blendMode = BlendMode.Plus)
         }
     }
 
