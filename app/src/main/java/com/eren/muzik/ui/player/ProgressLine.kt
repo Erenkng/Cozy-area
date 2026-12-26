@@ -1,5 +1,11 @@
 package com.eren.muzik.ui.player
 
+import com.eren.muzik.ui.components.LocalSnow
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.layout.layout
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
@@ -61,6 +67,9 @@ fun ProgressLine(
 
     val thumb by animateFloatAsState(if (dragged != null) 12f else 8f, Motion.fastSpatial(), label = "tutamak")
 
+    // Yılbaşında çalınan kısım şeker bastonu gibi çizgilidir.
+    val cane = LocalSnow.current?.festive == true
+    val stick = remember { Path() }
     val label = stringResource(R.string.seek)
     val time = formatTime(seconds * 1000)
     Column(modifier) {
@@ -98,7 +107,17 @@ fun ProgressLine(
             val x = size.width * fraction()
             val line = 4.dp.toPx()
             drawLine(color.copy(alpha = 0.3f), Offset(x, y), Offset(size.width, y), line, StrokeCap.Round)
-            drawLine(color, Offset(0f, y), Offset(x, y), line, StrokeCap.Round)
+            if (cane && x > line) {
+                val half = 3.2.dp.toPx()
+                stick.rewind()
+                stick.addRoundRect(RoundRect(-half, y - half, x, y + half, CornerRadius(half)))
+                clipPath(stick) {
+                    drawRect(Color.White, Offset(-half, y - half), Size(x + half, 2 * half))
+                    val step = 13.dp.toPx()
+                    var at = -step
+                    while (at < x + step) { drawLine(Color(0xFFE0304A), Offset(at, y + 2 * half), Offset(at + 4 * half, y - 2 * half), step * 0.42f); at += step }
+                }
+            } else drawLine(color, Offset(0f, y), Offset(x, y), line, StrokeCap.Round)
             drawCircle(color, thumb.dp.toPx(), Offset(x, y))
         }
         // Eş genişlikte rakam: sayaç titremez.

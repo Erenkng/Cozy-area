@@ -265,6 +265,15 @@ class SettingsStore(private val store: DataStore<Preferences>) : DjPrefs {
     }
 
     val snow: Flow<SnowMode> = read(SNOW) { name -> SnowMode.entries.find { it.name == name } ?: SnowMode.WINTER }
+    override val djFestive: Flow<Boolean> = snow.map { it.festive(java.time.LocalDate.now()) }
+
+    /** Açılmış son hediye ([com.eren.muzik.data.DailyGift.note]). */
+    val gift: Flow<String?> = read(GIFT) { it }
+    suspend fun setGift(note: String) { store.edit { it[GIFT] = note } }
+
+    /** Gece yarısı gösterisi en son hangi yıl için açıldı. */
+    val newYearSeen: Flow<Int> = read(NEW_YEAR_SEEN) { it ?: 0 }
+    suspend fun setNewYearSeen(year: Int) { store.edit { it[NEW_YEAR_SEEN] = year } }
     suspend fun setSnow(mode: SnowMode) {
         store.edit { it[SNOW] = mode.name }
     }
@@ -410,6 +419,8 @@ class SettingsStore(private val store: DataStore<Preferences>) : DjPrefs {
         val TREBLE = booleanPreferencesKey("treble")
         val DJ_VOICE = booleanPreferencesKey("dj_voice")
         val SNOW = stringPreferencesKey("snow")
+        val GIFT = stringPreferencesKey("gift")
+        val NEW_YEAR_SEEN = intPreferencesKey("new_year_seen")
         val DJ_VOLUME = intPreferencesKey("dj_volume")
         val DJ_SEEN = longPreferencesKey("dj_seen")
         val DJ_TASTE = stringPreferencesKey("dj_taste")
