@@ -1,5 +1,11 @@
 package com.eren.muzik.ui.sound
 
+import androidx.compose.material3.SliderState
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
+import androidx.compose.material3.SliderDefaults
 import android.app.Application
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
@@ -189,6 +195,7 @@ private fun Feel(viewModel: BassViewModel, tuning: BassTuning, onNext: () -> Uni
 }
 
 /** Davul döner, telefon titrer; ikisi aynı ana gelene dek kaydırılır. Her çıkışın ayarı ayrı saklanır. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun Timing(viewModel: BassViewModel, tuning: BassTuning, onNext: () -> Unit) {
     val context = LocalContext.current
@@ -229,7 +236,20 @@ private fun Timing(viewModel: BassViewModel, tuning: BassTuning, onNext: () -> U
     if (!sounds) Text(stringResource(R.string.bass_no_sound), style = MaterialTheme.typography.bodyMedium)
     Text(stringResource(place.label), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
     val label = stringResource(R.string.bass_timing)
-    Slider(shift.toFloat(), { shift = (it / 5).roundToInt() * 5 }, Modifier.semantics { contentDescription = label }, valueRange = -BassTuning.MOST_SHIFT.toFloat()..BassTuning.MOST_SHIFT.toFloat(), onValueChangeFinished = { viewModel.set(tuning.shifted(place, shift)) })
+    val colors = SliderDefaults.colors(activeTrackColor = Color.White.copy(alpha = 0.18f), inactiveTrackColor = Color.White.copy(alpha = 0.18f))
+    val most = BassTuning.MOST_SHIFT.toFloat()
+    val state = remember(place) { SliderState(shift.toFloat(), 0, -most..most) }
+    // Düğmeyle değişince sürgü de yerine gider.
+    LaunchedEffect(state, shift) { if (state.value.roundToInt() / 5 != shift / 5) state.value = shift.toFloat() }
+    Slider(
+        state = state,
+        onValueChange = { state.value = it; shift = (it / 5).roundToInt() * 5 },
+        onValueChangeFinished = { viewModel.set(tuning.shifted(place, shift)) },
+        modifier = Modifier.semantics { contentDescription = label },
+        thumb = { Box(Modifier.size(20.dp).background(Color.White, CircleShape)) },
+        // Ortası sıfırdır: dolu bölüm değil, düz bir çizgi.
+        track = { SliderDefaults.Track(it, Modifier.height(8.dp), colors = colors, drawStopIndicator = {}, thumbTrackGapSize = 0.dp) },
+    )
     Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
         TextButton({ shift = (shift - 10).coerceAtLeast(-BassTuning.MOST_SHIFT); viewModel.set(tuning.shifted(place, shift)) }) { Text(stringResource(R.string.bass_earlier), color = Color.White) }
         Text(stringResource(R.string.bass_ms, shift), style = MaterialTheme.typography.titleMedium)
