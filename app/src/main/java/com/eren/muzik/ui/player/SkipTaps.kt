@@ -55,7 +55,6 @@ import com.eren.muzik.ui.motion.lerp
 import com.eren.muzik.ui.motion.segment
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.sin
 
@@ -73,6 +72,7 @@ internal class SkipTaps(private val scope: CoroutineScope) {
     val wave = Animatable(1f)
     val arrows = Animatable(1f)
     val shown = Animatable(0f)
+    private val stay = Animatable(0f)
     private var closing: Job? = null
     private var lastAt = 0L
     private var lastSide = 0
@@ -81,7 +81,7 @@ internal class SkipTaps(private val scope: CoroutineScope) {
     fun tap(place: Offset, right: Boolean, timeMs: Long, step: Int): Int {
         val now = if (right) 1 else -1
         val gap = timeMs - lastAt
-        val going = shown.targetValue > 0f && side == now
+        val going = total > 0 && side == now && gap < STAY_MS
         lastAt = timeMs
         val skips = now == lastSide && (going || gap < DOUBLE_MS)
         lastSide = now
@@ -96,7 +96,9 @@ internal class SkipTaps(private val scope: CoroutineScope) {
                 launch { wave.snapTo(0f); wave.animateTo(1f, tween(620, easing = FastOutSlowInEasing)) }
                 launch { arrows.snapTo(0f); arrows.animateTo(1f, tween(760, easing = LinearEasing)) }
             }
-            delay(STAY_MS)
+            // Kareyle sayılır: ekran ağırlaşsa da yazı okunacak kadar durur.
+            stay.snapTo(0f)
+            stay.animateTo(1f, tween(STAY_MS.toInt(), easing = LinearEasing))
             shown.animateTo(0f, tween(if (Motion.enabled) 260 else 0))
         }
         return now

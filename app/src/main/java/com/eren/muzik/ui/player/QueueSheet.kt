@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.player
 
+import com.eren.muzik.ui.components.LocalFold
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.ui.graphics.Color
 import com.eren.muzik.ui.components.SongSheet
@@ -93,7 +94,7 @@ fun QueueSheet(
             Text(stringResource(R.string.queue_save), Modifier.padding(start = 10.dp))
         }
         // Boyu listeden bağımsız: liste sonradan dolunca panel yer değiştirmez.
-        LazyColumn(Modifier.fillMaxWidth().fillMaxHeight(0.68f), reorder.list, userScrollEnabled = !still) {
+        LazyColumn(Modifier.fillMaxWidth().then(if (LocalFold.current.tabletop) Modifier.weight(1f) else Modifier.fillMaxHeight(0.68f)), reorder.list, userScrollEnabled = !still) {
             val current = queue.current
             if (current != null) {
                 heading("now") { stringResource(R.string.queue_now) }

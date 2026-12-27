@@ -680,14 +680,20 @@ private fun TopBar(listName: String, growing: GrowState, actions: PlayerActions,
 /** Dosyanın gerçek biçimi: "FLAC Hi-Res", "FLAC Kayıpsız", "MP3 320 kbps". */
 @Composable
 private fun QualityChip(song: PlayableSong, quality: AudioQuality?, growing: GrowState) {
-    if (song.online) return Pill(R.drawable.ic_cloud, stringResource(R.string.online), growing)
-    val label = QualityLabel.of(song.codec, song.bitrate, quality) ?: return
+    qualityText(song, quality)?.let { (icon, text) -> Pill(icon, text, growing) }
+}
+
+/** Biçimin simgesi ve yazısı; bilinmiyorsa null. */
+@Composable
+internal fun qualityText(song: PlayableSong, quality: AudioQuality?): Pair<Int, String>? {
+    if (song.online) return R.drawable.ic_cloud to stringResource(R.string.online)
+    val label = QualityLabel.of(song.codec, song.bitrate, quality) ?: return null
     val detail = when (label.kind) {
         QualityLabel.Kind.HI_RES -> stringResource(R.string.hi_res)
         QualityLabel.Kind.LOSSLESS -> stringResource(R.string.lossless)
         QualityLabel.Kind.LOSSY -> label.kbps?.let { stringResource(R.string.kbps, it) }
     }
-    Pill(R.drawable.ic_quality, listOfNotNull(label.format, detail).joinToString(" "), growing)
+    return R.drawable.ic_quality to listOfNotNull(label.format, detail).joinToString(" ")
 }
 
 @Composable
@@ -705,7 +711,7 @@ private fun Pill(@DrawableRes icon: Int, text: String, growing: GrowState) {
 
 /** DJ'in düğmesi: içinde sözlerin zeminindeki sıvı akar. Dokununca DJ havayı değiştirir. */
 @Composable
-private fun DjPill(song: PlayableSong, clock: State<Float>, onClick: () -> Unit) {
+internal fun DjPill(song: PlayableSong, clock: State<Float>, onClick: () -> Unit) {
     val label = stringResource(R.string.dj_change)
     val mesh = rememberMeshColors(song.coverKey, song.coverColor, exact = true)
     // Beyaz yazı her kapakta okunsun diye renkler canlı ama koyuca.

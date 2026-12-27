@@ -1,5 +1,29 @@
 package com.eren.muzik.ui.tablet
 
+import com.eren.muzik.ui.player.skipTaps
+import com.eren.muzik.ui.player.rememberSkipTaps
+import com.eren.muzik.ui.player.rememberOutput
+import com.eren.muzik.ui.player.qualityText
+import com.eren.muzik.ui.player.openOutputSwitcher
+import com.eren.muzik.ui.player.icon
+import com.eren.muzik.ui.player.SkipShow
+import com.eren.muzik.ui.player.QualityCard
+import com.eren.muzik.ui.player.OutputCard
+import com.eren.muzik.ui.player.DjPill
+import com.eren.muzik.ui.components.SongSheet
+import com.eren.muzik.ui.components.Cover
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.staticCompositionLocalOf
 import com.eren.muzik.ui.components.mixIndex
 import com.eren.muzik.ui.components.GlowPill
 import com.eren.muzik.ui.components.LocalMaking
@@ -154,6 +178,12 @@ internal enum class TabletShape {
     }
 }
 
+/** Ekranın düzeni; telefonda null. */
+internal val LocalTabletShape = staticCompositionLocalOf<TabletShape?> { null }
+
+/** Köşede geri ve Ayarlar da olan sekme sütunu var; sayfanın kendi düğmeleri yinelenmez. */
+internal val TabletShape?.hasCorner get() = this != null && this != TabletShape.BOOK
+
 @Composable
 internal fun rememberTabletShape(): TabletShape? {
     val size = LocalWindowInfo.current.containerSize
@@ -181,25 +211,23 @@ private fun rememberBook(): Boolean = mediaQuery { windowPosture.folds.any { it.
 @Composable
 internal fun TabletFrame(shape: TabletShape, left: Boolean, unfold: Unfold, touched: (Fold.Side) -> Unit, tabs: @Composable (wide: Boolean) -> Unit, player: @Composable (Modifier) -> Unit, content: @Composable () -> Unit) {
     when (shape) {
-        TabletShape.WIDE -> Row(Modifier.fillMaxSize()) {
+        TabletShape.WIDE -> Row(Modifier.fillMaxSize().touches(touched)) {
             val side = @Composable { Box(Modifier.width(TabsWidth).fillMaxHeight().landingTabs(unfold), Alignment.BottomCenter) { tabs(false) } }
             val now = @Composable { player(Modifier.weight(1f).padding(Gap, topInset(), Gap, Gap + bottomInset()).fillMaxHeight()) }
             if (left) now() else side()
-            Box(Modifier.weight(1f).fillMaxHeight().settling(unfold, if (left) -1 else 1).clipToBounds()) { content() }
+            // Yanındaki panel yuvarlak; sayfanın rengi dik bir çizgiyle bitmesin.
+            Box(Modifier.weight(1f).fillMaxHeight().settling(unfold, if (left) -1 else 1).clip(RoundedCornerShape(topStart = PanelCorner, topEnd = PanelCorner))) { content() }
             if (left) side() else now()
         }
         TabletShape.BOOK -> Row(
-            Modifier.fillMaxSize().pointerInput(Unit) {
-                awaitEachGesture {
-                    val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                    touched(if (down.position.x < size.width / 2) Fold.Side.LEFT else Fold.Side.RIGHT)
-                }
-            },
+            Modifier.fillMaxSize().touches(touched),
         ) {
             val now = @Composable { player(Modifier.weight(1f).padding(Gap, topInset(), Gap, Gap + bottomInset()).fillMaxHeight()) }
             if (left) now()
             Box(Modifier.weight(1f).fillMaxHeight().settling(unfold, if (left) -1 else 1).clipToBounds()) {
                 content()
+                // İçerik yüzen sekmelerin altında keskin bitmez, zemine karışır.
+                Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(wideTabsHeight() + 28.dp).background(Brush.verticalGradient(0f to Color.Transparent, 0.75f to MaterialTheme.colorScheme.background)))
                 // Dış kenara yaslı: kıvrıma yakın düğmeye uzanmak zordur.
                 Box(Modifier.align(if (left) Alignment.BottomEnd else Alignment.BottomStart).landingTabs(unfold).padding(horizontal = Gap)) { tabs(true) }
             }
@@ -219,6 +247,14 @@ internal fun TabletFrame(shape: TabletShape, left: Boolean, unfold: Unfold, touc
     }
 }
 
+/** Alttan açılan panel parmağın olduğu yanda açılsın diye. */
+private fun Modifier.touches(touched: (Fold.Side) -> Unit) = pointerInput(Unit) {
+    awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+        touched(if (down.position.x < size.width / 2) Fold.Side.LEFT else Fold.Side.RIGHT)
+    }
+}
+
 /** Yan yana sekmelerin sayfanın altında kapladığı yer. */
 @Composable
 internal fun wideTabsHeight(): Dp = 80.dp + Gap + bottomInset()
@@ -235,13 +271,15 @@ private fun topInset(): Dp = WindowInsets.statusBars.asPaddingValues().calculate
 @Composable
 internal fun ThumbTabs(selected: Tab, accent: Color, onBack: (() -> Unit)?, wide: Boolean, inSettings: Boolean, onSettings: () -> Unit, onSelect: (Tab) -> Unit) {
     val panel = Modifier.padding(bottom = Gap + bottomInset()).clip(RoundedCornerShape(PanelCorner)).background(MaterialTheme.colorScheme.surfaceContainerLow).padding(6.dp)
-    val back = @Composable { IconAction(R.drawable.ic_back, stringResource(R.string.back), { onBack?.invoke() }, size = 68.dp, iconSize = 28.dp) }
+    // Masada yarım ekran kalır: beş düğme sığsın.
+    val high = if (LocalTabletShape.current == TabletShape.TABLETOP) 56.dp else 68.dp
+    val back = @Composable { IconAction(R.drawable.ic_back, stringResource(R.string.back), { onBack?.invoke() }, size = high, iconSize = 28.dp) }
     val button = @Composable { icon: Int, label: Int, isOn: Boolean, onClick: () -> Unit ->
         val ground by animateColorAsState(if (isOn) accent else Color.Transparent, Motion.defaultEffects(), label = "sekme zemini")
         val tint = if (isOn) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
         Column(
             // Panelin köşesi 36 - boşluk 6.
-            Modifier.size(76.dp, 68.dp).clip(RoundedCornerShape(PanelCorner - 6.dp)).background(ground).selectable(isOn, role = Role.Tab, onClick = onClick),
+            Modifier.size(76.dp, high).clip(RoundedCornerShape(PanelCorner - 6.dp)).background(ground).selectable(isOn, role = Role.Tab, onClick = onClick),
             Arrangement.spacedBy(4.dp, Alignment.CenterVertically), Alignment.CenterHorizontally,
         ) {
             Icon(painterResource(icon), null, Modifier.size(26.dp), tint = tint)
@@ -272,8 +310,12 @@ internal fun TabletPlayer(
     left: Boolean,
     lyricsOpen: Boolean,
     sleepOn: Boolean,
+    /** Uykuya kalan dakika; kurulu değilse ya da şarkı sonundaysa null. */
+    sleepMinutes: Int?,
     /** Şarkı bitince duracak. */
     sleepAtEnd: Boolean,
+    /** Kapağın yerine geçen denetimler: masada duran katlanabilirde DJ'inkiler. */
+    deck: (@Composable (Modifier) -> Unit)?,
     haptics: Haptics,
     /** DJ konuşuyorsa söylediği; kapağın yerini alır. */
     saying: DjSaying?,
@@ -304,6 +346,11 @@ internal fun TabletPlayer(
             return@BoxWithConstraints
         }
         var menu by remember { mutableStateOf(false) }
+        var card by remember { mutableStateOf<PanelCard?>(null) }
+        var permissionTurn by remember { mutableIntStateOf(0) }
+        val output = rememberOutput(permissionTurn)
+        val taps = rememberSkipTaps()
+        val clock = rememberCoverClock(now.isPlaying)
         val tall = maxHeight > maxWidth
         Ambient(cover, { page -> queue.items.getOrNull(page)?.let { covers[it.id] } }, song.coverKey, Modifier)
         val panel = maxWidth
@@ -326,9 +373,17 @@ internal fun TabletPlayer(
             val words = @Composable { wide: Modifier ->
                 Row(wide, verticalAlignment = Alignment.CenterVertically) {
                     SongTitle(song, now, queue.currentIndex, actions.openArtist, Modifier.weight(1f))
+                    if (!beside) actions.dj?.let { DjPill(song, clock, it) }
                     if (!beside) IconAction(R.drawable.ic_more, stringResource(R.string.more), { menu = true }, size = 56.dp)
                 }
             }
+            // Ses biçimi, çıkış ve uyku: dokununca ayrıntısı açılır.
+            val quality = qualityText(song, now.quality)
+            val infos = listOfNotNull<@Composable (Modifier) -> Unit>(
+                quality?.let { (icon, text) -> { place -> PanelPill(icon, text, place) { card = PanelCard.QUALITY } } },
+                { place -> PanelPill(output.kind.icon, listOfNotNull(output.name ?: stringResource(R.string.audio_output), output.battery?.let { "%$it" }).joinToString(" "), place) { card = PanelCard.OUTPUT } },
+                if (!sleepOn) null else { place -> PanelPill(R.drawable.ic_moon_filled, sleepMinutes?.let { stringResource(R.string.minutes_short, it) } ?: stringResource(R.string.sleep_timer), place, actions.openSleep) },
+            )
             val speaking = animateFloatAsState(if (saying != null) 1f else 0f, Motion.colorFlow(), label = "dj")
             var last by remember { mutableStateOf(saying) }
             LaunchedEffect(saying) { if (saying != null) last = saying }
@@ -336,9 +391,11 @@ internal fun TabletPlayer(
                 song.coverKey, song.coverColor, now.isPlaying, saying != null, working = false, (saying ?: last)?.word ?: 0, (saying ?: last)?.line, remember { BeatFlow() },
                 Modifier.fillMaxSize().graphicsLayer { alpha = speaking.value },
             )
-            Box(Modifier.align(if (!tall && left) Alignment.TopEnd else Alignment.TopStart).width(width).height(MeltTop + side + MeltHeight + (if (beside) 0.dp else 60.dp) - above)) {
+            if (deck != null && !tall) deck(Modifier.align(if (left) Alignment.TopEnd else Alignment.TopStart).width(width).fillMaxHeight())
+            else Box(Modifier.align(if (!tall && left) Alignment.TopEnd else Alignment.TopStart).width(width).height(MeltTop + side + MeltHeight + (if (beside) 0.dp else 60.dp) - above)) {
                 Box(
-                    Modifier.offset(y = -above).requiredHeight(MeltTop + side + MeltHeight).align(Alignment.TopCenter).graphicsLayer {
+                    Modifier.offset(y = -above).requiredHeight(MeltTop + side + MeltHeight).align(Alignment.TopCenter)
+                        .then(if (side < 200.dp || saying != null) Modifier else Modifier.skipTaps(taps, actions.seekStep) { seconds -> haptics.click(); actions.seek((liveMs() + seconds * 1_000L).coerceIn(0, song.durationMs)) }).graphicsLayer {
                         alpha = 1f - speaking.value
                         compositingStrategy = CompositingStrategy.Offscreen
                     }.drawWithContent {
@@ -351,6 +408,7 @@ internal fun TabletPlayer(
                         colors[itemId] = shown.coverColor?.let { Color(ReadableColor.ambient(it)) } ?: plain
                         covers[itemId] = shown.coverKey.orEmpty()
                     }
+                    SkipShow(taps)
                 }
                 (saying ?: last)?.takeIf { speaking.value > 0f }?.let {
                     DjStage(it, saying != null, speaking, Modifier.fillMaxWidth().height(MeltTop + side + MeltHeight - above))
@@ -367,12 +425,26 @@ internal fun TabletPlayer(
                 Modifier.align(if (left) Alignment.BottomEnd else Alignment.BottomStart).width(panel - DialSize).padding(start = if (left) 0.dp else 20.dp, end = if (left) 20.dp else 0.dp, bottom = 20.dp),
                 Arrangement.spacedBy(18.dp),
             ) {
+                FlowRow(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp)) {
+                    actions.dj?.let { DjPill(song, clock, it) }
+                    infos.forEach { it(Modifier) }
+                }
                 words(Modifier.fillMaxWidth())
                 Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
                     Clock(positionMs, song.durationMs, Modifier)
                     IconAction(R.drawable.ic_more, stringResource(R.string.more), { menu = true }, size = 56.dp)
                 }
-            } else if (tall) Clock(positionMs, song.durationMs, Modifier.align(if (left) Alignment.BottomEnd else Alignment.BottomStart).padding(20.dp))
+            } else if (tall) {
+                Clock(positionMs, song.durationMs, Modifier.align(if (left) Alignment.BottomEnd else Alignment.BottomStart).padding(20.dp))
+                // Kadranın düğmeleri köşeye doğru açılır: yukarı çıktıkça yanında daha çok yer kalır.
+                Column(
+                    Modifier.align(if (left) Alignment.BottomEnd else Alignment.BottomStart).padding(20.dp, 0.dp, 20.dp, 84.dp), Arrangement.spacedBy(4.dp),
+                    if (left) Alignment.End else Alignment.Start,
+                ) { infos.forEachIndexed { i, info -> info(Modifier.widthIn(max = panel - (if (infos.size - i == 1) 238 else if (infos.size - i == 2) 210 else 160).dp)) } }
+                // Dik tablette kapakla kadranın arası boş kalırdı.
+                val gap = maxHeight - (MeltTop + side + MeltHeight + 60.dp) - DialSize
+                if (gap >= 200.dp) NextUp(queue, songOf, ((gap - 64.dp) / 60.dp).toInt().coerceIn(1, 5), actions.openQueue, Modifier.align(Alignment.TopStart).padding(top = MeltTop + side + MeltHeight + 68.dp))
+            } else if (deck == null) Row(Modifier.align(if (left) Alignment.TopEnd else Alignment.TopStart).padding(14.dp), Arrangement.spacedBy(8.dp)) { infos.forEach { it(Modifier) } }
             val making = LocalMaking.current
             AnimatedVisibility(mixing.on || making != null, Modifier.align(if (left) Alignment.TopStart else Alignment.TopEnd).padding(22.dp), enter = fadeIn(Motion.defaultEffects()), exit = fadeOut(Motion.fade())) {
                 val mixes = remember { mixing.on }
@@ -398,6 +470,14 @@ internal fun TabletPlayer(
                 )
             }
         }
+        card?.let { which ->
+            SongSheet({ card = null }) {
+                Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding()) {
+                    val context = LocalContext.current
+                    if (which == PanelCard.QUALITY) QualityCard(song, now.quality) else OutputCard(output, { permissionTurn++ }) { card = null; openOutputSwitcher(context) }
+                }
+            }
+        }
         if (menu) {
             fun line(icon: Int, text: String, action: () -> Unit) = SheetLine(icon, text, onClick = action)
             MenuSheet(
@@ -419,7 +499,10 @@ internal fun TabletPlayer(
                     line(if (sleepOn) R.drawable.ic_moon_filled else R.drawable.ic_moon, stringResource(R.string.sleep_timer), actions.openSleep),
                     line(R.drawable.ic_smart, stringResource(R.string.radio_from_song), actions.mix),
                     line(R.drawable.ic_playlist_add, stringResource(R.string.add_to_playlist), actions.addToPlaylist),
-                    line(R.drawable.ic_note, stringResource(R.string.open_artist), actions.openArtist),
+                    line(R.drawable.ic_headphones, stringResource(R.string.open_artist), actions.openArtist),
+                    line(R.drawable.ic_library, stringResource(R.string.open_album), actions.openAlbum),
+                    line(R.drawable.ic_volume, stringResource(R.string.sound_title), actions.openSound),
+                    line(R.drawable.ic_quality, stringResource(R.string.file_info)) { card = PanelCard.QUALITY },
                     line(R.drawable.ic_download, stringResource(R.string.download), actions.download).takeIf { song.online },
                     line(R.drawable.ic_remove, stringResource(if (song.neverPlay) R.string.allow_play else R.string.never_play), actions.neverPlay),
                 ),
@@ -430,6 +513,38 @@ internal fun TabletPlayer(
 }
 
 /** Kadranın boş bıraktığı köşede süre; eş genişlikte rakam. */
+private enum class PanelCard { QUALITY, OUTPUT }
+
+/** Oynatıcı panelindeki küçük bilgi; kapağın üstünde de okunur. */
+@Composable
+private fun PanelPill(icon: Int, text: String, modifier: Modifier, onClick: () -> Unit) = Row(
+    modifier.minimumInteractiveComponentSize().clip(CircleShape).background(Color.Black.copy(alpha = 0.34f)).clickable(role = Role.Button, onClick = onClick).padding(12.dp, 7.dp),
+    Arrangement.spacedBy(7.dp), Alignment.CenterVertically,
+) {
+    Icon(painterResource(icon), null, Modifier.size(16.dp), Color.White)
+    Text(text, color = Color.White, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+}
+
+/** Sıradaki şarkılar; dokununca sıra açılır. */
+@Composable
+private fun NextUp(queue: QueueState, songOf: (Long) -> Flow<PlayableSong?>, count: Int, onOpen: () -> Unit, modifier: Modifier) {
+    val next = queue.items.drop(queue.currentIndex + 1).take(count)
+    if (next.isEmpty()) return
+    Column(modifier.fillMaxWidth().padding(horizontal = 12.dp).clip(RoundedCornerShape(24.dp)).clickable(onClickLabel = stringResource(R.string.queue), role = Role.Button, onClick = onOpen).padding(8.dp, 6.dp)) {
+        Text(stringResource(R.string.up_next), Modifier.padding(bottom = 4.dp), Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.labelLarge)
+        next.forEach { item ->
+            val song by remember(item.songId) { songOf(item.songId) }.collectAsStateWithLifecycle(null)
+            Row(Modifier.fillMaxWidth().height(60.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+                Cover(song?.coverKey, song?.coverColor, Modifier.size(44.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(song?.title.orEmpty(), color = Color.White, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(song?.artist.orEmpty(), color = Color.White.copy(alpha = 0.7f), style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun Clock(positionMs: () -> Long, durationMs: Long, modifier: Modifier) = Column(modifier) {
     val digits = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum")
@@ -474,7 +589,7 @@ internal fun LyricsStage(
 }
 
 private val Gap = 12.dp
-private val TabsWidth = 112.dp
+internal val TabsWidth = 112.dp
 private val PanelCorner = 36.dp
 private val PanelPad = 14.dp
 private val DialButton = 58.dp

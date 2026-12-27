@@ -1,5 +1,8 @@
 package com.eren.muzik.ui.tablet
 
+import com.eren.muzik.ui.components.WinterItem
+import com.eren.muzik.ui.components.LocalSnow
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -65,6 +68,7 @@ internal fun ThumbDial(
     val fraction = { dragged ?: (position().toFloat() / duration).coerceIn(0f, 1f) }
     val thick by animateFloatAsState(if (dragged != null) 14f else 8f, Motion.fastSpatial(), label = "yay")
     val label = stringResource(R.string.seek)
+    val cane = LocalSnow.current?.shows(WinterItem.CANE) == true
     Box(Modifier.size(DialSize)) {
         Box(
             Modifier.size(DialSize)
@@ -112,7 +116,8 @@ internal fun ThumbDial(
                     val sweep = TO - FROM
                     val stroke = Stroke(thick.dp.toPx(), cap = StrokeCap.Round)
                     drawArc(Color.White.copy(alpha = 0.24f), begin, sweep, false, start, box, style = stroke)
-                    drawArc(Color.White, begin, sweep * fraction(), false, start, box, style = stroke)
+                    drawArc(if (cane) CANE_RED else Color.White, begin, sweep * fraction(), false, start, box, style = stroke)
+                    if (cane) drawArc(Color.White, begin, sweep * fraction(), false, start, box, style = Stroke(thick.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(7.dp.toPx(), 8.dp.toPx()))))
                     val angle = (begin + sweep * fraction()) * PI.toFloat() / 180f
                     drawCircle(Color.White, (thick / 2 + 5f).dp.toPx(), corner + Offset(cos(angle), sin(angle)) * radius)
                 },
@@ -135,6 +140,7 @@ internal fun ThumbDial(
 }
 
 /** Köşeden uzaklıklar (dp) ve yayın açıları. */
+private val CANE_RED = Color(0xFFE2334A)
 private const val PLAY = 97
 private const val PROGRESS = 166
 private const val OUTER = 224

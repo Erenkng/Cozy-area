@@ -1,5 +1,7 @@
 package com.eren.muzik.ui.library
 
+import com.eren.muzik.ui.tablet.hasCorner
+import com.eren.muzik.ui.tablet.LocalTabletShape
 import androidx.compose.runtime.State
 import com.eren.muzik.ui.components.spins
 import com.eren.muzik.ui.components.EmptyState
@@ -161,7 +163,7 @@ fun LibraryScreen(
                 }
             }
             IconAction(R.drawable.ic_refresh, stringResource(R.string.rescan), { if (granted) viewModel.startScan() }, Modifier.spins(scan.progress != null && scan.progress !is ScanProgress.Done))
-            IconAction(R.drawable.ic_settings, stringResource(R.string.settings), onSettings)
+            if (!LocalTabletShape.current.hasCorner) IconAction(R.drawable.ic_settings, stringResource(R.string.settings), onSettings)
         }
         val find by viewModel.find.collectAsStateWithLifecycle()
         BackHandler(find.isNotEmpty()) { viewModel.setFind("") }

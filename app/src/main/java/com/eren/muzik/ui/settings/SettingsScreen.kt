@@ -1,5 +1,9 @@
 package com.eren.muzik.ui.settings
 
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Spacer
+import com.eren.muzik.ui.tablet.hasCorner
+import com.eren.muzik.ui.tablet.LocalTabletShape
 import com.eren.muzik.settings.SEEK_STEPS
 import com.eren.muzik.ui.components.WinterItem
 import com.eren.muzik.settings.EffectsMode
@@ -183,7 +187,8 @@ fun SettingsPartScreen(
                 val swipe by library.swipeRows.collectAsStateWithLifecycle()
                 SwitchItem(stringResource(R.string.swipe_rows), stringResource(R.string.swipe_rows_note), swipe, library::setSwipeRows)
                 val swipeMini by library.swipeMini.collectAsStateWithLifecycle()
-                SwitchItem(stringResource(R.string.swipe_mini), stringResource(R.string.swipe_mini_note), swipeMini, library::setSwipeMini)
+                // Mini oynatıcı yalnız telefonda var.
+                if (LocalTabletShape.current == null) SwitchItem(stringResource(R.string.swipe_mini), stringResource(R.string.swipe_mini_note), swipeMini, library::setSwipeMini)
                 if (rememberTabletShape() != null) {
                     val left by library.leftHanded.collectAsStateWithLifecycle()
                     SwitchItem(stringResource(R.string.left_handed), stringResource(R.string.left_handed_note), left, library::setLeftHanded)
@@ -529,7 +534,7 @@ fun ApiKeyScreen(viewModel: YouTubeViewModel, onBack: () -> Unit) = PageColumn(s
 @Composable
 internal fun PageColumn(title: String, onBack: () -> Unit, content: @Composable () -> Unit) =
     Column(Modifier.fillMaxSize().statusBarsPadding().imePadding().verticalScroll(rememberScrollState()).padding(bottom = 28.dp + LocalBottomSpace.current)) {
-        Box(Modifier.padding(6.dp, 4.dp)) { IconAction(R.drawable.ic_back, stringResource(R.string.back), onBack) }
+        if (LocalTabletShape.current.hasCorner) Spacer(Modifier.height(20.dp)) else Box(Modifier.padding(6.dp, 4.dp)) { IconAction(R.drawable.ic_back, stringResource(R.string.back), onBack) }
         Text(title, Modifier.padding(16.dp, 4.dp, 16.dp, 14.dp), style = MaterialTheme.typography.headlineLarge)
         content()
     }

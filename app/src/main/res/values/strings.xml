@@ -38,6 +38,7 @@
     <string name="queue_now">Şimdi</string>
     <string name="queue_user">Sıraya eklediklerin</string>
     <string name="queue_context">%1$s listesinden</string>
+    <string name="up_next">Sıradakiler</string>
     <string name="queue_save">Bu sırayı liste yap</string>
     <string name="queue_saved">“%1$s” listesi hazır</string>
     <string name="page_not_found">%1$s için sayfa bulunamadı. İnternet bağlantını kontrol et.</string>

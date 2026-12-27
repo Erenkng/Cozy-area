@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.library
 
+import com.eren.muzik.ui.tablet.LocalTabletShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -152,11 +153,13 @@ internal fun LibraryHome(
 @Composable
 private fun FixedBox(icon: Int, title: Int, count: Int?, ground: Color, ink: Color, modifier: Modifier, onOpen: () -> Unit) {
     val source = remember { MutableInteractionSource() }
+    // Büyük ekranda sayfa telefonunkinden dardır; adlar kesilmesin.
+    val narrow = LocalTabletShape.current != null
     Row(
         modifier.pressScale(source).snowyCard(title, 16.dp, 6.dp).clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = 0.09f)).clickable(source, null, role = Role.Button, onClick = onOpen).heightIn(min = 60.dp).padding(8.dp),
-        Arrangement.spacedBy(10.dp), Alignment.CenterVertically,
+        Arrangement.spacedBy(if (narrow) 8.dp else 10.dp), Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(44.dp).background(ground, RoundedCornerShape(10.dp)), Alignment.Center) { Icon(painterResource(icon), null, Modifier.size(21.dp), tint = ink) }
+        Box(Modifier.size(if (narrow) 36.dp else 44.dp).background(ground, RoundedCornerShape(10.dp)), Alignment.Center) { Icon(painterResource(icon), null, Modifier.size(21.dp), tint = ink) }
         Column(Modifier.weight(1f)) {
             Text(stringResource(title), style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (count != null) Text(pluralStringResource(R.plurals.song_count, count, count), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, maxLines = 1)
