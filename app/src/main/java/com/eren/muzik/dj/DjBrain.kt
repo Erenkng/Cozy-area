@@ -114,7 +114,7 @@ class DjBrain(songs: List<DjSong>, private val plays: List<DjPlay>, private val 
     /** Duyguya uyanlar; seçim yoksa hepsi. Az bulunursa en yakınlar, ki DJ susmasın. */
     private val suited: List<DjSong> = if (blend.parts.isEmpty()) usable else {
         val fits = usable.filter { it.local }.map { it to blend.fits(feels[it.id], it.year) }.sortedByDescending { it.second }
-        fits.take(maxOf(LEAST_SUITED, minOf(fits.count { it.second >= SUITS }, fits.size / 2))).map { it.first }
+        fits.take(maxOf(LEAST_POOL, fits.count { it.second >= SUITS })).map { it.first }
     }
     private val byId = usable.associateBy { it.id }
     private val last = plays.groupBy { it.songId }.mapValues { (_, rows) -> rows.maxOf { it.startedAt } }
@@ -250,8 +250,7 @@ class DjBrain(songs: List<DjSong>, private val plays: List<DjPlay>, private val 
         const val LEAST = 3
         private const val LEAST_POOL = 12
 
-        /** Duyguya uyan en az şarkı ve uymuş sayılma sınırı. */
-        private const val LEAST_SUITED = 24
+        /** Şarkının duyguya uymuş sayıldığı sınır. */
         private const val SUITS = 0.5
         private const val SKIP_REST_DAYS = 14
         private const val HALF_LIFE_DAYS = 30.0
