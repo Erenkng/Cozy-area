@@ -20,13 +20,13 @@ internal object SettingsFind {
     var wanted by mutableStateOf<String?>(null)
 
     val all: List<SettingEntry> = listOf(
-        SettingEntry(R.string.map_touch, R.string.map_touch_note, SettingsPart.LOOK), SettingEntry(R.string.ready_covers, R.string.ready_covers_note, SettingsPart.LOOK), SettingEntry(R.string.cover_touch, R.string.cover_touch_note, SettingsPart.LOOK), SettingEntry(R.string.swipe_rows, R.string.swipe_rows_note, SettingsPart.LOOK), SettingEntry(R.string.swipe_mini, R.string.swipe_mini_note, SettingsPart.LOOK), SettingEntry(R.string.pull_player, R.string.pull_player_note, SettingsPart.LOOK),
+        SettingEntry(R.string.map_touch, R.string.map_touch_note, SettingsPart.LOOK), SettingEntry(R.string.deck_touch, R.string.deck_touch_note, SettingsPart.LOOK), SettingEntry(R.string.cover_touch, R.string.cover_touch_note, SettingsPart.LOOK), SettingEntry(R.string.swipe_rows, R.string.swipe_rows_note, SettingsPart.LOOK), SettingEntry(R.string.swipe_mini, R.string.swipe_mini_note, SettingsPart.LOOK), SettingEntry(R.string.pull_player, R.string.pull_player_note, SettingsPart.LOOK),
         SettingEntry(R.string.snow, R.string.snow_note, SettingsPart.WINTER), SettingEntry(R.string.show_new_year, R.string.show_new_year_note, SettingsPart.WINTER), SettingEntry(R.string.show_news, R.string.part_look, SettingsPart.LOOK), SettingEntry(R.string.show_welcome, R.string.part_look, SettingsPart.LOOK),
         SettingEntry(R.string.effects, R.string.effects_note, SettingsPart.PERFORMANCE), SettingEntry(R.string.sound_title, R.string.sound_note, SettingsPart.PLAYER), SettingEntry(R.string.seek_step, R.string.seek_step_note, SettingsPart.PLAYER),
         SettingEntry(R.string.lyric_line, R.string.lyric_line_note, SettingsPart.LYRICS), SettingEntry(R.string.find_lyrics, R.string.find_lyrics_note, SettingsPart.LYRICS),
         SettingEntry(R.string.lyrics_files, R.string.lyrics_files_note, SettingsPart.LYRICS), SettingEntry(R.string.main_translator, R.string.part_lyrics, SettingsPart.LYRICS),
         SettingEntry(R.string.deepl_title, R.string.deepl_off, SettingsPart.LYRICS), SettingEntry(R.string.languages_installed, R.string.part_lyrics, SettingsPart.LYRICS),
-        SettingEntry(R.string.quality_wifi, R.string.quality_note, SettingsPart.ONLINE), SettingEntry(R.string.quality_mobile, R.string.quality_note, SettingsPart.ONLINE),
+        SettingEntry(R.string.saver_title, R.string.saver_note, SettingsPart.ONLINE), SettingEntry(R.string.quality_wifi, R.string.quality_note, SettingsPart.ONLINE), SettingEntry(R.string.quality_mobile, R.string.quality_note, SettingsPart.ONLINE),
         SettingEntry(R.string.download_quality, R.string.settings_download, SettingsPart.ONLINE), SettingEntry(R.string.download_wifi, R.string.download_wifi_detail, SettingsPart.ONLINE),
         SettingEntry(R.string.sources_title, R.string.sources_note, SettingsPart.ONLINE), SettingEntry(R.string.complete_tags, R.string.complete_tags_note, SettingsPart.LIBRARY),
         SettingEntry(R.string.covers_refresh, R.string.covers_note, SettingsPart.LIBRARY), SettingEntry(R.string.backup_save, R.string.care_title, SettingsPart.LIBRARY),

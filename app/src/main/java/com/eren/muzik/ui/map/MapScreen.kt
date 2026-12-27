@@ -583,7 +583,7 @@ private fun Faces(scene: MapScene, camera: Camera, route: List<Int>) {
                 },
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Cover(song.coverKey, song.coverColor, Modifier.size(42.dp), shape = CircleShape, crop = true, name = song.title)
+                Cover(song.coverKey, song.coverColor, Modifier.size(42.dp), shape = CircleShape, crop = true)
                 Text(song.title, Modifier.padding(top = 2.dp), Color.White, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }

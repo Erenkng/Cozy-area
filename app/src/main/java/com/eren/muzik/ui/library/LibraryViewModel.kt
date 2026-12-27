@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.library
 
+import com.eren.muzik.net.DataSaver
 import com.eren.muzik.player.SceneTuning
 import com.eren.muzik.ui.components.WinterLook
 import com.eren.muzik.ui.FrameReport
@@ -159,16 +160,31 @@ class LibraryViewModel(private val app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { container.settings.setNearShare(value) }
     }
 
-    val readyCovers: StateFlow<Boolean> = container.settings.readyCovers.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
-
-    fun setReadyCovers(value: Boolean) {
-        viewModelScope.launch { container.settings.setReadyCovers(value) }
-    }
-
     val sleepMelts: StateFlow<Boolean> = container.settings.sleepMelts.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
 
     fun setSleepMelts(value: Boolean) {
         viewModelScope.launch { container.settings.setSleepMelts(value) }
+    }
+
+    val dataSaver: StateFlow<DataSaver> = container.settings.dataSaver.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DataSaver.OFF)
+    val dataSaverEverywhere: StateFlow<Boolean> = container.settings.dataSaverEverywhere.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    fun setDataSaver(value: DataSaver) {
+        viewModelScope.launch {
+            container.settings.setDataSaver(value)
+            // Bekleyen indirmeler yeni kurala göre yeniden sıraya girer.
+            container.startDownloads()
+        }
+    }
+
+    fun setDataSaverEverywhere(value: Boolean) {
+        viewModelScope.launch { container.settings.setDataSaverEverywhere(value) }
+    }
+
+    val deckTouch: StateFlow<Boolean> = container.settings.deckTouch.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+
+    fun setDeckTouch(value: Boolean) {
+        viewModelScope.launch { container.settings.setDeckTouch(value) }
     }
 
     val mapTouch: StateFlow<Boolean> = container.settings.mapTouch.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)

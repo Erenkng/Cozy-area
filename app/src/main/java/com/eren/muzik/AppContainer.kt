@@ -1,5 +1,7 @@
 package com.eren.muzik
 
+import com.eren.muzik.net.CoverSize
+import com.eren.muzik.net.DataSaver
 import com.eren.muzik.together.TogetherFriends
 import com.eren.muzik.share.ShareMessage
 import com.eren.muzik.friends.NearFriends
@@ -176,7 +178,7 @@ class AppContainer(private val context: Context) {
     val youTubeApi by lazy { YouTubeApi(http, apiKeys, quota) }
     val youTubeRepo by lazy { YouTubeRepo(youTubeApi, database.youTubeDao(), http, clock) }
     val downloadRepo by lazy { DownloadRepo(database.downloadDao(), clock) }
-    val thumbnails = Thumbnails(File(context.cacheDir, "kucuk-resim"), http)
+    val thumbnails = Thumbnails(File(context.cacheDir, "kucuk-resim"), http, ::saving)
 
     val online: Flow<Boolean> = onlineFlow(context)
 
@@ -187,11 +189,13 @@ class AppContainer(private val context: Context) {
     suspend fun keepFresh() = combine(online, collectionRepo.artists.map { it.isNotEmpty() }) { on, any -> on && any }
         .distinctUntilChanged()
         .collectLatest { ready ->
-            if (!ready) return@collectLatest
+            if (!ready || !saving().fillsGaps) return@collectLatest
             // Önce etiket: sanatçısı düzelen şarkının sözü ve fotoğrafı da bulunabilsin.
             settings.onNewIdentity { libraryRepo.forgetTagged() }
             songTagger.complete(if (isMetered()) 15 else 250)
             songTagger.refreshCovers(if (isMetered()) 5 else 60, all = false, ::isPoorCover)
+            // Listeye eklenip hiç çalınmamış çevrimiçi şarkıların kapağı da netleşsin.
+            if (!isMetered()) onlineSongs.sharpen(40)
             artistInfoRepo.refreshStale(if (isMetered()) 5 else 25)
             lyricsRepo.fill(if (isMetered()) 5 else 40)
         }
@@ -218,6 +222,9 @@ class AppContainer(private val context: Context) {
 
     /** Kurulum izni verilip ya da indirme sürerken çıkılıp dönülünce. */
     fun resumeUpdate() { appScope.launch { updater.resume(screenOpen) } }
+
+    /** Şu anki bağlantıda geçerli veri tasarrufu. */
+    suspend fun saving(): DataSaver = if (isMetered() || settings.dataSaverEverywhere.first()) settings.dataSaver.first() else DataSaver.OFF
 
     private fun isMetered() = context.getSystemService(ConnectivityManager::class.java).isActiveNetworkMetered
 
@@ -270,7 +277,7 @@ class AppContainer(private val context: Context) {
 
     /** Oynatıcının okuduğu yer. */
     @get:OptIn(UnstableApi::class)
-    val playbackSources: PlaybackSources by lazy { PlaybackSources(context, { (if (isMetered()) settings.mobileQuality else settings.wifiQuality).first() }, { videoLocator.videoId(it) }, { videoLocator.known(it) }) { audioResolver } }
+    val playbackSources: PlaybackSources by lazy { PlaybackSources(context, { saving().quality((if (isMetered()) settings.mobileQuality else settings.wifiQuality).first()) }, { videoLocator.videoId(it) }, { videoLocator.known(it) }) { audioResolver } }
     val lyricsRepo by lazy { LyricsRepo(database.lyricsDao(), LrcLib(http), clock) { settings.findLyrics.first() } }
     private val deezer = DeezerCatalog(http)
     val catalogRepo by lazy { CatalogRepo(deezer, AppleCharts(http), database.youTubeDao(), clock) }
@@ -280,10 +287,13 @@ class AppContainer(private val context: Context) {
         SongTagger(
             libraryRepo, catalogRepo, clock,
             loadCover = { url ->
-                try {
-                    http.get(url, limit = 3_000_000).takeIf { it.code == 200 }?.let { answer -> withContext(Dispatchers.IO) { coverStore.makeFrom(answer.body) } }
-                } catch (_: IOException) {
-                    null
+                // Kapakları yenile kullanıcının isteğidir; tasarruf açıkken de görünür bir boyda iner.
+                CoverSize.tries(url, saving().coverSide.coerceAtLeast(500)).firstNotNullOfOrNull { one ->
+                    try {
+                        http.get(one, limit = 3_000_000).takeIf { it.code == 200 }?.let { answer -> withContext(Dispatchers.IO) { coverStore.makeFrom(answer.body) } }
+                    } catch (_: IOException) {
+                        null
+                    }
                 }
             },
             allowed = { settings.completeTags.first() }, isPoor = ::isPoorCover,
@@ -298,7 +308,7 @@ class AppContainer(private val context: Context) {
     val deepL by lazy { DeepL(http, { deepLKeys.get() }, clock::wallMs) }
     val followedArtists by lazy { database.followedArtistDao() }
     val playlistReader by lazy { PlaylistReader(http, deezer) }
-    val onlineSongs by lazy { OnlineSongs(libraryRepo, coverStore, thumbnails, http, deezer, clock) { songTagger.coverUrl(it) } }
+    val onlineSongs by lazy { OnlineSongs(libraryRepo, coverStore, thumbnails, http, deezer, clock, ::saving) { songTagger.coverUrl(it) } }
 
     val ytDlpRunner: YtDlpRunner by lazy { AndroidYtDlpRunner(context, appScope) }
     val motor by lazy { Motor(ytDlpRunner, clock, { settings.motorUpdatedAt.first() }, settings::setMotorUpdatedAt) }
@@ -399,6 +409,9 @@ class AppContainer(private val context: Context) {
     /** Çaların o anki yeri; oynatma servisi verir. Birlikte dinlemede ekranın tahmini yetmez. */
     @Volatile var playhead: () -> Head? = { null }
 
+    /** Çalan şarkının eşit ses kazancı, desibel. */
+    @Volatile var levelGain: () -> Double = { 0.0 }
+
     /** Birlikte dinlerken konuk telefonun çaları. */
     var guest: GuestPlayer? = null
         private set
@@ -442,7 +455,7 @@ class AppContainer(private val context: Context) {
 
     private fun phoneName() = Settings.Global.getString(context.contentResolver, Settings.Global.DEVICE_NAME)?.ifBlank { null } ?: Build.MODEL
 
-    suspend fun wifiOnly(): Boolean = settings.downloadWifiOnly.first()
+    suspend fun wifiOnly(): Boolean = settings.downloadWifiOnly.first() || settings.dataSaver.first().downloadsWait
 
     /** Kuyrukta iş varsa indirmeyi başlatır; duraklatılmışsa başlatmaz. */
     suspend fun startDownloads() {

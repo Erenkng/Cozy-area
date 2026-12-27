@@ -1,5 +1,9 @@
 package com.eren.muzik.ui.collection
 
+import com.eren.muzik.data.ListSort
+import com.eren.muzik.mix.MixSorter
+import com.eren.muzik.mix.MixSong
+import com.eren.muzik.data.ListMix
 import com.eren.muzik.ui.cover.Artwork
 import com.eren.muzik.ui.cover.DARK_INK
 import com.eren.muzik.ui.cover.FULL
@@ -42,6 +46,7 @@ class CollectionViewModel(app: Application) : AndroidViewModel(app) {
     private val repo = (app as MuzikApp).container.collectionRepo
     private val covers = (app as MuzikApp).container.coverStore
     private val settings = (app as MuzikApp).container.settings
+    private val scan by lazy { (app as MuzikApp).container.soundScan }
 
     val playlists = repo.playlists.shared()
     val albums = repo.albums.shared()
@@ -65,6 +70,27 @@ class CollectionViewModel(app: Application) : AndroidViewModel(app) {
 
     fun order(ref: CollectionRef): Flow<ListOrder?> = repo.order(ref.type, ref.id)
     fun setOrder(ref: CollectionRef, order: ListOrder) = launch { settings.setListOrder(repo.orderKey(ref.type, ref.id), order) }
+
+    fun mix(playlistId: Long): Flow<ListMix> = repo.mix(playlistId)
+    fun mixSongs(playlistId: Long): Flow<Map<Long, MixSong>> = repo.mixSongs(playlistId)
+    fun setMix(playlistId: Long, on: Boolean) = launch { repo.setMix(playlistId, on) }
+
+    /** Sayfa açıkken listenin ölçülmemiş şarkıları ölçülür ki hızları görünsün. */
+    suspend fun measure(songs: List<Long>) = songs.chunked(500).forEach { scan.measure(it) }
+
+    /** Komşular birbirine iyi karışsın diye dizer; [onDone] önceki sırayı alır. */
+    fun sortForMix(playlistId: Long, songs: List<Long>, known: Map<Long, MixSong>, onDone: (before: List<Long>) -> Unit) = launch {
+        val order = withContext(Dispatchers.Default) { MixSorter.arrange(songs.map { known[it] ?: MixSong(it, null, null) }) }
+        apply(playlistId, order)
+        onDone(songs)
+    }
+
+    fun setMixOrder(playlistId: Long, songs: List<Long>) = launch { apply(playlistId, songs) }
+
+    private suspend fun apply(playlistId: Long, songs: List<Long>) {
+        repo.reorder(playlistId, songs)
+        settings.setListOrder(repo.orderKey(CollectionType.PLAYLIST, playlistId.toString()), ListOrder(ListSort.OWN))
+    }
 
     /** Çalma listesinin elle dizilen sırası; düzenlerken görünen budur. */
     fun own(ref: CollectionRef): Flow<List<SongListItem>> = repo.own(ref.type, ref.id)

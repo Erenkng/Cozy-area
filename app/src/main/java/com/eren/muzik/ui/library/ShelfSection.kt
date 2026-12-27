@@ -1,7 +1,5 @@
 package com.eren.muzik.ui.library
 
-import com.eren.muzik.ui.components.LocalReadyCovers
-import com.eren.muzik.ui.components.ReadyArt
 import com.eren.muzik.ui.collection.label
 import com.eren.muzik.ui.collection.ShelfSortSheet
 import com.eren.muzik.ui.components.snowyCard
@@ -195,11 +193,11 @@ private fun songs(count: Int) = pluralStringResource(R.plurals.song_count, count
 private fun Art(item: ShelfItem, modifier: Modifier, large: Boolean) {
     val entry = item.entry
     when {
-        entry == null -> if (LocalReadyCovers.current) ReadyArt(item.title, modifier, moving = large) else Box(
+        entry == null -> Box(
             modifier.clip(CoverShape).background(if (item.key == "liked") Brand else MaterialTheme.colorScheme.surfaceContainerHighest), Alignment.Center,
         ) { Icon(painterResource(checkNotNull(item.icon)), null, Modifier.fillMaxSize(0.42f), tint = if (item.key == "liked") BrandInk else Color.White) }
-        entry.type == CollectionType.PLAYLIST -> Collage(entry.title, entry.own, entry.covers, modifier, large, CoverShape)
-        else -> Cover(entry.covers.firstOrNull()?.first, entry.covers.firstOrNull()?.second, modifier, large, if (entry.type == CollectionType.ARTIST) CircleShape else CoverShape, crop = entry.type == CollectionType.ARTIST, name = entry.title)
+        entry.type == CollectionType.PLAYLIST -> Collage(entry.covers, modifier, large, CoverShape)
+        else -> Cover(entry.covers.firstOrNull()?.first, entry.covers.firstOrNull()?.second, modifier, large, if (entry.type == CollectionType.ARTIST) CircleShape else CoverShape, crop = entry.type == CollectionType.ARTIST)
     }
 }
 

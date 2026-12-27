@@ -1,9 +1,14 @@
 package com.eren.muzik.ui.collection
 
-import com.eren.muzik.ui.components.LocalReadyCovers
-import com.eren.muzik.ui.components.readyListColors
-import com.eren.muzik.ui.components.paint
-import com.eren.muzik.ui.components.CoverRecipe
+import androidx.compose.foundation.layout.Column
+import androidx.compose.runtime.LaunchedEffect
+import com.eren.muzik.ui.mix.match
+import com.eren.muzik.ui.mix.mixFacts
+import com.eren.muzik.ui.mix.MixLink
+import com.eren.muzik.ui.mix.MixBar
+import kotlinx.coroutines.flow.flowOf
+import com.eren.muzik.data.ListMix
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.CircleShape
@@ -91,6 +96,12 @@ fun CollectionScreen(
     onRemoved: (playlistId: Long, before: List<Long>, title: String) -> Unit,
     /** Çalma listesinin kapağını tasarlama. */
     onDesign: () -> Unit,
+    /** İki şarkının geçişini kurma. */
+    onMixEdit: (from: Long, to: Long) -> Unit,
+    /** Elle çevrilen plak. */
+    onDeck: () -> Unit,
+    /** Uyumlu sıraya dizildi; geri alınabilsin. */
+    onSorted: (playlistId: Long, before: List<Long>) -> Unit,
 ) {
     val radio: RadioViewModel = viewModel()
     var editing by remember(ref) { mutableStateOf(false) }
@@ -103,18 +114,17 @@ fun CollectionScreen(
     val all = list.orEmpty()
     val isPlaylist = ref.type == CollectionType.PLAYLIST
     val from = PlayContext(ref.type.dbName, ref.id)
+    val listId = ref.id.toLongOrNull()?.takeIf { isPlaylist }
+    val mix by remember(ref) { listId?.let(viewModel::mix) ?: flowOf(ListMix()) }.collectAsStateWithLifecycle(ListMix())
+    val tempos by remember(ref, mix.on) { listId?.takeIf { mix.on }?.let(viewModel::mixSongs) ?: flowOf(emptyMap()) }.collectAsStateWithLifecycle(emptyMap())
+    if (mix.on) LaunchedEffect(ref, all.size) { viewModel.measure(all.map { it.id }) }
     val reorder = rememberReorderState(all, SongListItem::id)
     val smart = SmartList.entries.find { ref.type == CollectionType.SMART && it.name == ref.id }
     val title = if (ref.type == CollectionType.LIKED) stringResource(R.string.liked_songs) else if (smart != null) stringResource(smart.title) else name.orEmpty()
     val covers = LocalCovers.current
     val ownCover by remember(ref) { viewModel.ownCover(ref) }.collectAsStateWithLifecycle(null)
     val keys = remember(list, ownCover) { ownCover?.let(::listOf) ?: all.mapNotNull { it.coverKey }.distinct().take(if (ref.type == CollectionType.ALBUM) 1 else 4) }
-    // Kapağı seçilmemiş listenin sayfası da raftaki hazır kapağını taşır.
-    val albumCover = ref.type == CollectionType.ALBUM && all.any { !it.coverKey.isNullOrEmpty() }
-    val ready = if (!LocalReadyCovers.current || ownCover != null || albumCover || title.isEmpty() || list == null) null
-    else remember(title) { CoverRecipe.of(title) }
-    val found = rememberListColors(remember(keys) { keys.map(covers.small) })
-    val colors = ready?.let { remember(it) { readyListColors(it.paint()) } } ?: found
+    val colors = rememberListColors(remember(keys) { keys.map(covers.small) })
 
     ListTheme(colors) {
         val background = colors.ground
@@ -148,7 +158,15 @@ fun CollectionScreen(
                     colors, enabled = all.isNotEmpty(), onBack,
                     onPlay = { songs.playInOrder(all, from) },
                     onShuffle = { songs.shuffle(all, from) },
-                    cover = ready, extra = download, menu = menu,
+                    extra = download, menu = menu,
+                )
+            }
+            if (listId != null && !editing && all.size > 1) item("mix") {
+                MixBar(
+                    mix.on, tempos.values.count { it.bpm == null }.takeIf { tempos.isNotEmpty() } ?: 0,
+                    onToggle = { viewModel.setMix(listId, !mix.on) },
+                    onSort = { viewModel.sortForMix(listId, all.map { it.id }, tempos) { before -> onSorted(listId, before) } },
+                    onDeck = { if (songs.currentId == null) songs.playInOrder(all, from); onDeck() },
                 )
             }
             val now = order
@@ -189,14 +207,17 @@ fun CollectionScreen(
                     }
                 }
             } else {
-                items(all, key = { it.id }) { song ->
-                    Box(Modifier.animateItem()) {
-                        SongRow(song, songs, { songs.play(all, song, from) }, playlist = ref.id.toLongOrNull().takeIf { isPlaylist })
+                itemsIndexed(all, key = { _, song -> song.id }) { at, song ->
+                    Column(Modifier.animateItem()) { Box {
+                        SongRow(song, songs, { songs.play(all, song, from) }, playlist = ref.id.toLongOrNull().takeIf { isPlaylist }, badge = tempos[song.id]?.let { mixFacts(it) })
                         // Beğenilen şarkının solunda küçük kalp; ayraç yalnız yazının altında.
                         if (song.liked && ref.type != CollectionType.LIKED) {
                             Icon(painterResource(R.drawable.ic_heart_filled), stringResource(R.string.liked_songs), Modifier.align(Alignment.CenterStart).padding(start = 3.dp).size(10.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        HorizontalDivider(Modifier.align(Alignment.BottomEnd).padding(start = 78.dp, end = 16.dp), 0.6.dp, Color.White.copy(alpha = 0.12f))
+                        if (!mix.on) HorizontalDivider(Modifier.align(Alignment.BottomEnd).padding(start = 78.dp, end = 16.dp), 0.6.dp, Color.White.copy(alpha = 0.12f))
+                    }
+                        val next = all.getOrNull(at + 1)
+                        if (mix.on && next != null) MixLink(mix.choices[song.id to next.id], mix.choices.containsKey(song.id to next.id), match(tempos[song.id], tempos[next.id])) { onMixEdit(song.id, next.id) }
                     }
                 }
             }

@@ -87,7 +87,7 @@ class SongTagger(
 
     /** Çalan çevrimiçi şarkının büyük albüm kapağı. */
     suspend fun coverUrl(song: PlayableSong): String? =
-        match(TagTarget(song.id, song.title, song.title, song.artist, song.album, song.durationMs, true))?.track?.coverUrl?.replace("250x250", "1000x1000")
+        match(TagTarget(song.id, song.title, song.title, song.artist, song.album, song.durationMs, true))?.track?.coverUrl
 
     private suspend fun match(song: TagTarget): SongIdentity.Match? {
         val found = ArrayList<CatalogTrack>()
@@ -99,7 +99,7 @@ class SongTagger(
     }
 
     private suspend fun cover(songId: Long, match: CatalogTrack): Boolean {
-        val cover = match.coverUrl?.let { loadCover(it.replace("250x250", "1000x1000")) } ?: return false
+        val cover = match.coverUrl?.let { loadCover(it) } ?: return false
         library.setCovers(listOf(CoverResult(songId, cover.key, cover.color)))
         return true
     }

@@ -348,6 +348,107 @@
     <string name="bass_power">Ne kadar güçlü olsun?</string>
     <string name="bass_power_text">Kaydırınca en güçlü vuruşu denersin. Altta hangi vuruşların titreyeceğini seç.</string>
     <string name="bass_done">Bitir ve aç</string>
+    <string name="list_mix">Mix</string>
+    <string name="list_mix_on">Şarkılar birbirine karışıyor. Aralarına dokunup geçişi kur.</string>
+    <string name="list_mix_off">Şarkıları DJ gibi birbirine bağla.</string>
+    <plurals name="list_mix_waiting">
+        <item quantity="one">%1$d şarkının hızı ölçülüyor</item>
+        <item quantity="other">%1$d şarkının hızı ölçülüyor</item>
+    </plurals>
+    <string name="mix_sort">Uyumlu sırala</string>
+    <string name="mix_sorted">Liste birbirine uyan sıraya dizildi.</string>
+    <string name="match_good">Hız ve ton uyuyor</string>
+    <string name="match_tempo">Hız uyuyor, ton uzak</string>
+    <string name="match_far">Hızları uzak</string>
+    <string name="match_unknown">Daha ölçülmedi</string>
+    <string name="mix_edit">Geçiş</string>
+    <string name="mix_listening">İki şarkı dinleniyor</string>
+    <string name="mix_away">Şarkılardan biri telefonda değil. İndirince geçişi kurabilirsin.</string>
+    <string name="mix_unreadable">Bu iki şarkının sesi karıştırılamıyor. Dosya çok kısa, bozuk ya da çok yüksek çözünürlüklü olabilir.</string>
+    <string name="mix_bpm">%1$d BPM</string>
+    <string name="mix_try">Geçişi dinle</string>
+    <string name="mix_stop">Durdur</string>
+    <string name="mix_back_bar">Bir ölçü geri</string>
+    <string name="mix_next_bar">Bir ölçü ileri</string>
+    <string name="mix_style">Efekt</string>
+    <string name="mix_length">Uzunluk</string>
+    <plurals name="mix_beats">
+        <item quantity="one">%1$d vuruş</item>
+        <item quantity="other">%1$d vuruş</item>
+    </plurals>
+    <plurals name="mix_seconds">
+        <item quantity="one">%1$d saniye</item>
+        <item quantity="other">%1$d saniye</item>
+    </plurals>
+    <string name="mix_far">Bu iki şarkının hızı birbirine uymuyor ya da vuruşu seçilemiyor. Üst üste binen efektler bu yüzden listede yok.</string>
+    <string name="mix_auto">Otomatik</string>
+    <string name="mix_none">Geçiş yok</string>
+    <string name="mix_auto_about">Yeri ve efekti uygulama seçti: %1$s. Dalgayı kaydırırsan seçim senin olur.</string>
+    <string name="mix_none_about">Biri biter, öteki başlar.</string>
+    <string name="style_blend">Harman</string>
+    <string name="style_wash">Yankıya karış</string>
+    <string name="style_jet">Jet</string>
+    <string name="style_sink">Su altı</string>
+    <string name="style_loop">Döngü</string>
+    <string name="style_soft">Yumuşak</string>
+    <string name="style_fade">Sade</string>
+    <string name="style_echo">Eko</string>
+    <string name="style_roll">Kekeleme</string>
+    <string name="style_brake">Plak freni</string>
+    <string name="style_reverb">Salon</string>
+    <string name="style_rise">Yükseliş</string>
+    <string name="style_gate">Kesikli</string>
+    <string name="style_spin">Geri sarma</string>
+    <string name="style_blend_about">İki şarkı vuruş vuruşa üst üste; bas ortada el değiştirir.</string>
+    <string name="style_wash_about">Giden, büyük bir salonda çalar gibi yankıya karışıp erir.</string>
+    <string name="style_jet_about">Giden, jet sesi gibi süpürülerek uzaklaşır.</string>
+    <string name="style_sink_about">Giden suyun altına batar gibi boğulur.</string>
+    <string name="style_loop_about">Gidenin son ölçüsü döngüye girer, gelen onun üstüne kurulur.</string>
+    <string name="style_soft_about">Kısa ve hafif; gelenin davulu son ana dek arkada kalır.</string>
+    <string name="style_fade_about">Biri sönerken öteki açılır, ikisi de kendi hızında.</string>
+    <string name="style_echo_about">Giden ölçü başında susup yankılanır, gelen tam o anda girer.</string>
+    <string name="style_roll_about">Gidenin son ölçüsü gittikçe hızlanan parçalara bölünür.</string>
+    <string name="style_brake_about">Giden, elle durdurulan plak gibi pesleşerek durur.</string>
+    <string name="style_reverb_about">Giden gittikçe büyüyen bir salona girer, sonra kesilir.</string>
+    <string name="style_rise_about">Bas çekilir, rüzgâr gibi bir ses yükselir, tepede gelen patlar.</string>
+    <string name="style_gate_about">Giden vuruşa uyarak açılıp kapanır.</string>
+    <string name="style_spin_about">Giden hızla geri sarılır, gelen ardından girer.</string>
+    <string name="saver_title">Veri tasarrufu</string>
+    <string name="saver_note">İnternetten gelen sesi ve kapakları küçültür. Telefondaki müzik etkilenmez.</string>
+    <string name="saver_off">Kapalı</string>
+    <string name="saver_light">Az</string>
+    <string name="saver_medium">Orta</string>
+    <string name="saver_strong">Çok</string>
+    <string name="saver_most">En çok</string>
+    <string name="saver_off_about">Ses ve kapaklar en iyi hâliyle gelir.</string>
+    <string name="saver_light_about">Kapaklar biraz küçülür. Eksik kapak, söz ve sanatçı bilgisi Wi-Fi’yi bekler.</string>
+    <string name="saver_medium_about">Ses en çok normal kalitede, kapaklar orta boy. Sıradaki şarkı önden inmediği için çevrimiçi şarkılar birbirine karışmaz.</string>
+    <string name="saver_strong_about">Ses düşük kalitede, kapaklar küçük. Ana sayfa yeni öneri getirmez, indirmeler Wi-Fi’yi bekler.</string>
+    <string name="saver_most_about">Yalnız dokunduğun şarkının sesi, düşük kalitede. Yeni kapak inmez, daha önce inenler görünür.</string>
+    <string name="saver_hour">Bir saat dinlemek yaklaşık %1$d MB</string>
+    <string name="saver_wifi">Wi-Fi bağlantısında da uygula</string>
+    <string name="saver_wifi_note">Kapalıyken yalnız mobil veride ve sınırlı bağlantılarda çalışır.</string>
+    <string name="deck_title">Plak</string>
+    <string name="deck_nothing">Önce bir şarkı çal, sonra plağı aç.</string>
+    <string name="deck_away">Bu şarkı telefonda değil. İndirince elle çevirebilirsin.</string>
+    <string name="deck_unreadable">Bu dosya elle çevrilemiyor; çok yüksek çözünürlüklü ya da bozuk olabilir.</string>
+    <string name="deck_given">Şarkı oynatıcıya döndü.</string>
+    <string name="deck_take">Yeniden plağa al</string>
+    <string name="deck_record">Dönen plak. Parmağınla tutup çevir.</string>
+    <string name="deck_scratch">Çizik</string>
+    <string name="deck_reverse">Geri</string>
+    <string name="deck_stutter">Kekele</string>
+    <string name="deck_echo">Yankı</string>
+    <string name="deck_brake">Plağı durdur</string>
+    <string name="deck_loop">Döngü, vuruş</string>
+    <string name="deck_loop_guess">Döngü, vuruş (bu şarkının hızı bilinmiyor, yaklaşık)</string>
+    <string name="deck_filter">Süzgeç: solda bas, sağda tiz</string>
+    <string name="deck_bass">Bas</string>
+    <string name="deck_treble">Tiz</string>
+    <string name="deck_help">Plağı parmağınla tut, ileri geri çevir. Tuşlar basılı tuttukça çalışır. Çıkınca şarkı kaldığı yerden sürer.</string>
+    <string name="deck_help_buttons">Tuşlar basılı tuttukça çalışır. Çıkınca şarkı kaldığı yerden sürer.</string>
+    <string name="deck_touch">Plağı parmakla çevir</string>
+    <string name="deck_touch_note">Plak sayfasında dokununca plak durur, çevirince ses de döner. Kapalıyken yalnız tuşlar çalışır.</string>
     <string name="map_title">Müzik haritası</string>
     <string name="map_card">Kitaplığın gökyüzü olsun, yolunu parmağınla çiz</string>
     <string name="map_about">Müzik haritası, %1$d şarkı. Yıldıza dokununca çalar.</string>
@@ -381,8 +482,6 @@
     <string name="map_unmeasured">%1$d şarkının sesi daha ölçülmedi, yerleri tahmini. Ölçüldükçe harita kendini düzeltir.</string>
     <string name="map_touch">Haritada parmakla gezinme</string>
     <string name="map_touch_note">Sürükleme, iki parmakla yaklaşma ve yol çizme. Kapalıyken boşluğa dokununca oraya gider; yaklaşma ve hazır yollar düğmelerle.</string>
-    <string name="ready_covers">Hazır hareketli kapaklar</string>
-    <string name="ready_covers_note">Kapağını seçmediğin listeler adından çıkan, kendine özgü hareketli bir kapak alır. Kapatınca içindeki şarkıların kapakları görünür.</string>
     <string name="pattern_ready">Hazır</string>
     <string name="ready_shuffle">Hepsini karıştır</string>
     <string name="ready_colors">Renkleri karıştır</string>
@@ -401,6 +500,13 @@
     <string name="ready_line_force">Çizginin gücü</string>
     <string name="ready_speck_force">Parçacığın gücü</string>
     <string name="ready_hue">Renk tonu</string>
+    <string name="news_list_mix">Listeni kendin mixle.</string>
+    <string name="news_list_mix_text">Çalma listesinde Mix’i aç. Her iki şarkının arasında bir bağ belirir; dokun, geçişi dalgaların üstünde kur.</string>
+    <string-array name="news_list_mix_points">
+        <item>Kaydır, seç, dinle|On dört efekt, istediğin uzunluk. Dokunmadıklarını uygulama seçer.</item>
+        <item>Uyumlu sırala|Şarkıları hızına ve tonuna göre birbirine yakışan sıraya dizer.</item>
+        <item>Plağı elinle çevir|Çalan şarkıyı tut, geri çevir, döngüye al, kekelet, süz.</item>
+    </string-array>
     <string name="news_bass">Bası elinde hisset.</string>
     <string name="news_bass_text">Telefon bas vuruşlarıyla birlikte titrer. Ses sayfasında Bası hisset’i aç; iki dakikada telefonuna göre ayarlanır.</string>
     <string-array name="news_bass_points">
@@ -415,12 +521,12 @@
         <item>Hazır yollar|Sakinden coşkuya, uykuya doğru, eskiden yeniye.</item>
         <item>Yıldıza dokun|O şarkı çalar, arkası en yakınındakilerle sürer.</item>
     </string-array>
-    <string name="news_ready">Her adın kendi kapağı.</string>
-    <string name="news_ready_text">Listeler, mix’ler ve kapağı olmayan şarkılar adlarından çıkan, kendine özgü hareketli bir kapak aldı.</string>
+    <string name="news_ready">Kapağına hazır desenler.</string>
+    <string name="news_ready_text">Kapağını tasarlarken hazır desenlerden birini seç, katmanlarını istediğin gibi değiştir.</string>
     <string-array name="news_ready_points">
         <item>15 milyon birleşim|250 zemin, 250 çizgi ve 250 parçacık; renkler ayrıca.</item>
-        <item>Kendin karıştır|Kapağını tasarla, Arka plan, Hazır. Her katman ayrı değişir ya da kapanır.</item>
-        <item>İstemezsen kapat|Ayarlar, Görünüm.</item>
+        <item>Kendin karıştır|Her katman ayrı değişir ya da kapanır.</item>
+        <item>Yeri|Kapağını tasarla, Arka plan, Hazır.</item>
     </string-array>
     <string name="news_cover">Kapağını kendin yap.</string>
     <string name="news_cover_text">Yazı, fotoğraf, etiket, çıkartma ve arka plan: hepsi ayrı katman. Listenin üç noktasında Kapak seç, sonra Kapağını tasarla.</string>

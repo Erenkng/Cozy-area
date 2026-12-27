@@ -51,6 +51,7 @@ com.eren.muzik
 ├─ catalog/    DeezerCatalog, AppleCharts, CatalogRepo (hazır listeler ve arama)
 ├─ stream/     AudioResolver, OnlineDataSource, PlaybackSources, OnlineSongs, VideoLocator, VideoMatcher, YouTubeSearch (çevrimiçi çalma)
 ├─ radio/      Radio, RadioPick, RadioLibrary (YouTube ile bitmeyen mix)
+├─ deck/       DeckEngine (elle çevrilen plak)
 ├─ haptics/    BassHaptics, MotorProbe, KickLoop (bası titreşimle hissettirme)
 ├─ map/        SongMap, MapRoute (müzik haritasının hesabı)
 ├─ car/        CarLibrary, CarArt, CarId (Android Auto ekranı)
@@ -194,7 +195,7 @@ Eren 24.12.2026'da ML Kit Translation'ı istatistik göndermemesi şartıyla ona
 
 ### Kapak yenileme
 
-- Eksik, 480 pikselden küçük, kare olmayan ya da çevresi düz çerçeveli (`CoverFrame`) kapaklar ile YouTube'dan gelenlerin kapağı, kesin eşleşme varsa Deezer'dakiyle değişir. Yalnız uygulamanın kapak deposu değişir, müzik dosyası değişmez.
+- Eksik, 700 pikselden küçük (0.41.0’dan önce 480), kare olmayan ya da çevresi düz çerçeveli (`CoverFrame`) kapaklar ile YouTube'dan gelenlerin kapağı, kesin eşleşme varsa Deezer'dakiyle değişir. Yalnız uygulamanın kapak deposu değişir, müzik dosyası değişmez.
 
 ### Sanatçı bilgisi (internet)
 
@@ -605,6 +606,18 @@ Eren yirmi seçenekten on ikisini seçti (1, 2, 3, 4, 5, 7, 12, 13, 15, 16, 17, 
 - Ayarlardaki dil adları ve sayımı arka planda hazırlanır.
 - **Sayfalar sekme başına tutulur** (`PageStacks`); aynı sekmeye yeniden basmak yığını boşaltır.
 - **Sayfa geçişi:** yeni sayfa kurulduktan iki kare sonra kayar; kayan sayfa `CompositingStrategy.Offscreen` ile tek resimdir, alttaki sayfanın bulanıklığı bir kez alınan küçük resimdir. Sayfa renkleri (`rememberListColors`) saklanır ve ilk gelişte akmadan yerine oturur. `rememberCoverShade` ve gezinmenin rengi çizerken okunur; şarkı değişince ekran yeniden kurulmaz.
+
+## 0.41.0: liste mikseri, plak (27.12.2026)
+
+- **Şema 10**: `playlists.mix` ve `mix_choices` (liste, giden, gelen → efekt, uzunluk, iki yer). Satır yoksa geçişi `Scout` seçer; "NONE" geçiş yok demektir. Yedeğe girer.
+- **`MixHand`** elle kurulanı plana çevirir. Kullanıcı iki şarkıda sahnenin el değiştirdiği anı seçer; anlar ölçü başına oturur ve okunan bölümün içinde kalır. Hızları yüzde on ikiden uzak şarkılarda üst üste binen efektler sunulmaz. `Scout` ile aynı `MixRender` kullanılır, ikinci bir karışım yolu yoktur.
+- Mix'i açık liste çalarken `MixMode` ayarına bakılmaz; birlikte dinlerken yine karışmaz.
+- **`MixSorter`** listeyi hıza ve tona göre dizer (en yakın komşu, sonra parça çevirme). `MixOrder` DJ'in en çok altı şarkılık sırası içindir.
+- **`deck/DeckEngine`**: saf Kotlin, ses iş parçacığından çekilir. Şarkının 90 saniyelik bölümü bellektedir, ucuna yaklaşınca sonraki bölüme çapraz geçilir. Kekeleme, geri ve çizik bırakılınca şarkı hiç durmamış gibi sürer.
+- Hazır kapaklar (`ReadyCover.kt`, `CoverRecipe`) kendiliğinden hiçbir yerde kullanılmaz, yalnız kapak düzenleyicisinin deseni ve yenilikler ekranıdır; `ready_covers` ayarı kalktı. Karışımların kapağı yine `LiveCover.kt` içindeki `CoverStyle`.
+- **`DataSaver`** (`net/`): kapalı ve dört derece. `AppContainer.saving()` şu anki bağlantıda geçerli olanı verir: sınırsız bağlantıda, "Wi-Fi bağlantısında da uygula" seçilmediyse kapalıdır. Ses kalitesinin üst sınırı, kapak boyu (`coverSide`, `shelfSide`), eksik tamamlama, önden indirme, öneri yenileme ve indirmelerin Wi-Fi'yi beklemesi buradan okunur.
+- **Kapak boyu** (`CoverSize`): Deezer ve Apple adresleri istenen boya çevrilir (çalan şarkıda 1400, raflarda 500 piksel); sunucu vermezse adresin kendisi denenir. `OnlineSongs.sharpen` hiç çalınmamış çevrimiçi şarkıların küçük kapaklarını sınırsız bağlantıda yeniler. "Kötü kapak" eşiği 480'den 700 piksele çıktı.
+- **`SideSpeaker`** oynatıcının yanındaki ikinci ses yolu (plak ve geçiş denemesi). Oynatıcı duraklatılır, ses odağı alınır; başka ses başlarsa susar. Plakta ekolayzır ve ses efektleri yoktur, eşit ses kazancı vardır.
 
 ## 0.40.0: bası hisset, uyku erimesi (27.12.2026)
 

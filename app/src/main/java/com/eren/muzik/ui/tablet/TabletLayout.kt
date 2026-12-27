@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.staticCompositionLocalOf
+import com.eren.muzik.ui.components.mixIndex
 import com.eren.muzik.ui.components.GlowPill
 import com.eren.muzik.ui.components.LocalMaking
 import androidx.compose.ui.unit.sp
@@ -451,7 +452,7 @@ internal fun TabletPlayer(
             val making = LocalMaking.current
             AnimatedVisibility(mixing.on || making != null, Modifier.align(if (left) Alignment.TopStart else Alignment.TopEnd).padding(22.dp), enter = fadeIn(Motion.defaultEffects()), exit = fadeOut(Motion.fade())) {
                 val mixes = remember { mixing.on }
-                if (mixes) MixingPill(mixing) else GlowPill(stringResource(R.string.mix_making), remember { making.orEmpty() })
+                if (mixes) MixingPill(mixing) else GlowPill(stringResource(R.string.mix_making), mixIndex(remember { making.orEmpty() }))
             }
             val click = { action: () -> Unit -> { haptics.click(); action() } }
             Box(Modifier.align(if (left) Alignment.BottomStart else Alignment.BottomEnd)) {
@@ -539,7 +540,7 @@ private fun NextUp(queue: QueueState, songOf: (Long) -> Flow<PlayableSong?>, cou
         next.forEach { item ->
             val song by remember(item.songId) { songOf(item.songId) }.collectAsStateWithLifecycle(null)
             Row(Modifier.fillMaxWidth().height(60.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-                Cover(song?.coverKey, song?.coverColor, Modifier.size(44.dp), name = song?.title)
+                Cover(song?.coverKey, song?.coverColor, Modifier.size(44.dp))
                 Column(Modifier.weight(1f)) {
                     Text(song?.title.orEmpty(), color = Color.White, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(song?.artist.orEmpty(), color = Color.White.copy(alpha = 0.7f), style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)

@@ -1,6 +1,5 @@
 package com.eren.muzik.ui.components
 
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -72,13 +71,11 @@ fun Cover(
     crop: Boolean = false,
     /** Resim çizilmeye hazır, ya da resim yok. */
     onReady: () -> Unit = {},
-    /** Resmi yoksa adından çıkan hazır kapak çizilir; verilmezse nota simgesi. */
-    name: String? = null,
 ) {
     val covers = LocalCovers.current
     val background = color?.let(::Color) ?: MaterialTheme.colorScheme.surfaceVariant
     Box(modifier.clip(shape).background(background), contentAlignment = Alignment.Center) {
-        if (!coverKey.isNullOrEmpty()) {
+        if (coverKey != null) {
             AsyncImage(
                 model = if (large) covers.large(coverKey) else covers.small(coverKey),
                 contentDescription = null,
@@ -90,7 +87,7 @@ fun Cover(
             )
         } else {
             LaunchedEffect(Unit) { onReady() }
-            if (name != null) ReadyArt(name, Modifier.fillMaxSize(), RectangleShape, moving = large) else Icon(
+            Icon(
                 painterResource(R.drawable.ic_note),
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -127,6 +124,8 @@ fun SongRow(
     onPlay: () -> Unit,
     modifier: Modifier = Modifier,
     playlist: Long? = null,
+    /** Menü düğmesinin solunda küçük bilgi: mix açıkken hız ve ton. */
+    badge: String? = null,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val haptics = rememberHaptics()
@@ -168,7 +167,7 @@ fun SongRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(Modifier.size(50.dp).onGloballyPositioned { coverPlace[0] = it }) {
-                Cover(song.coverKey, song.coverColor, Modifier.fillMaxSize(), name = song.title)
+                Cover(song.coverKey, song.coverColor, Modifier.fillMaxSize())
                 androidx.compose.animation.AnimatedVisibility(isCurrent, enter = fadeIn(Motion.fade()), exit = fadeOut(Motion.fade())) {
                     PlayingBars(songs.isPlaying, colors.primary, Modifier.fillMaxSize().clip(CoverShape))
                 }
@@ -197,6 +196,7 @@ fun SongRow(
                     )
                 }
             }
+            if (badge != null) Text(badge, color = colors.onSurfaceVariant, maxLines = 1, style = MaterialTheme.typography.labelMedium)
             if (trailing != null) {
                 trailing()
             } else if (!selection.active) {

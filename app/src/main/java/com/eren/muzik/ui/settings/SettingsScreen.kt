@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.settings
 
+import com.eren.muzik.net.DataSaver
 import com.eren.muzik.ui.friends.ProfileCard
 import com.eren.muzik.quick.askForTile
 import com.eren.muzik.quick.TogetherTile
@@ -192,10 +193,10 @@ fun SettingsPartScreen(
             Section(null) {
                 val swipe by library.swipeRows.collectAsStateWithLifecycle()
                 SwitchItem(stringResource(R.string.swipe_rows), stringResource(R.string.swipe_rows_note), swipe, library::setSwipeRows)
-                val readyCovers by library.readyCovers.collectAsStateWithLifecycle()
-                SwitchItem(stringResource(R.string.ready_covers), stringResource(R.string.ready_covers_note), readyCovers, library::setReadyCovers)
                 val mapTouch by library.mapTouch.collectAsStateWithLifecycle()
                 SwitchItem(stringResource(R.string.map_touch), stringResource(R.string.map_touch_note), mapTouch, library::setMapTouch)
+                val deckTouch by library.deckTouch.collectAsStateWithLifecycle()
+                SwitchItem(stringResource(R.string.deck_touch), stringResource(R.string.deck_touch_note), deckTouch, library::setDeckTouch)
                 val coverTouch by library.coverTouch.collectAsStateWithLifecycle()
                 SwitchItem(stringResource(R.string.cover_touch), stringResource(R.string.cover_touch_note), coverTouch, library::setCoverTouch)
                 val swipeMini by library.swipeMini.collectAsStateWithLifecycle()
@@ -314,6 +315,13 @@ fun SettingsPartScreen(
             }
         }
         SettingsPart.ONLINE -> {
+            Section(stringResource(R.string.saver_title), R.drawable.ic_cloud) {
+                val level by library.dataSaver.collectAsStateWithLifecycle()
+                val everywhere by library.dataSaverEverywhere.collectAsStateWithLifecycle()
+                val mobile by library.mobileQuality.collectAsStateWithLifecycle()
+                SaverPicker(level, mobile, library::setDataSaver)
+                if (level != DataSaver.OFF) SwitchItem(stringResource(R.string.saver_wifi), stringResource(R.string.saver_wifi_note), everywhere, library::setDataSaverEverywhere)
+            }
             Section(stringResource(R.string.settings_quality), R.drawable.ic_quality) {
                 val wifi by library.wifiQuality.collectAsStateWithLifecycle()
                 val mobile by library.mobileQuality.collectAsStateWithLifecycle()

@@ -1,5 +1,11 @@
 package com.eren.muzik.ui.onboarding
 
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.translate
+import com.eren.muzik.ui.components.paint
+import com.eren.muzik.ui.components.drawReady
+import com.eren.muzik.ui.components.CoverRecipe
+import com.eren.muzik.ui.components.CoverStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import com.eren.muzik.ui.cover.drawLayer
 import com.eren.muzik.ui.cover.Sticker
@@ -148,9 +154,10 @@ internal fun Art(covers: List<SongListItem>, index: Int, modifier: Modifier, cor
 /** Yeniliğin canlı örneği. */
 @Composable
 internal fun NewsShow(item: News, covers: List<SongListItem>) = when (item) {
+    News.LIST_MIX -> ListMixShow()
     News.BASS -> BassShow()
     News.MAP -> MapShow()
-    News.READY -> ForYouShow()
+    News.READY -> ReadyShow()
     News.COVER -> CoverShow()
     News.TOGETHER -> TogetherShow(covers)
     News.SCENE -> SceneShow()
@@ -234,6 +241,36 @@ private fun SceneShow() = BoxWithConstraints(Modifier.fillMaxSize()) {
             }
         }
         Text(stringResource(scenes[on].label), Modifier.padding(top = 10.dp), Color.White, style = MaterialTheme.typography.titleLarge)
+    }
+}
+
+/** İki dalga ortada buluşur; aralarından çizgi geçer. */
+@Composable
+private fun ListMixShow() {
+    val time = clock(6)
+    Canvas(Modifier.fillMaxSize()) {
+        val slide = (time.value % 6f / 1.6f).coerceAtMost(1f).let { 1 - (1 - it) * (1 - it) }
+        val top = size.height * 0.20f
+        val tall = 88.dp.toPx()
+        val gap = 6.dp.toPx()
+        val middle = size.width / 2
+        for ((row, color) in listOf(Color(0xFFFF9F6B), Color(0xFF7FD6FF)).withIndex()) {
+            val y = top + row * (tall + 14.dp.toPx())
+            val shift = (1 - slide) * (if (row == 0) -90 else 90).dp.toPx()
+            drawRoundRect(Color.White, Offset(20.dp.toPx(), y - tall / 2), Size(size.width - 40.dp.toPx(), tall), CornerRadius(18.dp.toPx()), alpha = 0.07f)
+            var i = -60
+            while (i < 60) {
+                val x = middle + i * gap + shift
+                val beat = kotlin.math.exp(-(i.mod(8)) * 0.42f)
+                val high = tall * 0.8f * (0.22f + 0.6f * beat + 0.16f * sin(i * 1.7f))
+                val on = if (row == 0) i <= 8 else i >= -8
+                if (x > 26.dp.toPx() && x < size.width - 26.dp.toPx()) drawRoundRect(color, Offset(x, y - high / 2), Size(gap * 0.6f, high), CornerRadius(gap), alpha = if (on) 1f else 0.18f)
+                i++
+            }
+        }
+        val run = ((time.value % 6f - 2f) / 3.6f).coerceIn(0f, 1f)
+        drawLine(Color.White, Offset(middle, top - tall * 0.62f), Offset(middle, top + tall * 1.8f), 2.dp.toPx(), alpha = 0.9f)
+        if (run > 0) (26.dp.toPx() + (size.width - 52.dp.toPx()) * run).let { drawLine(Color(0xFFFFE27A), Offset(it, top - tall / 2), Offset(it, top + tall * 1.66f), 2.dp.toPx()) }
     }
 }
 
@@ -602,11 +639,32 @@ private fun WinterShow() = BoxWithConstraints(Modifier.fillMaxSize().background(
     Snowfall(snow, Modifier.fillMaxSize())
 }
 
+/** Kapak düzenleyicisinin hazır desenleri. */
+@Composable
+private fun ReadyShow() {
+    val time = clock(48)
+    val covers = remember { List(6) { CoverRecipe.of("hazır $it").let { one -> one to one.paint() } } }
+    Canvas(Modifier.fillMaxSize()) {
+        val gap = 14.dp.toPx()
+        val tile = (size.width - gap * 4) / 3
+        covers.forEachIndexed { i, (recipe, paint) ->
+            translate(gap + i % 3 * (tile + gap), size.height * 0.08f + i / 3 * (tile + gap)) {
+                clipPath(Path().apply { addRoundRect(androidx.compose.ui.geometry.RoundRect(0f, 0f, tile, tile, CornerRadius(18.dp.toPx()))) }) {
+                    val old = drawContext.size
+                    drawContext.size = Size(tile, tile)
+                    drawReady(recipe, paint, time.value)
+                    drawContext.size = old
+                }
+            }
+        }
+    }
+}
+
 /** Hareketli kapaklar iki sütunda, ters yönlere süzülür. */
 @Composable
 private fun ForYouShow() = BoxWithConstraints(Modifier.fillMaxSize()) {
     val names = listOf(
-        R.string.mix_daily, R.string.mix_energy, R.string.discovery, R.string.mix_repeat, R.string.mix_chill, R.string.mix_long,
+        R.string.mix_daily to CoverStyle.SUNRISE, R.string.mix_energy to CoverStyle.RAYS, R.string.discovery to CoverStyle.CONTOUR, R.string.mix_repeat to CoverStyle.RINGS, R.string.mix_chill to CoverStyle.SILK, R.string.mix_long to CoverStyle.ROAD,
     )
     val time = clock(36)
     val tile = maxWidth * 0.46f
@@ -618,7 +676,7 @@ private fun ForYouShow() = BoxWithConstraints(Modifier.fillMaxSize()) {
         repeat(2) { column ->
             // Üç kapak bir tur; ikinci üç birincinin aynısıdır, başa dönüş görünmez.
             Column(Modifier.wrapContentHeight(Alignment.Top, unbounded = true).graphicsLayer { val way = time.value / 36f; translationY = -(if (column == 0) way else 1f - way) * 3 * (tile + 12.dp).toPx() }, Arrangement.spacedBy(12.dp)) {
-                repeat(6) { i -> LiveCover(stringResource(names[(i % 3) * 2 + column]), Modifier.size(tile)) }
+                repeat(6) { i -> names[(i % 3) * 2 + column].let { (name, style) -> LiveCover(stringResource(name), style, Modifier.size(tile)) } }
             }
         }
     }

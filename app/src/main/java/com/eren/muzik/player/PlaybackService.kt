@@ -1,5 +1,7 @@
 package com.eren.muzik.player
 
+import com.eren.muzik.data.CollectionType
+import com.eren.muzik.data.ListMix
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.coroutineScope
@@ -158,6 +160,7 @@ class PlaybackService : MediaLibraryService() {
         scope.launch { container.settings.treble.collect { treble.enabled = it } }
         container.mixAheadMs = { mix.aheadMs }
         container.playhead = { player.currentMediaItem?.mediaId?.toLongOrNull()?.let { Head(it, player.currentPosition, player.isPlaying, player.playbackParameters.speed) } }
+        container.levelGain = { levelGains.value[player.currentMediaItem?.mediaId] ?: 0.0 }
         watchLoudness()
         watchMix()
         watchMixing()
@@ -187,6 +190,7 @@ class PlaybackService : MediaLibraryService() {
     override fun onDestroy() {
         container.playing.value = false
         container.playhead = { null }
+        container.levelGain = { 0.0 }
         container.refreshWidget()
         if (player.mediaItemCount > 0) queue.savePosition(player.currentPosition)
         tracker.finish(completed = false)?.let(queue::record)
@@ -348,20 +352,26 @@ class PlaybackService : MediaLibraryService() {
     }
 
     /** Sıradaki geçişi hazırlar. Çalan, sıradaki, ayar ya da kazançları değişince baştan; hazır değilken şarkılar art arda çalar. */
+    @kotlin.OptIn(ExperimentalCoroutinesApi::class)
     private fun watchMix() {
         val songs = container.songDao
         // Konuk telefon iki şarkıyı üst üste çalamaz; birlikte dinlerken şarkılar art arda gelir.
         val alone = container.together.state.map { it?.leads != true }.distinctUntilChanged()
         val modes = combine(container.settings.mixMode, alone) { mode, alone -> if (alone) mode else MixMode.OFF }
-        val pairs = combine(modes, queue.state, container.sleepTimer.plan) { mode, state, sleep ->
-            rate.wanted = MixDirector.wanted(mode, state)
+        // Mix'i açık bir çalma listesi çalıyorsa ayar ne olursa olsun karışır, elle kurulan geçişler kullanılır.
+        val list = queue.state.map { state -> state.context?.takeIf { it.type == CollectionType.PLAYLIST.dbName }?.id?.toLongOrNull() }.distinctUntilChanged()
+            .flatMapLatest { id -> if (id == null) flowOf(ListMix()) else container.collectionRepo.mix(id) }
+            .combine(alone) { mix, alone -> if (alone && mix.on) mix else null }
+        val pairs = combine(modes, queue.state, container.sleepTimer.plan, list) { mode, state, sleep, mix ->
+            rate.wanted = mix != null || MixDirector.wanted(mode, state)
             // Şarkı bitince uyunacaksa sıradaki başlamaz.
-            MixDirector.next(mode, state).takeIf { sleep != SleepPlan.EndOfSong }
+            val pair = (if (mix != null) MixDirector.next(state) else MixDirector.next(mode, state)).takeIf { sleep != SleepPlan.EndOfSong }
+            pair to pair?.let { mix?.choices?.get(it.fromSong to it.toSong) }
         }.distinctUntilChanged()
         scope.launch {
-            combine(pairs, levelGains) { pair, gains -> pair?.let { Triple(it, gains[it.from] ?: 0.0, gains[it.to] ?: 0.0) } }.distinctUntilChanged().collectLatest { wanted ->
+            combine(pairs, levelGains) { (pair, choice), gains -> pair?.let { Triple(it, choice, (gains[it.from] ?: 0.0) to (gains[it.to] ?: 0.0)) } }.distinctUntilChanged().collectLatest { wanted ->
                 mix.ready = null
-                val (pair, from, to) = wanted ?: return@collectLatest
+                val (pair, choice, gains) = wanted ?: return@collectLatest
                 // Süren karışım bitsin: hazırlık telefonun bütün gücünü ister.
                 container.mixing.first { it == null }
                 player.preloadConfiguration = ExoPlayer.PreloadConfiguration(PRELOAD_US)
@@ -369,6 +379,8 @@ class PlaybackService : MediaLibraryService() {
                 delay(2_500)
                 val uris = songs.files(listOf(pair.toSong, pair.fromSong)).map { it.mediaUri }
                 if (uris.any { !container.songSound.ready(it) }) {
+                    // Tasarrufta sıradaki şarkı önden inmez; şarkılar art arda çalar.
+                    if (!container.saving().readsAhead) return@collectLatest
                     // Çevrimiçi şarkı ancak tamamı inince karışır. Çalan şarkıda kalındığı anlaşılınca sıradaki de baştan sona iner; zaten az sonra çalacak.
                     delay(ONLINE_WAIT_MS)
                     player.preloadConfiguration = ExoPlayer.PreloadConfiguration(WHOLE_US)
@@ -376,7 +388,7 @@ class PlaybackService : MediaLibraryService() {
                 }
                 container.soundScan.measure(listOf(pair.fromSong, pair.toSong))
                 songs.shapes(listOf(pair.fromSong, pair.toSong)).first { it.size == 2 }
-                mix.ready = container.mixDirector.prepare(pair) { if (it == pair.from) from else to }
+                mix.ready = container.mixDirector.prepare(pair, choice) { if (it == pair.from) gains.first else gains.second }
             }
         }
     }

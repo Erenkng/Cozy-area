@@ -179,8 +179,8 @@ private fun ShelfRow(one: ShelfEntry, modifier: Modifier, onOpen: () -> Unit) = 
     modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onOpen).padding(16.dp, 6.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically,
 ) {
     val round = one.type == CollectionType.ARTIST
-    if (one.type == CollectionType.PLAYLIST) Collage(one.title, one.own, one.covers, Modifier.size(56.dp).snowyCard(one.title, 10.dp, 4.dp), false, CoverShape)
-    else Cover(one.covers.firstOrNull()?.first, one.covers.firstOrNull()?.second, Modifier.size(56.dp), false, if (round) CircleShape else CoverShape, crop = round, name = one.title)
+    if (one.type == CollectionType.PLAYLIST) Collage(one.covers, Modifier.size(56.dp).snowyCard(one.title, 10.dp, 4.dp), false, CoverShape)
+    else Cover(one.covers.firstOrNull()?.first, one.covers.firstOrNull()?.second, Modifier.size(56.dp), false, if (round) CircleShape else CoverShape, crop = round)
     Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
         Text(one.title, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
         val count = pluralStringResource(R.plurals.song_count, one.count, one.count)

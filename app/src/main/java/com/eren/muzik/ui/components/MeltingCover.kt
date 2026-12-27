@@ -34,7 +34,7 @@ val MeltHeight = 44.dp
  * [narrow] kapak ekrandan dar: yan kenarları da erir. [melt] 0 iken sade, keskin kenarlı kapaktır (mini oynatıcı), 1 iken tamamen erir.
  */
 @Composable
-fun MeltingCover(coverKey: String?, color: Int?, side: Dp, melt: () -> Float, modifier: Modifier = Modifier, narrow: Boolean = false, /** Kapağı yoksa hazır kapak bundan çıkar. */ name: String? = null, onReady: () -> Unit = {}) {
+fun MeltingCover(coverKey: String?, color: Int?, side: Dp, melt: () -> Float, modifier: Modifier = Modifier, narrow: Boolean = false, onReady: () -> Unit = {}) {
     Box(modifier.fillMaxWidth().height(MeltTop + side + MeltHeight), contentAlignment = Alignment.TopCenter) {
         if (coverKey != null) {
             Box(
@@ -88,7 +88,6 @@ fun MeltingCover(coverKey: String?, color: Int?, side: Dp, melt: () -> Float, mo
             large = true,
             shape = RectangleShape,
             onReady = onReady,
-            name = name,
         )
     }
 }

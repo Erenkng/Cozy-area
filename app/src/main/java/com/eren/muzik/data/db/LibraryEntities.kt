@@ -1,5 +1,7 @@
 package com.eren.muzik.data.db
 
+import com.eren.muzik.mix.MixStyle
+import com.eren.muzik.mix.MixChoice
 import com.eren.muzik.mix.BeatGrid
 import com.eren.muzik.mix.SongShape
 import androidx.room.ColumnInfo
@@ -97,7 +99,40 @@ data class PlaylistEntity(
     @ColumnInfo(name = "cover_color") val coverColor: Int? = null,
     /** CoverDesign.save(); yeniden düzenlemek için. */
     @ColumnInfo(name = "cover_design") val coverDesign: String? = null,
+    /** Mix açık: bu listede şarkılar her zaman birbirine karışır. */
+    @ColumnInfo(name = "mix", defaultValue = "0") val mix: Boolean = false,
 )
+
+/** Listede art arda gelen iki şarkı için elle kurulan geçiş. Satır yoksa geçişi uygulama seçer. */
+@Entity(
+    tableName = "mix_choices",
+    primaryKeys = ["playlist_id", "from_song", "to_song"],
+    foreignKeys = [
+        ForeignKey(PlaylistEntity::class, ["id"], ["playlist_id"], onDelete = ForeignKey.CASCADE),
+        ForeignKey(SongEntity::class, ["id"], ["from_song"], onDelete = ForeignKey.CASCADE),
+        ForeignKey(SongEntity::class, ["id"], ["to_song"], onDelete = ForeignKey.CASCADE),
+    ],
+    indices = [Index("from_song"), Index("to_song")],
+)
+data class MixChoiceEntity(
+    @ColumnInfo(name = "playlist_id") val playlistId: Long,
+    @ColumnInfo(name = "from_song") val fromSong: Long,
+    @ColumnInfo(name = "to_song") val toSong: Long,
+    /** MixStyle adı; "NONE" geçiş yok. */
+    val style: String,
+    /** Üst üste binende vuruş, sade geçişte saniye. */
+    val length: Int,
+    @ColumnInfo(name = "leave_s") val leave: Double,
+    @ColumnInfo(name = "enter_s") val enter: Double,
+) {
+    /** Bilinmeyen efekt (yeni sürümün yedeği) null: uygulama seçer. */
+    fun choice(): MixChoice? = if (style == NONE) MixChoice(null, length, leave, enter) else MixStyle.entries.find { it.name == style }?.let { MixChoice(it, length, leave, enter) }
+
+    companion object {
+        const val NONE = "NONE"
+        fun of(list: Long, from: Long, to: Long, choice: MixChoice) = MixChoiceEntity(list, from, to, choice.style?.name ?: NONE, choice.length, choice.leave, choice.enter)
+    }
+}
 
 @Entity(
     tableName = "playlist_songs",
