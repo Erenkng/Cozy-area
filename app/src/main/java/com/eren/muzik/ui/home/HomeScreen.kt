@@ -162,7 +162,10 @@ fun HomeScreen(
         if (suggestions.picks.isNotEmpty()) {
             item("picks") { PicksShelf(suggestions.picks, viewModel::thumbnail, onOnline, onOnlineMore) }
         }
-        item("dj") { DjCard(onDj) }
+        item("dj") {
+            if (yours.isNotEmpty() || suggestions.picks.isNotEmpty()) Spacer(Modifier.height(14.dp))
+            DjCard(onDj)
+        }
         if (shelves.recent.isNotEmpty()) item("map") { MapCard(onMap) }
         if (fresh.discoveries.isNotEmpty()) {
             item("discoveries") {
