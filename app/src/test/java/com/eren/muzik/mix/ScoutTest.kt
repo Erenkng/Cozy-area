@@ -63,7 +63,18 @@ class ScoutTest {
         val swap = plan.cue + plan.beats / 2 * plan.periodB
         assertTrue("$plan", swap >= 23.9 || plan.join <= 20.1)
         assertTrue("sondan en çok yirmi saniye", plan.from + plan.length / 2 > 180)
-        assertTrue("baştan en çok yirmi saniye", plan.cue < 20)
+        assertTrue("boşluğun hemen ardından, daha ileri değil: ${plan.cue}", plan.cue < 30)
+    }
+
+    @Test
+    fun `uyan yer ilerideyse oradan girilir, sebep yoksa bastan`() {
+        val a = heard(shape(), 152.0, 200.0, { it < 184 })
+        // Gelen kırk dört saniye fısıldıyor, asıl orada başlıyor.
+        val far = Scout.plan(a, heard(shape(), 0.0, 76.0, { false }, { if (it < 44) -34.0 else -14.0 }), 1, together = true)!!
+        val enters = if (far.beats > 0) far.cue + far.beats / 2 * far.periodB else far.cue
+        assertTrue("$enters", enters in 40.0..58.0)
+        val plain = Scout.plan(heard(shape(), 152.0, 200.0, { false }), heard(shape(), 0.0, 76.0, { false }), 1, together = true)!!
+        assertTrue("${plain.cue}", plain.cue < 20)
     }
 
     @Test

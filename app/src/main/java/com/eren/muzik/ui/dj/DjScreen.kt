@@ -1,5 +1,12 @@
 package com.eren.muzik.ui.dj
 
+import com.eren.muzik.ui.tablet.hasCorner
+import com.eren.muzik.ui.tablet.TabletShape
+import com.eren.muzik.ui.tablet.LocalTabletShape
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.FlowRow
 import kotlinx.coroutines.flow.first
 import androidx.compose.foundation.layout.height
 import androidx.compose.ui.draw.drawBehind
@@ -206,7 +213,7 @@ fun DjScreen(onBack: () -> Unit, viewModel: DjViewModel = viewModel()) {
     val songs by viewModel.songs.collectAsStateWithLifecycle()
     val haptics = rememberHaptics()
     val mixing = LocalMixing.current
-    var asking by rememberSaveable { mutableStateOf(false) }
+    val shape = LocalTabletShape.current
     // Ayarlardaki aramadan gelindiyse paneli açık gelir.
     var settings by rememberSaveable { mutableStateOf(SettingsFind.wanted != null) }
     LaunchedEffect(Unit) { SettingsFind.wanted = null }
@@ -217,7 +224,7 @@ fun DjScreen(onBack: () -> Unit, viewModel: DjViewModel = viewModel()) {
         val tall = maxHeight
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = tall).statusBarsPadding().padding(bottom = LocalBottomSpace.current), Arrangement.SpaceBetween, Alignment.CenterHorizontally) {
             Row(Modifier.fillMaxWidth().padding(6.dp, 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconAction(R.drawable.ic_back, stringResource(R.string.back), onBack, tint = Color.White)
+                if (shape.hasCorner) Spacer(Modifier.size(48.dp)) else IconAction(R.drawable.ic_back, stringResource(R.string.back), onBack, tint = Color.White)
                 Text(stringResource(R.string.dj), Modifier.weight(1f), Color.White, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
                 IconAction(R.drawable.ic_settings, stringResource(R.string.dj_settings), { settings = true }, tint = Color.White)
             }
@@ -225,10 +232,10 @@ fun DjScreen(onBack: () -> Unit, viewModel: DjViewModel = viewModel()) {
             AnimatedContent(
                 Triple(active, state.title, state.line), transitionSpec = { (fadeIn(Motion.colorFlow()) + slideInVertically(Motion.slowSpatial()) { it / 4 }) togetherWith fadeOut(Motion.fade()) }, label = "söz",
                 // Konuşma sesle duyuluyorsa ekran okuyucu üstüne konuşmasın; sessizken okusun.
-                modifier = Modifier.padding(24.dp, 20.dp).semantics { if (!talking) liveRegion = LiveRegionMode.Polite },
+                modifier = Modifier.padding(24.dp, if (shape == null) 20.dp else 12.dp).semantics { if (!talking) liveRegion = LiveRegionMode.Polite },
             ) { (playing, title, line) ->
                 Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
-                    if (playing && title != null) Text(title, color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.titleMedium)
+                    if (playing && title != null) Text(title, color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.titleMedium, maxLines = if (shape == null) 2 else 1, overflow = TextOverflow.Ellipsis)
                     val big = (if (playing) line ?: title else null) ?: stringResource(R.string.dj_hello)
                     SpokenLine(big, word, playing && talking, stageStyle(big))
                     if (!playing) Text(stringResource(R.string.dj_intro), color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.bodyLarge)
@@ -248,40 +255,73 @@ fun DjScreen(onBack: () -> Unit, viewModel: DjViewModel = viewModel()) {
                 )
             }
             if (active) Box(contentAlignment = Alignment.TopCenter) {
-                Row(Modifier.padding(16.dp, 14.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+                Row(Modifier.padding(12.dp, if (shape == null) 14.dp else 8.dp), Arrangement.spacedBy(if (shape == null) 10.dp else 6.dp), Alignment.CenterVertically) {
                     songs.forEachIndexed { i, song -> key(song.id) { SetCover(song, song.id == now.song?.id, Modifier.dealt(i)) { haptics.click(); viewModel.play(song.id) } } }
                 }
-                // Kapakların üst kenarına ilişir, düzeni itmez.
-                androidx.compose.animation.AnimatedVisibility(mixing.on, enter = fadeIn(Motion.defaultEffects()), exit = fadeOut(Motion.fade())) { MixingPill(mixing) }
+                // Kapakların üst kenarına ilişir, düzeni itmez. Büyük ekranda oynatıcının köşesinde zaten yazar.
+                androidx.compose.animation.AnimatedVisibility(mixing.on && shape == null, enter = fadeIn(Motion.defaultEffects()), exit = fadeOut(Motion.fade())) { MixingPill(mixing) }
             }
-            Column(Modifier.fillMaxWidth().padding(16.dp, 6.dp, 16.dp, 16.dp), Arrangement.spacedBy(16.dp)) {
-                // Yandaki düğmelerin ortası çalma düğmesininkiyle aynı hizada; yazıları altta.
-                if (active) Row(Modifier.fillMaxWidth(), Arrangement.SpaceEvenly) {
-                    var changing by remember { mutableStateOf(false) }
-                    StageButton(R.drawable.ic_remove, R.string.dj_less, !state.working) { haptics.click(); changing = false; viewModel.less() }
-                    PlayButton(now.isPlaying, Color.Transparent, Color.White, 88.dp, { haptics.click(); viewModel.toggle() }, connecting = state.working)
-                    StageButton(R.drawable.ic_refresh, R.string.dj_change, !state.working, turning = changing && state.working) { haptics.click(); changing = true; viewModel.change() }
-                } else Button(
-                    { haptics.click(); viewModel.start() }, Modifier.fillMaxWidth().snowyCard("başlat", 34.dp, 9.dp).heightIn(min = 68.dp), !state.working, CircleShape, ButtonDefaults.buttonColors(Color.White, BrandInk, Color.White.copy(alpha = 0.5f), BrandInk),
-                ) { Text(stringResource(if (state.working) R.string.dj_working else R.string.dj_start), style = MaterialTheme.typography.titleLarge) }
-                val blend by viewModel.blend.collectAsStateWithLifecycle()
-                Moods(blend, !state.working) { haptics.click(); viewModel.feel(it) }
-                Row(
-                    Modifier.fillMaxWidth().snowyCard("istek", 29.dp, 7.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.12f)).clickable(!state.working, role = Role.Button) { asking = true }.heightIn(min = 58.dp).padding(horizontal = 22.dp),
-                    Arrangement.spacedBy(14.dp), Alignment.CenterVertically,
-                ) {
-                    Icon(painterResource(R.drawable.ic_search), null, Modifier.size(22.dp), tint = Color.White)
-                    Text(stringResource(R.string.dj_ask), style = MaterialTheme.typography.titleMedium)
-                    Text(stringResource(R.string.dj_ask_hint), Modifier.weight(1f), Color.White.copy(alpha = 0.6f), style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-            }
+            // Masada denetimler alt yarıdadır ([DjDeck]).
+            if (shape != TabletShape.TABLETOP) DjControls(viewModel, Modifier.padding(16.dp, 6.dp, 16.dp, 16.dp))
         }
+    }
+    if (settings) SongSheet({ settings = false }) { DjSettings(viewModel) }
+}
+
+/** Başlatma ya da havayı değiştirme, duygular ve istek. Büyük ekranda çal düğmesi zaten kadrandadır. */
+@Composable
+private fun DjControls(viewModel: DjViewModel, modifier: Modifier) = Column(modifier.fillMaxWidth(), Arrangement.spacedBy(if (LocalTabletShape.current == null) 16.dp else 12.dp)) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val now by viewModel.now.collectAsStateWithLifecycle()
+    val active by viewModel.active.collectAsStateWithLifecycle()
+    val haptics = rememberHaptics()
+    var asking by rememberSaveable { mutableStateOf(false) }
+    var changing by remember { mutableStateOf(false) }
+    val less = { haptics.click(); changing = false; viewModel.less() }
+    val change = { haptics.click(); changing = true; viewModel.change() }
+    if (!active) Button(
+        { haptics.click(); viewModel.start() }, Modifier.fillMaxWidth().snowyCard("başlat", 34.dp, 9.dp).heightIn(min = 68.dp), !state.working, CircleShape, ButtonDefaults.buttonColors(Color.White, BrandInk, Color.White.copy(alpha = 0.5f), BrandInk),
+    ) { Text(stringResource(if (state.working) R.string.dj_working else R.string.dj_start), style = MaterialTheme.typography.titleLarge) }
+    // Yandaki düğmelerin ortası çalma düğmesininkiyle aynı hizada; yazıları altta.
+    else if (LocalTabletShape.current == null) Row(Modifier.fillMaxWidth(), Arrangement.SpaceEvenly) {
+        StageButton(R.drawable.ic_remove, R.string.dj_less, !state.working, onClick = less)
+        PlayButton(now.isPlaying, Color.Transparent, Color.White, 88.dp, { haptics.click(); viewModel.toggle() }, connecting = state.working)
+        StageButton(R.drawable.ic_refresh, R.string.dj_change, !state.working, turning = changing && state.working, onClick = change)
+    } else Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) {
+        WidePill(R.drawable.ic_remove, R.string.dj_less, !state.working, false, Modifier.weight(1f), less)
+        WidePill(R.drawable.ic_refresh, R.string.dj_change, !state.working, changing && state.working, Modifier.weight(1f), change)
+    }
+    val blend by viewModel.blend.collectAsStateWithLifecycle()
+    Moods(blend, !state.working) { haptics.click(); viewModel.feel(it) }
+    Row(
+        Modifier.fillMaxWidth().snowyCard("istek", 29.dp, 7.dp).clip(CircleShape).background(ChipGround).clickable(!state.working, role = Role.Button) { asking = true }.heightIn(min = 56.dp).padding(horizontal = 22.dp),
+        Arrangement.spacedBy(14.dp), Alignment.CenterVertically,
+    ) {
+        Icon(painterResource(R.drawable.ic_search), null, Modifier.size(22.dp), tint = Color.White)
+        Text(stringResource(R.string.dj_ask), style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.dj_ask_hint), Modifier.weight(1f), Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
     if (asking) SongSheet({ asking = false }) {
         Column(Modifier.navigationBarsPadding().padding(16.dp, 0.dp, 16.dp, 20.dp)) { Wish(!state.working) { haptics.click(); asking = false; viewModel.ask(it) } }
     }
-    if (settings) SongSheet({ settings = false }) { DjSettings(viewModel) }
 }
+
+/** Masada duran katlanabilirin alt yarısında, kadranın yanında. */
+@Composable
+internal fun DjDeck(modifier: Modifier, viewModel: DjViewModel = viewModel()) =
+    Column(modifier.verticalScroll(rememberScrollState()).padding(16.dp, 14.dp), Arrangement.Center) { CompositionLocalProvider(LocalContentColor provides Color.White) { DjControls(viewModel, Modifier) } }
+
+@Composable
+private fun WidePill(icon: Int, label: Int, enabled: Boolean, turning: Boolean, modifier: Modifier, onClick: () -> Unit) = Row(
+    modifier.clip(CircleShape).background(ChipGround).clickable(enabled, role = Role.Button, onClick = onClick).heightIn(min = 52.dp).padding(horizontal = 8.dp),
+    Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally), Alignment.CenterVertically,
+) {
+    Icon(painterResource(icon), null, Modifier.size(20.dp).spins(turning), tint = Color.White.copy(alpha = if (enabled || turning) 1f else 0.4f))
+    Text(stringResource(label), color = Color.White.copy(alpha = if (enabled) 1f else 0.5f), style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+}
+
+/** Beyaz yazı her kapağın renginde okunsun diye zemin aydınlatılmaz, koyulaştırılır. */
+private val ChipGround = Color.Black.copy(alpha = 0.22f)
 
 /**
  * Duygular: en çok üçü seçilip harmanlanır. İki duyguda paylarını kaydırıcı belirler. Seçerken müzik değişmez; düğmeye
@@ -291,14 +331,12 @@ fun DjScreen(onBack: () -> Unit, viewModel: DjViewModel = viewModel()) {
 private fun Moods(chosen: DjBlend, enabled: Boolean, onFeel: (DjBlend) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
     var draft by remember(chosen) { mutableStateOf(chosen) }
     val haptics = rememberHaptics()
-    // İki sıra birlikte kayar; on iki duygu tek sırada uzak kalıyordu.
-    Column(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) { DjMood.entries.chunked(DjMood.entries.size / 2).forEach { part -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        part.forEach { mood ->
+    val chip = @Composable { mood: DjMood ->
             val on = mood in draft.parts
             val lit by animateFloatAsState(if (on) 1f else 0f, Motion.defaultEffects(), label = "duygu")
             Row(
                 Modifier.clip(CircleShape).drawBehind {
-                    drawRect(Color.White.copy(alpha = 0.12f * (1f - lit)))
+                    drawRect(ChipGround, alpha = 1f - lit)
                     drawRect(Color(mood.color), alpha = lit)
                 }.toggleable(on, role = Role.Checkbox) { haptics.click(); draft = draft.toggle(mood) }.heightIn(min = 48.dp).padding(horizontal = 16.dp),
                 Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
@@ -306,14 +344,19 @@ private fun Moods(chosen: DjBlend, enabled: Boolean, onFeel: (DjBlend) -> Unit) 
                 Box(Modifier.size(10.dp).drawBehind { drawCircle(lerp(Color(mood.color), BrandInk, lit)) })
                 Text(stringResource(mood.label), color = lerp(Color.White, BrandInk, lit), style = MaterialTheme.typography.labelLarge)
             }
-        }
-    } } }
+    }
+    // Tablette hepsi görünür. Dar yerde iki sıra birlikte kayar; on iki duygu tek sırada uzak kalıyordu.
+    if (LocalTabletShape.current == TabletShape.WIDE) FlowRow(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp)) { DjMood.entries.forEach { chip(it) } }
+    else Column(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
+        DjMood.entries.chunked(DjMood.entries.size / 2).forEach { part -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { part.forEach { chip(it) } } }
+    }
     AnimatedVisibility(draft.parts.size == 2) {
         val (first, second) = if (draft.parts.size == 2) draft.moods else listOf(DjMood.CALM, DjMood.SAD)
         val share = draft.parts[first] ?: 50
         val said = stringResource(R.string.mood_share, stringResource(first.label), share, stringResource(second.label), 100 - share)
         val name = stringResource(R.string.mood_mix)
         // Şerit iki duygunun rengiyle dolar; kaydırınca payları değişir.
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.fillMaxWidth().height(48.dp), Alignment.Center) {
             Box(Modifier.fillMaxWidth().height(14.dp).clip(CircleShape).drawBehind {
                 val at = share / 100f
@@ -323,6 +366,8 @@ private fun Moods(chosen: DjBlend, enabled: Boolean, onFeel: (DjBlend) -> Unit) 
                 share.toFloat(), { draft = draft.share(it.toInt()) }, Modifier.semantics { contentDescription = name; stateDescription = said }, valueRange = 10f..90f,
                 colors = SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = Color.Transparent, inactiveTrackColor = Color.Transparent),
             )
+        }
+        Text(said, Modifier.clearAndSetSemantics { }, Color.White.copy(alpha = 0.9f), style = MaterialTheme.typography.labelMedium)
         }
     }
     AnimatedVisibility(draft != chosen) {

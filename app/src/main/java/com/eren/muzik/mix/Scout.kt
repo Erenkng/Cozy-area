@@ -36,7 +36,10 @@ internal class Heard(val shape: SongShape, private val ear: Ear, private val sta
 internal object Scout {
     /** Gidenin sonundan ve gelenin başından en çok bu kadarı dinlenir, saniye. */
     const val TAIL = 48.0
-    const val HEAD = 56.0
+    const val HEAD = 76.0
+
+    /** Gelene, dolu bölümünün başından en çok bu kadar ileriden girilir. */
+    private const val DEEPEST = 55.0
 
     /** Dolu yeri biten şarkının kapanışından en çok bu kadarı beklenir. */
     const val OUTRO = 24.0
@@ -73,7 +76,10 @@ internal object Scout {
     /** Ne kadarının duyulmadan geçileceği. */
     private fun lost(a: Heard, leaves: Double, b: Heard, enters: Double) =
         // Uzun bir kapanışın sonunu beklemek de boşluktur.
-        skipped(a.shape.bodyEnd - leaves, 0.022) + 0.03 * (leaves - a.shape.bodyEnd - 3).coerceAtLeast(0.0) + skipped(enters - b.shape.start, 0.013)
+        skipped(a.shape.bodyEnd - leaves, 0.022) + 0.03 * (leaves - a.shape.bodyEnd - 3).coerceAtLeast(0.0) + entered(enters - b.shape.start)
+
+    /** Gelenin geçilen başı. Uyan yer ileride ise kırk beşinci saniyeden de girilir; ucuz ama bedava değil, eşit yerlerden öndeki seçilir. */
+    private fun entered(seconds: Double) = 0.006 * seconds.coerceAtLeast(0.0) + 0.006 * (seconds - 30).coerceAtLeast(0.0)
 
     /** On iki saniyeye kadarı dikkat çekmez; fazlası şarkıdan çalmaktır. */
     private fun skipped(seconds: Double, each: Double) = each * seconds.coerceAtLeast(0.0) + 0.035 * (seconds - 12).coerceAtLeast(0.0)
@@ -104,7 +110,7 @@ internal object Scout {
                 val quiet = (a.loud - 9 - a.level(from, middle)).coerceAtLeast(0.0)
                 val baseA = 0.05 * quiet - 0.17 * turnsA(middle) - 0.05 * turnsA(from) + when (count) { 32 -> 0.0; 16 -> 0.10; else -> 0.32 }
                 var cue = head.first + ceil((maxOf(b.from, b.shape.start - 0.05, 0.0) - head.first) / barB) * barB
-                while (cue + count * period <= minOf(b.to - 1, b.shape.end - 20, b.shape.bodyStart + 34)) {
+                while (cue + count * period <= minOf(b.to - 1, b.shape.end - 20, b.shape.bodyStart + DEEPEST)) {
                     val swapB = cue + count / 2 * period
                     val join = cue + count * period
                     val singsB = DoubleArray(PARTS) { b.voice(cue + (join - cue) * it / PARTS, cue + (join - cue) * (it + 1) / PARTS) }
@@ -163,15 +169,15 @@ internal object Scout {
                 val midway = minOf(a.voice(at - 1.2, at), a.voice(at, at + 1.2))
                 at to skipped(a.shape.bodyEnd - at, 0.022) + 0.9 * midway - 0.17 * turnsA(at) + 0.04 * (a.loud - 9 - a.level(at - 4, at)).coerceAtLeast(0.0)
             }.minByOrNull { it.second } ?: return null
-        val last = minOf(b.to - 2 * barA, b.shape.bodyStart + 30, b.shape.end - 20)
-        val enters = if (head == null) listOf(b.shape.bodyStart to 0.12 + skipped(b.shape.bodyStart - b.shape.start, 0.013)) else {
+        val last = minOf(b.to - 2 * barA, b.shape.bodyStart + DEEPEST, b.shape.end - 20)
+        val enters = if (head == null) listOf(b.shape.bodyStart to 0.12 + entered(b.shape.bodyStart - b.shape.start)) else {
             val barB = 4 * head.period
             val turnsB = b.turns(head)
             generateSequence(head.first + ceil((maxOf(b.from, 0.0) - head.first) / barB) * barB) { it + barB }.takeWhile { it <= last }.map { at ->
                 // Gelen tam gücüyle girmeli; söz ortasından girmesin.
                 val weak = (b.loud - 6 - b.level(at, at + 4)).coerceAtLeast(0.0)
                 val midway = minOf(b.voice(at - 1.2, at), b.voice(at, at + 1.2))
-                at to skipped(at - b.shape.start, 0.013) + 0.06 * weak + 0.7 * midway - 0.17 * turnsB(at)
+                at to entered(at - b.shape.start) + 0.06 * weak + 0.7 * midway - 0.17 * turnsB(at)
             }.toList()
         }
         val (cut, costA) = leaves

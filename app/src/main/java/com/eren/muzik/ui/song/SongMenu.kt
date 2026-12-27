@@ -65,8 +65,8 @@ fun SongMenu(target: SongMenuTarget, details: PlayableSong?, downloading: Boolea
                     if (!online) null
                     else SheetLine(R.drawable.ic_download, stringResource(if (downloading) R.string.song_downloading else R.string.download), !downloading, closing(actions.download)),
                     if (target.playlist == null) null else SheetLine(R.drawable.ic_remove, stringResource(R.string.remove_from_playlist), onClick = closing(actions.remove)),
-                    if (online || details?.artistId == null) null else SheetLine(R.drawable.ic_headphones, stringResource(R.string.open_artist), onClick = closing(actions.openArtist)),
-                    if (online || details?.albumId == null) null else SheetLine(R.drawable.ic_library, stringResource(R.string.open_album), onClick = closing(actions.openAlbum)),
+                    if (if (online) details?.artist == null else details?.artistId == null) null else SheetLine(R.drawable.ic_headphones, stringResource(R.string.open_artist), onClick = closing(actions.openArtist)),
+                    if (if (online) details?.artist == null else details?.albumId == null) null else SheetLine(R.drawable.ic_library, stringResource(R.string.open_album), onClick = closing(actions.openAlbum)),
                     SheetLine(R.drawable.ic_check, stringResource(R.string.select_many), onClick = closing(actions.select)),
                     if (details == null) null
                     else SheetLine(R.drawable.ic_close, stringResource(if (details.neverPlay) R.string.allow_play else R.string.never_play), onClick = closing(actions.neverPlay)),

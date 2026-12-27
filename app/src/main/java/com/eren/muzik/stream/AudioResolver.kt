@@ -35,6 +35,15 @@ class AudioResolver(private val motor: Motor, private val clock: Clock, private 
     /** YouTube "yavaşla" dediyse bu ana dek yeni istek yok. */
     @Volatile private var restUntil = Long.MIN_VALUE
 
+    /** Son başarıdan beri kaç kez geri çevrildik; ara her seferinde ikiye katlanır. */
+    @Volatile private var refusals = 0
+
+    /** YouTube'un isteksiz olduğu dönem: kullanıcının dokunmadığı hiçbir şey sorulmaz. */
+    val strained: Boolean get() = refusals > 0
+
+    /** Yeniden sorulabilmesine kaç dakika var; ara yoksa null. */
+    val restMinutes: Int? get() = (restUntil - clock.elapsedMs()).takeIf { restUntil != Long.MIN_VALUE && it > 0 }?.let { ((it + 59_999) / 60_000).toInt() }
+
     /** Motoru önceden açar ki ilk şarkı beklemesin. Olmazsa ses çıkarmaz; çalarken yeniden denenir. */
     suspend fun warmUp() {
         try {
@@ -58,14 +67,16 @@ class AudioResolver(private val motor: Motor, private val clock: Clock, private 
         var error = DownloadError.BILINMEYEN
         for (mode in modes) {
             val result = run(videoId, mode, formats)
-            result.address?.let { found[key] = it; return@withLock it }
+            result.address?.let { refusals = 0; found[key] = it; return@withLock it }
             error = result.error
             if (error in FINAL) break
         }
         if (error !in FINAL && motor.refresh()) {
-            run(videoId, ResolveMode.FAST, formats).address?.let { found[key] = it; return@withLock it }
+            run(videoId, ResolveMode.FAST, formats).address?.let { refusals = 0; found[key] = it; return@withLock it }
         }
-        if (error == DownloadError.HIZ_SINIRI || error == DownloadError.BOT_KONTROLU) restUntil = clock.elapsedMs() + REST_MS
+        // "Çok istek" kesin bir sınırdır, uzun beklenir. "Robot musun" çoğu kez tek videoda ya da kısa sürelidir.
+        val rest = if (error == DownloadError.HIZ_SINIRI) REST_MS else if (error == DownloadError.BOT_KONTROLU) SHORT_REST_MS else 0
+        if (rest > 0) restUntil = clock.elapsedMs() + minOf(rest shl refusals++.coerceAtMost(5), LONGEST_REST_MS)
         throw OnlineAudioException(error.toKind())
     }
 
@@ -97,10 +108,12 @@ class AudioResolver(private val motor: Motor, private val clock: Clock, private 
 
     companion object {
         private const val REST_MS = 10 * 60 * 1000L
+        private const val SHORT_REST_MS = 2 * 60 * 1000L
+        private const val LONGEST_REST_MS = 60 * 60 * 1000L
 
         /** Başka modla da değişmeyecek hatalar. */
         private val FINAL = setOf(
-            DownloadError.HIZ_SINIRI, DownloadError.BOT_KONTROLU, DownloadError.YAS, DownloadError.BOLGE, DownloadError.YOK,
+            DownloadError.HIZ_SINIRI, DownloadError.YAS, DownloadError.BOLGE, DownloadError.YOK,
             DownloadError.HENUZ_YOK, DownloadError.AG_YOK,
         )
 

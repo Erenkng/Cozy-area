@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.components
 
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.LocalDensity
@@ -40,6 +41,12 @@ class Fold {
     enum class Side { LEFT, RIGHT }
 
     var side by mutableStateOf<Side?>(null)
+
+    /** Köşe sekmelerinin eni; sekmeler solda ise artı. İki sayfa bundan kalan yeri paylaşır. */
+    var tabs by mutableStateOf(0.dp)
+
+    /** Masada yarı açık duruyor: panel yalnız alt yarıda açılır. */
+    var tabletop by mutableStateOf(false)
 }
 
 val LocalFold = staticCompositionLocalOf { Fold() }
@@ -71,11 +78,13 @@ fun SongSheet(onDismiss: () -> Unit, gesturesEnabled: Boolean = true, content: @
         // Açıldığı yan, açıkken değişmesin.
         SinkBehind()
         val fold = LocalFold.current
-        val side = remember { fold.side }
-        val half = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() } / 2
+        // Telefon panel açıkken katlanırsa yarım kalmasın.
+        val side = remember(fold.side == null) { fold.side }
+        val screen = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.let { it.width.toDp() to it.height.toDp() } }
+        val half = (screen.first - maxOf(fold.tabs, -fold.tabs)) / 2
         ModalBottomSheet(
             onDismissRequest = onDismiss,
-            modifier = if (side == null) Modifier else Modifier.offset(x = if (side == Fold.Side.LEFT) -half / 2 else half / 2),
+            modifier = if (side == null) Modifier else Modifier.offset(x = fold.tabs / 2 + if (side == Fold.Side.LEFT) -half / 2 else half / 2),
             sheetMaxWidth = if (side == null) BottomSheetDefaults.SheetMaxWidth else half - 16.dp,
             sheetState = rememberBottomSheetState(SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)),
             sheetGesturesEnabled = gesturesEnabled,
@@ -89,7 +98,7 @@ fun SongSheet(onDismiss: () -> Unit, gesturesEnabled: Boolean = true, content: @
             val rise = remember { Animatable(0f) }
             LaunchedEffect(Unit) { rise.animateTo(1f, if (Motion.enabled) spring(dampingRatio = 0.8f, stiffness = 190f) else tween(150)) }
             Column(
-                Modifier.graphicsLayer {
+                Modifier.then(if (fold.tabletop) Modifier.heightIn(max = screen.second / 2 - 56.dp) else Modifier).graphicsLayer {
                     alpha = rise.value.coerceIn(0f, 1f)
                     translationY = (1f - rise.value) * 56.dp.toPx()
                 },

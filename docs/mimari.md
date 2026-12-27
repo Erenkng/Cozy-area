@@ -132,7 +132,7 @@ Eren'in isteği, 24.12.2026.
 - Yerel dosya doğrudan açılır: motor, önbellek ve ağ kodu kurulmaz bile (`PlaybackSources`). Motor bozulursa yerel çalma etkilenmez.
 - Ses adresini yt-dlp verir (`YtDlpCommand.address`): önce Hızlı, olmazsa Uyumlu, o da olmazsa motor bir kez güncellenir. Adres birkaç saat bellekte tutulur, saklanmaz ve günlüğe yazılmaz. Sunucu 403 derse bir kez yenisi alınır.
 - Sıradaki şarkı ExoPlayer'ın ön yüklemesiyle önceden çözülür. Arama yapınca motor arkada açılır.
-- Hız sınırı ya da bot kontrolünde 10 dakika yeni istek gönderilmez.
+- Bot kontrolünde önce Uyumlu mod, sonra (altı saatte bir) motor güncellemesi denenir; olmazsa 2 dakika ara verilir. Hız sınırında başka yol denenmez, ara 10 dakikadır. Ara, her geri çevrilişte ikiye katlanır, en çok bir saat; ilk başarıda sıfırlanır. Bu dönemde sıradaki şarkılar önden sorulmaz. Kalan dakika ekranda yazar. (0.35.0’a dek bot kontrolünde hemen 10 dakika susuluyordu.)
 - Kalite Wi-Fi ve mobil veri için ayrı seçilir (`OnlineQuality`), varsayılan ikisinde de en yüksek: hesapsız YouTube en çok yaklaşık 160 kbps Opus verir.
 - Dinlenen ses `cache/cevrimici` içinde en çok 400 MB tutulur; tamamı oradaysa internetsiz de çalar. Önbellek anahtarında biçim numarası vardır, 403 sonrası adres de aynı biçimde istenir; yoksa iki biçimin parçaları karışır.
 - Beğenilmemiş, listede ve sırada olmayan çevrimiçi satır 30 gün sonra silinir. Bu bir müzik dosyası değildir.
@@ -604,6 +604,16 @@ Eren yirmi seçenekten on ikisini seçti (1, 2, 3, 4, 5, 7, 12, 13, 15, 16, 17, 
 - **Sayfalar sekme başına tutulur** (`PageStacks`); aynı sekmeye yeniden basmak yığını boşaltır.
 - **Sayfa geçişi:** yeni sayfa kurulduktan iki kare sonra kayar; kayan sayfa `CompositingStrategy.Offscreen` ile tek resimdir, alttaki sayfanın bulanıklığı bir kez alınan küçük resimdir. Sayfa renkleri (`rememberListColors`) saklanır ve ilk gelişte akmadan yerine oturur. `rememberCoverShade` ve gezinmenin rengi çizerken okunur; şarkı değişince ekran yeniden kurulmaz.
 
+## 0.35.1 (27.12.2026)
+
+- **Karışımın ortasındaki sessizlik.** Yeni motor gideni sonundan çok önce bırakabiliyor, gelene çok ileriden girebiliyor. Üç ayrı engel vardı: (1) ExoPlayer, çalan şarkının bitmesine 10 saniyeden çok varken sıradakini okumaya geçmez; (2) en çok 50 saniye önden yükler; (3) atılacak ses çözülüp örnekleniyordu. Artık karışımın yarısında `SongRenderer` atılacak bölümü çözmeden geçer (`skipSource`), `SongBounds.smooth` çıkışa kesintisiz zaman söyler, atlanan süre konuma eklenir (`MixProcessor.leapt`); gidenin konumu sonuna alınır (`aheadMs`), ekranda duyulan yer kalır (`Mixing.heard`). Yükleme payı üç dakika. Sıradaki geçişin hazırlığı süren karışımı bekler. Gerçek oynatıcı ve gerçek zamanda boşalan sahte hoparlörle ölçüldü: 0,9 / 3,7 / 14 saniyelik boşluktan 0’a, duyulan içerik birebir.
+- **İleriden giriş** (`Scout.entered`): gelenin geçilen başı ucuzdur; uyan yer ilerideyse dolu bölümden sonraki 55. saniyeye dek girilir.
+- **Çevrimiçi şarkının sayfaları** (`CatalogRepo.places`): katalog numarasından ya da ad ve sanatçıdan, dokununca.
+- **Sırayı liste yapma:** bütün sıra (çalınmış olanlar da) yeni listedir; adı DJ’in konusu ya da listenin adı ve gün.
+- **Kış** (`WinterLook`): on parça ayrı ayrı, yoğunluk ve hız yüzde. Kar yağışının kendi saati vardır, hız değişince taneler sıçramaz. Ağaçtan dökülen kar yalnız ana sayfa öndeyken görünür.
+- **Atlama** (`SkipTaps`): 5, 10, 15 ya da 30 saniye. Çift dokunuştan sonra aynı yana her dokunuş bir atlama daha ekler.
+- **Büyük ekran** (`LocalTabletShape`): panelde ses biçimi, çıkış, uyku ve DJ hapları; dik tablette sıradakiler; DJ sayfasında çal düğmesi ve karışım hapı yinelenmez. Masada duran katlanabilirde DJ’in denetimleri alt yarıdadır (`DjDeck`), paneller alt yarıyı geçmez. Yenilik ekranı kıvrımın iki yanına ayrılır.
+
 ## 0.35.0: karıştırma motoru, arama, kitaplık, performans (27.12.2026)
 
 ### Karıştırma motoru (`mix/`)
@@ -644,7 +654,7 @@ Eren yirmi seçenekten on ikisini seçti (1, 2, 3, 4, 5, 7, 12, 13, 15, 16, 17, 
 
 - **"Karıştırılıyor"** (`MixingPill`) süre çizgisinin altında, DJ ve biçim haplarının yerindedir; büyük yazı kalktı, sözler karışım boyunca görünür.
 - **Çevirinin zamanı** (`follow`): kelime zamanı yoktur; harflerinin yüzde kaçı asıl sözün aynı yüzdesine denk geliyorsa o an parlar. Asıl sözün de kelime zamanı yoksa ikisi de bütün olarak parlar.
-- **Arka ses** (`splitBack`): parantez içi, kendi kelime zamanlarıyla altta küçük yazılır. Bütünü parantezdeyse satır olduğu gibi kalır.
+- **Arka ses** (`splitBack`): parantez içi, kendi kelime zamanlarıyla altta küçük yazılır. Bütünü parantezdeyse satır olduğu gibi kalır. Çevirinin parantezi de ayrılır; her dilin arka sesi kendi satırının altındadır.
 - **Söz zemini** (`LiquidGround`): renk patlaması yalnız şarkı kimliği değişince olur. Önceden kapağın renkleri sonradan okununca her açılışta oynuyordu.
 - **Kapak** (`FollowSongEnd`): karışımın ortasında şarkı değişir; kalan yarısı yeni şarkının sıradakine geçişi sayılmaz. Önceden o sırada üçüncü şarkının kapağı görünüyordu.
 - **Ses çıkışının adı**: `AudioDeviceCallback` ile anında; `MediaRouter2` yalnız dinlediği yollar varken haber veriyordu.

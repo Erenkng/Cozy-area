@@ -74,7 +74,7 @@ private class Ledge {
 }
 
 /** Savrulan tane: atılır, havada yavaşlar, süzülerek düşer. Hızlar saniyede piksel. */
-private class Bit(var x: Float, var y: Float, var vx: Float, var vy: Float, val size: Float, val seed: Float) { var age = 0f }
+private class Bit(var x: Float, var y: Float, var vx: Float, var vy: Float, val size: Float, val seed: Float, /** Ağaçtan döküldü; yalnız ana sayfada görünür. */ val tree: Boolean = false) { var age = 0f }
 
 /**
  * Yağan kar ve biriktiği yerler. Taneler zamanın fonksiyonudur, yalnız konup konmadıkları hatırlanır. Kenardaki örtü
@@ -88,11 +88,25 @@ class Snow internal constructor() {
     /** Yılbaşı zamanı: ağaç, ışıklar ve ufak süsler görünür. Kar durmuşsa da kıpırdamadan dururlar. */
     var festive by mutableStateOf(false)
 
+    /** Kullanıcının seçtikleri. */
+    var look by mutableStateOf(WinterLook())
+
+    /** Ana sayfa önde, üstünde başka sayfa ya da oynatıcı yok: ağaç yalnız o zaman kar döker. */
+    var home by mutableStateOf(true)
+    internal val falling get() = on && look.has(WinterItem.SNOW)
+    internal val piles get() = falling && look.has(WinterItem.PILES)
+
+    /** Süs yılbaşı zamanı ve kullanıcı istiyorsa görünür. */
+    fun shows(item: WinterItem) = festive && look.has(item)
+
+    /** Yağışın kendi saati: hız değişince taneler yerinden sıçramaz. */
+    private var fallen = 0f
+
     /** Çalan şarkının o anki vuruşu, 0-1; ışıklar bununla parlar. */
     var pulse: () -> Float = { 0f }
     private val ledges = HashMap<Int, Ledge>()
-    private val landed = BooleanArray(FLAKES)
-    private val turnOf = IntArray(FLAKES) { -1 }
+    private val landed = BooleanArray(MOST_FLAKES)
+    private val turnOf = IntArray(MOST_FLAKES) { -1 }
     private val bits = ArrayList<Bit>()
     private var dp = 1f
     private var tall = 1f
@@ -131,7 +145,7 @@ class Snow internal constructor() {
     }
 
     /** Sarsılan süsten kar dökülür. */
-    internal fun shed(at: Rect, many: Int) = repeat(many) { throwOne(at, at.top + at.height * Random.nextFloat(), 40 * dp) }
+    internal fun shed(at: Rect, many: Int) { if (home && falling) repeat(many) { throwOne(at, at.top + at.height * Random.nextFloat(), 40 * dp, tree = true) } }
 
     internal fun ledge(seed: Int, at: Rect) {
         val own = ledges.getOrPut(seed) { Ledge() }
@@ -160,17 +174,17 @@ class Snow internal constructor() {
     /** Dokunuldu: üstündeki kar dökülür. */
     fun shake(seed: Int) {
         val own = ledges[seed] ?: return
-        if (!on || time - own.shaken < 1.5f) return
+        if (!piles || time - own.shaken < 1.5f) return
         val thick = thick(own)
         own.shaken = time
         own.hits.clear()
         repeat((8 + 18 * thick).toInt()) { throwOne(own.at, own.at.top, 60 * dp) }
     }
 
-    private fun throwOne(edge: Rect, y: Float, up: Float) {
+    private fun throwOne(edge: Rect, y: Float, up: Float, tree: Boolean = false) {
         val a = Random.nextFloat()
         val b = Random.nextFloat()
-        bits += Bit(edge.left + edge.width * (0.05f + 0.90f * Random.nextFloat()), y - 4 * dp * a, (a - 0.5f) * 130 * dp, -up * (0.45f + 0.85f * b), 0.7f + 1.9f * Random.nextFloat(), a * 40)
+        bits += Bit(edge.left + edge.width * (0.05f + 0.90f * Random.nextFloat()), y - 4 * dp * a, (a - 0.5f) * 130 * dp, -up * (0.45f + 0.85f * b), 0.7f + 1.9f * Random.nextFloat(), a * 40, tree)
         while (bits.size > MOST) bits.removeAt(0)
     }
 
@@ -180,7 +194,7 @@ class Snow internal constructor() {
     /** Öğe yerinden kalkıyor: üstündeki kar bundan sonra [carry] ile savrulur. */
     fun lift(seed: Int) {
         val own = ledges[seed] ?: return
-        if (!on) return
+        if (!piles) return
         load = 26 + 84 * thick(own)
         from = own.at
         own.shaken = time
@@ -197,13 +211,15 @@ class Snow internal constructor() {
 
     /** Havadaki taneler: ağırlık ile hava direnci. Hızlı atılan çabuk yavaşlar, sonra herkes kendi hızıyla süzülür. */
     internal fun move(seconds: Float) {
+        fallen += seconds * look.pace
         if (bits.isEmpty()) return
+        if (!home) bits.removeAll { it.tree }
         val each = bits.iterator()
         while (each.hasNext()) {
             val bit = each.next()
             bit.age += seconds
             val drag = 3.4f - 0.5f * bit.size
-            val calm = (46 + 34 * bit.size) * dp
+            val calm = (46 + 34 * bit.size) * dp * look.pace
             bit.vy += (calm - bit.vy) * drag * seconds
             // Süzülürken sağa sola salınır.
             val sway = sin(bit.age * (1.6f + bit.size * 0.4f) + bit.seed) * 22 * dp
@@ -228,15 +244,15 @@ class Snow internal constructor() {
     }
 
     internal fun DrawScope.fall(alpha: Float) {
-        if (!on || alpha <= 0.01f) return
+        if (!falling || alpha <= 0.01f) return
         val dp = 1.dp.toPx()
         this@Snow.dp = dp
         this@Snow.tall = size.height + 8 * dp
         val tall = size.height + 24 * dp
-        for (i in 0 until (FLAKES * Effects.level.dust).toInt()) {
+        for (i in 0 until (FLAKES * look.share * Effects.level.dust).toInt().coerceAtMost(MOST_FLAKES)) {
             val near = hash(i * 3 + 1)
             val speed = (13 + 30 * near) * dp
-            val path = time * speed + hash(i * 5 + 2) * tall
+            val path = fallen * speed + hash(i * 5 + 2) * tall
             val lap = floor(path / tall).toInt()
             val y = path - lap * tall - 12 * dp
             if (turnOf[i] != lap) { turnOf[i] = lap; landed[i] = false }
@@ -247,7 +263,7 @@ class Snow internal constructor() {
             // Yakın taneler kenara konar; uzaktakiler arkadan geçer.
             if (near > 0.45f) for ((seed, own) in ledges) {
                 val at = own.at
-                if (open(seed, own) && x > at.left + 10 * dp && x < at.right - 10 * dp && y >= at.top && y - speed * 0.06f < at.top) {
+                if (open(seed, own) && x > at.left + 10 * dp && x < at.right - 10 * dp && y >= at.top && y - speed * look.pace * 0.06f < at.top) {
                     landed[i] = true
                     own.hits += Offset(x - at.left, time)
                     if (own.hits.size > 10) own.hits.removeAt(0)
@@ -267,7 +283,7 @@ class Snow internal constructor() {
     }
 
     internal fun DrawScope.loose() {
-        if (!on) return
+        if (!falling) return
         val dp = 1.dp.toPx()
         for (bit in bits) {
             val ink = Color.White.copy(alpha = 0.92f * minOf(1f, bit.age / 0.05f))
@@ -280,7 +296,7 @@ class Snow internal constructor() {
     /** Kenarın üstündeki örtü. [at] öğenin yeri, [corner] köşesi, [most] en kalın hali. */
     internal fun DrawScope.cap(seed: Int, shape: Int, at: Rect, corner: Float, most: Float) {
         val own = ledges[seed] ?: return
-        if (!on) return
+        if (!piles) return
         val dp = 1.dp.toPx()
         val fall = ((time - own.shaken) / 0.35f).coerceIn(0f, 1f)
         val thick = if (fall < 1f) 0.5f * (1 - fall) else thick(own)
@@ -337,6 +353,7 @@ class Snow internal constructor() {
 
     private companion object {
         const val FLAKES = 84
+        const val MOST_FLAKES = 210
         const val MOST = 170
         const val CARDS = 100
         const val PLAYER = 14
@@ -391,13 +408,13 @@ fun Modifier.stirs(snow: Snow): Modifier = nestedScroll(snow.rolls).pointerInput
 /** Öğenin üst kenarında kar birikir. [seed] öğeye özgüdür: biçimi ondan çıkar. [aside] öğenin kendi iç kenar boşluğu. */
 fun Modifier.snowy(seed: Int, corner: Dp, most: Dp = 10.dp, aside: Dp = 0.dp): Modifier = composed {
     val snow = LocalSnow.current
-    if (snow == null || !snow.on) this else holdsSnow(snow, seed, seed, corner, most, aside)
+    if (snow == null || !snow.piles) this else holdsSnow(snow, seed, seed, corner, most, aside)
 }
 
 /** Kart, kapak, ayar kutusu: aynı kar, biçimi [name]'den. Dokununca (kaydırınca değil) silkelenir. */
 fun Modifier.snowyCard(name: Any?, corner: Dp, most: Dp = 6.dp): Modifier = composed {
     val snow = LocalSnow.current
-    if (snow == null || !snow.on) return@composed this
+    if (snow == null || !snow.piles) return@composed this
     val seed = remember(snow) { snow.next() }
     holdsSnow(snow, seed, 100 + name.hashCode().mod(800), corner, most, 0.dp).pointerInput(seed) {
         awaitEachGesture {

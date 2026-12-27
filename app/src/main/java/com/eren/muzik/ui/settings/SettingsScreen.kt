@@ -1,5 +1,11 @@
 package com.eren.muzik.ui.settings
 
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Spacer
+import com.eren.muzik.ui.tablet.hasCorner
+import com.eren.muzik.ui.tablet.LocalTabletShape
+import com.eren.muzik.settings.SEEK_STEPS
+import com.eren.muzik.ui.components.WinterItem
 import com.eren.muzik.settings.EffectsMode
 import com.eren.muzik.ui.motion.Effects
 import com.eren.muzik.ui.components.rememberSnowStop
@@ -101,6 +107,7 @@ import kotlinx.coroutines.launch
 /** Ayarların bölümleri; her biri kendi sayfasında. */
 enum class SettingsPart(val title: Int, val detail: Int, val icon: Int) {
     LOOK(R.string.settings_look, R.string.part_look, R.drawable.ic_grid),
+    WINTER(R.string.settings_winter, R.string.part_winter, R.drawable.ic_snow),
     PERFORMANCE(R.string.settings_performance, R.string.part_performance, R.drawable.ic_quality),
     PLAYER(R.string.settings_player, R.string.part_player, R.drawable.ic_play),
     LYRICS(R.string.settings_lyrics, R.string.part_lyrics, R.drawable.ic_lyrics),
@@ -180,18 +187,37 @@ fun SettingsPartScreen(
                 val swipe by library.swipeRows.collectAsStateWithLifecycle()
                 SwitchItem(stringResource(R.string.swipe_rows), stringResource(R.string.swipe_rows_note), swipe, library::setSwipeRows)
                 val swipeMini by library.swipeMini.collectAsStateWithLifecycle()
-                SwitchItem(stringResource(R.string.swipe_mini), stringResource(R.string.swipe_mini_note), swipeMini, library::setSwipeMini)
+                // Mini oynatıcı yalnız telefonda var.
+                if (LocalTabletShape.current == null) SwitchItem(stringResource(R.string.swipe_mini), stringResource(R.string.swipe_mini_note), swipeMini, library::setSwipeMini)
                 if (rememberTabletShape() != null) {
                     val left by library.leftHanded.collectAsStateWithLifecycle()
                     SwitchItem(stringResource(R.string.left_handed), stringResource(R.string.left_handed_note), left, library::setLeftHanded)
                 }
+                Item(stringResource(R.string.show_news), null, onNews)
+                Item(stringResource(R.string.show_welcome), null, onWelcome)
+            }
+        }
+        SettingsPart.WINTER -> {
+            val look by library.winter.collectAsStateWithLifecycle()
+            @Composable
+            fun Switches(festive: Boolean) = WinterItem.entries.filter { it.festive == festive }.forEach { item ->
+                SwitchItem(stringResource(item.label), stringResource(item.note), look.has(item)) { library.setWinter(look.with(item, it)) }
+            }
+            Section(null) {
                 val snow by library.snow.collectAsStateWithLifecycle()
                 val stop by rememberSnowStop()
                 val month = remember { java.time.LocalDate.now().month }
                 ChoiceItem(stringResource(R.string.snow), SnowMode.entries, snow, { when (it) { SnowMode.WINTER -> R.string.snow_winter; SnowMode.ALWAYS -> R.string.snow_always; SnowMode.NEVER -> R.string.snow_never } }, { R.string.snow_note }, stop?.takeIf { snow.falls(month) }?.let { stringResource(it.text) } ?: if (snow == SnowMode.WINTER && !snow.falls(month)) stringResource(R.string.snow_season) else null, library::setSnow)
+                Switches(festive = false)
+                // Yağan kar ayarın üstünde de görünür; değişiklik hemen izlenir.
+                if (look.has(WinterItem.SNOW)) Column(Modifier.fillMaxWidth().background(Tile).padding(18.dp, 12.dp), Arrangement.spacedBy(12.dp)) {
+                    PercentSlider(stringResource(R.string.winter_amount), look.amount, { library.setWinter(look.copy(amount = it)) })
+                    PercentSlider(stringResource(R.string.winter_speed), look.speed, { library.setWinter(look.copy(speed = it)) })
+                }
+            }
+            Section(stringResource(R.string.winter_festive), R.drawable.ic_smart) {
+                Switches(festive = true)
                 if (onNewYear != null) Item(stringResource(R.string.show_new_year), stringResource(R.string.show_new_year_note), onNewYear)
-                Item(stringResource(R.string.show_news), null, onNews)
-                Item(stringResource(R.string.show_welcome), null, onWelcome)
             }
         }
         SettingsPart.PERFORMANCE -> {
@@ -208,6 +234,8 @@ fun SettingsPartScreen(
         }
         SettingsPart.PLAYER -> {
             Section(null) {
+                val step by library.seekStep.collectAsStateWithLifecycle()
+                ChoiceItem(stringResource(R.string.seek_step), SEEK_STEPS, step, { SEEK_LABELS.getValue(it) }, { R.string.seek_step_note }, onChoose = library::setSeekStep)
                 BeatItem(library)
                 Item(stringResource(R.string.sound_title), stringResource(R.string.sound_note), onSound)
             }
@@ -506,7 +534,7 @@ fun ApiKeyScreen(viewModel: YouTubeViewModel, onBack: () -> Unit) = PageColumn(s
 @Composable
 internal fun PageColumn(title: String, onBack: () -> Unit, content: @Composable () -> Unit) =
     Column(Modifier.fillMaxSize().statusBarsPadding().imePadding().verticalScroll(rememberScrollState()).padding(bottom = 28.dp + LocalBottomSpace.current)) {
-        Box(Modifier.padding(6.dp, 4.dp)) { IconAction(R.drawable.ic_back, stringResource(R.string.back), onBack) }
+        if (LocalTabletShape.current.hasCorner) Spacer(Modifier.height(20.dp)) else Box(Modifier.padding(6.dp, 4.dp)) { IconAction(R.drawable.ic_back, stringResource(R.string.back), onBack) }
         Text(title, Modifier.padding(16.dp, 4.dp, 16.dp, 14.dp), style = MaterialTheme.typography.headlineLarge)
         content()
     }
@@ -515,7 +543,7 @@ internal fun PageColumn(title: String, onBack: () -> Unit, content: @Composable 
 @Composable
 internal fun Section(title: String?, icon: Int = 0, content: @Composable ColumnScope.() -> Unit) = Column(Modifier.padding(16.dp, 10.dp)) {
     if (title != null) Row(Modifier.padding(4.dp, 8.dp, 4.dp, 10.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-        Icon(painterResource(icon), null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (icon != 0) Icon(painterResource(icon), null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(title, style = MaterialTheme.typography.titleMedium)
     }
     Column(Modifier.snowyCard(title ?: "bölüm", 24.dp, 9.dp).clip(RoundedCornerShape(24.dp)), Arrangement.spacedBy(2.dp), content = content)
@@ -600,3 +628,5 @@ private fun CarDialog(onDismiss: () -> Unit) {
         dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.dismiss)) } },
     )
 }
+
+private val SEEK_LABELS = mapOf(5 to R.string.seek_5, 10 to R.string.seek_10, 15 to R.string.seek_15, 30 to R.string.seek_30)

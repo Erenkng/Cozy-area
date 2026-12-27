@@ -11,6 +11,9 @@ import com.eren.muzik.data.db.SearchCacheEntity
 import com.eren.muzik.data.db.YouTubeDao
 import java.io.IOException
 
+/** Çevrimiçi şarkının katalogdaki sayfaları; albümü bilinmiyorsa null. */
+data class Places(val artist: String, val album: String?)
+
 /** Hazır listeler ve katalog araması. Listeler telefonda saklanır: günde bir yenilenir, internetsiz de açılır. */
 class CatalogRepo(private val deezer: DeezerCatalog, private val apple: AppleCharts, private val dao: YouTubeDao, private val clock: Clock) {
     suspend fun search(text: String, from: Int = 0): CatalogPage = deezer.search(text, from)
@@ -69,6 +72,16 @@ class CatalogRepo(private val deezer: DeezerCatalog, private val apple: AppleCha
     } else {
         id.substringAfter('/').let { own -> cached(id, online) { deezer.list(own) }?.let { DeezerCatalog.parseList(own, it) } }
     }
+
+    /** Çevrimiçi şarkının sanatçı ve albüm sayfası. Uygulama açık kaldıkça bir kez sorulur. */
+    suspend fun places(key: String, title: String, artist: String?): Places? {
+        known[key]?.let { return it }
+        val number = key.removePrefix("deezer/").takeIf { key.startsWith("deezer/") && it.all(Char::isDigit) }
+        val found = if (number != null) deezer.placesOf(number) else artist?.let { deezer.placesOf(it, title) }
+        return found?.also { known[key] = it }
+    }
+
+    private val known = java.util.concurrent.ConcurrentHashMap<String, Places>()
 
     /** Sanatçının rafları; [artist] "deezer/artist-1" ya da sanatçının adı. Bulunamazsa null. */
     suspend fun artistShelf(artist: String): ArtistShelf? = cached("raf/$artist", online = true) {

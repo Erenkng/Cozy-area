@@ -311,3 +311,14 @@ Ekran görüntüsüyle: iki satırlık ad, açık ve masada katlanabilirde şark
 - Sonradan eklenenler: çevirinin asıl sözle ilerlemesi, parantezin ayrılması, DJ duygusunun seçimi ve saklanması birim testten geçti. Yenilik ekranı, hap, cam düğme, DJ duyguları ve sıra başlığı ekran görüntüsünde denetlendi. Spotlar ve söz satırları gerçek gölgelendiriciyle bilgisayarda çizildi.
 - Denenmedi: kulaklık adının telefonda anında gelmesi; indirdikten sonra kendiliğinden kurulum; kapağın ve söz zemininin gerçek karışımda artık sıçramadığı (nedenleri kodda bulundu ve düzeltildi); duyguya göre internetten gelen listeler.
 - Denenmedi: geçişlerin kulağa gelişi telefonda ve kendi şarkılarınla; hazırlık süresi telefonda (bilgisayarda 1-3 saniye); performans ayarının telefondaki etkisi; Türkiye'den katalog araması.
+
+## 0.35.1: YouTube arası (27.12.2026)
+
+| Ölçüt | Sonuç |
+| --- | --- |
+| Robot sorusunda öteki yol, sonra yeni motor denenir | Geçti (birim test) |
+| Ara 2 dakikadan başlar, uzar, başarıda sıfırlanır; arada istek gitmez | Geçti (birim test) |
+| Karışımın ortasında ses susmaz, doğru yerden sürer | Geçti (gerçek oynatıcı, üç geçiş, boşluk 0 ms; telefonda denenmedi) |
+| Çift dokunuş, kış ayarları, sıra adı, çevirideki parantez | Birim test ve ekran görüntüsü |
+
+- Denenmedi: gerçek YouTube’un telefonda verdiği ret; sıkıştırılmış dosyalarla (MP3, AAC, Opus) karışımın telefondaki sesi; gerçek tablet ve katlanabilir; çevrimiçi sanatçı ve albüm sayfasının Türkiye’den açılması.

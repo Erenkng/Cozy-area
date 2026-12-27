@@ -16,7 +16,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -189,22 +188,4 @@ fun PlayingBars(isPlaying: Boolean, color: Color, modifier: Modifier = Modifier,
             }
         }
     }
-}
-
-/** Çift dokununca beliren "10 sn" halkası. */
-@Composable
-fun SeekHint(amount: () -> Float, text: @Composable () -> Unit, modifier: Modifier = Modifier) {
-    Box(
-        modifier
-            .size(88.dp)
-            .graphicsLayer {
-                val t = amount()
-                alpha = if (t <= 0f || t >= 1f) 0f else minOf(t * 6, (1 - t) * 2.5f, 1f)
-                val s = lerp(0.8f, 1.08f, t)
-                scaleX = s
-                scaleY = s
-            }
-            .background(Color.Black.copy(alpha = 0.55f), CircleShape),
-        contentAlignment = Alignment.Center,
-    ) { text() }
 }

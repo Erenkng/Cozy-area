@@ -79,9 +79,13 @@ class PlaybackSources(
 
     private suspend fun saved(mediaUri: String): String? = OnlineUri.key(mediaUri)?.let { known(it) }?.let { complete(OnlineUri.of(it)) }
 
+    /** YouTube ara istediyse kalan dakika. */
+    val restMinutes: Int? get() = resolver.restMinutes
+
     /** Sırası yaklaşan şarkının videosunu ve ses adresini önden bulur; sesi indirmez. Olmazsa susar, çalarken yeniden denenir. */
     suspend fun ahead(mediaUri: String) {
         val key = OnlineUri.key(mediaUri) ?: return
+        if (resolver.strained) return
         try {
             if (withContext(Dispatchers.IO) { saved(mediaUri) } == null) resolver.resolve(locate(key), quality())
         } catch (_: OnlineAudioException) {

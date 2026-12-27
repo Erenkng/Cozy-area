@@ -1,5 +1,10 @@
 package com.eren.muzik.ui
 
+import com.eren.muzik.ui.dj.DjDeck
+import com.eren.muzik.ui.tablet.TabsWidth
+import com.eren.muzik.ui.tablet.LocalTabletShape
+import com.eren.muzik.ui.components.WinterItem
+import com.eren.muzik.catalog.Places
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.SideEffect
@@ -292,7 +297,10 @@ fun AppScreen(
         stacks[Tab.HOME] = emptyList()
     }
     val pages = stacks[tab]
+    val tablet = rememberTabletShape()
     fun open(page: Page) {
+        // Büyük ekranda sözler sayfanın üstündedir; açılan sayfa arkasında kalmasın.
+        if (tablet != null) lyricsOpen = false
         // Zaten açıksa ona dönülür; aynı sayfa iki kez yığılmaz.
         val name = page.save()
         val before = stacks[tab]
@@ -306,7 +314,6 @@ fun AppScreen(
     var addingToPlaylist by remember { mutableStateOf<List<Long>?>(null) }
     var position by remember { mutableLongStateOf(connection.positionMs) }
     val sheet = rememberPlayerSheetState()
-    val tablet = rememberTabletShape()
     val leftHanded by library.leftHanded.collectAsStateWithLifecycle()
     val showLyricLine by library.lyricLine.collectAsStateWithLifecycle()
     val fold = remember { Fold() }
@@ -321,15 +328,18 @@ fun AppScreen(
         }
     }
     var wasTablet by remember { mutableStateOf(tablet != null) }
-    LaunchedEffect(tablet) {
-        if (tablet != TabletShape.BOOK) fold.side = null else if (fold.side == null) fold.side = Fold.Side.LEFT
+    LaunchedEffect(tablet, leftHanded) {
+        val halves = tablet == TabletShape.BOOK || tablet == TabletShape.WIDE && screen.width >= 1000.dp
+        if (!halves) fold.side = null else if (fold.side == null) fold.side = Fold.Side.LEFT
+        fold.tabs = if (tablet != TabletShape.WIDE) 0.dp else if (leftHanded) -TabsWidth else TabsWidth
+        fold.tabletop = tablet == TabletShape.TABLETOP
         if (tablet != null) sheet.collapse()
         // Sözlere bakarken kapatılan katlanabilirde oynatıcı dış ekranda sürer.
         else if (wasTablet && lyricsOpen && now.song != null) sheet.expand()
-        // Masaya konunca üst yarıda sözler, alt yarıda kadran.
-        if (tablet == TabletShape.TABLETOP && now.isPlaying && lyrics.saved?.lyrics != null) lyricsOpen = true
         wasTablet = tablet != null
     }
+    // Masaya konunca üst yarıda sözler, alt yarıda kadran; söz sonradan bulunursa da.
+    LaunchedEffect(tablet, lyrics.saved?.lyrics != null) { if (tablet == TabletShape.TABLETOP && now.isPlaying && lyrics.saved?.lyrics != null) lyricsOpen = true }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val haptics = rememberHaptics()
@@ -489,6 +499,22 @@ fun AppScreen(
         }
     }
 
+    val seekStep by library.seekStep.collectAsStateWithLifecycle()
+    // Çevrimiçi şarkının sayfası katalogdadır; hangisi olduğu dokununca sorulur.
+    fun openOnline(song: PlayableSong, pick: (Places) -> String?) = player.places(song) { places ->
+        val page = places?.let(pick)
+        if (page == null) tell(resources.getString(R.string.page_not_found, song.title)) else { open(Page.Chart(page)); sheet.collapse() }
+    }
+    fun openArtist(song: PlayableSong) {
+        if (song.online) return openOnline(song) { it.artist }
+        song.artistId?.let { open(Page.Collection(CollectionRef(CollectionType.ARTIST, it.toString()))); sheet.collapse() }
+    }
+    fun openAlbum(song: PlayableSong) {
+        if (song.online) return openOnline(song) { it.album }
+        val album = song.albumId ?: return tell(resources.getString(R.string.page_not_found, song.title))
+        open(Page.Collection(CollectionRef(CollectionType.ALBUM, album.toString()))); sheet.collapse()
+    }
+
     fun playerActions(song: PlayableSong) = PlayerActions(
         toggle = connection::togglePlay,
         next = connection::next,
@@ -503,9 +529,9 @@ fun AppScreen(
         openSound = { open(Page.Sound); sheet.collapse() },
         addToPlaylist = { addingToPlaylist = listOf(song.id) },
         mix = { haptics.click(); youTube.mix(song.id, song.title) },
-        openArtist = {
-            song.artistId?.let { open(Page.Collection(CollectionRef(CollectionType.ARTIST, it.toString()))); sheet.collapse() }
-        },
+        seekStep = seekStep,
+        openArtist = { openArtist(song) },
+        openAlbum = { openAlbum(song) },
         neverPlay = player::toggleNeverPlay,
         download = {
             OnlineUri.key(song.mediaUri)?.let { key ->
@@ -555,14 +581,17 @@ fun AppScreen(
     val stopped by rememberSnowStop()
     val snow = rememberSnow(snowMode.falls(today.month) && stopped == null)
     val festive = snowMode.festive(today)
-    SideEffect { snow.festive = festive }
+    val winter by library.winter.collectAsStateWithLifecycle()
+    val homeOnly = tab == Tab.HOME && pages.isEmpty() && !sheet.visible
+    SideEffect { snow.festive = festive; snow.look = winter; snow.home = homeOnly }
     val sky = remember { Fireworks() }
     // Gece yarısı gösterisi: uygulama açıksa tam vaktinde, değilse yılın ilk günlerindeki ilk açılışta.
     var party by remember { mutableStateOf<Int?>(null) }
     val seenYear by library.newYearSeen.collectAsStateWithLifecycle()
-    LaunchedEffect(festive, seenYear) {
+    val showOn = festive && winter.has(WinterItem.SHOW)
+    LaunchedEffect(showOn, seenYear) {
         val seen = seenYear ?: return@LaunchedEffect
-        if (!festive) return@LaunchedEffect
+        if (!showOn) return@LaunchedEffect
         while (true) {
             val now = java.time.ZonedDateTime.now()
             NewYear.due(now, seen)?.let { party = it; library.setNewYearSeen(it); return@LaunchedEffect }
@@ -571,7 +600,7 @@ fun AppScreen(
     }
     val djState by player.dj.collectAsStateWithLifecycle()
     val djTalks by player.djTalking.collectAsStateWithLifecycle()
-    CompositionLocalProvider(LocalSnow provides snow, LocalFireworks provides sky, LocalMaking provides making, LocalSongColor provides now.song?.coverColor, LocalFold provides fold, LocalDepth provides depth, LocalMixing provides mixingLook) { SongAccent(now.song?.coverColor) {
+    CompositionLocalProvider(LocalSnow provides snow, LocalFireworks provides sky, LocalMaking provides making, LocalSongColor provides now.song?.coverColor, LocalFold provides fold, LocalDepth provides depth, LocalMixing provides mixingLook, LocalTabletShape provides tablet) { SongAccent(now.song?.coverColor) {
         // Telefonlar değince açık paneller kapanır; dalga onların altında kalmasın.
         LaunchedEffect(meeting?.invite) {
             if (meeting == null) return@LaunchedEffect
@@ -766,6 +795,9 @@ fun AppScreen(
                         Spacer(Modifier.navigationBarsPadding())
                     } else if (tablet == TabletShape.BOOK) {
                         Spacer(Modifier.height(wideTabsHeight()))
+                    } else if (tablet == TabletShape.TABLETOP) {
+                        // Son satır kıvrıma dayanmasın.
+                        Spacer(Modifier.height(24.dp))
                     }
                 }
                 // Çubukların önünde: arkalarındaki bulanıklık yukarı taşar, altta kalan bildirimin yarısını örtüyordu.
@@ -814,7 +846,7 @@ fun AppScreen(
                         onLanded = { arrivals++; if (flight == current) flight = null },
                     )
                 }
-                if (festive && tablet == null) {
+                if (festive && winter.has(WinterItem.LIGHTS)) {
                     val top = pages.lastOrNull()
                     val under = if (top == null) tab != Tab.HOME else top == Page.Settings.save() || top == Page.Dj.save()
                     val words by animateFloatAsState(if (lyricsOpen) 0f else 1f, Motion.defaultEffects(), label = "ışıklar")
@@ -829,10 +861,11 @@ fun AppScreen(
             val page = remember { movableContentOf { mainNow() } }
             if (tablet == null) Box(Modifier.fillMaxSize().closing(unfold, leftHanded)) { page() } else TabletFrame(
                 tablet, leftHanded, unfold, { fold.side = it },
-                tabs = { wide -> ThumbTabs(tab, accent(), if (lyricsOpen) ({ lyricsOpen = false }) else if (pages.isNotEmpty()) ::goBack else null, wide, Page.Settings.save() in stacks[tab], ::settings, ::select) },
+                tabs = { wide -> CompositionLocalProvider(LocalTabletShape provides tablet) { ThumbTabs(tab, accent(), if (lyricsOpen) ({ lyricsOpen = false }) else if (pages.isNotEmpty()) ::goBack else null, wide, Page.Settings.save() in stacks[tab], ::settings, ::select) } },
                 player = { place ->
                     val song = now.song
-                    TabletPlayer(song, now, queueState, player::song, { position }, { connection.positionMs }, leftHanded, lyricsOpen, sleepPlan != null, sleepPlan == SleepPlan.EndOfSong, haptics, saying, song?.let(::playerActions), (lyrics to translation).takeIf { showLyricLine }, unfold, place)
+                    val deck: (@Composable (Modifier) -> Unit)? = if (tablet == TabletShape.TABLETOP && pages.lastOrNull() == Page.Dj.save() && !lyricsOpen) ({ DjDeck(it) }) else null
+                    TabletPlayer(song, now, queueState, player::song, { position }, { connection.positionMs }, leftHanded, lyricsOpen, sleepPlan != null, rememberSleepMinutes(player.sleepTimer, sleepPlan), sleepPlan == SleepPlan.EndOfSong, deck, haptics, saying, song?.let(::playerActions), (lyrics to translation).takeIf { showLyricLine }, unfold, place)
                 },
             ) {
                 page()
@@ -943,8 +976,8 @@ fun AppScreen(
                         }
                     },
                     download = { songs.download(listOf(song)) },
-                    openArtist = { details?.artistId?.let { open(Page.Collection(CollectionRef(CollectionType.ARTIST, it.toString()))) } },
-                    openAlbum = { details?.albumId?.let { open(Page.Collection(CollectionRef(CollectionType.ALBUM, it.toString()))) } },
+                    openArtist = { details?.let(::openArtist) },
+                    openAlbum = { details?.let(::openAlbum) },
                     select = { selection.toggle(song.id) },
                     neverPlay = { library.toggleNeverPlay(song.id) },
                     edit = { editing = details },
@@ -962,6 +995,13 @@ fun AppScreen(
             val topic = dj.title.takeIf { playContext == DJ }
             QueueSheet(
                 queue, now.isPlaying, listName, topic, shuffleMode, { haptics.click(); connection.shuffleAs(it) }, { connection.jumpTo(it) }, connection::removeFromQueue, player::moveUpcoming,
+                onSave = {
+                    val ids = queueState.items.map { it.songId }.distinct()
+                    val name = listOfNotNull(topic ?: listName, java.time.LocalDate.now().format(java.time.format.DateTimeFormatter.ofPattern("d MMMM", java.util.Locale.getDefault()))).joinToString(" · ")
+                    haptics.confirm()
+                    queueOpen = false
+                    collections.create(name, ids) { id -> tell(resources.getString(R.string.queue_saved, name), R.string.queue_open) { open(Page.Collection(CollectionRef(CollectionType.PLAYLIST, id.toString()))) } }
+                },
                 onDismiss = { queueOpen = false },
             )
         }
@@ -1008,7 +1048,8 @@ private fun ProblemMessage(player: PlayerViewModel, snackbar: SnackbarHostState)
                 ProblemKind.ONLINE_FAILED -> R.string.problem_online_failed
             }
             haptics.reject()
-            snackbar.showSnackbar(resources.getString(text, problem.title), duration = SnackbarDuration.Long)
+            val said = problem.minutes?.let { resources.getQuantityString(R.plurals.problem_online_rest, it, problem.title, it) } ?: resources.getString(text, problem.title)
+            snackbar.showSnackbar(said, duration = SnackbarDuration.Long)
         }
     }
 }

@@ -223,7 +223,7 @@ class AppContainer(private val context: Context) {
     val playbackQueue by lazy { PlaybackQueue(queueRepo, appScope) }
     val mediaItems by lazy { MediaItems(libraryRepo, coverStore) }
     val playerConnection by lazy { 
-        PlayerConnection(context, libraryRepo, playbackQueue, mediaItems, appScope, { settings.shuffleMode.first() }, settings::setShuffleMode, clock)
+        PlayerConnection(context, libraryRepo, playbackQueue, mediaItems, appScope, { settings.shuffleMode.first() }, settings::setShuffleMode, clock, heard = { item, raw -> mixing.value?.heard(item, raw, mixAheadMs()) ?: raw })
     }
 
     /** Servis çalıyor mu? Widget okur. */
@@ -234,6 +234,9 @@ class AppContainer(private val context: Context) {
 
     /** Süren ya da az önce biten şarkı karışımı; oynatma servisi yazar. */
     val mixing = MutableStateFlow<Mixing?>(null)
+
+    /** Karışımda konumun ne kadar ileri alındığı; oynatma servisi verir. */
+    @Volatile var mixAheadMs: () -> Long = { 0 }
 
     /** Player paketi widget'ı tanımaz; çizimi buradan geçer. */
     suspend fun showWidget(song: PlayableSong?, playing: Boolean) = PlayerWidget.show(context, song, playing)

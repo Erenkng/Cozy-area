@@ -58,6 +58,8 @@ class PlayerConnection(
     private val shuffleMode: suspend () -> ShuffleMode,
     private val saveShuffleMode: suspend (ShuffleMode) -> Unit,
     private val clock: Clock,
+    /** Karışım sürerken oynatıcının konumundan duyulan yer. */
+    private val heard: (itemId: Long?, rawMs: Long) -> Long = { _, raw -> raw },
     private val engine: QueueEngine = QueueEngine(),
 ) {
     private data class PlayerStatus(
@@ -97,7 +99,7 @@ class PlayerConnection(
     fun setSpeed(value: Float) = command { it.setPlaybackSpeed(value) }
 
     val positionMs: Long
-        get() = controller?.takeIf { it.mediaItemCount > 0 }?.currentPosition ?: queue.positionMs
+        get() = controller?.takeIf { it.mediaItemCount > 0 }?.currentPosition?.let { heard(queue.state.value.current?.id, it) } ?: queue.positionMs
 
     /** Uygulama açılınca çağrılır; son sıra ve konum geri gelir ama çalmaya başlamaz. */
     fun connect() = command {}

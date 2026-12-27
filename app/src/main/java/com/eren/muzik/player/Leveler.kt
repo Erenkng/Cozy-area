@@ -1,5 +1,7 @@
 package com.eren.muzik.player
 
+import androidx.media3.common.MimeTypes
+import androidx.media3.common.util.Util
 import androidx.media3.exoplayer.audio.DefaultAudioSink
 import com.eren.muzik.mix.Pcm
 import android.content.Context
@@ -118,27 +120,64 @@ class LevelProcessor(private val heard: (HeardLoudness) -> Unit = {}) : BaseAudi
 
 /** Akışların başladığı yer ile şarkıların eşleşmesi; yalnız oynatma iş parçacığında. */
 class SongBounds(private val level: LevelProcessor, private val mix: MixProcessor) {
-    private val expected = LinkedHashMap<Long, String?>()
+    private val expected = LinkedHashMap<Long, Pair<String?, Long>>()
     private var offsetUs = 0L
 
-    fun expect(offsetUs: Long, mediaId: String?) {
+    /** [lengthUs] şarkının süresi; bilinmiyorsa 0. */
+    fun expect(offsetUs: Long, mediaId: String?, lengthUs: Long = 0) {
         expected.remove(offsetUs)
-        expected[offsetUs] = mediaId
+        expected[offsetUs] = mediaId to lengthUs * Pcm.RATE / 1_000_000
         while (expected.size > 8) expected.remove(expected.keys.first())
     }
 
+    /** Çözülmeden atlanan toplam süre. Çıkış, zamanın kesintisiz aktığını sanmalı; yoksa sesi boşaltıp baştan kurar. */
+    private var leaptUs = 0L
+    private var leaping = false
+    private var seenUs = C.TIME_UNSET
+    private var nextUs = C.TIME_UNSET
+
+    /** Okunan şarkıda çözülmeden geçilecek yer, µs; yoksa null. */
+    fun leap(mediaId: String?): Long? = mix.leap(mediaId)
+    fun leapt() { leaping = true }
+
+    /** [timeUs] anında başlayan tamponun çıkışa söylenecek zamanı. Aynı tampon birkaç kez gelebilir. */
+    fun smooth(timeUs: Long, durationUs: Long): Long {
+        if (timeUs != seenUs) {
+            if (leaping && nextUs != C.TIME_UNSET && timeUs - nextUs > LEAP_US) {
+                leaptUs += timeUs - nextUs
+                mix.leapt = leaptUs * Pcm.RATE / 1_000_000
+            }
+            seenUs = timeUs
+            nextUs = timeUs + durationUs
+        }
+        return timeUs - leaptUs
+    }
+
     fun reach(offsetUs: Long) {
+        if (!mix.hurrying) leaping = false
         this.offsetUs = offsetUs
-        level.begin(expected[offsetUs])
-        mix.begin(expected[offsetUs])
+        val (song, end) = expected[offsetUs] ?: (null to 0L)
+        level.begin(song)
+        mix.begin(song, end)
     }
 
     /** Bu tamponun ilk karesi şarkının neresi? */
     fun arrive(timeUs: Long) = mix.arrive((timeUs - offsetUs) * Pcm.RATE / 1_000_000)
 
-    fun seek() = mix.seek()
+    fun seek() {
+        leaptUs = 0
+        leaping = false
+        seenUs = C.TIME_UNSET
+        nextUs = C.TIME_UNSET
+        mix.seek()
+    }
 
     val hurrying: Boolean get() = mix.hurrying
+
+    private companion object {
+        /** Bundan küçük boşluk atlama değil, dosyanın kendi yuvarlamasıdır. */
+        const val LEAP_US = 100_000L
+    }
 }
 
 /** Karışımda atlanan yer konuma eklenir; yoksa ekrandaki süre ve sözler geri kalırdı. */
@@ -173,12 +212,23 @@ class SongRenderer(
     sink: AudioSink,
     private val bounds: SongBounds,
 ) : MediaCodecAudioRenderer(context, codecs, selector, fallback, handler, listener, sink) {
+    /** Şu an okunan şarkı; duyulandan ileridedir. */
+    private var reading: String? = null
+
     override fun onStreamChanged(formats: Array<Format>, startPositionUs: Long, offsetUs: Long, mediaPeriodId: MediaSource.MediaPeriodId) {
         val line = timeline
         val index = line.getIndexOfPeriod(mediaPeriodId.periodUid)
         val song = if (index == C.INDEX_UNSET) null else line.getWindow(line.getPeriod(index, Timeline.Period()).windowIndex, Timeline.Window()).mediaItem.mediaId
-        bounds.expect(offsetUs, song)
+        reading = song
+        val length = if (index == C.INDEX_UNSET) C.TIME_UNSET else line.getPeriod(index, Timeline.Period()).durationUs
+        bounds.expect(offsetUs, song, if (length == C.TIME_UNSET) 0 else length)
         super.onStreamChanged(formats, startPositionUs, offsetUs, mediaPeriodId)
+    }
+
+    /** Karışımın yarısında atılacak ses çözülmeden geçilir; yüklenmediyse yüklendikçe. */
+    override fun render(positionUs: Long, elapsedRealtimeUs: Long) {
+        bounds.leap(reading)?.let { if (skipSource(streamOffsetUs + it) > 0) bounds.leapt() }
+        super.render(positionUs, elapsedRealtimeUs)
     }
 
     /** Çıkış doluyken oynatıcı yarım saniyeyi aşan aralarla uyanır; karışımda atılacak ses varken sık uyanmalı. */
@@ -198,9 +248,23 @@ class SongSink(sink: AudioSink, private val bounds: SongBounds) : ForwardingAudi
         super.setOutputStreamOffsetUs(outputStreamOffsetUs)
     }
 
+    private var format: Format? = null
+
+    override fun configure(config: AudioSink.AudioSinkConfig) {
+        format = config.format
+        super.configure(config)
+    }
+
+    private fun lengthUs(buffer: ByteBuffer): Long {
+        val format = format ?: return 0
+        val frame = Util.getByteDepth(format.pcmEncoding) * format.channelCount
+        return if (frame <= 0 || format.sampleRate <= 0) 0 else buffer.remaining() / frame * 1_000_000L / format.sampleRate
+    }
+
     override fun handleBuffer(buffer: ByteBuffer, presentationTimeUs: Long, encodedAccessUnitCount: Int): Boolean {
         bounds.arrive(presentationTimeUs)
-        return super.handleBuffer(buffer, presentationTimeUs, encodedAccessUnitCount)
+        val pcm = format?.sampleMimeType == MimeTypes.AUDIO_RAW
+        return super.handleBuffer(buffer, if (pcm) bounds.smooth(presentationTimeUs, lengthUs(buffer)) else presentationTimeUs, encodedAccessUnitCount)
     }
 
     override fun flush() {

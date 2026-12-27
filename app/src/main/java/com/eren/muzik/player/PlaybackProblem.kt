@@ -33,4 +33,4 @@ enum class ProblemKind {
 }
 
 /** Çalınamayan şarkı; ekranda bir kez söylenir. */
-data class PlaybackProblem(val title: String, val kind: ProblemKind)
+data class PlaybackProblem(val title: String, val kind: ProblemKind, /** YouTube ara istediyse kalan dakika. */ val minutes: Int? = null)

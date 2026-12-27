@@ -93,8 +93,10 @@ internal class LyricRow(
     val translation: LyricLine? = null,
     /** Sözdeki yeri; sözsüz arada -1. */
     val index: Int = -1,
-    /** Parantez içinde yazılmış arka ses; satırın altında, küçük. */
+    /** Parantez içinde yazılmış arka ses; [line] ile aynı dilde, altında, küçük. */
     val back: LyricLine? = null,
+    /** Alttaki dilin arka sesi; [back] ile aynıysa yok. */
+    val translationBack: LyricLine? = null,
 )
 
 /**
@@ -109,8 +111,18 @@ internal fun lyricRows(lyrics: Lyrics, translation: List<String>? = null, swappe
         val other = translation?.getOrNull(i)?.takeIf { it.isNotBlank() && it != line.text }
         if (line.text.isNotBlank()) {
             val (main, back) = splitBack(line)
-            val turned = other?.let { follow(it.withoutEcho(back), main, end) }
-            add(if (swapped && turned != null) LyricRow(line.startMs, end, turned, main, i, back) else LyricRow(line.startMs, end, main, turned, i, back))
+            if (other == null) add(LyricRow(line.startMs, end, main, null, i, back))
+            else {
+                // Çevirinin parantezi de ayrılır: her dilin arka sesi kendi satırının altında durur, diller karışmaz.
+                val (turnedText, turnedBackText) = splitBack(LyricLine(line.startMs, other)).let { it.first.text to it.second?.text }
+                val turned = follow(turnedText, main, end)
+                val turnedBack = turnedBackText?.let { follow(it, back ?: main, end) }
+                fun under(low: LyricLine?, high: LyricLine?) = low?.takeIf { !it.text.equals(high?.text, ignoreCase = true) }
+                add(
+                    if (swapped) LyricRow(line.startMs, end, turned, main, i, turnedBack, under(back, turnedBack))
+                    else LyricRow(line.startMs, end, main, turned, i, back, under(turnedBack, back)),
+                )
+            }
         }
         else if (i < lines.lastIndex && end - line.startMs > 4_000) add(LyricRow(line.startMs, end, null))
     }
@@ -148,10 +160,6 @@ private fun MutableList<LyricWord>.join(startMs: Long, part: CharSequence) {
     if (text.isEmpty()) return
     if (text.isBlank()) this[lastIndex] = last().copy(text = last().text + " ") else add(LyricWord(startMs, text))
 }
-
-/** Çeviride arka ses aynen yinelenmişse yazılmaz; çevrildiyse parantezinde kalır. */
-private fun String.withoutEcho(back: LyricLine?): String =
-    if (back == null) this else replace(Regex("\\s*\\(([^)]*)\\)")) { if (it.groupValues[1].trim().equals(back.text, ignoreCase = true)) "" else it.value }.trim().ifEmpty { this }
 
 /** [text]'in kelimelerine [source]'un temposunu verir: harflerinin yarısı, asıl sözün yarısı söylenince geçilmiş olur. */
 internal fun follow(text: String, source: LyricLine, endMs: Long): LyricLine {
@@ -316,7 +324,10 @@ private fun Line(row: LyricRow, line: LyricLine, distance: Int, held: Boolean, m
         )
         row.back?.let { SubLine(it, row.endMs, glow, rest, distance, Modifier.padding(top = 2.dp), BackStyle, time) }
         AnimatedVisibility(row.translation != null, enter = fadeIn(tween(420)) + slideInVertically(Motion.defaultSpatial()) { -it / 2 }) {
-            row.translation?.let { SubLine(it, row.endMs, glow, rest, distance, Modifier.padding(top = 3.dp), MaterialTheme.typography.titleMedium.copy(lineHeight = 23.sp), time) }
+            Column {
+                row.translation?.let { SubLine(it, row.endMs, glow, rest, distance, Modifier.padding(top = 3.dp), MaterialTheme.typography.titleMedium.copy(lineHeight = 23.sp), time) }
+                row.translationBack?.let { SubLine(it, row.endMs, glow, rest, distance, Modifier.padding(top = 1.dp), MaterialTheme.typography.bodyMedium, time) }
+            }
         }
     }
 }

@@ -59,9 +59,9 @@ class RateProcessor : BaseAudioProcessor() {
 
 /**
  * Hazır karışımı yerine oturtur. Giden şarkı karışımın başına gelince onun örneklerinin yerine [Mix.sound] verilir;
- * bitince ses gelenin tam o örneğinden sürer. Gidenin kalanı ve gelenin karışımda çalınmış başı atılır; bunlar yarım
- * dakikayı bulur, çözücü bir çırpıda yetişemez ve ses boşalır. Bu yüzden atma karışımın ikinci yarısında, ses sürerken
- * yapılır: çıkışa yalnız duyulan kadar verilir, giriş çözücünün hızında tüketilir. Çalan şarkı da o yarıda gelene döner.
+ * bitince ses gelenin tam o örneğinden sürer. Gidenin kalanı ve gelenin karışımda çalınmış başı bir dakikayı bulur;
+ * çözülüp atılsa ses boşalır. Karışımın yarısında [SongRenderer] bunları çözmeden atlar ([leap]), yalnız çözücüye girmiş
+ * olanlar burada atılır. Çalan şarkı da o yarıda gelene döner.
  *
  * Karışım başka bir çözücüden geldiği için iki tarafta da yer, seslerin kendisi karşılaştırılarak bulunur. Gidenin
  * sesi karışımdakine benzemiyorsa hiç karıştırılmaz, şarkı olduğu gibi çalar.
@@ -88,11 +88,17 @@ class MixProcessor(
         private set
     private var passedSinceFlush = false
 
+    /** Hiç çözülmeden atlanan ses, bu akış başlarken; [SongBounds] verir. */
+    var leapt = 0L
+    private var counted = false
+
     private enum class Step { PASS, PLAY, DROP }
 
     private var step = Step.PASS
     private var now: ReadyMix? = null
     private var song: String? = null
+
+    private var ends = 0L
 
     /** Gelen karelerin şarkıdaki yeri. */
     private var place = 0L
@@ -105,6 +111,24 @@ class MixProcessor(
 
     /** Ses sürerken atılıyor: çözücü boş durmasın. Yalnız oynatma iş parçacığında. */
     val hurrying: Boolean get() = hurryAt >= 0
+
+    /**
+     * Atılacak ses çözülmeden geçilsin: [mediaId] şarkısında okunacak bir sonraki yer, µs. Gidenin kalanı bütünüyle atlanır;
+     * gelende yerin aranacağı ve çözücünün ısınacağı kadarı bırakılır. Atlanacak bir şey yoksa null.
+     */
+    fun leap(mediaId: String?): Long? {
+        val mixing = now?.takeIf { hurrying } ?: return null
+        return when (mediaId) {
+            null -> null
+            mixing.from -> A_DAY_US
+            mixing.to -> (mixing.mix.join * 1_000 / 48 - LEAP_ROOM_US).takeIf { it > LEAP_ROOM_US && live < 0 }
+            else -> null
+        }
+    }
+
+    /** Gidenin konumu, oynatıcı sıradakine geçsin diye bu kadar ileri alındı; ekranda duyulan yer bundan çıkarılır. */
+    @Volatile var aheadMs = 0L
+        private set
 
     /** Bu şarkıda bir kez denendi; yeri tutmadıysa bir daha denenmez. */
     private var refused = false
@@ -128,8 +152,10 @@ class MixProcessor(
         place = frame
     }
 
-    fun begin(mediaId: String?) {
+    /** [end] şarkının bittiği kare; bilinmiyorsa 0. */
+    fun begin(mediaId: String?, end: Long = 0) {
         val again = mediaId == song
+        ends = end
         song = mediaId
         placed = false
         refused = false
@@ -145,6 +171,8 @@ class MixProcessor(
         stop()
         dropped = 0
         droppedBefore = 0
+        leapt = 0
+        aheadMs = 0
         passedSinceFlush = false
         placed = false
         refused = false
@@ -165,12 +193,19 @@ class MixProcessor(
     override fun queueInput(inputBuffer: ByteBuffer) {
         val frames = inputBuffer.remaining() / 4
         if (frames == 0) return
-        passedSinceFlush = true
+        if (!passedSinceFlush) {
+            passedSinceFlush = true
+            dropped = leapt
+            counted = false
+        }
         val waiting = ready
         val mixing = now
         val arriving = mixing != null && step != Step.PASS && song == mixing.to
         // Gelenin ilk karesi: karışımın kalanı çalınca tam [Mix.join] noktasında olunacak.
-        if (arriving && dropped == 0L) dropped = mixing.mix.join - (mixing.mix.length - played).coerceAtLeast(0)
+        if (arriving && !counted) {
+            counted = true
+            dropped = leapt + mixing.mix.join - place - (mixing.mix.length - played).coerceAtLeast(0)
+        }
         // Gelenin yerine varıldıysa karışımın kalanı bir kerede verilir.
         val rest = if (arriving && step == Step.PLAY && place + frames >= mixing.mix.join - REACH) mixing.mix.length - played else 0
         val out = replaceOutputBuffer((frames + rest) * 4)
@@ -215,6 +250,13 @@ class MixProcessor(
         if (hurryAt < 0) {
             hurryAt = at + ROOM_MS
             hurryFrom = played
+            // Oynatıcı, çalan şarkının bitmesine on saniyeden çok varken sıradakini okumaya başlamaz; ses o kadar susardı.
+            // Giden burada bitmiş sayılır: konumu, çıkışta bekleyen ses duyulunca sonuna varacak kadar ileri alınır.
+            if (song == now?.from) {
+                val more = (ends - place - END_ROOM).coerceAtLeast(0)
+                dropped += more
+                aheadMs = more / 48
+            }
         }
         val heard = ((at - hurryAt) * 48 * speed).toLong()
         val behind = heard - (played - hurryFrom)
@@ -255,6 +297,7 @@ class MixProcessor(
             return
         }
         now = next
+        aheadMs = 0
         played = -(EARLY.toInt() + shift)
         live = -1
         step = Step.PLAY
@@ -336,6 +379,11 @@ class MixProcessor(
         const val EARLY = 4_800L
 
         const val ROOM_MS = 150L
+
+        /** Gidenin sonu geçilip gelen erkenden "çalıyor" görünmesin. */
+        const val END_ROOM = 14_400L
+        const val LEAP_ROOM_US = 1_000_000L
+        const val A_DAY_US = 86_400_000_000L
 
         /** Çözücüler arasındaki en büyük kayma: 65 milisaniye. */
         const val REACH = 3_100
