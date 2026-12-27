@@ -604,6 +604,14 @@ Eren yirmi seçenekten on ikisini seçti (1, 2, 3, 4, 5, 7, 12, 13, 15, 16, 17, 
 - **Sayfalar sekme başına tutulur** (`PageStacks`); aynı sekmeye yeniden basmak yığını boşaltır.
 - **Sayfa geçişi:** yeni sayfa kurulduktan iki kare sonra kayar; kayan sayfa `CompositingStrategy.Offscreen` ile tek resimdir, alttaki sayfanın bulanıklığı bir kez alınan küçük resimdir. Sayfa renkleri (`rememberListColors`) saklanır ve ilk gelişte akmadan yerine oturur. `rememberCoverShade` ve gezinmenin rengi çizerken okunur; şarkı değişince ekran yeniden kurulmaz.
 
+## 0.38.0: hazır kapaklar (27.12.2026)
+
+- **`CoverRecipe`** addan çıkar: dört katmanın numarası (0-249) ve renkler. Aynı ad her yerde, her açılışta aynı kapaktır; saklanmaz, yeniden hesaplanır. Parçalar elle çizilmiş 250 resim değildir: her katmanda 10 aile (öğede 25), kalanı ailenin sekiz ölçüsünün değişik değerleri. Ölçüler rastgele çekilmez, birbirinden uzak düşen bir diziden gelir.
+- **`LiveCover.kt`, `CoverShaders.kt`:** katmanlar üst üste, her biri yalnız kendi ailesini taşıyan küçük bir programla çizilir (55 program, bütün kapaklar paylaşır). Hepsi tek programdayken ekran kartının onu hazırlaması çok uzun sürüyordu. Saniyede 30 kare, 48 saniyelik döngü, bütün hızlar tam katı olduğundan eki görünmez. Satırdaki küçük kareler durur, çizgi ve parçacık çizmez.
+- **Kötü birleşim elenmez, çizimde önlenir:** adın altında aydınlık sınırlıdır (beyaz yazı karşıtlığı en az 3,5), dokulu zeminde sık çizgi geri çekilir, yivli zemin camın içinde düz geçişe döner, koyu sarı ve zeytin yakın temiz renge kayar.
+- Gerçek albüm ve şarkı kapaklarının yerine geçmez. Kullanıcının seçtiği kapak önceliklidir (`Playlist.own`); `ready_covers` ayarı kapalıysa listelerde yine şarkı kapakları durur.
+- Düzenleyicide "Hazır" zemin (`CoverPattern.READY`) tarifi katmanın yazısında saklar. Gölgelendirici yalnız ekran kartında çalıştığından kaydedilen resim `GraphicsLayer` ile çizilip okunur; kaydedilen kapak durur, hareket etmez.
+
 ## 0.37.0: kapak düzenleyici (27.12.2026)
 
 - **`ui/cover/`**: `Artwork` katmanların listesi ve kaydı, `ArtHistory` geri alma, `ArtworkDraw` çizim, `CoverStudio` ekran. Eski tek sayfalık tasarımın yerine geçti. `Page` değil, bütün ekranı kaplayan bir örtüdür: gezinme ve oynatıcı altında kalır.
@@ -736,7 +744,7 @@ Eren yirmi seçenekten on ikisini seçti (1, 2, 3, 4, 5, 7, 12, 13, 15, 16, 17, 
 - **Öneriler** (`catalog/Suggester`, `TasteRank`): dinleme geçmişinden sanatçı başına puan çıkar (30 günde yarılanır; bitirilen artırır, yarım dakikadan önce geçilen düşürür, beğeni ve takip kalıcı). En sevilen yedi sanatçının ve her gün değişen bir başkasının çevresi Deezer'ın sanatçı radyosundan alınır. Birden çok sevilenin çevresinde çıkan şarkı öne geçer; kitaplıktakiler, dinlenmişler ve sevilmeyen sanatçılar elenir; bir sanatçıdan en çok iki şarkı. Zar günden gelir: aynı gün aynı liste. Hesap telefondadır, dışarı yalnız sanatçı adı gider. İnternet yoksa raf görünmez, ana sayfanın geri kalanı beklemez.
 - **Sakin ve hareketli karışım** (`Mood`): ölçülmüş yükseklik ve güvenilen tempo, kitaplığın kendi ortalamasına göre. En az 24 ölçülmüş şarkı gerekir.
 - **Yeni çıkanlar karışımı:** katalog listesi `yeni-<albümler>`; sevilen sanatçıların son dört aydaki albümlerinden üçer şarkı.
-- **Hareketli kapak** (`ui/components/LiveCover`): on beş desen tek gölgelendiricide, 48 saniyelik döngüde; bütün hızlar döngünün tam katıdır, ek yeri görünmez. Bilgisayarda da aynı dosya.
+- **Hareketli kapak** (`ui/components/LiveCover`): desenler tek gölgelendiricide (0.38.0’dan beri addan çıkar, `CoverRecipe`), 48 saniyelik döngüde; bütün hızlar döngünün tam katıdır, ek yeri görünmez. Bilgisayarda da aynı dosya.
 - **Karşılama** (`ui/onboarding/WelcomeShow`): plak gerçek bir disk gibi hesaplanır (ışın ile yatık diskin kesişimi, oluklara dik yansıma). Saat yalnız çizimde okunur. Animasyonlar kapalıysa her sahne tek karedir ve bekleme yoktur.
 - **İndirme satırının kapağı** kitaplıktan gelir (`DownloadRow`): katalogdan listeye girmiş şarkının resim adresi yoktur.
 - **Türlerin sırası** (`radio/GenreTaste`): her sanatçının ağırlığı telefondaki şarkı sayısı ile dinlenme puanından; dili yerinden, türünden ya da şarkı adlarından; türü kayıtlı sanatçı bilgisinden anlaşılır. Tür bilinmiyorsa yalnız dilin payı kullanılır. Ana sayfa, arama, mix sayfası ve araba aynı sırayı kullanır. Şarkıların beşte ikisinden azı Türkçeyse dünya listeleri Türkiye listelerinin önüne geçer. Hesap internetsizdir.

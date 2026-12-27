@@ -11,14 +11,18 @@ import kotlin.math.sin
  * Hazır kapak: üst üste dört katman, her birinden [MANY] çeşit. Ad neyse kapak odur: aynı ad her yerde, her açılışta aynı
  * kapağı alır. Kapalı katman [OFF]. [hue] 0-1 renk çemberindeki yer, [scheme] renklerin birbirine uzaklığı.
  */
-data class CoverRecipe(val ground: Int, val line: Int, val element: Int, val speck: Int, val hue: Float, val scheme: Int, val light: Float) {
+data class CoverRecipe(
+    val ground: Int, val line: Int, val element: Int, val speck: Int, val hue: Float, val scheme: Int, val light: Float,
+    /** Yalnız düzenleyicide değişir: çizginin ve parçacığın gücü, öğenin boyu; 0-1. */
+    val lineForce: Float = 1f, val speckForce: Float = 1f, val elementSize: Float = 0.5f,
+) {
     /** Koyu zemin, ana renk, eşi, ışık. */
     val colors: List<Int> by lazy(LazyThreadSafetyMode.NONE) { palette(hue, scheme, light) }
 
     /** Öğesi seçilmiş [kind] olsun; çeşidi adın verdiği gibi kalır. */
     fun shaped(kind: Int): CoverRecipe = copy(element = element / ELEMENTS * ELEMENTS + kind)
 
-    fun save(): String = listOf(ground, line, element, speck, hue, scheme, light).joinToString("_")
+    fun save(): String = listOf(ground, line, element, speck, hue, scheme, light, lineForce, speckForce, elementSize).joinToString("_")
 
     companion object {
         const val MANY = 250
@@ -35,10 +39,10 @@ data class CoverRecipe(val ground: Int, val line: Int, val element: Int, val spe
         }
 
         fun restore(text: String): CoverRecipe? {
-            val p = text.split('_').takeIf { it.size == 7 } ?: return null
+            val p = text.split('_').takeIf { it.size == 10 } ?: return null
             fun part(i: Int) = p[i].toIntOrNull()?.takeIf { it in OFF until MANY }
             fun unit(i: Int) = p[i].toFloatOrNull()?.takeIf { it in 0f..1f }
-            return CoverRecipe(part(0) ?: return null, part(1) ?: return null, part(2) ?: return null, part(3) ?: return null, unit(4) ?: return null, p[5].toIntOrNull()?.takeIf { it in SCHEMES.indices } ?: return null, unit(6) ?: return null)
+            return CoverRecipe(part(0) ?: return null, part(1) ?: return null, part(2) ?: return null, part(3) ?: return null, unit(4) ?: return null, p[5].toIntOrNull()?.takeIf { it in SCHEMES.indices } ?: return null, unit(6) ?: return null, unit(7) ?: return null, unit(8) ?: return null, unit(9) ?: return null)
         }
 
         /**

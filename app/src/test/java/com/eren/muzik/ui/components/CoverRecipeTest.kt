@@ -51,9 +51,9 @@ class CoverRecipeTest {
     @Test
     fun `kayit geri gelir, bozugu alinmaz`() {
         names.take(200).forEach { assertEquals(it, CoverRecipe.restore(it.save())) }
-        val off = names[0].copy(line = CoverRecipe.OFF)
+        val off = names[0].copy(line = CoverRecipe.OFF, speckForce = 0.3f, elementSize = 0.8f)
         assertEquals(off, CoverRecipe.restore(off.save()))
-        listOf("", "1_2_3", "250_1_1_1_0.5_1_0.5", "1_1_1_1_1.5_1_0.5", "1_1_1_1_0.5_9_0.5", "a_1_1_1_0.5_1_0.5", "1_1_1_1_NaN_1_0.5").forEach { assertNull(it, CoverRecipe.restore(it)) }
+        listOf("", "1_2_3", "250_1_1_1_0.5_1_0.5_1_1_1", "1_1_1_1_1.5_1_0.5_1_1_1", "1_1_1_1_0.5_9_0.5_1_1_1", "a_1_1_1_0.5_1_0.5_1_1_1", "1_1_1_1_NaN_1_0.5_1_1_1", "1_1_1_1_0.5_1_0.5_1_1_2").forEach { assertNull(it, CoverRecipe.restore(it)) }
     }
 
     @Test

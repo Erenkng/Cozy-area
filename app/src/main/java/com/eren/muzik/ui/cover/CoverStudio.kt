@@ -640,6 +640,9 @@ private fun ReadySettings(recipe: CoverRecipe, studio: Studio, onChange: (CoverR
         }
     }
     Percent(R.string.ready_hue, recipe.hue, studio) { onChange(recipe.copy(hue = it), "ton") }
+    if (recipe.element != CoverRecipe.OFF) Percent(R.string.ready_element_size, recipe.elementSize, studio) { onChange(recipe.copy(elementSize = it), "öğe boyu") }
+    if (recipe.line != CoverRecipe.OFF) Percent(R.string.ready_line_force, recipe.lineForce, studio) { onChange(recipe.copy(lineForce = it), "çizgi gücü") }
+    if (recipe.speck != CoverRecipe.OFF) Percent(R.string.ready_speck_force, recipe.speckForce, studio) { onChange(recipe.copy(speckForce = it), "parçacık gücü") }
 }
 
 /** Desen zeminle aynı renkse görünmez; o zaman ilk farklı renk. */

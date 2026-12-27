@@ -317,6 +317,9 @@
     <string name="ready_before">%1$s: önceki</string>
     <string name="ready_next">%1$s: sonraki</string>
     <string name="ready_random">%1$s: rastgele</string>
+    <string name="ready_element_size">Öğenin boyu</string>
+    <string name="ready_line_force">Çizginin gücü</string>
+    <string name="ready_speck_force">Parçacığın gücü</string>
     <string name="ready_hue">Renk tonu</string>
     <string name="news_ready">Her adın kendi kapağı.</string>
     <string name="news_ready_text">Listeler, mix’ler ve kapağı olmayan şarkılar adlarından çıkan, kendine özgü hareketli bir kapak aldı.</string>
