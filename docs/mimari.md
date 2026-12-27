@@ -615,7 +615,7 @@ Eren yirmi seçenekten on ikisini seçti (1, 2, 3, 4, 5, 7, 12, 13, 15, 16, 17, 
 
 ## 0.38.0: hazır kapaklar (27.12.2026)
 
-- **`CoverRecipe`** addan çıkar: dört katmanın numarası (0-249) ve renkler. Aynı ad her yerde, her açılışta aynı kapaktır; saklanmaz, yeniden hesaplanır. Parçalar elle çizilmiş 250 resim değildir: her katmanda 10 aile (öğede 25), kalanı ailenin sekiz ölçüsünün değişik değerleri. Ölçüler rastgele çekilmez, birbirinden uzak düşen bir diziden gelir.
+- **`CoverRecipe`** addan çıkar: katmanların numarası (0-249) ve renkler. 0.39.1’den beri addan çıkan kapakta öğe (ay, bulut, plak gibi biçimler) yoktur; Eren istemedi. Öğe yalnız düzenleyicide elle açılır. Aynı ad her yerde, her açılışta aynı kapaktır; saklanmaz, yeniden hesaplanır. Parçalar elle çizilmiş 250 resim değildir: her katmanda 10 aile (öğede 25), kalanı ailenin sekiz ölçüsünün değişik değerleri. Ölçüler rastgele çekilmez, birbirinden uzak düşen bir diziden gelir.
 - **`LiveCover.kt`, `CoverShaders.kt`:** katmanlar üst üste, her biri yalnız kendi ailesini taşıyan küçük bir programla çizilir (55 program, bütün kapaklar paylaşır). Hepsi tek programdayken ekran kartının onu hazırlaması çok uzun sürüyordu. Saniyede 30 kare, 48 saniyelik döngü, bütün hızlar tam katı olduğundan eki görünmez. Satırdaki küçük kareler durur, çizgi ve parçacık çizmez.
 - **Kötü birleşim elenmez, çizimde önlenir:** adın altında aydınlık sınırlıdır (beyaz yazı karşıtlığı en az 3,5), dokulu zeminde sık çizgi geri çekilir, yivli zemin camın içinde düz geçişe döner, koyu sarı ve zeytin yakın temiz renge kayar.
 - Gerçek albüm ve şarkı kapaklarının yerine geçmez. Kullanıcının seçtiği kapak önceliklidir (`Playlist.own`); `ready_covers` ayarı kapalıysa listelerde yine şarkı kapakları durur.

@@ -333,7 +333,7 @@ float shapeOf(float2 p) {
     }
     if (KIND < 8.5) { float2 q = abs(p); return max(q.x * 0.866 + q.y * 0.5, q.y) - 0.76; }
     if (KIND < 9.5) return melted(box2(p, float2(0.76, 0.22), 0.20), box2(p, float2(0.22, 0.76), 0.20), 0.14);
-    if (KIND < 10.5) return max(length(p) - 0.80, 0.62 - length(p - float2(0.38, -0.18)));
+    if (KIND < 10.5) return -melted(0.80 - length(p), length(p - float2(0.38, -0.18)) - 0.62, 0.07);
     if (KIND < 11.5) { float y = clamp((p.y + 0.78) / 1.16, 0.0, 1.0); return melted(length(p - float2(0.0, 0.26)) - 0.52, seg(p, float2(0.0, -0.72), float2(0.0, 0.1)) - 0.07 - 0.42 * y, 0.12); }
     if (KIND < 12.5) {
         float d = min(length((p - float2(-0.44, 0.52)) * float2(0.9, 1.1)) - 0.24, length((p - float2(0.42, 0.38)) * float2(0.9, 1.1)) - 0.24);

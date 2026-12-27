@@ -59,7 +59,7 @@ import kotlin.math.sin
 val LocalMaking = compositionLocalOf<String?> { null }
 
 /**
- * Mix'in kapağı: adının hazır kapağı. [picture] verilirse öğenin yerinde, sağ alt köşeden doğan plak durur; içi sanatçının
+ * Mix'in kapağı: adının hazır kapağı. [picture] verilirse sağ alt köşeden plak doğar; içi sanatçının
  * ya da şarkının resmidir. Hazırlanırken ([working]) plak döner, kenarı parlar.
  */
 @Composable
@@ -67,7 +67,7 @@ fun MixCard(name: String, note: String?, modifier: Modifier, working: Boolean = 
     val source = remember { MutableInteractionSource() }
     val turn = spin(working)
     val plated = working || picture != null
-    val recipe = remember(name, plated) { CoverRecipe.of(name).let { if (plated) it.copy(element = CoverRecipe.OFF) else it } }
+    val recipe = remember(name) { CoverRecipe.of(name) }
     val paint = remember(recipe) { recipe.paint() }
     BoxWithConstraints(modifier.pressScale(source, 0.96f).snowyCard(name, 26.dp, 9.dp).clip(RoundedCornerShape(26.dp)).readyCover(recipe, titled = true).clickable(source, null, role = Role.Button, onClick = onClick)) {
         val wide = maxWidth > maxHeight * 1.25f

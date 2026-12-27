@@ -19,9 +19,6 @@ data class CoverRecipe(
     /** Koyu zemin, ana renk, eşi, ışık. */
     val colors: List<Int> by lazy(LazyThreadSafetyMode.NONE) { palette(hue, scheme, light) }
 
-    /** Öğesi seçilmiş [kind] olsun; çeşidi adın verdiği gibi kalır. */
-    fun shaped(kind: Int): CoverRecipe = copy(element = element / ELEMENTS * ELEMENTS + kind)
-
     fun save(): String = listOf(ground, line, element, speck, hue, scheme, light, lineForce, speckForce, elementSize).joinToString("_")
 
     companion object {
@@ -31,11 +28,11 @@ data class CoverRecipe(
         /** Bir katmanın kaç ailesi var; kalanı aynı ailenin başka ölçüleri. */
         const val FAMILIES = 10
         const val ELEMENTS = 25
-        const val HEART = 4
 
+        /** Addan çıkan kapakta öğe (ay, bulut, plak gibi) yoktur; yalnız düzenleyicide elle açılır. */
         fun of(name: String): CoverRecipe {
             val dice = Dice(TextKey.norm(name))
-            return CoverRecipe(dice.next(MANY), dice.next(MANY), dice.next(MANY), dice.next(MANY), dice.next(1_000) / 1_000f, dice.next(SCHEMES.size), dice.next(1_000) / 1_000f)
+            return CoverRecipe(dice.next(MANY), dice.next(MANY), OFF.also { dice.next(MANY) }, dice.next(MANY), dice.next(1_000) / 1_000f, dice.next(SCHEMES.size), dice.next(1_000) / 1_000f)
         }
 
         fun restore(text: String): CoverRecipe? {

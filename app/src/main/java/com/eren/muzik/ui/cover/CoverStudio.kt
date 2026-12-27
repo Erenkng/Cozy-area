@@ -616,7 +616,8 @@ private fun LayerSettings(studio: Studio, layer: Layer, kit: ArtKit, onPhoto: ()
 private fun ReadySettings(recipe: CoverRecipe, studio: Studio, onChange: (CoverRecipe, String?) -> Unit) {
     val haptics = rememberHaptics()
     Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), Arrangement.spacedBy(8.dp)) {
-        fun fresh() = CoverRecipe.of(Random.nextLong().toString())
+        // Öğe kapalıysa karıştırınca da kapalı kalır.
+        fun fresh() = CoverRecipe.of(Random.nextLong().toString()).let { if (recipe.element == CoverRecipe.OFF) it else it.copy(element = Random.nextInt(CoverRecipe.MANY)) }
         Pill(stringResource(R.string.ready_shuffle), true) { haptics.click(); onChange(fresh(), null) }
         Pill(stringResource(R.string.ready_colors), false) { haptics.click(); fresh().let { onChange(recipe.copy(hue = it.hue, scheme = it.scheme, light = it.light), null) } }
     }

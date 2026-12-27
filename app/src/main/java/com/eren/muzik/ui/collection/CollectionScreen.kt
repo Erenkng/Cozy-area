@@ -112,7 +112,7 @@ fun CollectionScreen(
     // Kapağı seçilmemiş listenin sayfası da raftaki hazır kapağını taşır.
     val albumCover = ref.type == CollectionType.ALBUM && all.any { !it.coverKey.isNullOrEmpty() }
     val ready = if (!LocalReadyCovers.current || ownCover != null || albumCover || title.isEmpty() || list == null) null
-    else remember(title) { CoverRecipe.of(title).let { if (ref.type == CollectionType.LIKED) it.shaped(CoverRecipe.HEART) else it } }
+    else remember(title) { CoverRecipe.of(title) }
     val found = rememberListColors(remember(keys) { keys.map(covers.small) })
     val colors = ready?.let { remember(it) { readyListColors(it.paint()) } } ?: found
 

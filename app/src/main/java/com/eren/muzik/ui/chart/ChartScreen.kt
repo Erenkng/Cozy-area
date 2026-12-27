@@ -97,7 +97,8 @@ fun ChartScreen(
     // Fotoğraf ekranı enine kaplar; katalogdaki en büyüğü istenir.
     val photo by produceState<File?>(null, list?.coverUrl) { value = if (isArtist || isAlbum) (list?.coverUrl ?: loaded.chart?.second?.firstOrNull()?.thumbnail)?.let { viewModel.thumbnail(it.replace("500x500", "1000x1000")) } else null }
     // Bize özel karışımların kapağı sayfanın içinde de hareket eder.
-    val style = list?.title?.takeIf { "/${DeezerCatalog.DISCOVERY}" in id || "/${DeezerCatalog.NEWS}" in id }?.let { name -> remember(name) { CoverRecipe.of(name) } }
+    // Bu ikisi katalogdan adsız gelir; kapak, ekranda ve ana sayfadaki kartta yazan addan çıkar.
+    val style = list?.takeIf { "/${DeezerCatalog.DISCOVERY}" in id || "/${DeezerCatalog.NEWS}" in id }?.shownTitle()?.let { name -> remember(name) { CoverRecipe.of(name) } }
     val colors = style?.let { remember(it) { readyListColors(it.paint()) } } ?: rememberListColors(photo?.let(::listOf) ?: files)
     val shelf by produceState<ArtistShelf?>(null, id) { value = if (isArtist) viewModel.artistShelf(id) else null }
     val followed by viewModel.followed.collectAsStateWithLifecycle()

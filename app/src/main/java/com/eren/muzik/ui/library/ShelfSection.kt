@@ -195,7 +195,7 @@ private fun songs(count: Int) = pluralStringResource(R.plurals.song_count, count
 private fun Art(item: ShelfItem, modifier: Modifier, large: Boolean) {
     val entry = item.entry
     when {
-        entry == null -> if (LocalReadyCovers.current) ReadyArt(item.title, modifier, moving = large, heart = item.key == "liked") else Box(
+        entry == null -> if (LocalReadyCovers.current) ReadyArt(item.title, modifier, moving = large) else Box(
             modifier.clip(CoverShape).background(if (item.key == "liked") Brand else MaterialTheme.colorScheme.surfaceContainerHighest), Alignment.Center,
         ) { Icon(painterResource(checkNotNull(item.icon)), null, Modifier.fillMaxSize(0.42f), tint = if (item.key == "liked") BrandInk else Color.White) }
         entry.type == CollectionType.PLAYLIST -> Collage(entry.title, entry.own, entry.covers, modifier, large, CoverShape)
