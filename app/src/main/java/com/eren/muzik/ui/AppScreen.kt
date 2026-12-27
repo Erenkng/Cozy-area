@@ -772,9 +772,11 @@ fun AppScreen(
                                             }
                                             is Page.YouTubeList -> PlaylistImportScreen(
                                                 page.id, youTube, ::goBack,
-                                                onPlay = { list -> list.firstOrNull { it.available }?.let { youTube.play(list, it, page.id) } },
+                                                onPlay = { list, video -> youTube.play(list, video, page.id) },
                                                 onShuffle = { youTube.shuffle(it, page.id) },
-                                                onDownload = { download(it); goBack() },
+                                                onMore = { openVideo = OpenVideo(it.id, it, null) },
+                                                onDownload = ::download,
+                                                swipe = videoSwipe,
                                             )
                                             Page.Sources -> SourcesScreen(::goBack)
                                             Page.Sound -> SoundScreen(::goBack, onBass = { open(Page.Bass) })

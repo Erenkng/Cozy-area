@@ -2933,6 +2933,7 @@
     <string name="open_youtube">YouTube’da aç</string>
     <string name="open_whole_list">Listenin tamamı</string>
     <string name="youtube_list">YouTube listesi</string>
+    <string name="list_choose">Seçip indir</string>
     <string name="select_all">Tümünü seç</string>
     <string name="select_none">Seçimi kaldır</string>
     <string name="download_selected">%1$d video ekle · %2$s</string>
