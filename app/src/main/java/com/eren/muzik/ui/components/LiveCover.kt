@@ -1,12 +1,8 @@
 package com.eren.muzik.ui.components
 
+import androidx.compose.runtime.LaunchedEffect
+import com.eren.muzik.ui.motion.flowFrame
 import android.graphics.RuntimeShader
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.padding
@@ -106,9 +102,12 @@ val MixKind.cover: CoverStyle get() = when (this) {
 
 /** Saniye. Bütün hareketler bu sürede kendi başına döner ki başa sarınca sıçramasın; animasyonlar kapalıyken durur. */
 @Composable
-private fun rememberCoverClock(): State<Float> =
-    if (Motion.enabled) rememberInfiniteTransition(label = "kapak").animateFloat(0f, LOOP, infiniteRepeatable(tween((LOOP * 1_000).toInt(), easing = LinearEasing), RepeatMode.Restart), label = "kapak saati")
-    else remember { mutableFloatStateOf(7f) }
+private fun rememberCoverClock(): State<Float> {
+    val clock = remember { mutableFloatStateOf(if (Motion.enabled) System.nanoTime() / 1_000_000 % (LOOP * 1_000).toLong() / 1_000f else 7f) }
+    // Saat telefonun kendi saatidir: yan yana duran kapaklar aynı karede yenilenir.
+    LaunchedEffect(Unit) { while (Motion.enabled) flowFrame(33) { clock.floatValue = it % (LOOP * 1_000).toLong() / 1_000f } }
+    return clock
+}
 
 /** [style] desenini çizer. [fade] verilirse alt kısım o renge iner: listenin sayfasında başlığın arkası. */
 @Composable

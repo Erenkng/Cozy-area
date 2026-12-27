@@ -140,7 +140,7 @@ class MediaStoreImporter(private val context: Context, private val library: Libr
     }
 
     private companion object {
-        const val FOLDER = "Music/Muzik"
+        const val FOLDER = com.eren.muzik.data.FOLDER
         const val TOLERANCE_MS = 2_000
         const val SPARE_BYTES = 5_000_000L
     }

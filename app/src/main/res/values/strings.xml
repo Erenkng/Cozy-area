@@ -34,6 +34,7 @@
     <string name="queue_now">Şimdi</string>
     <string name="queue_user">Sıraya eklediklerin</string>
     <string name="queue_context">%1$s listesinden</string>
+    <string name="queue_topic">%1$s · %2$s</string>
     <string name="queue_end">Sırada başka şarkı yok</string>
     <string name="remove_from_queue">%1$s: sıradan çıkar</string>
     <string name="added_to_queue">Sıraya eklendi</string>
@@ -186,24 +187,116 @@
     <string name="show_news">Yenilikleri göster</string>
     <string name="news_new">Yeni, %1$d / %2$d</string>
     <string name="news_skip">Geç</string>
+    <string name="news_all">Neler yeni</string>
+    <plurals name="news_all_text">
+        <item quantity="one">%1$d yenilik. İstediğine dokun ya da sırayla bak.</item>
+        <item quantity="other">%1$d yenilik. İstediğine dokun ya da sırayla bak.</item>
+    </plurals>
+    <string name="news_look">Sırayla bak</string>
+    <string name="news_mixer">Gerçek DJ gibi geçiş.</string>
+    <string name="news_mixer_text">Karıştırma motoru baştan yazıldı. İki şarkıyı da dinler, nerede ve nasıl bağlayacağına ona göre karar verir.</string>
+    <string name="news_mood">DJ’in duygusu senden.</string>
+    <string name="news_mood_text">Nasıl hissettiğini seç, DJ ona göre çalsın. Hüzünlü bir gece mi, neşeli bir sabah mı?</string>
+    <string-array name="news_mood_points">
+        <item>On iki duygu|Enerjikten melankoliğe, huzurludan karanlığa.</item>
+        <item>Harmanla|Üçe kadar seç, ikisinin payını kaydırarak ayarla.</item>
+        <item>Konusu sırada yazar|DJ’in o an ne çaldığını sırada da görürsün.</item>
+    </string-array>
+    <string name="news_search">Aradığın en başta.</string>
+    <string name="news_search_text">Şarkının aslı ve en çok dinleneni önce gelir. Karaoke, taklit ve remiksler arkada kalır.</string>
+    <string name="news_library">Kitaplığın toplandı.</string>
+    <string name="news_library_text">Üstte arama, dört sabit kutu, altında listelerin ve albümlerin.</string>
+    <string name="news_smooth">Daha hafif, aynı güzellikte.</string>
+    <string name="news_smooth_text">Akan zeminler daha az işle çizilir. Kaydırma ve geçişler ekranın hızında kalır.</string>
+    <string name="news_small">Ufak ama her gün.</string>
+    <string name="news_small_text">Sık karşına çıkan üç şeyi düzelttik.</string>
+    <string-array name="news_mixer_points">
+        <item>İki ses üst üste binmez|Geçiş için sözlerin sustuğu yeri arar.</item>
+        <item>Ton kaymaz|Hızlar eşitlenirken şarkının perdesi aynı kalır.</item>
+        <item>DJ sırayı da düşünür|Çaldıklarını hızı ve tonu uyacak biçimde dizer.</item>
+    </string-array>
+    <string-array name="news_search_points">
+        <item>Yazım hatasını anlar|Eksik ya da yanlış harfle de bulur.</item>
+        <item>Nasıl yazarsan yaz|Önce sanatçı, önce şarkı ya da adın yarısı.</item>
+        <item>Yalnız sanatçıyı yaz|En çok dinlenen şarkıları başa gelir.</item>
+    </string-array>
+    <string-array name="news_library_points">
+        <item>İndirilenler|İndirdiğin her şarkı kendiliğinden burada, listeye eklemen gerekmez.</item>
+        <item>Kitaplıkta arama|Şarkı, albüm, sanatçı ve listelerin tek kutuda.</item>
+        <item>Eski görünüm duruyor|Yukarıdaki süzgeçlerden birini seçince açılır.</item>
+    </string-array>
+    <string-array name="news_smooth_points">
+        <item>Otomatik|Telefon ısınınca ya da takılınca kendisi hafifler.</item>
+        <item>Animasyonlar kapanmaz|Hafif’te bile hepsi yerinde, daha az işle çizilir.</item>
+        <item>Yeri|Ayarlar, Performans.</item>
+    </string-array>
+    <string-array name="news_small_points">
+        <item>Kulaklığın adı hemen gelir|Oynatıcı açıkken takınca da.</item>
+        <item>İndir ve kur|Güncelleme inince kurulumu kendisi başlatır.</item>
+        <item>Karıştırılıyor yazısı|Artık süre çizgisinin altında, küçük bir hapta.</item>
+    </string-array>
+    <string-array name="news_winter_points">
+        <item>Kar birikir|Düğmelerin ve kartların üstünde; dokununca silkelenir.</item>
+        <item>Günün hediyesi|Ağacın altından her gün unuttuğun bir şarkı.</item>
+        <item>Kapatmak istersen|Ayarlar, Görünüm.</item>
+    </string-array>
+    <string-array name="news_for_you_points">
+        <item>Dinlediğin gibi|Diline ve türüne göre değişir.</item>
+        <item>Her gün yeni|Karışımlar kendini yeniler.</item>
+        <item>Yaşayan kapaklar|Her karışımın kendi hareketi var.</item>
+    </string-array>
+    <string-array name="news_touch_points">
+        <item>Yaklaştırman yeter|İki telefonun arkasını birbirine getir.</item>
+        <item>Şarkı ya da liste|Ne paylaşacağını sen seçersin.</item>
+        <item>NFC açık olmalı|İki telefonda da.</item>
+    </string-array>
+    <string-array name="news_car_points">
+        <item>Tek dokunuşla|DJ, mix ve listelerin büyük kartlarda.</item>
+        <item>Sesinle|Araçtayken adını söyleyip çaldırabilirsin.</item>
+        <item>Bir kerelik ayar|Adımları Ayarlar, Diğer’de.</item>
+    </string-array>
+    <string-array name="news_radio_points">
+        <item>Şarkıdan ya da türden|Beğendiğin bir şey yeter.</item>
+        <item>Bitmez|Sona yaklaşınca yenilerini ekler.</item>
+        <item>Aklındakini yaz|Bir his ya da bir cümle de olur.</item>
+    </string-array>
+    <string-array name="news_glass_points">
+        <item>Altı görünür|Kapaklar camın altından süzülür.</item>
+        <item>Basılı tut|Şarkı öne çıkar, gerisi bulanıklaşır.</item>
+        <item>Yer açar|Aşağı inerken gezinme küçülür.</item>
+    </string-array>
+    <string-array name="news_dj_points">
+        <item>Seni tanır|Neyi ne zaman dinlediğine bakar.</item>
+        <item>Havayı değiştir|Tek dokunuşla başka bir bölüme geçer.</item>
+        <item>İste|Ne duymak istediğini yaz, ona göre çalsın.</item>
+    </string-array>
+    <string-array name="news_lyric_points">
+        <item>Kelime kelime|Söylenen yer parlayarak ilerler.</item>
+        <item>Satıra dokun|Şarkı oraya gider.</item>
+        <item>Çeviri de ilerler|Asıl sözle aynı anda, ışıkla.</item>
+    </string-array>
+    <string-array name="news_lanes">
+        <item>Davul</item>
+        <item>Bas</item>
+        <item>Ezgi</item>
+        <item>Ses</item>
+    </string-array>
+    <string name="news_search_song">Gece Yarısı</string>
+    <string name="news_search_artist">Deniz Kaya</string>
+    <string name="news_small_speaker">Telefon hoparlörü</string>
+    <string name="news_small_headphones">Kulaklığın bağlandı</string>
     <string name="news_glass">Her şey camdan.</string>
     <string name="news_glass_text">Altından geçen kapaklar süzülür. Şarkıya basılı tut, gerisi bulanıklaşsın.</string>
     <string name="news_dj">DJ’in yeni hali.</string>
     <string name="news_dj_text">Neyi ne zaman dinlediğine bakıp çalar, arada iki laf eder. Ana ekrandaki kartından başlat.</string>
     <string name="news_for_you">Her gün senin için.</string>
     <string name="news_for_you_text">Ana sayfa, dinlediklerine göre hiç duymadığın şarkılar seçer. Karışımlarının kapakları da artık yaşıyor.</string>
-    <string name="news_pc">Bilgisayarda da Müzik.</string>
-    <string name="news_pc_text">Windows için ayrı bir uygulama. Beğenilerin ve listelerin ev ağından geçer, telefonun da kumanda olur. Ayarlar, Bilgisayar’dan eşleş.</string>
     <string name="news_car">Arabada da Müzik.</string>
     <string name="news_car_text">Android Auto’da DJ, mix ve listelerin tek dokunuşla başlar, sesinle de çaldırabilirsin. Görünmesi için bir kerelik adımlar Ayarlar, Diğer’de.</string>
     <string name="news_touch">Dokundur, iki plak birleşsin.</string>
     <string name="news_touch_text">Karşının plağı üstten damla gibi süzülür, seninkiyle dönüp birleşir. Paylaşmak için iki telefonun arkasını yaklaştırman yeter.</string>
     <string name="news_radio">Tek dokunuşla bitmeyen mix.</string>
     <string name="news_radio_text">Bir şarkıdan, bir türden ya da aklındakinden. YouTube benzerlerini bulur, sona gelince yenilerini ekler. YouTube listeleri de aramada.</string>
-    <string name="news_mixing">Geçişi artık görüyorsun.</string>
-    <string name="news_mixing_text">Şarkılar karışırken yazı birinin renginden ötekine akar, kapak da onunla değişir. Geçişten sonra ses artık duraklamaz.</string>
-    <string name="news_mix">Şarkılar birbirine karışır.</string>
-    <string name="news_mix_text">Biten şarkı sıradakine vuruşu vuruşuna geçer, çevrimiçi olanlar da. Ses ayarlarından kapatabilirsin.</string>
     <string name="news_lyric">Söz, kapağın altında.</string>
     <string name="news_lyric_text">Söylenen satır oynatıcıda akar. Dokununca bütün söz açılır.</string>
     <string-array name="news_dj_lines">
@@ -320,7 +413,7 @@
 
     <!-- Liste aktarma -->
     <string name="part_look">Alt çubuk, kaydırmalar, karşılama</string>
-    <string name="part_player">Canlı kapak, ekolayzır, çalma hızı</string>
+    <string name="part_player">Vuruşla hareket, ekolayzır, çalma hızı</string>
     <string name="part_lyrics">Bulma, çeviri, diller</string>
     <string name="part_online_title">Çevrimiçi ve indirme</string>
     <string name="part_online">Ses kalitesi, mobil veri</string>
@@ -493,6 +586,20 @@
     <string name="gift_tomorrow">Yarın kutuda başka bir şarkı var.</string>
     <string name="news_winter">Yılbaşı geldi.</string>
     <string name="news_winter_text">Kar yağar, ışıklar müzikle parlar, ağacın altında her gün bir hediye bekler. Gece yarısı ekrana bak. Kapatmak istersen: Ayarlar, Görünüm.</string>
+    <string name="settings_performance">Performans</string>
+    <string name="part_performance">Görsel efektlerin ağırlığı</string>
+    <string name="effects">Görsel efektler</string>
+    <string name="effects_auto">Otomatik</string>
+    <string name="effects_auto_detail">Akıcılığa ve ısınmaya bakıp kendisi seçer. Önerilen.</string>
+    <string name="effects_full">Tam</string>
+    <string name="effects_full_detail">Akan zeminler en yumuşak haliyle.</string>
+    <string name="effects_balanced">Dengeli</string>
+    <string name="effects_balanced_detail">Görüntü aynı, akan zeminler biraz seyrek çizilir.</string>
+    <string name="effects_light">Hafif</string>
+    <string name="effects_light_detail">Bütün efektler yerinde kalır, daha az işle çizilir. Isınan ya da takılan telefon için.</string>
+    <string name="effects_now">şu an %1$s</string>
+    <string name="effects_note">Hiçbir animasyon kapanmaz. Kaydırma ve sayfa geçişleri her seçimde ekranın hızında kalır; değişen, arkada akan renklerin ne kadar sık ve ne kadar ince çizildiğidir.</string>
+    <string name="effects_frames">Son saniyelerde karelerin %%%1$d kadarı zamanında çizildi.</string>
     <string name="snow_winter">Kışın</string>
     <string name="snow_always">Hep</string>
     <string name="snow_never">Hiç</string>
@@ -1745,6 +1852,22 @@
         <item>Yıl %2$d. O günden beri %1$s.</item>
         <item>Tanıyanlara hatırlatma: %1$s, başlangıç yılı %2$d.</item>
     </string-array>
+    <string name="mood_energetic">Enerjik</string>
+    <string name="mood_party">Eğlenceli</string>
+    <string name="mood_happy">Neşeli</string>
+    <string name="mood_romantic">Romantik</string>
+    <string name="mood_calm">Sakin</string>
+    <string name="mood_focus">Odak</string>
+    <string name="mood_sad">Hüzünlü</string>
+    <string name="mood_melancholic">Melankolik</string>
+    <string name="mood_peaceful">Huzurlu</string>
+    <string name="mood_dark">Karanlık</string>
+    <string name="mood_night">Gece</string>
+    <string name="mood_nostalgic">Nostaljik</string>
+    <string name="mood_apply">Bu duyguyla çal</string>
+    <string name="mood_clear">Duyguyu kaldır</string>
+    <string name="mood_mix">İkisinin payı</string>
+    <string name="mood_share">%1$s yüzde %2$d, %3$s yüzde %4$d</string>
     <string name="dj_title_now">Bu saatlerde</string>
     <string name="dj_title_repeat">Elinden düşmeyenler</string>
     <string name="dj_title_throwback">Özlediklerin</string>
@@ -1888,14 +2011,15 @@
     <string name="update_latest">En yeni sürüm kurulu: %1$s</string>
     <string name="update_loading">%1$s iniyor, yüzde %2$d</string>
     <string name="update_found">%1$s çıktı</string>
-    <string name="update_download">İndirmek için dokun, %1$d MB</string>
+    <string name="update_download">İndirip kurmak için dokun, %1$d MB. Kurulurken müzik durur, uygulama kapanır.</string>
     <string name="update_ready">%1$s hazır</string>
     <string name="update_install">Kur</string>
+    <string name="update_get">İndir ve kur</string>
     <string name="update_installing">Kuruluyor</string>
     <string name="update_restart_note">Kurulurken müzik durur, uygulama kapanır.</string>
     <string name="update_offline">Bakılamadı. İnternet bağlantını kontrol et.</string>
     <string name="update_failed">İnen dosya doğrulanamadı, kurulmadı.</string>
-    <string name="update_allow">Android önce Müzik’in uygulama kurmasına izin vermeni istiyor. Açılan sayfada izni aç, geri dönüp yeniden Kur’a dokun.</string>
+    <string name="update_allow">Android önce Müzik’in uygulama kurmasına izin vermeni istiyor. Açılan sayfada izni aç ve geri dön; kurulum kendiliğinden başlar.</string>
     <string name="transfer_title">Listeni getir</string>
     <string name="transfer_short">Listeni getir</string>
     <string name="transfer_about">Başka bir uygulamadaki listenin paylaşım bağlantısını yapıştır. Liste herkese açık olmalı.</string>
@@ -2032,6 +2156,14 @@
     <string name="kind_collection">Derleme</string>
 
     <!-- Kitaplık -->
+    <string name="library_find">Kitaplığında ara</string>
+    <string name="library_nothing">“%1$s” kitaplığında yok. İnternette aramak için Ara sekmesine geç.</string>
+    <string name="library_see_all">Tümü</string>
+    <string name="library_smart">Kendini güncelleyen listeler</string>
+    <string name="library_no_lists">Henüz listen yok. Artı düğmesiyle ilkini oluştur.</string>
+    <string name="smart_month_short">Son eklenenler</string>
+    <string name="smart_downloaded">İndirilenler</string>
+    <string name="download_queue">İndirme sırası</string>
     <string name="library_all">Bütün şarkılar</string>
     <string name="library_clear">Süzgeci kaldır</string>
     <string name="library_recent">Son dinlenen</string>
@@ -2099,8 +2231,6 @@
 
     <!-- Oynatıcı ayarları -->
     <string name="settings_player">Oynatıcı</string>
-    <string name="living_cover">Canlı kapak</string>
-    <string name="living_cover_note">Şarkı çalarken kapak ve zemin yavaşça hareket eder. Kapatınca pil biraz daha az harcanır.</string>
 
     <!-- Çevrimiçi kalite -->
     <string name="settings_quality">Çevrimiçi ses kalitesi</string>
@@ -2379,29 +2509,4 @@
     <string name="error_motor_yok">İndirme motoru hazırlanamadı. İnterneti kontrol edip yeniden dene</string>
     <string name="error_bilinmeyen">İndirilemedi. Günlüğü paylaş</string>
 
-    <!-- Bilgisayar -->
-    <string name="pc_title">Bilgisayar</string>
-    <string name="pc_part">Eşleş, listelerini gönder, uzaktan kumanda et</string>
-    <string name="pc_intro">Bilgisayarındaki Müzik ile eşleş: beğenilerin, listelerin ve dinleme geçmişin oraya gider, bu telefon da onun kumandası olur. Her şey ev ağında kalır, internete çıkmaz.</string>
-    <string name="pc_step_same">Telefon ve bilgisayar aynı Wi-Fi’de olsun.</string>
-    <string name="pc_step_open">Bilgisayarda Müzik’i aç, soldan Telefon’a gir ve “Eşleş”e bas.</string>
-    <string name="pc_step_code">Orada çıkan kodu buraya yaz.</string>
-    <string name="pc_code">Bilgisayardaki kod</string>
-    <string name="pc_pair">Eşleş</string>
-    <string name="pc_pairing">Bilgisayar aranıyor</string>
-    <string name="pc_not_found">Bilgisayar bulunamadı. İkisi aynı Wi-Fi’de mi, bilgisayarda kod ekranda mı? Windows izin sorduysa “Özel ağlar”a izin ver.</string>
-    <string name="pc_wrong_code">Kod tutmadı. Bilgisayardaki kodu yeniden yaz.</string>
-    <string name="pc_no_network">Telefon bir Wi-Fi ağına bağlı değil.</string>
-    <string name="pc_failed">Eşleşme tamamlanamadı, yeniden dene.</string>
-    <string name="pc_on">%1$s bağlı</string>
-    <string name="pc_off">%1$s aranıyor</string>
-    <string name="pc_off_note">Bilgisayarda Müzik açıksa ve ikisi aynı Wi-Fi’deyse kendiliğinden bağlanır.</string>
-    <string name="pc_nothing">Bilgisayarda bir şey çalmıyor</string>
-    <string name="pc_sound_level">Bilgisayarın sesi</string>
-    <string name="pc_next">Sıradakiler</string>
-    <string name="pc_sync">Listelerimi yeniden gönder</string>
-    <string name="pc_syncing">Gönderiliyor</string>
-    <string name="pc_synced">%1$d şarkı ve %2$d liste gitti. Müzik dosyaları gitmez; bilgisayarda olmayanlar internetten çalar.</string>
-    <string name="pc_forget">Eşleşmeyi kaldır</string>
-    <string name="pc_forget_ask">Bilgisayara giden listeler ve beğeniler orada kalır.</string>
 </resources>

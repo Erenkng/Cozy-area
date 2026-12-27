@@ -5,7 +5,7 @@ import com.eren.muzik.ui.components.GlowPill
 import com.eren.muzik.ui.components.LocalMaking
 import androidx.compose.ui.unit.sp
 import com.eren.muzik.ui.player.LocalMixing
-import com.eren.muzik.ui.player.MixingLine
+import com.eren.muzik.ui.player.MixingPill
 import com.eren.muzik.ui.player.BeatFlow
 import com.eren.muzik.ui.dj.DjHorizon
 import com.eren.muzik.ui.player.LyricBleed
@@ -286,14 +286,13 @@ internal fun TabletPlayer(
     modifier: Modifier,
 ) {
     val mixing = LocalMixing.current
-    val mixed = animateFloatAsState(if (mixing.on) 1f else 0f, Motion.colorFlow(), label = "karışım")
     val plain = MaterialTheme.colorScheme.surfaceContainerLow
     val cover = rememberCoverPagerState(queue, haptics)
     val colors = remember { mutableStateMapOf<Long, Color>() }
     val covers = remember { mutableStateMapOf<Long, String>() }
     val background = rememberFlowingColor(cover, song?.coverColor?.let { Color(ReadableColor.ambient(it)) } ?: plain) { page -> queue.items.getOrNull(page)?.let { colors[it.id] } }
     FollowSongEnd(
-        cover.mix, (queue.currentIndex + 1).takeIf { it in queue.items.indices } ?: -1, song?.durationMs ?: 0, now.isPlaying,
+        cover.mix, (queue.currentIndex + 1).takeIf { it in queue.items.indices } ?: -1, queue.items.getOrNull(queue.currentIndex + 1)?.id, song?.durationMs ?: 0, now.isPlaying,
         allowed = song != null && now.repeat != RepeatMode.ONE && !sleepAtEnd, liveMs,
     )
     BoxWithConstraints(modifier.revealing(unfold).clip(RoundedCornerShape(PanelCorner)).drawBehind { drawRect(background.value) }) {
@@ -357,10 +356,9 @@ internal fun TabletPlayer(
                     DjStage(it, saying != null, speaking, Modifier.fillMaxWidth().height(MeltTop + side + MeltHeight - above))
                 }
                 val lineSlot = Modifier.align(Alignment.BottomStart).padding(bottom = if (beside) 0.dp else 72.dp - LyricBleed).height(66.dp + LyricBleed * 2)
-                if (saying == null) Box(lineSlot.fillMaxWidth().padding(horizontal = 20.dp, vertical = LyricBleed).graphicsLayer { alpha = 1f - speaking.value }, Alignment.BottomStart) { MixingLine(mixing, 28.sp) }
                 if (lyricLine != null && !lyricsOpen && saying == null) LiveLyric(
                     lyricLine.first, lyricLine.second, liveMs, now.isPlaying, actions.toggleLyrics,
-                    lineSlot.graphicsLayer { alpha = 1f - maxOf(speaking.value, mixed.value) },
+                    lineSlot.graphicsLayer { alpha = 1f - speaking.value },
                 )
                 // Üç nokta kadranın en üst düğmesiyle aynı hizada.
                 if (!beside) words(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(60.dp).padding(start = 20.dp, end = 18.dp))
@@ -376,14 +374,15 @@ internal fun TabletPlayer(
                 }
             } else if (tall) Clock(positionMs, song.durationMs, Modifier.align(if (left) Alignment.BottomEnd else Alignment.BottomStart).padding(20.dp))
             val making = LocalMaking.current
-            AnimatedVisibility(making != null, Modifier.align(if (left) Alignment.TopStart else Alignment.TopEnd).padding(22.dp), enter = fadeIn(Motion.defaultEffects()), exit = fadeOut(Motion.fade())) {
-                GlowPill(stringResource(R.string.mix_making), mixIndex(remember { making.orEmpty() }))
+            AnimatedVisibility(mixing.on || making != null, Modifier.align(if (left) Alignment.TopStart else Alignment.TopEnd).padding(22.dp), enter = fadeIn(Motion.defaultEffects()), exit = fadeOut(Motion.fade())) {
+                val mixes = remember { mixing.on }
+                if (mixes) MixingPill(mixing) else GlowPill(stringResource(R.string.mix_making), mixIndex(remember { making.orEmpty() }))
             }
             val click = { action: () -> Unit -> { haptics.click(); action() } }
             Box(Modifier.align(if (left) Alignment.BottomStart else Alignment.BottomEnd)) {
                 ThumbDial(
                     positionMs, song.durationMs, left, actions.seek,
-                    play = { PlayButton(now.isPlaying, Color.White, background.value, 100.dp, click(actions.toggle), connecting = now.connecting) },
+                    play = { PlayButton(now.isPlaying, Color.Transparent, Color.White, 100.dp, click(actions.toggle), connecting = now.connecting) },
                     around = listOf(
                         { IconAction(R.drawable.ic_queue, stringResource(R.string.queue), actions.openQueue, size = DialButton) },
                         { IconAction(R.drawable.ic_previous, stringResource(R.string.previous), click(actions.previous), size = DialButton, iconSize = 36.dp) },
@@ -443,7 +442,6 @@ private fun Clock(positionMs: () -> Long, durationMs: Long, modifier: Modifier) 
 internal fun LyricsStage(
     song: PlayableSong,
     isPlaying: Boolean,
-    living: Boolean,
     lyrics: LyricsView,
     translation: TranslationView,
     liveMs: () -> Long,
@@ -454,15 +452,12 @@ internal fun LyricsStage(
     /** Altta sekmelere bırakılan yer. */
     bottom: Dp = 0.dp,
 ) = BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(top = topInset(), bottom = Gap + bottom).clip(RoundedCornerShape(PanelCorner)).background(Color(ReadableColor.ambient(song.coverColor ?: MaterialTheme.colorScheme.surfaceVariant.toArgb())))) {
-    val mixing = LocalMixing.current
-    val mixed = animateFloatAsState(if (mixing.on) 1f else 0f, Motion.colorFlow(), label = "karışım")
     CompositionLocalProvider(LocalContentColor provides Color.White) {
-        LiquidGround(rememberMeshColors(song.coverKey, song.coverColor, exact = true, atOnce = true), rememberCoverClock(living && isPlaying), rememberBeatFlow(beat, beatPercent, isPlaying)) { 1f }
+        LiquidGround(rememberMeshColors(song.coverKey, song.coverColor, exact = true, atOnce = true), song.id, rememberCoverClock(isPlaying), rememberBeatFlow(beat, beatPercent, isPlaying)) { 1f }
         LyricsPanel(
             lyrics, translation, liveMs, isPlaying, actions.seek, actions.lyrics, above = maxHeight * 0.3f, bottomPx = { constraints.maxHeight.toFloat() },
-            Modifier.fillMaxSize().padding(horizontal = ((maxWidth - 720.dp) / 2).coerceAtLeast(12.dp)).graphicsLayer { alpha = 1f - mixed.value },
+            Modifier.fillMaxSize().padding(horizontal = ((maxWidth - 720.dp) / 2).coerceAtLeast(12.dp)),
         )
-        MixingLine(mixing, 46.sp, Modifier.padding(start = ((maxWidth - 720.dp) / 2).coerceAtLeast(12.dp) + 24.dp, top = maxHeight * 0.3f))
         val saved = lyrics.saved
         if (saved?.lyrics != null) {
             Row(

@@ -1,5 +1,8 @@
 package com.eren.muzik.ui.player
 
+import androidx.compose.ui.text.TextStyle
+import com.eren.muzik.data.LyricWord
+import com.eren.muzik.ui.motion.Effects
 import com.eren.muzik.ui.components.LocalDepth
 import androidx.compose.ui.graphics.asComposeRenderEffect
 import com.eren.muzik.ui.components.edgeHaze
@@ -86,14 +89,17 @@ internal class LyricRow(
     val startMs: Long,
     val endMs: Long,
     val line: LyricLine?,
-    val translation: String? = null,
+    /** Kelimeleri asıl sözle birlikte ilerler. */
+    val translation: LyricLine? = null,
     /** Sözdeki yeri; sözsüz arada -1. */
     val index: Int = -1,
+    /** Parantez içinde yazılmış arka ses; satırın altında, küçük. */
+    val back: LyricLine? = null,
 )
 
 /**
  * Uzun sözsüz bölümler (giriş dahil) üç nokta olur. [swapped] ise çevirisi olan satırda çeviri büyük, özgün söz altında
- * durur; kelime zamanları özgün söze ait olduğu için o satır bütün olarak parlar.
+ * durur. Çevirinin kelime zamanı olmaz: ışığı asıl sözün neresindeyse oradadır.
  */
 internal fun lyricRows(lyrics: Lyrics, translation: List<String>? = null, swapped: Boolean = false): List<LyricRow> = buildList {
     val lines = lyrics.lines
@@ -102,11 +108,70 @@ internal fun lyricRows(lyrics: Lyrics, translation: List<String>? = null, swappe
         val end = lines.getOrNull(i + 1)?.startMs ?: (line.startMs + 8_000)
         val other = translation?.getOrNull(i)?.takeIf { it.isNotBlank() && it != line.text }
         if (line.text.isNotBlank()) {
-            add(if (swapped && other != null) LyricRow(line.startMs, end, LyricLine(line.startMs, other, emptyList()), line.text, i) else LyricRow(line.startMs, end, line, other, i))
+            val (main, back) = splitBack(line)
+            val turned = other?.let { follow(it.withoutEcho(back), main, end) }
+            add(if (swapped && turned != null) LyricRow(line.startMs, end, turned, main, i, back) else LyricRow(line.startMs, end, main, turned, i, back))
         }
         else if (i < lines.lastIndex && end - line.startMs > 4_000) add(LyricRow(line.startMs, end, null))
     }
 }
+
+/** "Gel (gel gel)": parantez içi arka ses olur. Bütünü parantezdeyse ya da parantez yoksa satır olduğu gibi kalır. */
+internal fun splitBack(line: LyricLine): Pair<LyricLine, LyricLine?> {
+    if ('(' !in line.text) return line to null
+    val timed = line.words.isNotEmpty()
+    val main = mutableListOf<LyricWord>()
+    val back = mutableListOf<LyricWord>()
+    var inside = false
+    for (word in if (timed) line.words else listOf(LyricWord(line.startMs, line.text))) {
+        val out = StringBuilder()
+        val into = StringBuilder()
+        for (letter in word.text) when (letter) {
+            '(' -> { inside = true; into.append(' ') }
+            ')' -> { inside = false; out.append(' '); into.append(' ') }
+            else -> (if (inside) into else out).append(letter)
+        }
+        main.join(word.startMs, out)
+        back.join(word.startMs, into)
+    }
+    fun line(words: List<LyricWord>): LyricLine? {
+        val text = words.joinToString("") { it.text }.trimEnd()
+        return LyricLine(words.firstOrNull()?.startMs ?: line.startMs, text, if (timed) words else emptyList()).takeIf { text.isNotEmpty() }
+    }
+    return (line(main) ?: return line to null) to line(back)
+}
+
+/** Sözcüğü ekler; çift boşluk ve satır başı boşluğu bırakmaz, yalnız boşluk olan parça öncekine katılır. */
+private fun MutableList<LyricWord>.join(startMs: Long, part: CharSequence) {
+    var text = part.replace(Regex("\\s+"), " ")
+    if (isEmpty() || last().text.endsWith(' ')) text = text.trimStart()
+    if (text.isEmpty()) return
+    if (text.isBlank()) this[lastIndex] = last().copy(text = last().text + " ") else add(LyricWord(startMs, text))
+}
+
+/** Çeviride arka ses aynen yinelenmişse yazılmaz; çevrildiyse parantezinde kalır. */
+private fun String.withoutEcho(back: LyricLine?): String =
+    if (back == null) this else replace(Regex("\\s*\\(([^)]*)\\)")) { if (it.groupValues[1].trim().equals(back.text, ignoreCase = true)) "" else it.value }.trim().ifEmpty { this }
+
+/** [text]'in kelimelerine [source]'un temposunu verir: harflerinin yarısı, asıl sözün yarısı söylenince geçilmiş olur. */
+internal fun follow(text: String, source: LyricLine, endMs: Long): LyricLine {
+    if (source.words.isEmpty() || text.isBlank()) return LyricLine(source.startMs, text)
+    val whole = source.words.sumOf { it.text.length }.toFloat()
+    // Asıl sözün köşeleri: ne kadarı ne zaman söylenmiş.
+    var passed = 0
+    val marks = source.words.map { word -> (passed / whole to word.startMs).also { passed += word.text.length } } +
+        (1f to minOf(endMs, source.words.last().startMs + LAST_WORD_MS).coerceAtLeast(source.words.last().startMs))
+    fun at(share: Float): Long {
+        val next = marks.indexOfFirst { it.first > share }.takeIf { it > 0 } ?: return marks[if (share <= 0f) 0 else marks.lastIndex].second
+        val (a, from) = marks[next - 1]
+        val (b, to) = marks[next]
+        return from + ((to - from) * (share - a) / (b - a)).toLong()
+    }
+    return LyricLine(source.startMs, text, WORDS.findAll(text).map { LyricWord(at(it.range.first / text.length.toFloat()), it.value) }.toList())
+}
+
+private const val LAST_WORD_MS = 900L
+private val WORDS = Regex("\\S+\\s*")
 
 /** [time] anında söylenen satır; henüz başlamadıysa -1. */
 internal fun activeRow(rows: List<LyricRow>, time: Long): Int = rows.indexOfLast { it.startMs <= time }
@@ -208,7 +273,7 @@ private fun Line(row: LyricRow, line: LyricLine, distance: Int, held: Boolean, m
     val far = abs(distance)
     // Sıradakiler söylenmişlerden biraz daha küçük; öne gelen büyür.
     val size by animateFloatAsState(if (isActive) 1f else if (distance > 0) 0.84f else 0.9f, if (Motion.enabled) spring(dampingRatio = 0.9f, stiffness = 90f) else tween(0), label = "boy")
-    val blur by animateFloatAsState(if (held || isActive) 0f else (far * 1.2f).coerceAtMost(3.6f), tween(420), label = "bulanıklık")
+    val blur by animateFloatAsState(if (held || isActive || !Effects.softens) 0f else (far * 1.2f).coerceAtMost(3.6f), tween(420), label = "bulanıklık")
     val rest by animateFloatAsState(if (held) 0.6f else if (far <= 1) 0.42f else 0.3f, tween(420), label = "solukluk")
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
     val measurer = rememberTextMeasurer(cacheSize = 0)
@@ -249,15 +314,26 @@ private fun Line(row: LyricRow, line: LyricLine, distance: Int, held: Boolean, m
             style = LyricStyle,
             onTextLayout = { layout = it },
         )
+        row.back?.let { SubLine(it, row.endMs, glow, rest, distance, Modifier.padding(top = 2.dp), BackStyle, time) }
         AnimatedVisibility(row.translation != null, enter = fadeIn(tween(420)) + slideInVertically(Motion.defaultSpatial()) { -it / 2 }) {
-            Text(
-                row.translation.orEmpty(),
-                Modifier.padding(top = 3.dp),
-                color = Color.White.copy(alpha = lerp(rest, 0.86f, glow)),
-                style = MaterialTheme.typography.titleMedium.copy(lineHeight = 23.sp),
-            )
+            row.translation?.let { SubLine(it, row.endMs, glow, rest, distance, Modifier.padding(top = 3.dp), MaterialTheme.typography.titleMedium.copy(lineHeight = 23.sp), time) }
         }
     }
+}
+
+/** Satırın altındaki küçük yazı, çeviri ya da arka ses: büyüğü gibi kelime kelime ışıkla dolar. */
+@Composable
+private fun SubLine(line: LyricLine, endMs: Long, glow: Float, rest: Float, distance: Int, modifier: Modifier, style: TextStyle, time: () -> Long) {
+    var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
+    val measurer = rememberTextMeasurer(cacheSize = 0)
+    val near = abs(distance) <= 1
+    val pieces = remember(layout, line, near) { layout?.takeIf { near && line.words.isNotEmpty() }?.let { wordPieces(it, line, measurer) } }
+    Text(
+        line.text,
+        modifier.drawWithContent { if (pieces == null || glow <= 0f) drawContent() else drawWords(pieces, line, endMs, time(), rest, glow * 0.92f) },
+        color = Color.White.copy(alpha = if (line.words.isEmpty()) lerp(rest, 0.86f, glow) else rest),
+        style = style, onTextLayout = { layout = it },
+    )
 }
 
 /** Bir kelimenin tek satırdaki parçası; satıra sığmayıp bölünen kelimenin birden çok parçası olur. */
@@ -320,6 +396,9 @@ private const val BLUR_STEP = 1.2f
 
 /** Söylenen satırın üstünde ve altında fazladan boşluk (dp). */
 private const val FOCUS_GAP = 14
+
+/** Arka ses: asıl sözün yarısından biraz büyük. */
+internal val BackStyle = LyricStyle.copy(fontSize = 19.sp, lineHeight = 24.sp, letterSpacing = (-0.2).sp)
 
 /** Bundan uzaktaki satıra önce yaklaşılır, sonra kayılır. */
 private const val FAR_ROWS = 24

@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.components
 
+import com.eren.muzik.ui.motion.Effects
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -77,7 +78,7 @@ class Fireworks {
 
     fun clear() { rockets.clear(); sparks.clear(); flashes.clear() }
 
-    private fun add(one: Spark) { sparks += one; if (sparks.size > MOST) sparks.removeAt(0) }
+    private fun add(one: Spark) { sparks += one; if (sparks.size > MOST * Effects.level.dust) sparks.removeAt(0) }
 
     private fun burst(rocket: Rocket) {
         flashes += Flash(Offset(rocket.x, rocket.y), rocket.ink)

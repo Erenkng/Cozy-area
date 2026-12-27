@@ -101,20 +101,21 @@ class CoverMix {
     }
 }
 
-/** Şarkı biterken karışmayı başlatır. [next] yoksa ya da [allowed] değilse hiçbir şey yapmaz. */
+/** Şarkı biterken karışmayı başlatır. [nextId] sıradaki öğenin kimliği. [next] yoksa ya da [allowed] değilse hiçbir şey yapmaz. */
 @Composable
-internal fun FollowSongEnd(mix: CoverMix, next: Int, durationMs: Long, isPlaying: Boolean, allowed: Boolean, liveMs: () -> Long) {
+internal fun FollowSongEnd(mix: CoverMix, next: Int, nextId: Long?, durationMs: Long, isPlaying: Boolean, allowed: Boolean, liveMs: () -> Long) {
     val live by rememberUpdatedState(liveMs)
     // Sesler karışıyorsa kapak da onlarla birlikte, şarkı değişene dek karışır.
     val mixing = LocalMixing.current
-    LaunchedEffect(next, durationMs, isPlaying, allowed) {
+    LaunchedEffect(next, nextId, durationMs, isPlaying, allowed) {
         if (!allowed || next < 0 || durationMs < MIX_MS * 4 || !Motion.enabled) {
             if (mix.page == next) mix.clear()
             return@LaunchedEffect
         }
         while (true) {
             val left = durationMs - live()
-            if (mixing.cover in 0f..1f) {
+            // Karışımın ortasında şarkı değişir; kalan yarısı yeni şarkının sıradakine geçişi değildir, onun kapağı görünmez.
+            if (mixing.cover in 0f..1f && mixing.coming == nextId) {
                 withFrameMillis { mixing.cover.coerceIn(0f, 1f).let { t -> mix.follow(next, t * t * (3 - 2 * t)) } }
             } else if (left < MIX_MS) {
                 withFrameMillis {

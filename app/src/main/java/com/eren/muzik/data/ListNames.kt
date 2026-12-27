@@ -51,4 +51,5 @@ val SmartList.title: Int
         SmartList.UNHEARD -> R.string.smart_unheard
         SmartList.FORGOTTEN -> R.string.smart_forgotten
         SmartList.LOSSLESS -> R.string.smart_lossless
+        SmartList.DOWNLOADED -> R.string.smart_downloaded
     }

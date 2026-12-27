@@ -1,5 +1,7 @@
 package com.eren.muzik.ui.library
 
+import com.eren.muzik.ui.FrameReport
+import com.eren.muzik.settings.EffectsMode
 import com.eren.muzik.ui.components.SnowMode
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.delay
@@ -75,6 +77,15 @@ class LibraryViewModel(private val app: Application) : AndroidViewModel(app) {
     val results: StateFlow<List<SongListItem>?> = _query.flatMapLatest { text ->
         if (text.isBlank()) flowOf(emptyList()) else container.libraryRepo.songs(text)
     }.shared()
+
+    /** Kitaplığın kendi araması; Ara sekmesindekine karışmaz. */
+    private val _find = MutableStateFlow("")
+    val find: StateFlow<String> = _find
+    fun setFind(text: String) { _find.value = text }
+
+    /** Yazım hatasını hoş görür; en iyi tutan, eşitse çok dinlenen önce. */
+    val found: StateFlow<List<SongListItem>> = combine(_find, container.libraryRepo.songs("")) { text, songs -> LibraryFind.songs(text, songs) }
+        .flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** Sözünde aranan geçen şarkılar; yazarken bekler. */
     val lyricHits: StateFlow<List<Pair<SongListItem, String>>> = _query.mapLatest { text ->
@@ -181,13 +192,10 @@ class LibraryViewModel(private val app: Application) : AndroidViewModel(app) {
     val snow: StateFlow<SnowMode> = container.settings.snow.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SnowMode.NEVER)
     val newYearSeen: StateFlow<Int?> = container.settings.newYearSeen.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
     fun setNewYearSeen(year: Int) { viewModelScope.launch { container.settings.setNewYearSeen(year) } }
+    val effects: StateFlow<EffectsMode> = container.settings.effects.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), EffectsMode.AUTO)
+    fun setEffects(mode: EffectsMode) { viewModelScope.launch { container.settings.setEffects(mode) } }
+    val frames: StateFlow<FrameReport> = container.frames
     fun setSnow(mode: SnowMode) { viewModelScope.launch { container.settings.setSnow(mode) } }
-
-    val livingCover: StateFlow<Boolean> = container.settings.livingCover.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
-
-    fun setLivingCover(value: Boolean) {
-        viewModelScope.launch { container.settings.setLivingCover(value) }
-    }
 
     val lyricLine: StateFlow<Boolean> = container.settings.lyricLine.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
 

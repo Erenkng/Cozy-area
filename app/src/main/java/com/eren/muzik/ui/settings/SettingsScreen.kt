@@ -1,5 +1,7 @@
 package com.eren.muzik.ui.settings
 
+import com.eren.muzik.settings.EffectsMode
+import com.eren.muzik.ui.motion.Effects
 import com.eren.muzik.ui.components.rememberSnowStop
 import com.eren.muzik.ui.components.snowyCard
 import kotlinx.coroutines.delay
@@ -99,12 +101,12 @@ import kotlinx.coroutines.launch
 /** Ayarların bölümleri; her biri kendi sayfasında. */
 enum class SettingsPart(val title: Int, val detail: Int, val icon: Int) {
     LOOK(R.string.settings_look, R.string.part_look, R.drawable.ic_grid),
+    PERFORMANCE(R.string.settings_performance, R.string.part_performance, R.drawable.ic_quality),
     PLAYER(R.string.settings_player, R.string.part_player, R.drawable.ic_play),
     LYRICS(R.string.settings_lyrics, R.string.part_lyrics, R.drawable.ic_lyrics),
     ONLINE(R.string.part_online_title, R.string.part_online, R.drawable.ic_download),
     LIBRARY(R.string.part_library_title, R.string.part_library, R.drawable.ic_library),
     SHARE(R.string.share_title, R.string.part_share, R.drawable.ic_share_near),
-    PC(R.string.pc_title, R.string.pc_part, R.drawable.ic_computer),
     UPDATE(R.string.settings_update, R.string.part_update, R.drawable.ic_refresh),
     OTHER(R.string.settings_other, R.string.part_other, R.drawable.ic_settings),
 }
@@ -192,10 +194,20 @@ fun SettingsPartScreen(
                 Item(stringResource(R.string.show_welcome), null, onWelcome)
             }
         }
+        SettingsPart.PERFORMANCE -> {
+            Section(null) {
+                val mode by library.effects.collectAsStateWithLifecycle()
+                val frames by library.frames.collectAsStateWithLifecycle()
+                ChoiceItem(
+                    stringResource(R.string.effects), EffectsMode.entries, mode, { it.label }, { it.detail },
+                    if (mode == EffectsMode.AUTO) stringResource(R.string.effects_now, stringResource(EffectsMode.entries[Effects.level.ordinal + 1].label).lowercase(LocalLocale.current.platformLocale)) else null, library::setEffects,
+                )
+                Note(stringResource(R.string.effects_note))
+                if (frames.frames > 0) Note(stringResource(R.string.effects_frames, frames.onTime))
+            }
+        }
         SettingsPart.PLAYER -> {
             Section(null) {
-                val living by library.livingCover.collectAsStateWithLifecycle()
-                SwitchItem(stringResource(R.string.living_cover), stringResource(R.string.living_cover_note), living, library::setLivingCover)
                 BeatItem(library)
                 Item(stringResource(R.string.sound_title), stringResource(R.string.sound_note), onSound)
             }
@@ -310,7 +322,6 @@ fun SettingsPartScreen(
             }
         }
         // Kendi sayfası var; AppScreen doğrudan onu açar.
-        SettingsPart.PC -> Unit
         SettingsPart.UPDATE -> {
             UpdateSection()
         }
@@ -333,6 +344,22 @@ fun SettingsPartScreen(
         }
     }
 }
+
+private val EffectsMode.label
+    get() = when (this) {
+        EffectsMode.AUTO -> R.string.effects_auto
+        EffectsMode.FULL -> R.string.effects_full
+        EffectsMode.BALANCED -> R.string.effects_balanced
+        EffectsMode.LIGHT -> R.string.effects_light
+    }
+
+private val EffectsMode.detail
+    get() = when (this) {
+        EffectsMode.AUTO -> R.string.effects_auto_detail
+        EffectsMode.FULL -> R.string.effects_full_detail
+        EffectsMode.BALANCED -> R.string.effects_balanced_detail
+        EffectsMode.LIGHT -> R.string.effects_light_detail
+    }
 
 private val DownloadQuality.label
     get() = when (this) {

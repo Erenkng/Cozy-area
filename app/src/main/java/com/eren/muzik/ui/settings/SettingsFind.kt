@@ -21,7 +21,7 @@ internal object SettingsFind {
     val all: List<SettingEntry> = listOf(
         SettingEntry(R.string.swipe_rows, R.string.swipe_rows_note, SettingsPart.LOOK), SettingEntry(R.string.swipe_mini, R.string.swipe_mini_note, SettingsPart.LOOK),
         SettingEntry(R.string.snow, R.string.snow_note, SettingsPart.LOOK), SettingEntry(R.string.show_new_year, R.string.show_new_year_note, SettingsPart.LOOK), SettingEntry(R.string.show_news, R.string.part_look, SettingsPart.LOOK), SettingEntry(R.string.show_welcome, R.string.part_look, SettingsPart.LOOK),
-        SettingEntry(R.string.living_cover, R.string.living_cover_note, SettingsPart.PLAYER), SettingEntry(R.string.sound_title, R.string.sound_note, SettingsPart.PLAYER),
+        SettingEntry(R.string.effects, R.string.effects_note, SettingsPart.PERFORMANCE), SettingEntry(R.string.sound_title, R.string.sound_note, SettingsPart.PLAYER),
         SettingEntry(R.string.lyric_line, R.string.lyric_line_note, SettingsPart.LYRICS), SettingEntry(R.string.find_lyrics, R.string.find_lyrics_note, SettingsPart.LYRICS),
         SettingEntry(R.string.lyrics_files, R.string.lyrics_files_note, SettingsPart.LYRICS), SettingEntry(R.string.main_translator, R.string.part_lyrics, SettingsPart.LYRICS),
         SettingEntry(R.string.deepl_title, R.string.deepl_off, SettingsPart.LYRICS), SettingEntry(R.string.languages_installed, R.string.part_lyrics, SettingsPart.LYRICS),
@@ -29,7 +29,7 @@ internal object SettingsFind {
         SettingEntry(R.string.download_quality, R.string.settings_download, SettingsPart.ONLINE), SettingEntry(R.string.download_wifi, R.string.download_wifi_detail, SettingsPart.ONLINE),
         SettingEntry(R.string.sources_title, R.string.sources_note, SettingsPart.ONLINE), SettingEntry(R.string.complete_tags, R.string.complete_tags_note, SettingsPart.LIBRARY),
         SettingEntry(R.string.covers_refresh, R.string.covers_note, SettingsPart.LIBRARY), SettingEntry(R.string.backup_save, R.string.care_title, SettingsPart.LIBRARY),
-        SettingEntry(R.string.share_setting, R.string.share_setting_note, SettingsPart.SHARE), SettingEntry(R.string.pc_title, R.string.pc_part, SettingsPart.PC),
+        SettingEntry(R.string.share_setting, R.string.share_setting_note, SettingsPart.SHARE),
         SettingEntry(R.string.settings_update, R.string.part_update, SettingsPart.UPDATE), SettingEntry(R.string.car_title, R.string.car_note, SettingsPart.OTHER),
         SettingEntry(R.string.engine_test_title, R.string.engine_test_about, SettingsPart.OTHER), SettingEntry(R.string.key_title, R.string.part_other, SettingsPart.OTHER),
         SettingEntry(R.string.dj_volume, R.string.dj_volume_note, null, SettingEntry.Extra.DJ), SettingEntry(R.string.dj_jessica, R.string.dj_jessica_ready, null, SettingEntry.Extra.DJ),

@@ -62,11 +62,10 @@ class UpdateViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { updater.check() }
     }
 
-    /** Android'in izni yoksa false. */
-    fun install(): Boolean {
-        if (!updater.mayInstall) return false
-        viewModelScope.launch { updater.install() }
-        return true
+    /** İndirir ve kurar; Android'in izni daha verilmemişse false. */
+    fun get(): Boolean {
+        container.getUpdate()
+        return updater.mayInstall
     }
 }
 
@@ -77,8 +76,8 @@ fun UpdateSection(viewModel: UpdateViewModel = viewModel()) = Section(null) {
     var asking by remember { mutableStateOf(false) }
     SwitchItem(stringResource(R.string.auto_update), stringResource(R.string.auto_update_note), automatic, viewModel::setAutomatic)
     when (val now = state) {
-        is UpdateState.Ready -> Item(stringResource(R.string.update_ready, now.release.version), stringResource(R.string.update_install)) { if (!viewModel.install()) asking = true }
-        is UpdateState.Found -> Item(stringResource(R.string.update_found, now.release.version), stringResource(R.string.update_download, now.release.megabytes)) { viewModel.check() }
+        is UpdateState.Ready -> Item(stringResource(R.string.update_ready, now.release.version), stringResource(R.string.update_install)) { if (!viewModel.get()) asking = true }
+        is UpdateState.Found -> Item(stringResource(R.string.update_found, now.release.version), stringResource(R.string.update_download, now.release.megabytes)) { if (!viewModel.get()) asking = true }
         else -> Item(
             stringResource(if (now is UpdateState.Installing) R.string.update_installing else R.string.update_check),
             when (now) {
@@ -116,8 +115,8 @@ fun UpdateCard(viewModel: UpdateViewModel = viewModel()) {
             )
             if (release != null) Text(if (ready != null) stringResource(R.string.update_restart_note) else stringResource(R.string.update_download, release.megabytes), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
-        if (release != null) Button({ if (ready == null) { asked = true; viewModel.check() } else if (!viewModel.install()) asking = true }, colors = ButtonDefaults.buttonColors(Color.White, BrandInk)) {
-            Text(stringResource(if (ready != null) R.string.update_install else R.string.download))
+        if (release != null) Button({ asked = true; if (!viewModel.get()) asking = true }, colors = ButtonDefaults.buttonColors(Color.White, BrandInk)) {
+            Text(stringResource(if (ready != null) R.string.update_install else R.string.update_get))
         }
     }
     if (asking) AllowDialog { asking = false }

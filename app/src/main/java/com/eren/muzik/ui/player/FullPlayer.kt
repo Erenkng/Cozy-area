@@ -195,7 +195,6 @@ fun FullPlayer(
     translation: TranslationView,
     lyricsOpen: Boolean,
     /** Canlı kapak ayarı. */
-    living: Boolean,
     /** Oynatıcının o anki konumu; [positionMs] saniyede dört kez yenilenir, söz için yetmez. */
     liveMs: () -> Long,
     beat: BeatMeter,
@@ -225,6 +224,7 @@ fun FullPlayer(
     FollowSongEnd(
         cover.mix,
         next = (queue.currentIndex + 1).takeIf { it in items.indices } ?: -1,
+        nextId = items.getOrNull(queue.currentIndex + 1)?.id,
         song.durationMs,
         playing,
         // Şarkı bitince duracaksa ya da baştan çalacaksa sıradaki kapak belirmesin.
@@ -254,7 +254,7 @@ fun FullPlayer(
     val output = rememberOutput(permissionTurn)
     LaunchedEffect(growing) { snapshotFlow { sheet.progress < 0.98f }.collect { if (it) growing.close() } }
     val context = LocalContext.current
-    val clock = rememberCoverClock(living && playing && settled)
+    val clock = rememberCoverClock(playing && settled)
     // Sözler açılınca kapak, zeminde akan renklere karışır.
     val reading by animateFloatAsState(if (lyricsOpen) 1f else 0f, Motion.colorFlow(), label = "sözler")
     // DJ konuşurken kapağın yerini küre alır; sözler açıksa rahatsız etmez.
@@ -262,10 +262,7 @@ fun FullPlayer(
     val stage by remember { derivedStateOf { speaking.value > 0f } }
     var lastSaying by remember { mutableStateOf(saying) }
     val mixing = LocalMixing.current
-    val mixed = animateFloatAsState(if (mixing.on) 1f else 0f, Motion.colorFlow(), label = "karışım")
     LaunchedEffect(saying) { if (saying != null) lastSaying = saying }
-    val coverLife = rememberLife(living && playing && settled && !lyricsOpen)
-    val ambientLife = rememberLife(living && playing && settled)
     CompositionLocalProvider(LocalContentColor provides Color.White) {
         // Kapalıyken yerleştirilmez: çizilmez, dokunulmaz, ekran okuyucu görmez. Ama ölçülmüş ve hazırdır.
         BoxWithConstraints(modifier.fillMaxSize().layout { inside, room -> inside.measure(room).run { layout(width, height) { if (sheet.visible) place(0, 0) } } }) {
@@ -294,15 +291,15 @@ fun FullPlayer(
                         clip = true
                     }.drawBehind { drawRect(background.value) },
                 ) {
-                    Ambient(cover, { page -> items.getOrNull(page)?.let { pageCovers[it.id] } }, song.coverKey, Modifier.driftingAmbient(clock, ambientLife))
+                    Ambient(cover, { page -> items.getOrNull(page)?.let { pageCovers[it.id] } }, song.coverKey, Modifier)
                     if (stage) DjHorizon(
                         song.coverKey, song.coverColor, playing, saying != null, working = false, (saying ?: lastSaying)?.word ?: 0, (saying ?: lastSaying)?.line, remember { BeatFlow() },
                         Modifier.fillMaxSize().graphicsLayer { alpha = speaking.value },
                     )
-                    if (awake && (lyricsOpen || reading > 0f)) LiquidGround(rememberMeshColors(song.coverKey, song.coverColor, exact = true, atOnce = true), clock, rememberBeatFlow(beat, beatPercent, lyricsOpen && playing)) { reading }
+                    if (awake && (lyricsOpen || reading > 0f)) LiquidGround(rememberMeshColors(song.coverKey, song.coverColor, exact = true, atOnce = true), song.id, clock, rememberBeatFlow(beat, beatPercent, lyricsOpen && playing)) { reading }
                 }
                 Box(Modifier.graphicsLayer { alpha = 1f - maxOf(reading, speaking.value) }) {
-                    CoverArea(song, queue, songOf, side, width, sheet, cover, Modifier.livingCover(clock, coverLife), positionMs, haptics, actions) { itemId, shown ->
+                    CoverArea(song, queue, songOf, side, width, sheet, cover, Modifier, positionMs, haptics, actions) { itemId, shown ->
                         pageColors[itemId] = Color(ReadableColor.ambient(shown.coverColor ?: fallback))
                         pageCovers[itemId] = shown.coverKey.orEmpty()
                     }
@@ -314,11 +311,10 @@ fun FullPlayer(
                     )
                 }
                 val lineSlot = Modifier.padding(top = MeltTop + side - 44.dp - LyricBleed).height(MeltHeight + 30.dp + LyricBleed * 2)
-                if (!lyricsOpen && saying == null) Box(lineSlot.fillMaxWidth().padding(horizontal = 20.dp, vertical = LyricBleed).graphicsLayer { alpha = segment(sheet.progress, 0.85f, 1f) * (1f - maxOf(reading, speaking.value)) }, Alignment.BottomStart) { MixingLine(mixing, 30.sp) }
                 if (showLyricLine && !lyricsOpen && saying == null) LiveLyric(
                     lyrics, translation, liveMs, playing, actions.toggleLyrics,
                     // Kapağın zemine eridiği yerde durur, düzeni itmez.
-                    lineSlot.graphicsLayer { alpha = segment(sheet.progress, 0.85f, 1f) * (1f - maxOf(reading, speaking.value, mixed.value)) },
+                    lineSlot.graphicsLayer { alpha = segment(sheet.progress, 0.85f, 1f) * (1f - maxOf(reading, speaking.value)) },
                 )
                 if (awake && (lyricsOpen || reading > 0f)) {
                     val short = MeltTop + side + MeltHeight - 60.dp
@@ -330,9 +326,8 @@ fun FullPlayer(
                         above = short * 0.26f,
                         bottomPx = { shortPx + controls.height * controls.amount },
                         Modifier.fillMaxWidth().padding(top = 60.dp).height(if (hasLyrics) tall else short)
-                            .graphicsLayer { alpha = reading * segment(sheet.progress, 0.6f, 1f) * (1f - mixed.value) },
+                            .graphicsLayer { alpha = reading * segment(sheet.progress, 0.6f, 1f) },
                     )
-                    MixingLine(mixing, 38.sp, Modifier.padding(24.dp, 60.dp + short * 0.26f, 24.dp, 0.dp).graphicsLayer { alpha = reading * segment(sheet.progress, 0.6f, 1f) })
                 }
                 Column(
                     // Alttaki bütün alan, kenarlar ve en alt da sayılır. Ad kayar ama bu kaymaz; parmak buna göre ölçülür.
@@ -385,9 +380,10 @@ fun FullPlayer(
                         ) {
                             Spacer(Modifier)
                             ProgressLine(positionMs, song.durationMs, Color.White, actions.seek) {
-                                // Mix hazırlanırken şarkının biçimi yerine o yazar; ikisi yan yana sığmaz.
-                                AnimatedContent(LocalMaking.current, contentAlignment = Alignment.Center, transitionSpec = { (fadeIn(Motion.defaultEffects()) + scaleIn(Motion.defaultSpatial(), 0.85f)) togetherWith fadeOut(Motion.fade()) using SizeTransform(clip = false) }, label = "hap") { making ->
-                                    if (making != null) GlowPill(stringResource(R.string.mix_making), mixIndex(making), Modifier.minimumInteractiveComponentSize())
+                                // Şarkılar karışırken ya da mix hazırlanırken burada yalnız o yazar; yan yana sığmazlar.
+                                AnimatedContent(mixing.on to LocalMaking.current, contentAlignment = Alignment.Center, transitionSpec = { (fadeIn(Motion.defaultEffects()) + scaleIn(Motion.defaultSpatial(), 0.85f)) togetherWith fadeOut(Motion.fade()) using SizeTransform(clip = false) }, label = "hap") { (mixes, making) ->
+                                    if (mixes) MixingPill(mixing, Modifier.minimumInteractiveComponentSize())
+                                    else if (making != null) GlowPill(stringResource(R.string.mix_making), mixIndex(making), Modifier.minimumInteractiveComponentSize())
                                     else if (actions.dj == null) QualityChip(song, now.quality, growing) else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                         DjPill(song, clock, actions.dj)
                                         QualityChip(song, now.quality, growing)
@@ -764,7 +760,7 @@ private fun MainControls(now: NowPlaying, background: State<Color>, haptics: Hap
             now.shuffle, Color.White, actions.shuffle,
         )
         IconAction(R.drawable.ic_previous, stringResource(R.string.previous), withClick(actions.previous), size = 64.dp, iconSize = 42.dp)
-        Box(Modifier.snowy(14, 38.dp, 7.dp)) { PlayButton(now.isPlaying, Color.White, background.value, 76.dp, withClick(actions.toggle), connecting = now.connecting) }
+        Box(Modifier.snowy(14, 38.dp, 7.dp)) { PlayButton(now.isPlaying, Color.Transparent, Color.White, 76.dp, withClick(actions.toggle), connecting = now.connecting) }
         IconAction(R.drawable.ic_next, stringResource(R.string.next), withClick(actions.next), size = 64.dp, iconSize = 42.dp)
         ToggleIcon(
             if (now.repeat == RepeatMode.ONE) R.drawable.ic_repeat_one else R.drawable.ic_repeat,

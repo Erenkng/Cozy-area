@@ -21,7 +21,6 @@ import com.eren.muzik.ui.components.rememberSnow
 import com.eren.muzik.ui.components.Snowfall
 import com.eren.muzik.ui.components.LocalSnow
 import com.eren.muzik.ui.components.LocalMaking
-import com.eren.muzik.ui.pc.PcScreen
 import com.eren.muzik.ui.settings.SettingsPart
 import com.eren.muzik.ui.radio.RadioScreen
 import com.eren.muzik.radio.RadioProblem
@@ -280,7 +279,6 @@ fun AppScreen(
     val lyrics by player.lyrics.collectAsStateWithLifecycle()
     val translation by player.translation.collectAsStateWithLifecycle()
     val beatPercent by player.beatPercent.collectAsStateWithLifecycle()
-    val livingCover by player.livingCover.collectAsStateWithLifecycle()
     var lyricsOpen by rememberSaveable { mutableStateOf(false) }
     var queueOpen by rememberSaveable { mutableStateOf(false) }
     var sleepOpen by rememberSaveable { mutableStateOf(false) }
@@ -673,7 +671,6 @@ fun AppScreen(
                                             Page.Dj -> DjScreen(::goBack)
                                             Page.Twins -> TwinsScreen(care, ::goBack)
                                             Page.Share -> ShareScreen(share, ::goBack)
-                                            Page.Pc -> PcScreen(::goBack)
                                             is Page.Transfer -> TransferScreen(
                                                 page.text, ::goBack,
                                                 onYouTube = { goBack(); openLink(it) },
@@ -693,7 +690,7 @@ fun AppScreen(
                                                 collections.create(title, ids) { tell(resources.getString(R.string.added_to_playlist, title)) }
                                             }
                                             Page.Summary -> SummaryScreen(home, ::goBack)
-                                            Page.Settings -> SettingsScreen(library, onPart = { open(if (it == SettingsPart.PC) Page.Pc else Page.Setting(it)) }, onDj = { open(Page.Dj) }, onSound = { open(Page.Sound) }, ::goBack)
+                                            Page.Settings -> SettingsScreen(library, onPart = { open(Page.Setting(it)) }, onDj = { open(Page.Dj) }, onSound = { open(Page.Sound) }, ::goBack)
                                             is Page.Setting -> SettingsPartScreen(
                                                 page.part, library, youTube,
                                                 onKey = { open(Page.ApiKey) },
@@ -735,7 +732,7 @@ fun AppScreen(
                     }
                     if (tablet == null) {
                         // Mini oynatıcıda sözlerin zemini akar; büyük oynatıcı açıkken durur.
-                        val flows = livingCover && now.isPlaying && !sheet.expanded
+                        val flows = now.isPlaying && !sheet.expanded
                         val liquid = rememberMeshColors(now.song?.coverKey, now.song?.coverColor, exact = true)
                         val liquidClock = rememberCoverClock(flows, restMs = 24)
                         val liquidBeat = rememberBeatFlow(player.beatMeter, beatPercent, flows || festive && now.isPlaying, restMs = 24)
@@ -790,7 +787,7 @@ fun AppScreen(
                     FullPlayer(
                         song, now, queueState, player::song, listName, { position }, sheet, haptics,
                         rememberSleepMinutes(player.sleepTimer, sleepPlan), sleepPlan != null,
-                        lyrics, translation, lyricsOpen, livingCover, { connection.positionMs }, player.beatMeter, beatPercent, swipeMini, saying, showLyricLine,
+                        lyrics, translation, lyricsOpen, { connection.positionMs }, player.beatMeter, beatPercent, swipeMini, saying, showLyricLine,
                         playerActions(song),
                     )
                 }
@@ -841,7 +838,7 @@ fun AppScreen(
                 page()
                 AnimatedVisibility(lyricsOpen && now.song != null, enter = fadeIn(Motion.colorFlow()), exit = fadeOut(Motion.colorFlow())) {
                     now.song?.let { song ->
-                        LyricsStage(song, now.isPlaying, livingCover, lyrics, translation, { connection.positionMs }, player.beatMeter, beatPercent, leftHanded, playerActions(song), when (tablet) { TabletShape.BOOK -> wideTabsHeight(); TabletShape.WIDE -> bottomInset(); else -> 0.dp })
+                        LyricsStage(song, now.isPlaying, lyrics, translation, { connection.positionMs }, player.beatMeter, beatPercent, leftHanded, playerActions(song), when (tablet) { TabletShape.BOOK -> wideTabsHeight(); TabletShape.WIDE -> bottomInset(); else -> 0.dp })
                     }
                 }
             }
@@ -961,8 +958,10 @@ fun AppScreen(
         if (queueOpen) {
             val queue by player.queue.collectAsStateWithLifecycle()
             val shuffleMode by player.shuffle.collectAsStateWithLifecycle()
+            val dj by player.dj.collectAsStateWithLifecycle()
+            val topic = dj.title.takeIf { playContext == DJ }
             QueueSheet(
-                queue, now.isPlaying, listName, shuffleMode, { haptics.click(); connection.shuffleAs(it) }, { connection.jumpTo(it) }, connection::removeFromQueue, player::moveUpcoming,
+                queue, now.isPlaying, listName, topic, shuffleMode, { haptics.click(); connection.shuffleAs(it) }, { connection.jumpTo(it) }, connection::removeFromQueue, player::moveUpcoming,
                 onDismiss = { queueOpen = false },
             )
         }

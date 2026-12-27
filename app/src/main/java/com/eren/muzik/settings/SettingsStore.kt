@@ -1,9 +1,9 @@
 package com.eren.muzik.settings
 
+import com.eren.muzik.dj.DjBlend
 import com.eren.muzik.ui.components.SnowMode
 import com.eren.muzik.radio.PastMixes
 import com.eren.muzik.radio.PastMix
-import com.eren.muzik.link.PairedPc
 import com.eren.muzik.mix.MixMode
 import com.eren.muzik.player.LevelTarget
 import com.eren.muzik.dj.DjTaste
@@ -111,13 +111,6 @@ class SettingsStore(private val store: DataStore<Preferences>) : DjPrefs {
         if (store.data.first()[IDENTITY] == IDENTITY_VERSION) return
         again()
         store.edit { it[IDENTITY] = IDENTITY_VERSION }
-    }
-
-    /** Kapağın kendiliğinden hafifçe hareket etmesi. */
-    val livingCover: Flow<Boolean> = read(LIVING_COVER) { it != false }
-
-    suspend fun setLivingCover(value: Boolean) {
-        store.edit { it[LIVING_COVER] = value }
     }
 
     /** Yabancı sözlerin altında Türkçesi görünsün mü? */
@@ -259,6 +252,10 @@ class SettingsStore(private val store: DataStore<Preferences>) : DjPrefs {
     override val djTaste: Flow<DjTaste> = read(DJ_TASTE) { name -> DjTaste.entries.find { it.name == name } ?: DjTaste.BALANCED }
     override val djRest: Flow<Int> = read(DJ_REST) { (it ?: 3).coerceIn(1, 30) }
     override val djMemory: Flow<DjMemory> = read(DJ_MEMORY, DjMemory::restore)
+    override val djBlend: Flow<DjBlend> = read(DJ_BLEND, DjBlend::restore)
+    override suspend fun setDjBlend(blend: DjBlend) {
+        store.edit { it[DJ_BLEND] = blend.save() }
+    }
     override val djSeen: Flow<Long> = read(DJ_SEEN) { it ?: 0L }
     override suspend fun setDjSeen(at: Long) {
         store.edit { it[DJ_SEEN] = at }
@@ -266,6 +263,10 @@ class SettingsStore(private val store: DataStore<Preferences>) : DjPrefs {
 
     val snow: Flow<SnowMode> = read(SNOW) { name -> SnowMode.entries.find { it.name == name } ?: SnowMode.WINTER }
     override val djFestive: Flow<Boolean> = snow.map { it.festive(java.time.LocalDate.now()) }
+
+    /** Görsel efektlerin ağırlığı. */
+    val effects: Flow<EffectsMode> = read(EFFECTS) { name -> EffectsMode.entries.find { it.name == name } ?: EffectsMode.AUTO }
+    suspend fun setEffects(mode: EffectsMode) { store.edit { it[EFFECTS] = mode.name } }
 
     /** Açılmış son hediye ([com.eren.muzik.data.DailyGift.note]). */
     val gift: Flow<String?> = read(GIFT) { it }
@@ -329,20 +330,6 @@ class SettingsStore(private val store: DataStore<Preferences>) : DjPrefs {
         store.edit { it[NEAR_SHARE] = value }
     }
 
-    /** Eşleşilen bilgisayar; sırrı şifreli depodadır. */
-    val pairedPc: Flow<PairedPc?> = store.data.map { all -> all[PC_ID]?.let { PairedPc(it, all[PC_NAME].orEmpty()) } }
-    suspend fun setPairedPc(pc: PairedPc?) {
-        store.edit {
-            if (pc == null) {
-                it.remove(PC_ID)
-                it.remove(PC_NAME)
-            } else {
-                it[PC_ID] = pc.id
-                it[PC_NAME] = pc.name
-            }
-        }
-    }
-
     /** Yedek için; telefona özgü sayaçlar girmez. Gizli anahtarlar zaten burada durmaz. */
     suspend fun export(): Map<String, Any> = store.data.first().asMap().entries.filter { it.key.name in PORTABLE.keys }
         .associate { (key, value) -> key.name to if (value is Int) value.toLong() else value }
@@ -369,8 +356,6 @@ class SettingsStore(private val store: DataStore<Preferences>) : DjPrefs {
     private fun <T, R> read(key: Preferences.Key<T>, convert: (T?) -> R): Flow<R> = store.data.map { convert(it[key]) }
 
     private companion object {
-        val PC_ID = stringPreferencesKey("pc_id")
-        val PC_NAME = stringPreferencesKey("pc_name")
         val IDENTITY = intPreferencesKey("identity_version")
         const val IDENTITY_VERSION = 1
         val SONG_SORT = stringPreferencesKey("song_sort")
@@ -385,7 +370,6 @@ class SettingsStore(private val store: DataStore<Preferences>) : DjPrefs {
         /** 2: satır satır dil tanıma. */
         const val TRANSLATION_VERSION = 2
         val COMPLETE_TAGS = booleanPreferencesKey("complete_tags")
-        val LIVING_COVER = booleanPreferencesKey("living_cover")
         val BEAT = intPreferencesKey("beat_percent_2")
         val TRANSLATION_FIRST = booleanPreferencesKey("translation_first")
         val TRANSLATE = booleanPreferencesKey("translate_lyrics")
@@ -407,10 +391,10 @@ class SettingsStore(private val store: DataStore<Preferences>) : DjPrefs {
         /** Yedeklenen ayarlar ve türleri. */
         val PORTABLE = mapOf(
             "song_sort" to String::class, "wifi_quality" to String::class, "mobile_quality" to String::class, "shuffle_mode" to String::class, "swipe_rows" to Boolean::class,
-            "library_grid" to Boolean::class, "library_by_name" to Boolean::class, "complete_tags" to Boolean::class, "living_cover" to Boolean::class,
+            "library_grid" to Boolean::class, "library_by_name" to Boolean::class, "complete_tags" to Boolean::class,
             "beat_percent_2" to Int::class, "translation_first" to Boolean::class, "translate_lyrics" to Boolean::class, "download_quality" to String::class, "download_wifi_only" to Boolean::class,
             "translation_model" to String::class, "left_handed" to Boolean::class, "find_lyrics" to Boolean::class, "lyric_line" to Boolean::class, "auto_update" to Boolean::class, "near_share" to Boolean::class,
-            "swipe_mini" to Boolean::class, "lyrics_files" to Boolean::class, "mix" to String::class, "level" to String::class, "treble" to Boolean::class, "dj_voice" to Boolean::class, "dj_taste" to String::class, "dj_rest" to Int::class, "dj_volume" to Int::class, "snow" to String::class, "dj_memory" to String::class, "sound" to String::class,
+            "swipe_mini" to Boolean::class, "lyrics_files" to Boolean::class, "mix" to String::class, "level" to String::class, "treble" to Boolean::class, "dj_voice" to Boolean::class, "dj_taste" to String::class, "dj_rest" to Int::class, "dj_volume" to Int::class, "snow" to String::class, "effects" to String::class, "dj_memory" to String::class, "sound" to String::class,
         )
         val LYRICS_FILES = booleanPreferencesKey("lyrics_files")
         val OWN_SOURCES = stringPreferencesKey("own_sources")
@@ -420,10 +404,12 @@ class SettingsStore(private val store: DataStore<Preferences>) : DjPrefs {
         val DJ_VOICE = booleanPreferencesKey("dj_voice")
         val SNOW = stringPreferencesKey("snow")
         val GIFT = stringPreferencesKey("gift")
+        val EFFECTS = stringPreferencesKey("effects")
         val NEW_YEAR_SEEN = intPreferencesKey("new_year_seen")
         val DJ_VOLUME = intPreferencesKey("dj_volume")
         val DJ_SEEN = longPreferencesKey("dj_seen")
         val DJ_TASTE = stringPreferencesKey("dj_taste")
+        val DJ_BLEND = stringPreferencesKey("dj_blend")
         val DJ_REST = intPreferencesKey("dj_rest")
         val PAST_MIXES = stringPreferencesKey("past_mixes")
         val DJ_MEMORY = stringPreferencesKey("dj_memory")

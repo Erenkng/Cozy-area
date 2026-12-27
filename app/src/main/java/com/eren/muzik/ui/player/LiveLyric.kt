@@ -1,5 +1,8 @@
 package com.eren.muzik.ui.player
 
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.layout.Column
+import com.eren.muzik.ui.motion.Effects
 import com.eren.muzik.ui.components.LocalDepth
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.SizeTransform
@@ -98,19 +101,22 @@ internal fun LiveLyric(view: LyricsView, translation: TranslationView, liveMs: (
                 translationY = -26.dp.toPx() * out
                 lerp(1f, 0.94f, out).let { scaleX = it; scaleY = it }
                 val blur = 9.dp.toPx() * out
-                renderEffect = if (Motion.enabled && blur > 0.5f) BlurEffect(blur, blur, TileMode.Decal) else null
+                renderEffect = if (Motion.enabled && Effects.softens && blur > 0.5f) BlurEffect(blur, blur, TileMode.Decal) else null
             }.padding(vertical = LyricBleed)
             when {
                 row == null -> Box(Modifier)
                 row.line == null -> Dots(row, fades) { time }
-                else -> SungLine(row.line, row.endMs, fades) { time }
+                else -> Column(fades) {
+                    SungLine(row.line, row.endMs) { time }
+                    row.back?.let { SungLine(it, row.endMs, small = true) { time } }
+                }
             }
         }
     }
 }
 
 @Composable
-private fun SungLine(line: LyricLine, endMs: Long, modifier: Modifier, time: () -> Long) {
+private fun SungLine(line: LyricLine, endMs: Long, /** Arka ses. */ small: Boolean = false, time: () -> Long) {
     val arrive = remember { Animatable(0f) }
     LaunchedEffect(Unit) { arrive.animateTo(1f, tween(if (Motion.enabled) 620 else 120, easing = LinearEasing)) }
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
@@ -119,12 +125,12 @@ private fun SungLine(line: LyricLine, endMs: Long, modifier: Modifier, time: () 
     // Sözcük zamanı yoksa da sözcükler sırayla gelir, ama dolma taklidi yapılmaz.
     val words = remember(line) { if (timed) line else line.copy(words = WORD.findAll(line.text).map { LyricWord(line.startMs, it.value) }.toList()) }
     val pieces = remember(layout, words) { layout?.let { wordPieces(it, words, measurer) } }
-    val size = if (line.text.length > 46) 19 else 23
+    val size = if (small) 15 else if (line.text.length > 46) 19 else 23
     Text(
         line.text,
-        modifier.fillMaxWidth().drawWithContent { pieces?.let { drawArriving(it, words, endMs, timed, time(), arrive.value) } },
-        style = LyricStyle.copy(fontSize = size.sp, lineHeight = (size + 6).sp, letterSpacing = (-0.3).sp),
-        color = Color.White, onTextLayout = { layout = it },
+        Modifier.fillMaxWidth().drawWithContent { pieces?.let { drawArriving(it, words, endMs, timed, time(), arrive.value) } },
+        style = LyricStyle.copy(fontSize = size.sp, lineHeight = (size + if (small) 3 else 6).sp, letterSpacing = (-0.3).sp),
+        color = Color.White, maxLines = if (small) 1 else Int.MAX_VALUE, overflow = TextOverflow.Ellipsis, onTextLayout = { layout = it },
     )
 }
 

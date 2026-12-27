@@ -514,9 +514,7 @@ Biten şarkı sıradakine karışır (`mix/`, `player/MixProcessor`). Ayar: Kapa
 
 - **Tek oynatıcı.** İkinci bir ExoPlayer yok; bildirim, sıra, sayaçlar ve kulaklık düğmeleri tek şarkı görür. Karışım önceden hazırlanır (`MixDirector`, `MixRender`), oynatıcının ses zincirinde gidenin örneklerinin yerine verilir. Hazır değilse ya da bir şey tutmazsa şarkılar her zamanki gibi art arda çalar.
 - **Ölçüm** (`RhythmMeter`): eşit sesle aynı okumada, saniyede yüz tayf. Baştaki ve sondaki 50 saniyenin temposu ve vuruşları sabit aralıklı ızgarayla, ölçü başı bas vuruşlarından, ton Krumhansl profilleriyle bulunur. Şarkının ses başlangıcı, sonu ve dolu bölümü de. Sonuç `song_shapes` tablosunda (şema 8).
-- **Plan** (`MixPlan`): 16 vuruş; tonlar çatışıyorsa ya da tempo çok yavaşsa 8. İki şarkı da ölçü başında başlar. Tempo farkı en çok %8; 75 ile 150 aynı nabız sayılır. Uygun değilse 5 saniyelik sade geçiş. Şarkıların sessiz ya da kısılan başından ve sonundan en çok 15 saniye kesilir.
-- **Hız:** başta giden, sonda gelen kendi hızındadır; aralık karışım boyunca birinden ötekine geçer. Hızı en çok değişen hep o an kısık olandır, bu yüzden plak gibi (perdeyle birlikte) hızlandırmak duyulmaz ve ses bozulmaz.
-- **Bas** ortada bir vuruşta el değiştirir. Tepeler taşarsa çevresi 5 milisaniyede yumuşakça kısılır.
+- **Plan ve karışımın sesi** 0.35.0’da baştan yazıldı; aşağıdaki "0.35.0" bölümüne bak.
 - **Yer:** karışımı hazırlayan çözücü ile oynatıcınınki aynı örnekten başlamayabilir. İki tarafta da yer, karışımdan önceki 85 milisaniyelik ses karşılaştırılarak örneği örneğine bulunur; benzemiyorsa karıştırılmaz.
 - **Süre:** gidenin atılan sonu ve gelenin karışımda çalınmış başı konuma eklenir (`MixChain`), ekrandaki süre ve sözler doğru kalır. Karışım sürerken "sonraki" denirse gelen başa dönmez.
 - **Biçim:** geçiş açıkken bütün ses 48 kHz iki kanala getirilir (`Resampler`), yoksa Android şarkı arasında çıkışı yeniden kurar. 48 kHz üstü dosya düşürülmez, geçişe de girmez. Bu sırada ses kuyruğu bir saniyedir; ekolayzır bir saniye geç duyulur.
@@ -544,8 +542,7 @@ Eren beş seçenekten "Plak"ı seçti. `ui/tablet/Unfold.kt`: düzen değişince
 
 ## 0.27.0'da değişenler (25.12.2026)
 
-- **DJ geçişi varsayılan olarak her listede açık** (`MixMode.ALWAYS`); sırayla çalan albüm hariç. Uygun tonda 32, değilse 16 vuruş (en çok 17 saniye). Giden ikinci yarıda incelir, gelen başta boğuk açılır.
-- **Yankılı kesim** (`MixPlan.echo`): tempolar uymuyor ama gidenin ölçüleri belliyse giden ölçü başında yarım vuruşluk yankıyla susar, gelen dolu bölümünün ölçü başından tam sesle girer. İkisi de olmuyorsa 8 saniyelik sade geçiş.
+- **DJ geçişi varsayılan olarak her listede açık** (`MixMode.ALWAYS`); sırayla çalan albüm hariç.
 - **Çevrimiçi şarkı da ölçülür ve karışır**, ancak tamamı dinlenirken önbelleğe indiyse (`SavedAudio`, `PlaybackSources`). Çözücü ağa çıkmaz. Çalan şarkıda 12 saniye kalınınca sıradaki baştan sona önden iner; bu, zaten çalacak şarkının verisidir, atlanırsa boşa gitmiş olur. Çalan şarkı ileri sarıldıysa önbelleği delik kalır ve o geçiş yapılmaz.
 - **Çeviri yalnız istenen şarkıda** (`TranslationTurn`). Ayar yalnız eski çevirilerin görünmesini belirler; telefonun yaptığı çeviri de kendiliğinden DeepL ile yenilenmez.
 - **Liste taşıma:** Spotify'ın herkese açık liste sayfası en çok 100 şarkı verir. Sayfanın içindeki geçici erişim anahtarıyla kalanını istemek bilerek yapılmadı. Bunun yerine masaüstü uygulamasından kopyalanan şarkı bağlantıları okunur: her biri için herkese açık 4 KB'lık gömme sayfası, dörder dörder; en çok 3000. Birden çok liste bağlantısı tek listede toplanır.
@@ -607,6 +604,56 @@ Eren yirmi seçenekten on ikisini seçti (1, 2, 3, 4, 5, 7, 12, 13, 15, 16, 17, 
 - **Sayfalar sekme başına tutulur** (`PageStacks`); aynı sekmeye yeniden basmak yığını boşaltır.
 - **Sayfa geçişi:** yeni sayfa kurulduktan iki kare sonra kayar; kayan sayfa `CompositingStrategy.Offscreen` ile tek resimdir, alttaki sayfanın bulanıklığı bir kez alınan küçük resimdir. Sayfa renkleri (`rememberListColors`) saklanır ve ilk gelişte akmadan yerine oturur. `rememberCoverShade` ve gezinmenin rengi çizerken okunur; şarkı değişince ekran yeniden kurulmaz.
 
+## 0.35.0: karıştırma motoru, arama, kitaplık, performans (27.12.2026)
+
+### Karıştırma motoru (`mix/`)
+
+- **Dinler, sonra seçer** (`Ear`, `Scout`): gidenin son 48 saniyesi ile gelenin başı açılıp dinlenir. Saniyede on kez: biri söylüyor mu, ne kadar yüksek, davul ne kadar baskın, yeni bölüm nerede başlıyor. Olabilecek bütün yerler denenir, her birine bedel yazılır: iki ses üst üste, söz ortasında kesme, bölüm başına denk gelmeme, şarkıdan atılan süre, gelendeki boşluk. En ucuzu yapılır. Efekti de bu bilgi seçer, zar değil; gösterişli olanlar yalnız iki şarkı da coşkuluyken ve seyrek.
+- **Ses var mı** (`Singer`): insan sesi titrer ve kayar; uzun pencerede dağınık, kısa pencerede ezgi gibi görünür. Dört bantta bu iki pay ölçülür. 56 şarkıda, duymadığı şarkılarda AUC 0,82; "%87 var" dediğinde %94 var.
+- **Ton değişmez** (`Stretch`): hız farkı (en çok %10) tonu kaydırmadan kapanır. Ezgi evre korunarak, davul kısa parçalarla gerilir. Hız bire eşitken çıkan örnekler girenin aynısıdır; giden baştan sona, gelen sondan başa işlenir ki iki uç da canlı sese dikişsiz bağlansın. Tayf farkı Rubber Band ile aynı düzeyde (3,84 ve 4,00 dB).
+- **İki kat** (`Layers`): davul ve ezgi ortanca süzgeciyle ayrılır, toplamları şarkının kendisidir. `Blend` önce gelenin davulunu, sonra ezgisini sokar; bas ölçü başında bir anda el değiştirir. Ton çatışıyorsa ya da ikisi de söylüyorsa ezgiler takas edilir, hiç üst üste binmez.
+- **Davullar ses üstünde oturur** (`Align`): iki şarkının yükselişleri tek vuruşa katlanıp birkaç milisaniyelik kayma düzeltilir. Karışım boyunca 24 milisaniyeden çok oynayan (insan çalan) davul üst üste bindirilmez.
+- **Hızlar uymuyorsa** (`Blend.bridge`): iki ritim çakışmaz; gidenin davulu çekilir, ezgiler davulsuz köprüde yer değiştirir, gelenin davulu sonra girer. Ölçüsü belli şarkı ölçü başında yankıyla kesilir.
+- **Yükseklik** karışım boyunca gidenden gelene düz geçer; en çok 6 dB kısılır, 2,5 dB (köprüde 5) yükseltilir.
+- **DJ'in sırası** (`MixOrder`): dört şarkılık bölümün ilk şarkısı yerinde kalır, ötekiler tempo ve tona göre dizilir.
+- Tam ayrıştırma modeli kullanılmadı: otuz saniyelik parça bilgisayarda bile on üç saniye sürüyor.
+
+### Arama
+
+- `SearchRank` kataloğun sırasına bağlı değildir: sözcüklerin ada ve sanatçıya tutması (harf farkı hoş görülür), Deezer'ın dinlenme puanı, asıl kayıt olması. Karaoke, taklit, canlı ve remiks istenmedikçe aşağıda. Kitaplığın araması aynı ölçüyü kullanır (`LibraryFind`).
+- `CatalogRepo.closer`: aranan bir sanatçıysa en çok dinlenenleri, "sezen firuze" gibi kısaltılmışsa o sanatçının o adlı şarkısı ayrıca sorulur.
+
+### Kitaplık
+
+- Süzgeçsiz sayfa (`LibraryHome`): arama, dört sabit kutu, son dinlenen beş liste, albümler, kendini güncelleyen listeler. Süzgeç seçilince eski raf.
+- **İndirilenler** akıllı listedir (`SmartList.DOWNLOADED`): uygulamanın klasöründeki ya da indirme kaydı olan yerel şarkılar, yenisi üstte. İndirme sırası ayrı süzgeçtir.
+
+### Performans
+
+- `Effects`: Tam, Dengeli, Hafif. Kaydırma ve geçişler hep ekranın hızında; değişen yalnız kendi kendine akan zeminlerin kare aralığı (16, 25, 40 ms), çözünürlüğü ve tane sayısı. Bütün akışlar `flowFrame` ile aynı anda uyanır. Önceden her zemin ekranın her karesinde (120) çiziliyordu.
+- "Otomatik"te `FrameWatch` geciken kareleri sayar, `EffectsJudge` karar verir: iki kötü pencerede bir basamak hafifler, ısınmada ve pil tasarrufunda hemen Hafif; geri çıkmayı en çok iki kez dener.
+
+### DJ duyguları (`dj/DjMood`)
+
+- `DjBlend`: en çok üç duygu ve yüzde payları. Şarkının uyumu, her duyguya uyumunun paylarıyla ağırlıklı geometrik ortalamasıdır: harmanda şarkı hepsine birden uymalı.
+- Ölçü telefonda: yükseklik ve tempodan hareketlilik (`Mood`), ton majör mü minör mü (`song_shapes.music_key`), yıl. Uyan şarkı 12’den azsa en yakınları alınır.
+- Çevrimiçi bölümler duygunun adıyla aranan herkese açık listelerden gelir. Yazıyla istek duygudan önce gelir.
+- Sıradaki başlıkta o bölümün konusu yazar (`queue_topic`).
+
+### Oynatıcı ve sözler
+
+- **"Karıştırılıyor"** (`MixingPill`) süre çizgisinin altında, DJ ve biçim haplarının yerindedir; büyük yazı kalktı, sözler karışım boyunca görünür.
+- **Çevirinin zamanı** (`follow`): kelime zamanı yoktur; harflerinin yüzde kaçı asıl sözün aynı yüzdesine denk geliyorsa o an parlar. Asıl sözün de kelime zamanı yoksa ikisi de bütün olarak parlar.
+- **Arka ses** (`splitBack`): parantez içi, kendi kelime zamanlarıyla altta küçük yazılır. Bütünü parantezdeyse satır olduğu gibi kalır.
+- **Söz zemini** (`LiquidGround`): renk patlaması yalnız şarkı kimliği değişince olur. Önceden kapağın renkleri sonradan okununca her açılışta oynuyordu.
+- **Kapak** (`FollowSongEnd`): karışımın ortasında şarkı değişir; kalan yarısı yeni şarkının sıradakine geçişi sayılmaz. Önceden o sırada üçüncü şarkının kapağı görünüyordu.
+- **Ses çıkışının adı**: `AudioDeviceCallback` ile anında; `MediaRouter2` yalnız dinlediği yollar varken haber veriyordu.
+- **Canlı kapak** kaldırıldı; akan zemin kaldı.
+
+### Güncelleme
+
+"İndir ve kur" (`Updater.get`) iner inmez kurar. İzin yoksa ya da uygulamadan çıkıldıysa dönünce sürer (`resume`). Kendiliğinden inen sürüm habersiz kurulmaz; Android’in sorusunda vazgeçilirse yeniden sorulmaz.
+
 ## 0.34.0: yılbaşı (26.12.2026)
 
 - **Kar neden durdu** (`ui/components/SnowStop`): pil tasarrufu ya da kapalı animasyonlar karı durdurur; nedeni ayarda ve geri sayımın altında yazar. İkisi de dinlenir, engel kalkınca kar kendiliğinden başlar. Kar durmuşken ağaç ve ışıklar kıpırdamadan görünür.
@@ -652,20 +699,6 @@ Eren yirmi seçenekten on ikisini seçti (1, 2, 3, 4, 5, 7, 12, 13, 15, 16, 17, 
   - Hangisinin geleceği ikilinin kimliğinden çıkar: aynı ikili hep aynı geçişi yapar. Reverb ve flanger `mix/Room.kt` içinde kendi kodumuz, kütüphane yok. Her efekt gidenin kendisiyle başlar, gelenin örneği örneğine aynısıyla biter.
 - **Mix kapağı** (`components/MixArt`) iki uygulamada ortaktır. Son mixler ayarlarda durur (`PastMixes`). Mix hazırlanırken `LocalMaking` doludur; oynatıcıdaki ses biçimi hapının yerine `GlowPill` gelir.
 
-## Bilgisayar uygulaması (25.12.2026)
+## Bilgisayar uygulaması
 
-Eren'in kararı: Windows için yerel uygulama, Electron değil. **Compose Desktop**; sesi çözmek için **ffmpeg**, Windows'un kilidi ve medya tuşları için **JNA** (onaylandı). Bölüm 2'deki "tek Gradle modülü" kuralından sapma: ikinci modül `:desktop`.
-
-- **Kod kopyalanmaz.** `desktop/build.gradle.kts` içindeki `sharedFiles`, `app` içindeki Android'e bağlı olmayan dosyaları olduğu gibi derler: veritabanı (aynı şema, `BundledSQLiteDriver`), sıra kuralları, DJ, mix, karışım, sözler, katalog, YouTube, indirme, akan sözler ve gölgelendiriciler. Bu dosyalara Android sınıfı girerse bilgisayar uygulaması derlenmez; Android'e bağlı yarılar ayrı dosyadadır (`EqualizerProcessor`, `BeatSink`, `SoundScanWorker`, `MlKitTranslator`, `KeystoreApiKeyStore`, `PlaybackErrors`).
-- **Metinler** telefonun `strings.xml` dosyasından okunur; yalnız bilgisayarda geçenler `desktop/src/main/resources/pc/strings.xml` içinde.
-- **Küçük köprüler** (`android.content.res.Resources`, `android.graphics.RuntimeShader`, `stringResource` gibi) aynı adla `desktop/src/main/kotlin` altındadır.
-- **Ses motoru** (`pc/audio/Engine`): tek iş parçacığı 10 ms'lik parçalar hazırlar. ffmpeg ayrı süreçte çözer (48 kHz, iki kanal, 32 bit), 6 saniye önden okunur. Şarkılar arasında boşluk yoktur; karışım (`MixRender`) aynı çözücüden okunduğu için kare kare oturur. Opus sarınca 8 ms kaydığından baştan çözülüp atlanır. Ses aygıtı susarsa yenisi açılır.
-- **Çevrimiçi ses** çalarken diske iner (`OnlineFiles`, en çok 2 GB), bitince her yerine sarılır ve internetsiz çalar.
-- **yt-dlp** telefondaki gibi python ile çalışan tek dosyadır, açık motor (`HotEngine`) ortaktır. Güncellemesi yt-dlp'nin kendi sayfasından, parmak izi denetlenerek iner.
-- **Gizli anahtarlar** Windows'ta DPAPI ile şifrelenir; başka sistemde diske yazılmaz.
-- **Yerleşim** (Eren'in seçimi): solda simge rayı; kitaplık üç sütun (`ColumnsPage`, uygulama burada açılır), ana sayfa sinema (`HomePage`), albümler kapak akışı (`FlowPage`), şarkı ekranı söz duvarı (`Stage`), DJ masası (`DeskPage`, kol `Engine.slide` ile gerçek karışımı yürütür), arama kutusu (`FindBox`, komut da anlar), harita (`MapPage`: sakin solda, hareketli sağda; çok dinlenen yukarıda), telefon boyunda yan pencere (`Mini`).
-- **Gölgelendirici fırçası** her çizimde yeniden kurulur (`drawRect(ShaderBrush(shader))`). Compose fırçanın ilk gölgelendiricisini saklar; Android'de aynı nesnenin değerleri değiştiği için sorun yoktur, bilgisayarda zemin ilk karede donar.
-- **Telefonla bağ** (`link` paketi, iki uygulamada ortak): bilgisayar 47831 numaralı UDP kapısında yalnız adını ve TCP kapısını söyler. Hat, iki tarafın da bildiği sırla kurulur; sır gönderilmez (HMAC ile kanıtlanır, önce bağlanan kanıtlar), her yönün AES-GCM anahtarı bağlantı başına yenidir. İlk sır ekrandaki 8 haneli kodtan türetilir (10 dakika, beş yanlışta değişir), sonra bilgisayarın ürettiği kalıcı sır geçer; telefonda Keystore'da, bilgisayarda DPAPI ile saklanır. Yerel ağ dışından gelen bağlantı kapatılır.
-- **Eşitleme tek yönlüdür**, telefondan bilgisayara, yedek biçimiyle (`BackupRepo`). Üstüne ekler, hiçbir şeyi silmez; ayarlar geçmez. Bağlanınca ve en çok on dakikada bir yapılır. Telefon yalnız uygulama ekrandayken bağlanır; çalma ve kitaplık bu bağa bağlı değildir.
-- **Dosyalar:** ayarlar, veritabanı ve kapaklar `%LOCALAPPDATA%\MuzikVeri` içinde. Kurulum `Muzik` klasöründedir ve güncellenirken silinir; ikisi bir araya konmaz. Uygulama aynı anda bir kez açılır (`acik.kilit`).
-- **Kurulum dosyası** `.github/workflows/pc.yml` ile GitHub'ın Windows makinesinde derlenir. ffmpeg (LGPL), gömülü Python, yt-dlp ve quickjs-ng orada indirilir, parmak izi ya da imzası denetlenir. Kurulan uygulama `--kontrol` ile kendini dener (`SelfCheck`); geçmezse yayınlanmaz. Dosya kod imzalı değildir, Windows ilk açılışta uyarır.
+Windows uygulaması (Compose Desktop) ve telefondaki eşleşme 27.12.2026’da Eren’in isteğiyle kaldırıldı. Kodu git geçmişindedir (`desktop/`, `link/`); son yayını 0.34.0.

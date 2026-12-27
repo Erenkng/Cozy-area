@@ -27,6 +27,13 @@ class DeezerCatalog(private val http: Http, private val base: String = "https://
         .filter { (it.long("nb_fan") ?: 0) > 500 }
         .mapNotNull { CatalogList("deezer/artist-${it.long("id") ?: return@mapNotNull null}", it.text("name").orEmpty(), it.text("picture_big")) }
 
+    /** Sanatçının en çok dinlenenleri ([id] "deezer/artist-1"). */
+    suspend fun top(id: String): List<CatalogTrack> = Json.parse(get("artist/${id.substringAfterLast('-').filter(Char::isDigit)}/top?limit=15")).objects("data").mapNotNull(::track)
+
+    /** Bu sanatçının adı böyle olan şarkıları. */
+    suspend fun search(artist: String, title: String): List<CatalogTrack> =
+        Json.parse(get("search/track?q=${Http.encode("artist:\"${artist.replace('"', ' ')}\" track:\"${title.replace('"', ' ')}\"")}&limit=10")).objects("data").mapNotNull(::track)
+
     /** Adı birebir tutan, en çok takipçili sanatçının numarası. */
     private suspend fun find(name: String): JsonObject? = Json.parse(get("search/artist?q=${Http.encode(name)}&limit=12")).objects("data")
         .filter { TextKey.norm(it.text("name").orEmpty()) == TextKey.norm(name) }.maxByOrNull { it.long("nb_fan") ?: 0 }
@@ -241,6 +248,7 @@ class DeezerCatalog(private val http: Http, private val base: String = "https://
             album = entry.obj("album")?.text("title"),
             durationMs = (entry.long("duration") ?: 0) * 1000,
             coverUrl = entry.obj("album")?.text("cover_medium"),
+            rank = (entry.long("rank") ?: 0).toInt(),
         )
     }
 }

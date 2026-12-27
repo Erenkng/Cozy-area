@@ -44,6 +44,8 @@ class DjTest {
         override val djTaste = MutableStateFlow(DjTaste.BALANCED)
         override val djRest = MutableStateFlow(3)
         override val djMemory = MutableStateFlow(DjMemory())
+        override val djBlend = MutableStateFlow(DjBlend())
+        override suspend fun setDjBlend(blend: DjBlend) { djBlend.value = blend }
         override suspend fun setDjMemory(memory: DjMemory) { djMemory.value = memory }
     }
 
@@ -55,8 +57,10 @@ class DjTest {
     }
 
     private class Source(private val songs: List<DjSong>, var online: Boolean = false, var slow: Long = 0) : DjSource {
-        override suspend fun brain(restDays: Int) = DjBrain(songs, emptyList(), 0, ZoneOffset.UTC, restDays, Random(4))
+        override suspend fun brain(restDays: Int, blend: DjBlend) = DjBrain(songs, emptyList(), 0, ZoneOffset.UTC, restDays, Random(4), blend, feels)
+        var feels = emptyMap<Long, DjFeel>()
         override suspend fun online() = online
+        override suspend fun feeling(blend: DjBlend, heard: Set<String>) = DjBlock(DjKind.REQUEST, listOf(701, 702, 703, 704))
         override suspend fun discover(kind: DjKind, artists: List<String>, heard: Set<String>): DjBlock? { delay(slow); return DjBlock(kind, listOf(901, 902, 903, 904), DjFacts("Duman")) }
         override suspend fun search(text: String, heard: Set<String>) = if (online && text != "yok") DjBlock(DjKind.REQUEST, listOf(801, 802, 803, 804), DjFacts(text)) else null
         override suspend fun about(artist: String) = 1999 to "Ankara"
@@ -182,5 +186,31 @@ class DjTest {
         set.dj.start()
         assertEquals(DjProblem.EMPTY, set.dj.state.value.problem)
         assertTrue(set.deck.queue.value.items.isEmpty())
+    }
+
+    @Test
+    fun `duygu secilince hemen ona gecer ve ona uyanlari calar`() = runTest {
+        val set = set()
+        // İlk yirmi şarkı sakin, gerisi hareketli.
+        set.source.feels = (1L..40L).associateWith { DjFeel(if (it <= 20) -1.2 else 1.3) }
+        set.dj.start()
+        runCurrent()
+        set.dj.feel(DjBlend.of(listOf(DjMood.ENERGETIC)))
+        runCurrent()
+        val heard = ArrayList<Long>()
+        repeat(8) {
+            heard += set.deck.song
+            advanceTimeBy(200_000)
+            set.deck.next()
+            runCurrent()
+        }
+        assertTrue("$heard", heard.count { it > 20 } >= 7)
+        set.source.online = true
+        set.prefs.djTaste.value = DjTaste.NEW
+        set.dj.feel(DjBlend.of(listOf(DjMood.SAD, DjMood.NIGHT)))
+        runCurrent()
+        repeat(12) { advanceTimeBy(200_000); set.deck.next(); runCurrent(); heard += set.deck.song }
+        assertTrue("internetten de duyguya uygun gelir", heard.any { it in 701L..704L })
+        assertTrue("duygu varken keşif bölümü gelmez", heard.none { it in 901L..904L })
     }
 }

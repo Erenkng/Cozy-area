@@ -57,6 +57,8 @@ fun QueueSheet(
     queue: QueueView,
     isPlaying: Boolean,
     listName: String,
+    /** DJ'in o an çaldığı konu; DJ çalmıyorsa null. */
+    topic: String?,
     /** Karıştırma kapalıysa null. */
     shuffle: ShuffleMode?,
     onShuffle: (ShuffleMode?) -> Unit,
@@ -95,7 +97,7 @@ fun QueueSheet(
                 items(user, key = { it.item.id }) { Row(it) }
             }
             if (rest.isNotEmpty()) {
-                heading("rest") { stringResource(R.string.queue_context, listName) }
+                heading("rest") { stringResource(R.string.queue_context, listName).let { if (topic == null) it else stringResource(R.string.queue_topic, it, topic) } }
                 items(rest, key = { it.item.id }) { Row(it) }
             }
             if (upcoming.isEmpty()) {

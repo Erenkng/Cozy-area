@@ -23,8 +23,8 @@ enum class CollectionType(val dbName: String) {
     }
 }
 
-/** İçeriği dinledikçe değişen hazır listeler; elle düzenlenmez. */
-enum class SmartList { TOP, MONTH, UNHEARD, FORGOTTEN, LOSSLESS }
+/** İçeriği dinledikçe değişen hazır listeler; elle düzenlenmez. [DOWNLOADED] uygulamanın indirdikleri, yenisi üstte. */
+enum class SmartList { DOWNLOADED, TOP, MONTH, UNHEARD, FORGOTTEN, LOSSLESS }
 
 data class CollectionRow(
     val id: String,
@@ -58,6 +58,9 @@ data class PlaylistCover(
 )
 
 data class Playlist(val id: Long, val name: String, val count: Int, val covers: List<PlaylistCover>)
+
+/** İnen şarkıların klasörü. */
+const val FOLDER = "Music/Muzik"
 
 private const val DAY_MS = 24 * 60 * 60 * 1000L
 
@@ -98,6 +101,7 @@ class CollectionRepo(private val dao: CollectionDao, private val clock: Clock) {
         CollectionType.ARTIST -> dao.artistSongs(id.toLong())
         CollectionType.FOLDER -> dao.folderSongs(id)
         CollectionType.SMART -> when (SmartList.entries.find { it.name == id }) {
+            SmartList.DOWNLOADED -> dao.downloaded(FOLDER)
             SmartList.TOP -> dao.mostPlayed(100)
             SmartList.MONTH -> dao.addedSince(clock.wallMs() - 30 * DAY_MS)
             SmartList.UNHEARD -> dao.unheard()

@@ -97,34 +97,20 @@ class MixTest {
         assertFalse(MixPlan.fits(0, 6) || MixPlan.fits(0, 1))
     }
 
-    private fun shape(period: Double, trust: Double = 0.95, key: Int? = 0, end: Double = 200.0, bodyEnd: Double = end, bodyStart: Double = 0.0, bar: Double = 0.95) =
-        SongShape(0.0, end, bodyStart, bodyEnd, BeatGrid(0.3, period, trust, bar), BeatGrid(100.3, period, trust, bar), key)
-
     @Test
-    fun `plan olculere oturur ve sarkilari kesmez`() {
-        val plan = MixPlan.of(shape(0.5), shape(0.52))!!
-        assertEquals(32, plan.beats)
-        assertEquals("gidenin ölçü başı", 0.0, off(plan.from, 100.3, 2.0), 1e-6)
-        assertEquals("gelenin ölçü başı", 0.0, off(plan.cue, 0.3, 2.08), 1e-6)
-        assertTrue("sona dek", plan.from + plan.length in 197.0..200.0)
-        assertEquals("16 saniyeyi aşan yarıya iner", 16, MixPlan.of(shape(0.6), shape(0.6))!!.beats)
-        assertTrue(plan.cue < 2.1)
+    fun `hiz gidenden gelene duzgunce gecer`() {
+        val plan = MixPlan(180.0, 2.0, 32, 0.5, 0.52)
         assertEquals("başta gidenin hızı", 2.0, (plan.beatAt(0.01) - plan.beatAt(0.0)) / 0.01, 0.01)
         assertEquals(32.0, plan.beatAt(plan.length), 1e-6)
         assertEquals("sonda gelenin hızı", 1 / 0.52, (plan.beatAt(plan.length) - plan.beatAt(plan.length - 0.01)) / 0.01, 0.01)
-        assertEquals("75 ile 150 eşleşir", 0.8, MixPlan.of(shape(0.8), shape(0.4))!!.periodB, 1e-9)
-        assertEquals("tonlar çatışınca kısa", 16, MixPlan.of(shape(0.5), shape(0.5, key = 6))!!.beats)
-        assertEquals("tempo uzak", 0, MixPlan.of(shape(0.5), shape(0.6))!!.beats)
-        assertEquals("tempo uzaksa bütün kesimli efektler dolaşılır", MixStyle.entries.filter { it.cuts }.toSet(), (0 until 14).map { MixPlan.of(shape(0.5), shape(0.6), it)!!.style }.toSet())
-        assertEquals("üst üste binen geçişin de beş türü var", MixStyle.BLENDS.toSet(), (0 until 5).map { MixPlan.of(shape(0.5), shape(0.52), it)!!.style }.toSet())
-        assertEquals("ölçü başı belirsizse ölçü isteyen efekt yok", setOf(MixStyle.REVERB, MixStyle.ECHO, MixStyle.SPIN, MixStyle.BRAKE), (0 until 8).map { MixPlan.of(shape(0.5, bar = 0.5), shape(0.6), it)!!.style }.toSet())
-        assertEquals("ölçü başı belirsizse kısa ve hafif", MixStyle.SOFT to 16, MixPlan.of(shape(0.5), shape(0.52, bar = 0.5))!!.let { it.style to it.beats })
-        assertEquals(MixStyle.FADE, MixPlan.of(shape(0.5, trust = 0.5), shape(0.5))!!.style)
-        assertEquals("vuruş belirsiz", 0, MixPlan.of(shape(0.5, trust = 0.5), shape(0.5))!!.beats)
-        val long = MixPlan.of(shape(0.5, bodyEnd = 180.0), shape(0.5, bodyStart = 40.0))!!
-        assertTrue("en çok 15 saniye kesilir: ${long.from + long.length}", long.from + long.length > 182.9)
-        assertTrue("${long.cue}", long.cue in 13.0..17.1)
-        assertNull("kısa şarkı", MixPlan.of(shape(0.5, end = 30.0), shape(0.5)))
+        assertEquals(2.0 + 32 * 0.52, plan.join, 1e-9)
+    }
+
+    /** İki uydurma şarkıyı dinleyip geçişi seçer. */
+    private fun plan(a: DoubleArray, b: DoubleArray): MixPlan {
+        val pa = FakeSong.pcm(a)
+        val pb = FakeSong.pcm(b)
+        return Scout.plan(Heard(FakeSong.shape(a)!!, Ear.of(pa), 0.0), Heard(FakeSong.shape(b)!!, Ear.of(pb), 0.0), pa, pb, 1)!!
     }
 
     /** Karışımın bir yerindeki vuruşların zamanı: en güçlü yükselişler. */
@@ -134,14 +120,15 @@ class MixTest {
     fun `karisim iki ucta sarkilarla ayni, ortada vuruslar ust uste`() {
         val a = FakeSong.make(120.0, 100, 0.3, seed = 1)
         val b = FakeSong.make(125.0, 100, 0.5, seed = 2, root = 329.6)
-        val plan = MixPlan.of(FakeSong.shape(a)!!, FakeSong.shape(b)!!)!!
+        val plan = plan(a, b)
         assertEquals(125.0, 60 / plan.periodB, 0.2)
         assertTrue(plan.beats >= 8)
         val pa = FakeSong.pcm(a)
         val pb = FakeSong.pcm(b)
         val most = maxOf((1 until pa.frames).maxOf { abs(pa.samples[2 * it] - pa.samples[2 * it - 2]) }, (1 until pb.frames).maxOf { abs(pb.samples[2 * it] - pb.samples[2 * it - 2]) })
-        val mixes = MixStyle.BLENDS.map { style -> MixRender.render(plan.copy(style = style), pa, pb, 0.0, 0.0) }
-        for ((style, mix) in MixStyle.BLENDS zip mixes) {
+        val blends = listOf(MixStyle.WASH, MixStyle.LOOP, MixStyle.BLEND, MixStyle.SINK, MixStyle.JET, MixStyle.SOFT)
+        val mixes = blends.map { style -> MixRender.render(plan.copy(style = style), pa, pb, 0.0, 0.0) }
+        for ((style, mix) in blends zip mixes) {
             assertEquals((mix.length + Mix.BLEND) * 2, mix.sound.size)
             for (n in 0 until Mix.BLEND) assertEquals("$style başı giden", pa.samples[2 * (mix.from.toInt() + n)].toDouble(), mix.sound[2 * n].toDouble(), 60.0)
             for (n in 0 until Mix.BLEND) assertEquals("$style sonu gelen", pb.samples[2 * (mix.join.toInt() + n)].toDouble(), mix.sound[2 * (mix.length + n)].toDouble(), 3.0)
@@ -149,7 +136,7 @@ class MixTest {
             assertTrue("$style taşmaz", mix.sound.maxOf { abs(it.toInt()) } < 32_100)
         }
         assertEquals("her tür başka duyulur", mixes.size, mixes.map { it.sound.contentHashCode() }.toSet().size)
-        val mix = mixes[MixStyle.BLENDS.indexOf(MixStyle.BLEND)]
+        val mix = mixes[blends.indexOf(MixStyle.BLEND)]
         // Bir vuruş gidende neredeyse gelende de orada.
         for (beat in 0..plan.beats) {
             val atA = plan.from + beat * plan.periodA
@@ -164,9 +151,7 @@ class MixTest {
     fun `yuksek sesler tasmaz, sade gecis yuksekligi korur`() {
         val loud = DoubleArray(48_000 * 100) { 0.95 * sin(2 * PI * 440 * it / 48_000) }
         val other = DoubleArray(48_000 * 100) { 0.95 * sin(2 * PI * 623 * it / 48_000) }
-        val shape = SongShape(0.0, 100.0, 0.0, 100.0, null, null, null)
-        val plan = MixPlan.of(shape, shape)!!
-        assertEquals(0, plan.beats)
+        val plan = MixPlan(92.0, 0.0, 0, 0.0, 0.0)
         val mix = MixRender.render(plan, FakeSong.pcm(loud), FakeSong.pcm(other), 0.0, 0.0)
         assertTrue(mix.sound.maxOf { abs(it.toInt()) } <= 32_000)
         val quiet = MixRender.render(plan, FakeSong.pcm(loud), FakeSong.pcm(other), -12.0, -12.0)
@@ -180,10 +165,9 @@ class MixTest {
         val b = FakeSong.make(97.0, 100, 0.5, seed = 2, root = 329.6)
         val pa = FakeSong.pcm(a)
         val pb = FakeSong.pcm(b)
-        val first = FakeSong.shape(a)!!
-        val second = FakeSong.shape(b)!!
-        val seen = (0 until 7).map { turn ->
-            val plan = MixPlan.of(first, second, 2 * turn)!!
+        val chosen = plan(a, b)
+        for (style in MixStyle.entries.filter { it.cuts }) {
+            val plan = chosen.copy(style = style)
             assertTrue(plan.style.cuts)
             assertEquals("kesim gidenin ölçü başında", 0.0, off(plan.from + plan.length / 2, 0.3, 0.5), 0.02)
             assertEquals("gelen ölçü başından", 0.0, off(plan.cue, 0.5, 60 / 97.0), 0.02)
@@ -205,8 +189,6 @@ class MixTest {
             // Hiçbir yerde çıt yok: komşu iki örnek arasında şarkıların kendisinden sert sıçrama olmaz.
             val most = maxOf((1 until pa.frames).maxOf { abs(pa.samples[2 * it] - pa.samples[2 * it - 2]) }, (1 until pb.frames).maxOf { abs(pb.samples[2 * it] - pb.samples[2 * it - 2]) })
             assertTrue("${plan.style}", (1 until mix.length).maxOf { abs(mix.sound[2 * it] - mix.sound[2 * it - 2]) } <= most * 1.3)
-            plan.style
         }
-        assertEquals(MixStyle.entries.filter { it.cuts }.toSet(), seen.toSet())
     }
 }

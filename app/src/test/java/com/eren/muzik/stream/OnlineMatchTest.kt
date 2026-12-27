@@ -44,7 +44,8 @@ class OnlineMatchTest {
             listOf(video("a", "Mavi Kedi - Gece Treni (Official Video)", seconds = 210), video("b", "Gece Treni (Kum Saati Remix)", "Kum Saati"), video("c", "Gece Treni", "Mavi Kedi - Topic", 900)),
         )
         // Dört kat uzun kayıt ayrı şarkıdır; yeterince doğru sonuç varken alakasız olan elenir.
-        assertEquals(listOf("deezer/1", "b", "c"), shown.map { it.id })
+        // Aslı remiksten önce gelir.
+        assertEquals(listOf("deezer/1", "c", "b"), shown.map { it.id })
         assertEquals(listOf("deezer/2", "deezer/1"), SearchBlend.merge("uza", listOf(track(1, "Gece Treni"), track(2, "Uzak")), emptyList()).map { it.id })
     }
 

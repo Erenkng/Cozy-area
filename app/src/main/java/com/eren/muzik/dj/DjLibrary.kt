@@ -19,12 +19,15 @@ import java.time.ZoneId
 
 /** DJ'in kitaplıktan ve katalogdan istedikleri. Testte sahtesi kullanılır. */
 interface DjSource {
-    suspend fun brain(restDays: Int): DjBrain
+    suspend fun brain(restDays: Int, blend: DjBlend): DjBrain
     suspend fun online(): Boolean
 
     /** İnternetten bölüm; olmuyorsa null. [heard] kitaplıktaki ve bu oturumdaki şarkıların anahtarları. */
     suspend fun discover(kind: DjKind, artists: List<String>, heard: Set<String>): DjBlock?
     suspend fun search(text: String, heard: Set<String>): DjBlock?
+
+    /** İnternetten, seçilen duygulara uygun bölüm. */
+    suspend fun feeling(blend: DjBlend, heard: Set<String>): DjBlock? = null
 
     /** Sanatçı bir grupsa kuruluş yılı ve yeri. */
     suspend fun about(artist: String): Pair<Int, String?>?
@@ -42,7 +45,8 @@ class DjLibrary(
 ) : DjSource {
     override suspend fun online() = connected()
 
-    override suspend fun brain(restDays: Int): DjBrain {
+    override suspend fun brain(restDays: Int, blend: DjBlend): DjBrain {
+        val feels = if (blend.parts.isEmpty()) emptyMap() else library.minors().let { minors -> library.moods().mapValues { (id, energy) -> DjFeel(energy, minors[id]) } }
         val events = playback.events(clock.wallMs() - 200L * DAY_MS)
         val local = library.songs("").first()
         val years = library.years()
@@ -52,7 +56,7 @@ class DjLibrary(
             val blocked = library.playable(local.map { it.id }).filter { it.neverPlay }.mapTo(HashSet()) { it.id }
             val songs = local.map { DjSong(it.id, it.title, it.artist, null, it.durationMs, it.liked, it.playCount, years[it.id], local = !it.online, blocked = it.missing || it.id in blocked) } +
                 others.map { DjSong(it.id, it.title, it.artist, it.artistId, it.durationMs, it.liked, it.playCount, null, local = !it.online, blocked = it.missing || it.neverPlay) }
-            DjBrain(songs, events.map { DjPlay(it.songId, it.startedAt, it.listenedMs, it.endReason == "completed") }, clock.wallMs(), ZoneId.systemDefault(), restDays)
+            DjBrain(songs, events.map { DjPlay(it.songId, it.startedAt, it.listenedMs, it.endReason == "completed") }, clock.wallMs(), ZoneId.systemDefault(), restDays, blend = blend, feels = feels)
         }
     }
 
@@ -82,6 +86,17 @@ class DjLibrary(
         val sources = if (artist != null) listOf("deezer/radio-${artist.id.substringAfterLast('-')}") else catalog.playlists(text).take(3).map { it.id }
         // İstekte bilinen şarkı da olur; yalnız bu oturumda çalanlar tekrar gelmez.
         sources.firstNotNullOfOrNull { id -> pick(catalog.load(id, online = true)?.second.orEmpty().shuffled(), heard) }?.let { DjBlock(DjKind.REQUEST, it, DjFacts(artist?.title ?: text)) }
+    }
+
+    /** Her duygunun listelerinden; birden çoğunda geçen şarkı öne alınır, gerisi paylarına göre karışır. */
+    override suspend fun feeling(blend: DjBlend, heard: Set<String>): DjBlock? = quietly {
+        val lists = blend.parts.map { (mood, share) ->
+            val tracks = catalog.playlists(mood.words.random()).take(6).shuffled().take(2).flatMap { catalog.load(it.id, online = true)?.second.orEmpty() }.distinctBy(::key).shuffled()
+            tracks.take(share * 3 / 5)
+        }
+        val times = lists.flatten().groupingBy(::key).eachCount()
+        val mixed = lists.flatMap { list -> list.mapIndexed { i, track -> track to i.toDouble() / list.size } }.sortedBy { (track, place) -> place - (times.getValue(key(track)) - 1) * 2 }.map { it.first }
+        pick(mixed.distinctBy(::key), heard)?.let { DjBlock(DjKind.REQUEST, it) }
     }
 
     private suspend fun pick(tracks: List<CatalogTrack>, heard: Set<String>): List<Long>? {

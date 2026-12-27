@@ -1,5 +1,9 @@
 package com.eren.muzik.ui.components
 
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.animation.animateColorAsState
@@ -73,21 +77,23 @@ fun PlayPauseIcon(isPlaying: Boolean, color: Color, size: Dp, modifier: Modifier
             }
             path.close()
             drawPath(path, color)
+            drawPath(path, color, style = Stroke(ROUND * unit, join = StrokeJoin.Round))
         }
     }
 }
 
-// 24'lük ızgarada; her yarı dört köşe. Yarılar arada boşluk kalmasın diye 0,1 biner.
+// 24'lük ızgarada; her yarı dört köşe. Köşeleri [ROUND] kalınlığındaki kenar çizgisi yuvarlar. Yarılar arada boşluk kalmasın diye biner.
 private val PLAY = listOf(
-    listOf(7f to 4f, 13.6f to 8.06f, 13.6f to 15.94f, 7f to 20f),
-    listOf(13.5f to 8f, 20f to 12f, 20f to 12f, 13.5f to 16f),
+    listOf(8f to 5.4f, 13.4f to 8.7f, 13.4f to 15.3f, 8f to 18.6f),
+    listOf(13.3f to 8.64f, 18.8f to 12f, 18.8f to 12f, 13.3f to 15.36f),
 )
 private val PAUSE = listOf(
-    listOf(7f to 5f, 10.4f to 5f, 10.4f to 19f, 7f to 19f),
-    listOf(13.6f to 5f, 17f to 5f, 17f to 19f, 13.6f to 19f),
+    listOf(7.6f to 5.8f, 9.3f to 5.8f, 9.3f to 18.2f, 7.6f to 18.2f),
+    listOf(14.7f to 5.8f, 16.4f to 5.8f, 16.4f to 18.2f, 14.7f to 18.2f),
 )
+private const val ROUND = 2.6f
 
-/** Ana çal düğmesi: basılıyken daireden yumuşak kareye döner [M05]. */
+/** Ana çal düğmesi: basılıyken daireden yumuşak kareye döner [M05]. [container] saydamsa cam: yandaki simgelerle bir durur. */
 @Composable
 fun PlayButton(
     isPlaying: Boolean,
@@ -109,12 +115,25 @@ fun PlayButton(
         color = container,
         interactionSource = source,
     ) {
-        Box(contentAlignment = Alignment.Center) { 
+        val glass = container == Color.Transparent
+        Box(if (glass) Modifier.glassy { corner } else Modifier, Alignment.Center) {
             // Beklerken duraklat görünür: dokununca vazgeçilir.
-            PlayPauseIcon(isPlaying || connecting, content, size * 0.45f)
+            PlayPauseIcon(isPlaying || connecting, content, size * if (glass) 0.58f else 0.48f)
             if (connecting) WaitingRing(Modifier.size(size * 0.86f), content, 3.dp)
         }
     }
+}
+
+/** Üstten ışık alan cam: ortası aydınlık, kenarında ince parıltı. */
+private fun Modifier.glassy(corner: () -> Float) = drawBehind {
+    val round = CornerRadius(size.minDimension * corner().coerceIn(0f, 50f) / 100f)
+    val line = 1.2.dp.toPx()
+    drawRoundRect(Brush.verticalGradient(0f to Color.White.copy(alpha = 0.30f), 1f to Color.White.copy(alpha = 0.12f)), cornerRadius = round)
+    drawRoundRect(Brush.radialGradient(0f to Color.White.copy(alpha = 0.22f), 1f to Color.Transparent, center = Offset(size.width / 2, 0f), radius = size.width * 0.7f), cornerRadius = round)
+    drawRoundRect(
+        Brush.verticalGradient(0f to Color.White.copy(alpha = 0.65f), 0.5f to Color.White.copy(alpha = 0.12f), 1f to Color.White.copy(alpha = 0.28f)),
+        Offset(line / 2, line / 2), Size(size.width - line, size.height - line), round, style = Stroke(line),
+    )
 }
 
 /** Beğenince kalbin içi alttan dolar, geri alınca boşalır; başka hareket yok. */

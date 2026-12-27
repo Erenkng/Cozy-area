@@ -1,5 +1,10 @@
 package com.eren.muzik.ui.player
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import com.eren.muzik.ui.motion.coarse
+import com.eren.muzik.ui.motion.Effects
+import com.eren.muzik.ui.motion.flowFrame
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import kotlin.random.Random
@@ -46,21 +51,25 @@ import androidx.compose.ui.layout.layout
  * ve ileri iter. Şarkı değişince yeni renkler bir noktadan patlar, girdap gibi dönerek eskisini yutar ([LiquidShift]).
  */
 @Composable
-internal fun LiquidGround(colors: List<State<Color>>, clock: State<Float>, beat: BeatFlow, amount: () -> Float) {
+internal fun LiquidGround(colors: List<State<Color>>, /** Renklerin sahibi: patlama yalnız bu değişince olur. */ song: Any?, clock: State<Float>, beat: BeatFlow, amount: () -> Float) {
     val liquid = remember { Liquid() }
     val mixing = LocalMixing.current
     val shift = remember { LiquidShift(colors.map { it.value }) }
     val live by rememberUpdatedState(colors)
-    LaunchedEffect(Unit) {
-        // Kapağın renkleri okunurken art arda iki kez değişebilir; durulunca geçilir.
-        snapshotFlow { live.map { it.value } }.collectLatest { now ->
-            if (now == shift.now) return@collectLatest
+    // İlk açılışta ve aynı şarkıda kapağın renkleri sonradan okunur; o zaman geçiş oynamaz, renkler yerine oturur.
+    var shown by remember { mutableStateOf(song) }
+    val owner by rememberUpdatedState(song)
+    LaunchedEffect(song) {
+        if (song != shown) {
+            // Yeni kapağın renkleri okunsun.
             delay(110)
+            shown = song
             // Şarkılar karışıyorsa renkler de onlarla birlikte, ağır ağır karışır.
-            shift.run(now, if (!Motion.enabled || amount() < 0.05f) 0 else if (mixing.on) 5_600 else 2_900)
+            shift.run(live.map { it.value }, if (!Motion.enabled || amount() < 0.05f) 0 else if (mixing.on) 5_600 else 2_900)
         }
     }
-    Spacer(Modifier.fillMaxSize().graphicsLayer { alpha = amount() }.drawBehind { liquid.draw(this, Rect(0f, 0f, size.width, size.height), 0f, colors, clock.value, beat, shift = shift) })
+    LaunchedEffect(Unit) { snapshotFlow { if (shown == owner) live.map { it.value } else null }.collect { if (it != null) shift.recolor(it) } }
+    Spacer(Modifier.fillMaxSize().graphicsLayer { alpha = amount() }.coarse(Effects.level.coarse).drawBehind { liquid.draw(this, Rect(0f, 0f, size.width, size.height), 0f, colors, clock.value, beat, shift = shift) })
 }
 
 /** Bir şarkının renklerinden ötekininkine geçiş. [go] 0-1; 1 iken hiçbir şey sürmüyordur. */
@@ -68,7 +77,7 @@ internal fun LiquidGround(colors: List<State<Color>>, clock: State<Float>, beat:
 internal class LiquidShift(first: List<Color>) {
     var before = first
         private set
-    var now = first
+    var now by mutableStateOf(first)
         private set
     private val move = Animatable(1f)
     val go: Float get() = move.value
@@ -79,7 +88,12 @@ internal class LiquidShift(first: List<Color>) {
     var way = 1f
         private set
 
+    /** Süren geçiş kesilmez, vardığı renkler düzelir. */
+    fun recolor(colors: List<Color>) { now = colors }
+
     suspend fun run(colors: List<Color>, duration: Int) {
+        // Aynı albümün şarkısı: geçecek bir şey yok.
+        if (colors == now) return
         // Önceki geçiş yarıdaysa kaldığı yerden değil, o an çoğunlukta olan renkten başlanır.
         before = if (go < 0.5f) before else now
         now = colors
@@ -135,15 +149,16 @@ internal fun rememberBeatFlow(meter: BeatMeter, percent: Int, running: Boolean, 
         // Kulak gibi: az yüzde de fark edilsin, çoğu patlamasın.
         val strength = (percent / 100f).pow(0.6f)
         var last = withFrameMillis { it }
-        while (on || flow.pulse.floatValue > 0.002f) depth.clear().also { withFrameMillis { now ->
-            val steps = if (restMs > 0) 2 else 1
+        while (on || flow.pulse.floatValue > 0.002f) depth.clear().also { flowFrame(restMs) { now ->
+            // Adım seyrekleşince vuruş geç kalmasın: iki kareye bir adım yerine o kadar adım.
+            val steps = ((now - last + 8) / 16).coerceIn(1, 4).toInt()
             val dt = (now - last).coerceAtMost(50) / 1000f
             last = now
             val target = if (on) meter.pulse(SystemClock.elapsedRealtime()) * strength else 0f
             val ease = if (target > flow.pulse.floatValue) 0.55f else 0.16f
             repeat(steps) { flow.pulse.floatValue += (target - flow.pulse.floatValue) * ease }
             flow.push.floatValue += flow.pulse.floatValue * dt * 7f
-        } }.also { if (restMs > 0) delay(restMs) }
+        } }
     }
     return flow
 }

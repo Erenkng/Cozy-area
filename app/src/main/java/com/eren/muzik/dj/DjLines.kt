@@ -45,6 +45,7 @@ class DjLines(private val resources: Resources, file: File? = null, private val 
 
     fun of(block: DjBlock, cue: DjCue): String {
         val (hour, apology, from, remark) = cue
+        val mood = feeling(cue.moods)
         val facts = block.facts
         val main = when (block.kind) {
             DjKind.NOW -> facts.name?.let { one(R.array.dj_now, it) } ?: one(R.array.dj_now_plain)
@@ -56,7 +57,7 @@ class DjLines(private val resources: Resources, file: File? = null, private val 
             DjKind.DECADE -> one(R.array.dj_decade, facts.number ?: 0)
             DjKind.DISCOVER -> facts.name?.let { one(R.array.dj_discover, it) } ?: one(R.array.dj_discover_plain)
             DjKind.RELEASE -> one(R.array.dj_release, facts.name.orEmpty())
-            DjKind.REQUEST -> one(R.array.dj_request, facts.name.orEmpty())
+            DjKind.REQUEST -> one(R.array.dj_request, facts.name ?: mood.orEmpty())
         }
         val noticed = remark?.takeIf { it.kind != DjRemark.Kind.ASIDE }?.let {
             when (it.kind) {
@@ -72,7 +73,9 @@ class DjLines(private val resources: Resources, file: File? = null, private val 
                 DjRemark.Kind.ASIDE -> null
             }
         }
-        val before = noticed ?: when {
+        // Yeni seçilen duygu önce söylenir; bölümün kendisi zaten onu söylüyorsa yinelenmez.
+        val felt = mood?.takeIf { cue.freshMood && !(block.kind == DjKind.REQUEST && facts.name == null) }?.let { one(R.array.dj_request, it) }
+        val before = felt ?: noticed ?: when {
             hour != null -> one(if (hour in 5..10) R.array.dj_morning else if (hour in 11..17) R.array.dj_day else if (hour in 18..22) R.array.dj_evening else R.array.dj_night)
             apology -> one(R.array.dj_changed)
             else -> null
@@ -90,7 +93,13 @@ class DjLines(private val resources: Resources, file: File? = null, private val 
         from.second?.let { one(R.array.dj_about_place, name, from.first, it) } ?: one(R.array.dj_about_year, name, from.first)
 
     /** Ekrandaki kısa başlık. */
-    fun title(block: DjBlock): String = when (block.kind) {
+    fun title(block: DjBlock, moods: List<DjMood> = emptyList()): String =
+        listOfNotNull(name(block).ifEmpty { null }, feeling(moods)?.replaceFirstChar { it.titlecase(TURKISH) }).joinToString(" · ")
+
+    /** "hüzünlü, gece"; seçim yoksa null. */
+    private fun feeling(moods: List<DjMood>): String? = moods.takeIf { it.isNotEmpty() }?.joinToString(", ") { resources.getString(it.label).lowercase(TURKISH) }
+
+    private fun name(block: DjBlock): String = when (block.kind) {
         DjKind.NOW -> resources.getString(R.string.dj_title_now)
         DjKind.REPEAT -> resources.getString(R.string.dj_title_repeat)
         DjKind.THROWBACK -> resources.getString(R.string.dj_title_throwback)

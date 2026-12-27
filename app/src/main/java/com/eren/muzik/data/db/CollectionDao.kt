@@ -90,6 +90,10 @@ abstract class CollectionDao {
     @Query("$SONG_LIST_COLUMNS WHERE $LOCAL AND s.missing = 0 AND (s.codec LIKE '%flac%' OR s.codec LIKE '%wav%' OR s.codec LIKE '%alac%') ORDER BY s.search_text, s.id")
     abstract fun lossless(): Flow<List<SongListItem>>
 
+    /** Uygulamanın indirdikleri: kendi klasöründekiler ve sonradan başka yere taşınmış olanlar. */
+    @Query("$SONG_LIST_COLUMNS WHERE $LOCAL AND s.missing = 0 AND (s.folder = :folder OR s.folder LIKE :folder || '/%' OR s.id IN (SELECT song_id FROM downloads WHERE song_id IS NOT NULL)) ORDER BY s.added_at DESC, s.id DESC")
+    abstract fun downloaded(folder: String): Flow<List<SongListItem>>
+
     @Query("$SONG_LIST_COLUMNS JOIN playlist_songs ps ON ps.song_id = s.id WHERE ps.playlist_id = :id ORDER BY ps.position")
     abstract fun playlistSongs(id: Long): Flow<List<SongListItem>>
 

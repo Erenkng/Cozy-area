@@ -173,7 +173,6 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { container.lyricsTranslation.edit(id, line, text) }
     }
 
-    val livingCover: StateFlow<Boolean> = container.settings.livingCover.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
 
     private val _translation = MutableStateFlow(TranslationView())
     val translation: StateFlow<TranslationView> = _translation

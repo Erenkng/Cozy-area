@@ -40,8 +40,7 @@ class MixProcessorTest {
 
     private val a = song(1)
     private val b = song(2)
-    private val shape = SongShape(0.0, 60.0, 0.0, 60.0, null, null, null)
-    private val plan = MixPlan.of(shape, shape)!!
+    private val plan = MixPlan(52.0, 0.0, 0, 0.0, 0.0)
     private val mix = MixRender.render(plan, a, b, 0.0, 0.0)
 
     private class Deck(val processor: MixProcessor) {

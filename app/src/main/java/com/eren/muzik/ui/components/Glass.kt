@@ -1,5 +1,7 @@
 package com.eren.muzik.ui.components
 
+import com.eren.muzik.ui.motion.EffectsLevel
+import com.eren.muzik.ui.motion.Effects
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.border
@@ -195,6 +197,12 @@ class Haze internal constructor(private val radiusPx: Float, private val toBotto
 
     fun draw(scope: DrawScope, at: Rect, alpha: Float = 1f) {
         if (alpha <= 0.01f || at.height < 1f) return
+        // Hafifte aşama aşama bulanıklık yerine aynı yerde koyulaşan bir perde.
+        if (Effects.level == EffectsLevel.LIGHT) {
+            val dark = GlassInk.copy(alpha = 0.92f * alpha)
+            scope.drawRect(Brush.verticalGradient(if (toBottom) listOf(Color.Transparent, dark) else listOf(dark, Color.Transparent), at.top, at.bottom), at.topLeft, at.size)
+            return
+        }
         val effect = made?.takeIf { it.first == at.height }?.second ?: effect(at.height).also { made = at.height to it }
         under.draw(scope, at, 0f, alpha, effect, backdrop, root)
     }

@@ -1,5 +1,7 @@
 package com.eren.muzik.ui
 
+import com.eren.muzik.ui.player.follow
+import com.eren.muzik.ui.player.splitBack
 import com.eren.muzik.data.LyricLine
 import com.eren.muzik.data.LyricWord
 import com.eren.muzik.data.Lyrics
@@ -26,7 +28,41 @@ class LyricRowsTest {
     fun `ceviri buyukken ozgun soz altta, cevirisi olmayan satir oldugu gibi kalir`() {
         val lyrics = Lyrics(listOf(LyricLine(0, "Rain"), LyricLine(3_000, "Yağmur")), null)
         val (first, second) = lyricRows(lyrics, listOf("Yağmur yağıyor", ""), swapped = true)
-        assertEquals("Yağmur yağıyor" to "Rain", first.line!!.text to first.translation)
-        assertEquals("Yağmur" to null, second.line!!.text to second.translation)
+        assertEquals("Yağmur yağıyor" to "Rain", first.line!!.text to first.translation?.text)
+        assertEquals("Yağmur" to null, second.line!!.text to second.translation?.text)
+    }
+
+    private fun words(vararg parts: Pair<Long, String>) = LyricLine(parts[0].first, parts.joinToString("") { it.second }.trim(), parts.map { LyricWord(it.first, it.second) })
+
+    @Test
+    fun `parantez ici arka ses olur, kelime zamanlari kalir`() {
+        val (main, back) = splitBack(words(1_000L to "Come ", 1_400L to "back ", 2_000L to "(come ", 2_300L to "back) ", 3_000L to "now"))
+        assertEquals("Come back now", main.text)
+        assertEquals(listOf(1_000L, 1_400L, 3_000L), main.words.map { it.startMs })
+        assertEquals("Come back now", main.words.joinToString("") { it.text })
+        assertEquals("come back", back!!.text)
+        assertEquals(listOf(2_000L, 2_300L), back.words.map { it.startMs })
+        assertEquals("Gel" to "gel gel", splitBack(LyricLine(0, "Gel (gel gel)")).let { it.first.text to it.second?.text })
+        assertEquals("bütünü parantezse satır kalır", "(Ooh)" to null, splitBack(LyricLine(0, "(Ooh)")).let { it.first.text to it.second })
+        assertEquals("kapanmayan parantez", "Dur" to "bekle", splitBack(LyricLine(0, "Dur (bekle")).let { it.first.text to it.second?.text })
+    }
+
+    @Test
+    fun `ceviri asil sozun temposunda ilerler`() {
+        val source = words(1_000L to "aaaa ", 2_000L to "bbbb ", 5_000L to "cccc ")
+        val turned = follow("bir iki uc", source, 9_000)
+        assertEquals("bir iki uc", turned.words.joinToString("") { it.text })
+        assertEquals(1_000L, turned.words.first().startMs)
+        assertEquals(turned.words.map { it.startMs }.sorted(), turned.words.map { it.startMs })
+        // Üçüncü kelime onda sekizde başlar; asıl söz orada üçüncü kelimesinin içindedir.
+        assertEquals(5_360.0, turned.words.last().startMs.toDouble(), 5.0)
+        assertEquals("asıl sözün zamanı yoksa çevirinin de olmaz", emptyList<LyricWord>(), follow("bir", LyricLine(0, "one"), 900).words)
+    }
+
+    @Test
+    fun `ceviride yinelenen arka ses yazilmaz`() {
+        val rows = lyricRows(Lyrics(listOf(LyricLine(0, "Love me (hey)")), null), listOf("Sev beni (hey)"))
+        assertEquals(listOf("Love me", "hey", "Sev beni"), rows[0].let { listOf(it.line?.text, it.back?.text, it.translation?.text) })
+        assertEquals("Sev beni (gel)", lyricRows(Lyrics(listOf(LyricLine(0, "Love me (come)")), null), listOf("Sev beni (gel)"))[0].translation?.text)
     }
 }

@@ -89,7 +89,7 @@ enum class MixKind {
 data class Mix(val id: String, val kind: MixKind, val name: String?, val songs: List<SongListItem>)
 
 /** Şarkının ölçümlerinden ne kadar hareketli olduğu. [bpm] güvenilmiyorsa null. */
-data class SongMood(val id: Long, val lufs: Double, val bpm: Double?)
+data class SongMood(val id: Long, val lufs: Double, val bpm: Double?, /** 0-11 majör, 12-23 minör. */ val musicKey: Int? = null)
 
 object Mood {
     /** Kitaplığın kendi ortalamasına göre; büyük olan hareketli. Yükseklik ve tempo birlikte, yükseklik biraz önde: yavaş ama sert şarkı sakin değildir. */

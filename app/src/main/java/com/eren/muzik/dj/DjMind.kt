@@ -5,7 +5,10 @@ import java.time.Instant
 import java.time.ZoneId
 
 /** Sözün kurulacağı an. [hour] doluysa oturumun ilk sözü, [apology] önceki bölüm tutmadı, [from] sanatçının kuruluşu. */
-data class DjCue(val hour: Int? = null, val apology: Boolean = false, val from: Pair<Int, String?>? = null, val remark: DjRemark? = null)
+data class DjCue(val hour: Int? = null, val apology: Boolean = false, val from: Pair<Int, String?>? = null, val remark: DjRemark? = null,
+    /** Seçili duygular; [freshMood] yeni seçildi. */
+    val moods: List<DjMood> = emptyList(), val freshMood: Boolean = false,
+)
 
 /** DJ'in fark ettiği şey ve sayısı. */
 data class DjRemark(val kind: Kind, val number: Int = 0) {

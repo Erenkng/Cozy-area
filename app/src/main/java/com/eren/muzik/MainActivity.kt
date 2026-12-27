@@ -1,5 +1,6 @@
 package com.eren.muzik
 
+import com.eren.muzik.ui.FrameWatch
 import android.provider.MediaStore
 import android.app.SearchManager
 import androidx.compose.runtime.remember
@@ -51,6 +52,8 @@ class MainActivity : ComponentActivity() {
     private val container get() = (application as MuzikApp).container
     private val sharedText = MutableStateFlow<String?>(null)
 
+    private val frames by lazy { FrameWatch(this) }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge(SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT))
         super.onCreate(savedInstanceState)
@@ -64,14 +67,13 @@ class MainActivity : ComponentActivity() {
         }
         if (savedInstanceState == null) holdSplash()
         if (savedInstanceState == null) readShared(intent)
+        lifecycleScope.launch { container.settings.effects.collect { frames.mode = it } }
+        lifecycleScope.launch { frames.report.collect { container.frames.value = it } }
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) { container.keepFresh() }
         }
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) { container.findUpdate() }
-        }
-        lifecycleScope.launch {
-            repeatOnLifecycle(Lifecycle.State.STARTED) { container.keepPcLink() }
         }
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) { container.keepEngineWarm() }
@@ -191,7 +193,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        frames.start()
         container.screenOpen = true
+        container.resumeUpdate()
         container.playerConnection.connect()
     }
 
@@ -202,6 +206,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onStop() {
+        frames.stop()
         container.screenOpen = false
         container.playerConnection.release()
         super.onStop()

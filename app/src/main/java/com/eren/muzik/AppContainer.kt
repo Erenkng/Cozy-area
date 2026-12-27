@@ -1,11 +1,12 @@
 package com.eren.muzik
 
+import com.eren.muzik.mix.MixOrder
+import com.eren.muzik.ui.FrameReport
 import kotlinx.coroutines.flow.StateFlow
 import com.eren.muzik.radio.GenreTaste
 import com.eren.muzik.catalog.genreTaste
 import com.eren.muzik.dj.VoicePack
 import com.eren.muzik.catalog.Suggester
-import com.eren.muzik.link.PcLink
 import com.eren.muzik.car.CarSources
 import com.eren.muzik.car.CarLibrary
 import com.eren.muzik.car.CarArt
@@ -133,6 +134,8 @@ class AppContainer(private val context: Context) {
     val songDao by lazy { database.songDao() }
     val libraryRepo by lazy { LibraryRepo(songDao) }
     val songSound: SongSound by lazy { SongDecoder(context) { playbackSources } }
+    /** Son beş saniyede çizilen kareler; Performans sayfasında görünür. */
+    val frames = MutableStateFlow(FrameReport())
     private val _genres = MutableStateFlow<GenreTaste?>(null)
 
     /** Türlerin sana göre sırası; hesaplanana dek null. */
@@ -195,6 +198,12 @@ class AppContainer(private val context: Context) {
 
     /** Uygulama her öne geldiğinde; kütüphane boşken de. */
     suspend fun findUpdate() = online.distinctUntilChanged().collectLatest { on -> if (on) updater.checkQuietly(isMetered()) }
+
+    /** "İndir ve kur": sayfa değişse de sürer. */
+    fun getUpdate() { appScope.launch { updater.get { screenOpen } } }
+
+    /** Kurulum izni verilip ya da indirme sürerken çıkılıp dönülünce. */
+    fun resumeUpdate() { appScope.launch { updater.resume(screenOpen) } }
 
     private fun isMetered() = context.getSystemService(ConnectivityManager::class.java).isActiveNetworkMetered
 
@@ -323,8 +332,9 @@ class AppContainer(private val context: Context) {
                 override fun start(songs: List<Long>) = playerConnection.startDj(songs)
                 override fun extend(songs: List<Long>, now: Boolean) = playerConnection.extendDj(songs, now)
             },
-            djVoice, { block, cue -> djLines.of(block, cue) to djLines.title(block) }, playing, clock,
+            djVoice, { block, cue -> djLines.of(block, cue) to djLines.title(block, cue.moods) }, playing, clock,
             mixed = { mixing.first { it == null } },
+            order = { ids -> MixOrder.arrange(ids, songDao.shapes(ids).first().mapNotNull { one -> one.shape()?.let { one.songId to it } }.toMap()) },
             // Uygulama kapalıyken açılan bağlantı işi bitince bırakılır.
             settled = { if (!screenOpen) playerConnection.release() },
         )
@@ -359,16 +369,6 @@ class AppContainer(private val context: Context) {
     }
 
     val backupRepo by lazy { BackupRepo(database.careDao(), libraryRepo, collectionRepo, followedArtists, settings, clock::wallMs) }
-    /** Ev ağındaki bilgisayar: eşitleme ve kumanda. */
-    val pcLink by lazy {
-        PcLink(settings.pairedPc, settings::setPairedPc, KeystoreApiKeyStore(context, "bilgisayar"), { backupRepo.make().copy(settings = emptyMap()).toJson() }, { shareMe().name }, clock::elapsedMs)
-    }
-
-    /** Eşleşme ekranı kapansa da bağlantı sürsün. */
-    fun pairPc(code: String) = appScope.launch { pcLink.pair(code, appScope) }
-
-    /** Uygulama ekrandayken; eşleşme yoksa hiçbir şey yapmaz, ağa çıkmaz. */
-    suspend fun keepPcLink() = settings.pairedPc.map { it != null }.distinctUntilChanged().collectLatest { if (it) pcLink.keep() }
 
     val careRepo by lazy { CareRepo(database.careDao()) }
 
