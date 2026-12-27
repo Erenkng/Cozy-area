@@ -406,3 +406,15 @@ Gerçek parmak olaylarıyla, önce eski sonra yeni kodda denendi.
 | Erime kapalıyken ses aynen geçer; açıkken taşmaz, çıtlamaz; iptal edince geri gelir | Geçti (birim test) |
 
 - Denenmedi, yalnız telefonda anlaşılır: titreşimin eldeki hissi ve sesle eşliği, ivme ölçerle ölçüm, ekran kapalıyken titreşim, pil, erimenin kulağa gelişi.
+
+## 0.41.0: liste mikseri, plak (27.12.2026)
+
+| Ölçüt | Sonuç |
+| --- | --- |
+| Elle seçilen geçiş ölçü başına oturur, şarkının okunan bölümünden taşmaz (3000 rastgele seçim) | Geçti (birim test) |
+| On dört efektin hepsi elle kurulunca karışım üretir, taşmaz | Geçti (birim test) |
+| Uyumlu sıralama hiçbir şarkıyı yitirmez, komşuların uzaklığını yüzde altmıştan çok azaltır | Geçti (birim test) |
+| Plak dokunulmazsa şarkıyı aynen çalar; döngü, kekeleme ve bırakma çıtlamaz; kekeleme, geri ve çizikten sonra şarkı yerini yitirmez | Geçti (birim test) |
+| Mix ve geçişler yedeğe girer, eski yedek açılır; şema belgeyle aynı | Geçti (birim test) |
+
+- Denenmedi, yalnız telefonda anlaşılır: plağın parmağı izlemesi ve gecikmesi, geçişlerin kulağa gelişi, sayfadan çıkınca şarkının kesintisiz sürmesi.
