@@ -1,6 +1,7 @@
 Android 16 ya da yenisi, 64 bit ARM telefon ve tablet için.
 
 - **Düzeltme (0.35.1):** YouTube tek bir şarkıda nazlanınca bütün çevrimiçi şarkılar 10 dakika susmuyor. Önce öteki yol denenir; olmazsa kısa bir ara verilir ve kaç dakika kaldığı yazar.
+- **Düzeltme (0.35.1):** çevirideki parantezler de satırın altında, küçük ve çevrilmiş haliyle.
 - **Yeni karıştırma motoru:** iki şarkıyı da dinleyip geçişi ona göre yapar. İki kişi aynı anda söylemez, davullar tam üst üste oturur, hız eşitlenirken ton kaymaz, ses yüksekliği oynamaz. Hızları uymayan şarkılar davulsuz bir köprüyle bağlanır. DJ, bölümün şarkılarını birbirine uyacak sıraya dizer.
 - **DJ’in duygusu senden:** enerjik, sakin, melankolik, karanlık… on iki duygu. En çok üçünü seç, harmanla; ikisinin payını kaydırıcıyla ayarla. Sırada DJ’in o an çaldığı konu yazar.
 - **DJ sahnesi:** konuşurken ses dalgası yerine tepeden inen spotlar.

@@ -59,10 +59,16 @@ class LyricRowsTest {
         assertEquals("asıl sözün zamanı yoksa çevirinin de olmaz", emptyList<LyricWord>(), follow("bir", LyricLine(0, "one"), 900).words)
     }
 
+    private fun row(text: String, turned: String, swapped: Boolean) = lyricRows(Lyrics(listOf(LyricLine(0, text)), null), listOf(turned), swapped)[0]
+        .let { listOf(it.line?.text, it.back?.text, it.translation?.text, it.translationBack?.text) }
+
     @Test
-    fun `ceviride yinelenen arka ses yazilmaz`() {
-        val rows = lyricRows(Lyrics(listOf(LyricLine(0, "Love me (hey)")), null), listOf("Sev beni (hey)"))
-        assertEquals(listOf("Love me", "hey", "Sev beni"), rows[0].let { listOf(it.line?.text, it.back?.text, it.translation?.text) })
-        assertEquals("Sev beni (gel)", lyricRows(Lyrics(listOf(LyricLine(0, "Love me (come)")), null), listOf("Sev beni (gel)"))[0].translation?.text)
+    fun `her dilin arka sesi kendi satirinin altinda, yinelenen yazilmaz`() {
+        val text = "He'll smoke it, but I quit (boy)"
+        val turned = "O içecek, ama ben bıraktım (vay)"
+        assertEquals(listOf("O içecek, ama ben bıraktım", "vay", "He'll smoke it, but I quit", "boy"), row(text, turned, swapped = true))
+        assertEquals(listOf("He'll smoke it, but I quit", "boy", "O içecek, ama ben bıraktım", "vay"), row(text, turned, swapped = false))
+        assertEquals(listOf("Sev beni", "hey", "Love me", null), row("Love me (hey)", "Sev beni (Hey)", swapped = true).map { it?.replace("Hey", "hey") })
+        assertEquals("çeviride parantez yoksa çevrilmemişi büyük satırın altına gelmez", listOf("Sev beni", null, "Love me", "hey"), row("Love me (hey)", "Sev beni", swapped = true))
     }
 }

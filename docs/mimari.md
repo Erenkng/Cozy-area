@@ -644,7 +644,7 @@ Eren yirmi seçenekten on ikisini seçti (1, 2, 3, 4, 5, 7, 12, 13, 15, 16, 17, 
 
 - **"Karıştırılıyor"** (`MixingPill`) süre çizgisinin altında, DJ ve biçim haplarının yerindedir; büyük yazı kalktı, sözler karışım boyunca görünür.
 - **Çevirinin zamanı** (`follow`): kelime zamanı yoktur; harflerinin yüzde kaçı asıl sözün aynı yüzdesine denk geliyorsa o an parlar. Asıl sözün de kelime zamanı yoksa ikisi de bütün olarak parlar.
-- **Arka ses** (`splitBack`): parantez içi, kendi kelime zamanlarıyla altta küçük yazılır. Bütünü parantezdeyse satır olduğu gibi kalır.
+- **Arka ses** (`splitBack`): parantez içi, kendi kelime zamanlarıyla altta küçük yazılır. Bütünü parantezdeyse satır olduğu gibi kalır. Çevirinin parantezi de ayrılır; her dilin arka sesi kendi satırının altındadır.
 - **Söz zemini** (`LiquidGround`): renk patlaması yalnız şarkı kimliği değişince olur. Önceden kapağın renkleri sonradan okununca her açılışta oynuyordu.
 - **Kapak** (`FollowSongEnd`): karışımın ortasında şarkı değişir; kalan yarısı yeni şarkının sıradakine geçişi sayılmaz. Önceden o sırada üçüncü şarkının kapağı görünüyordu.
 - **Ses çıkışının adı**: `AudioDeviceCallback` ile anında; `MediaRouter2` yalnız dinlediği yollar varken haber veriyordu.
