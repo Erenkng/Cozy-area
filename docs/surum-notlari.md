@@ -1,5 +1,8 @@
 Android 16 ya da yenisi, 64 bit ARM telefon ve tablet için.
 
+- **İki efekt birden (0.36.1):** ses efektlerinden ikisini seç, karışsın. Kasetle uzaktan, yan odada çalan teyp gibi.
+- **Düzeltme (0.36.1):** birlikte dinlemeyi bitirince arkadaşının telefonunda bazen “bağlantı koptu” yazıyordu.
+- **DJ her yerde (0.36.1):** alt çubuğun solundaki düğme her sayfada durur (ayarlar dışında), oynatıcıda da vardır. Bulunduğun yerden çıkmadan DJ’i başlatır, havasını değiştirir ya da bir şey istersin.
 - **Birlikte dinle:** iki telefonu yaklaştır (ya da kodu yaz), aynı şarkı ikisinde aynı anda çalsın. İnternet gerekmez; ikiniz de duraklatıp şarkı geçebilirsiniz. Şarkı karşıda saklanmaz. İki telefonda da 0.36.0 olmalı.
 - **Profil ve arkadaşlar:** adını ve fotoğrafını koy. Bir kez birlikte dinlediğin arkadaşın yanına gelince adı kameranın çevresinden ışıkla çıkar; dokununca çağırırsın. Hesap yok, internete bir şey gitmez.
 - **Ses efektleri:** eski MP3 çalar, plak, kaset, eski radyo, sahne, uzaktan, su altı ve çevrende dönen ses. Mini oynatıcıdaki dalgaya dokun.

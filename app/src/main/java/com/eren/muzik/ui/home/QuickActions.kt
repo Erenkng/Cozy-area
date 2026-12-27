@@ -1,5 +1,8 @@
 package com.eren.muzik.ui.home
 
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import com.eren.muzik.ui.components.snowy
 import com.eren.muzik.ui.components.LocalSnow
 import com.eren.muzik.ui.theme.BrandInk
@@ -67,7 +70,13 @@ import com.eren.muzik.ui.motion.Motion
  * yukarı doğru saçılır, düğme beyazlaşıp çarpıya döner. [visible] değilse yerinde küçülüp kaybolur.
  */
 @Composable
-internal fun QuickActions(visible: Boolean, backdrop: Backdrop?, lines: List<SheetLine>) {
+internal fun QuickActions(
+    visible: Boolean, backdrop: Backdrop?, lines: List<SheetLine>,
+    /** Gezinmenin solundaki DJ düğmesi; null ise o sayfada yok. */
+    onDj: (() -> Unit)?,
+    /** DJ çalıyorsa düğme şarkının rengini alır. */
+    djOn: Boolean, accent: () -> Color,
+) {
     var open by remember { mutableStateOf(false) }
     val haptics = rememberHaptics()
     val snow = LocalSnow.current
@@ -97,6 +106,19 @@ internal fun QuickActions(visible: Boolean, backdrop: Backdrop?, lines: List<She
                     }
                 }
             }
+        }
+        AnimatedVisibility(
+            shown && !open && onDj != null, Modifier.align(Alignment.BottomStart).padding(start = end),
+            enter = fadeIn(Motion.defaultEffects()) + scaleIn(Motion.fastSpatial(), 0.4f), exit = fadeOut(Motion.fade()) + scaleOut(Motion.defaultEffects(), 0.4f),
+        ) {
+            val lit by animateFloatAsState(if (djOn) 1f else 0f, Motion.defaultEffects(), label = "dj")
+            val label = stringResource(R.string.dj)
+            val source = remember { MutableInteractionSource() }
+            Box(
+                Modifier.pressScale(source, 0.92f).snowy(15, NavHeight / 2, 7.dp).size(NavHeight).clip(CircleShape).glass(NavHeight / 2, backdrop = backdrop).drawBehind { drawRect(accent(), alpha = lit) }
+                    .clickable(source, null, role = Role.Button) { haptics.click(); snow?.shake(15); onDj?.invoke() }.semantics { contentDescription = label },
+                Alignment.Center,
+            ) { Text(label, Modifier.clearAndSetSemantics { }, Color.White, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.3).sp)) }
         }
         AnimatedVisibility(shown, Modifier.padding(end = end), enter = fadeIn(Motion.defaultEffects()) + scaleIn(Motion.fastSpatial(), 0.4f), exit = fadeOut(Motion.fade()) + scaleOut(Motion.defaultEffects(), 0.4f)) {
             val ground by animateColorAsState(if (open) Color.White else Color.White.copy(alpha = 0f), Motion.defaultEffects(), label = "zemin")

@@ -244,13 +244,7 @@ fun DjScreen(onBack: () -> Unit, viewModel: DjViewModel = viewModel()) {
             }
             state.problem?.let { problem ->
                 Text(
-                    stringResource(
-                        when (problem) {
-                            DjProblem.EMPTY -> R.string.dj_empty
-                            DjProblem.NOT_FOUND -> R.string.dj_not_found
-                            DjProblem.OFFLINE -> R.string.dj_offline
-                        },
-                    ),
+                    stringResource(problem.text),
                     Modifier.padding(24.dp, 8.dp, 24.dp, 0.dp), color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center,
                 )
             }
@@ -305,6 +299,29 @@ private fun DjControls(viewModel: DjViewModel, modifier: Modifier) = Column(modi
         Column(Modifier.navigationBarsPadding().padding(16.dp, 0.dp, 16.dp, 20.dp)) { Wish(!state.working) { haptics.click(); asking = false; viewModel.ask(it) } }
     }
 }
+
+/** DJ her sayfada elinin altında: bulunulan yerden çıkmadan başlatılır, havası değiştirilir ya da bir şey istenir. */
+@Composable
+internal fun DjSheet(onStage: () -> Unit, onDismiss: () -> Unit, viewModel: DjViewModel = viewModel()) = SongSheet(onDismiss) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val active by viewModel.active.collectAsStateWithLifecycle()
+    Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(16.dp, 0.dp, 16.dp, 8.dp), Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.padding(horizontal = 6.dp), Arrangement.spacedBy(4.dp)) {
+            Text(state.title?.takeIf { active } ?: stringResource(R.string.dj), style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            val said = state.problem?.let { stringResource(it.text) } ?: state.line?.takeIf { active } ?: stringResource(R.string.dj_intro)
+            Text(said, color = if (state.problem != null) MaterialTheme.colorScheme.error else Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.bodyMedium, maxLines = 4, overflow = TextOverflow.Ellipsis)
+        }
+        DjControls(viewModel, Modifier)
+        TextButton(onStage, Modifier.align(Alignment.CenterHorizontally).heightIn(min = 48.dp)) { Text(stringResource(R.string.dj_stage), color = Color.White) }
+    }
+}
+
+private val DjProblem.text
+    get() = when (this) {
+        DjProblem.EMPTY -> R.string.dj_empty
+        DjProblem.NOT_FOUND -> R.string.dj_not_found
+        DjProblem.OFFLINE -> R.string.dj_offline
+    }
 
 /** Masada duran katlanabilirin alt yarısında, kadranın yanında. */
 @Composable

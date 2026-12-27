@@ -304,7 +304,7 @@
     <string name="news_scene">Sesi başka yerden duy.</string>
     <string name="news_scene_text">Eski MP3 çalar, plak, kaset, sahnenin önü ya da birkaç sokak öteden gelen müzik. Mini oynatıcıdaki dalgaya dokun.</string>
     <string-array name="news_scene_points">
-        <item>Sekiz efekt|Ne kadar duyulacağını kaydırıcıyla ayarla.</item>
+        <item>Sekiz efekt, ikisi birden|Kasetle uzaktanı birleştir, yan odadaki teyp olsun.</item>
         <item>Listelerini diz|Son eklenenler, ada, sanatçıya göre ya da özel sıra.</item>
         <item>Kapağını seç|Galeriden ya da listedeki bir şarkıdan.</item>
     </string-array>
@@ -483,9 +483,11 @@
     <string name="light_linking">Telefonlar bağlanıyor</string>
     <string name="light_linked">Bağlandı</string>
     <string name="light_listening">Birlikte dinliyorsunuz</string>
+    <string name="dj_stage">DJ sahnesini aç</string>
     <string name="scene_title">Ses efekti</string>
     <string name="scene_about">Eski MP3 çalar, plak, kaset, radyo, sahne, uzaktan</string>
-    <string name="scene_amount">Ne kadar duyulsun</string>
+    <string name="scene_add">Bir tane daha seçersen ikisi karışır.</string>
+    <string name="scene_both">%1$s ile %2$s birlikte. Üçüncüsüne dokunursan ilki yerini ona bırakır.</string>
     <string name="scene_off">Kapalı</string>
     <string name="scene_pocket">Eski MP3 çalar</string>
     <string name="scene_vinyl">Plak</string>

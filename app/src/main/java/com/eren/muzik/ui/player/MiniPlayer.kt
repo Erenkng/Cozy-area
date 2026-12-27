@@ -155,9 +155,17 @@ fun MiniPlayer(
                 }
             }
             val effect = stringResource(R.string.scene_title)
-            val sounds = stringResource(scene.scene.label)
+            val sounds = scene.heard.map { stringResource(it.first.label) }.joinToString(" + ").ifEmpty { stringResource(R.string.scene_off) }
             IconButton(onScene, Modifier.size(44.dp).semantics { contentDescription = effect; stateDescription = sounds }) {
-                if (scene.on) Box(Modifier.size(32.dp).background(Color.White, CircleShape), Alignment.Center) { SceneArt(scene.scene, BrandInk, Modifier.size(20.dp)) }
+                if (scene.on) Box(Modifier.size(32.dp).background(Color.White, CircleShape), Alignment.Center) {
+                    // İki efekt çapraz durur.
+                    val heard = scene.heard
+                    if (heard.size == 1) SceneArt(heard[0].first, BrandInk, Modifier.size(20.dp))
+                    else {
+                        SceneArt(heard[0].first, BrandInk, Modifier.align(Alignment.TopStart).padding(start = 4.dp, top = 5.dp).size(13.dp))
+                        SceneArt(heard[1].first, BrandInk, Modifier.align(Alignment.BottomEnd).padding(end = 4.dp, bottom = 5.dp).size(13.dp))
+                    }
+                }
                 else Icon(painterResource(R.drawable.ic_effect), null, Modifier.size(22.dp), Color.White.copy(alpha = 0.85f))
             }
             val label = stringResource(if (now.isPlaying || now.connecting) R.string.pause else R.string.play)

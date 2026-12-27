@@ -15,6 +15,7 @@ import com.eren.muzik.share.TogetherKey
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
@@ -211,8 +212,11 @@ class Together(
                     val number = number(id)
                     if (number in sent) return@forEach
                     val found = shelf.song(queue.items.first { it.id == id }.songId) ?: return@forEach
-                    sent[number] = found
-                    say(ShareMessage.Track(number, found.first, found.second != null))
+                    // Tam bu sırada şarkı değişirse duyuru yarıda kalmasın; konuk o şarkıyı hiç öğrenemezdi.
+                    withContext(NonCancellable) {
+                        sent[number] = found
+                        say(ShareMessage.Track(number, found.first, found.second != null))
+                    }
                 }
             }
         }
