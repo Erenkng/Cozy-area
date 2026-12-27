@@ -491,6 +491,7 @@ fun AppScreen(
         }
     }
 
+    val seekStep by library.seekStep.collectAsStateWithLifecycle()
     // Çevrimiçi şarkının sayfası katalogdadır; hangisi olduğu dokununca sorulur.
     fun openOnline(song: PlayableSong, pick: (Places) -> String?) = player.places(song) { places ->
         val page = places?.let(pick)
@@ -520,6 +521,7 @@ fun AppScreen(
         openSound = { open(Page.Sound); sheet.collapse() },
         addToPlaylist = { addingToPlaylist = listOf(song.id) },
         mix = { haptics.click(); youTube.mix(song.id, song.title) },
+        seekStep = seekStep,
         openArtist = { openArtist(song) },
         openAlbum = { openAlbum(song) },
         neverPlay = player::toggleNeverPlay,

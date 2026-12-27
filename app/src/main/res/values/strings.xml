@@ -47,8 +47,14 @@
     <string name="added_to_queue">Sıraya eklendi</string>
     <string name="queue_replaced">Sıra değişti</string>
     <string name="drag_song">%1$s: yerini değiştirmek için sürükle</string>
-    <string name="seek_forward">+10 sn</string>
-    <string name="seek_back">−10 sn</string>
+    <string name="seek_forward">+%1$d sn</string>
+    <string name="seek_back">−%1$d sn</string>
+    <string name="seek_step">İleri ve geri atlama</string>
+    <string name="seek_step_note">Kapağın sağına ya da soluna çift dokununca. Dokunmayı sürdürürsen atlamalar toplanır.</string>
+    <string name="seek_5">5 saniye</string>
+    <string name="seek_10">10 saniye</string>
+    <string name="seek_15">15 saniye</string>
+    <string name="seek_30">30 saniye</string>
     <string name="more">Diğer seçenekler</string>
     <string name="never_play">Bir daha kendiliğinden çalma</string>
     <string name="allow_play">Yeniden sıraya girebilsin</string>
@@ -420,7 +426,7 @@
 
     <!-- Liste aktarma -->
     <string name="part_look">Alt çubuk, kaydırmalar, karşılama</string>
-    <string name="part_player">Vuruşla hareket, ekolayzır, çalma hızı</string>
+    <string name="part_player">İleri geri atlama, vuruşla hareket, ekolayzır</string>
     <string name="part_lyrics">Bulma, çeviri, diller</string>
     <string name="part_online_title">Çevrimiçi ve indirme</string>
     <string name="part_online">Ses kalitesi, mobil veri</string>

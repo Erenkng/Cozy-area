@@ -12,9 +12,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.Offset
 import com.eren.muzik.ui.components.raised
-import androidx.compose.ui.unit.sp
 import com.eren.muzik.ui.dj.DjHorizon
 import com.eren.muzik.ui.tablet.rememberTabletop
 import com.eren.muzik.ui.dj.DjStage
@@ -79,7 +77,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -129,7 +126,6 @@ import com.eren.muzik.ui.components.MeltHeight
 import com.eren.muzik.ui.components.MeltTop
 import com.eren.muzik.ui.components.MeltingCover
 import com.eren.muzik.ui.components.PlayButton
-import com.eren.muzik.ui.components.SeekHint
 import com.eren.muzik.ui.components.ToggleIcon
 import com.eren.muzik.ui.components.pressScale
 import com.eren.muzik.ui.gesture.Haptics
@@ -139,7 +135,6 @@ import com.eren.muzik.ui.motion.segment
 import com.eren.muzik.ui.theme.ReadableColor
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.sin
@@ -162,6 +157,8 @@ data class PlayerActions(
 
     /** Çalan şarkıdan mix; şarkı kesilmez. */
     val mix: () -> Unit,
+    /** Kapağa çift dokununca atlanan saniye. */
+    val seekStep: Int,
     val openArtist: () -> Unit,
     val openAlbum: () -> Unit,
     val neverPlay: () -> Unit,
@@ -460,9 +457,7 @@ private fun CoverArea(
 ) {
     val melt = remember(sheet) { { segment(sheet.progress, 0.72f, 1f) } }
     val duration by rememberUpdatedState(song.durationMs)
-    val scope = rememberCoroutineScope()
-    val hint = remember { Animatable(0f) }
-    var hintSide by remember { mutableIntStateOf(1) }
+    val taps = rememberSkipTaps()
     Box(
         Modifier
             .fillMaxWidth()
@@ -490,27 +485,13 @@ private fun CoverArea(
                 )
                 clip = true
             }
-            .pointerInput(Unit) {
-                detectTapGestures(
-                    onDoubleTap = { at ->
-                        // Sağ yarı ileri, sol yarı geri; 10 saniye [J11].
-                        hintSide = if (at.x > size.width / 2) 1 else -1
-                        haptics.click()
-                        actions.seek((positionMs() + hintSide * 10_000).coerceIn(0, duration))
-                        scope.launch {
-                            hint.snapTo(0f)
-                            hint.animateTo(1f, Motion.colorFlow())
-                        }
-                    },
-                )
+            .skipTaps(taps, actions.seekStep) { seconds ->
+                haptics.click()
+                actions.seek((positionMs() + seconds * 1_000L).coerceIn(0, duration))
             },
     ) {
         MixingCovers(cover, queue, song, songOf, side, narrow = side < width, melt, modifier, onShown)
-        SeekHint(
-            { hint.value },
-            { Text(stringResource(if (hintSide > 0) R.string.seek_forward else R.string.seek_back), style = MaterialTheme.typography.labelLarge) },
-            Modifier.align(if (hintSide > 0) Alignment.CenterEnd else Alignment.CenterStart).padding(horizontal = 40.dp),
-        )
+        SkipShow(taps, Modifier.graphicsLayer { alpha = melt() })
     }
 }
 

@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.settings
 
+import com.eren.muzik.settings.SEEK_STEPS
 import com.eren.muzik.ui.components.WinterItem
 import com.eren.muzik.settings.EffectsMode
 import com.eren.muzik.ui.motion.Effects
@@ -209,7 +210,7 @@ fun SettingsPartScreen(
                     PercentSlider(stringResource(R.string.winter_speed), look.speed, { library.setWinter(look.copy(speed = it)) })
                 }
             }
-            Section(stringResource(R.string.winter_festive)) {
+            Section(stringResource(R.string.winter_festive), R.drawable.ic_smart) {
                 Switches(festive = true)
                 if (onNewYear != null) Item(stringResource(R.string.show_new_year), stringResource(R.string.show_new_year_note), onNewYear)
             }
@@ -228,6 +229,8 @@ fun SettingsPartScreen(
         }
         SettingsPart.PLAYER -> {
             Section(null) {
+                val step by library.seekStep.collectAsStateWithLifecycle()
+                ChoiceItem(stringResource(R.string.seek_step), SEEK_STEPS, step, { SEEK_LABELS.getValue(it) }, { R.string.seek_step_note }, onChoose = library::setSeekStep)
                 BeatItem(library)
                 Item(stringResource(R.string.sound_title), stringResource(R.string.sound_note), onSound)
             }
@@ -535,7 +538,7 @@ internal fun PageColumn(title: String, onBack: () -> Unit, content: @Composable 
 @Composable
 internal fun Section(title: String?, icon: Int = 0, content: @Composable ColumnScope.() -> Unit) = Column(Modifier.padding(16.dp, 10.dp)) {
     if (title != null) Row(Modifier.padding(4.dp, 8.dp, 4.dp, 10.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-        Icon(painterResource(icon), null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (icon != 0) Icon(painterResource(icon), null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(title, style = MaterialTheme.typography.titleMedium)
     }
     Column(Modifier.snowyCard(title ?: "bölüm", 24.dp, 9.dp).clip(RoundedCornerShape(24.dp)), Arrangement.spacedBy(2.dp), content = content)
@@ -620,3 +623,5 @@ private fun CarDialog(onDismiss: () -> Unit) {
         dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.dismiss)) } },
     )
 }
+
+private val SEEK_LABELS = mapOf(5 to R.string.seek_5, 10 to R.string.seek_10, 15 to R.string.seek_15, 30 to R.string.seek_30)
