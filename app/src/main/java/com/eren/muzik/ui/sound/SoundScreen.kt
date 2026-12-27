@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.sound
 
+import com.eren.muzik.player.SceneTuning
 import com.eren.muzik.mix.MixMode
 import androidx.compose.material3.TextButton
 import com.eren.muzik.data.db.MeasuredCount
@@ -110,6 +111,11 @@ class SoundViewModel(app: Application) : AndroidViewModel(app) {
 
     fun toggleMeasuring() = container.soundScan.toggle()
 
+    val scene: StateFlow<SceneTuning> = container.settings.scene.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SceneTuning())
+    fun setScene(value: SceneTuning) {
+        viewModelScope.launch { container.settings.setScene(value) }
+    }
+
     val treble: StateFlow<Boolean> = container.settings.treble.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
     val trebleFrom: StateFlow<Int?> = container.trebleFrom
     fun setTreble(on: Boolean) {
@@ -127,6 +133,9 @@ fun SoundScreen(onBack: () -> Unit, viewModel: SoundViewModel = viewModel()) = P
     val speed by viewModel.speed.collectAsStateWithLifecycle()
     val haptics = rememberHaptics()
     Column(Modifier.padding(horizontal = 16.dp), Arrangement.spacedBy(18.dp)) {
+        val scene by viewModel.scene.collectAsStateWithLifecycle()
+        Text(stringResource(R.string.scene_title), style = MaterialTheme.typography.titleMedium)
+        SceneChoice(scene, viewModel::setScene)
         LevelPart(viewModel)
         MixPart(viewModel)
         val treble by viewModel.treble.collectAsStateWithLifecycle()

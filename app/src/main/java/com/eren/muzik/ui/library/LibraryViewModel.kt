@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.library
 
+import com.eren.muzik.player.SceneTuning
 import com.eren.muzik.ui.components.WinterLook
 import com.eren.muzik.ui.FrameReport
 import com.eren.muzik.settings.EffectsMode
@@ -136,6 +137,9 @@ class LibraryViewModel(private val app: Application) : AndroidViewModel(app) {
 
     val swipeMini: StateFlow<Boolean> = container.settings.swipeMini.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
     val pullPlayer: StateFlow<Boolean> = container.settings.pullPlayer.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+
+    val scene: StateFlow<SceneTuning> = container.settings.scene.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SceneTuning())
+    fun setScene(value: SceneTuning) { viewModelScope.launch { container.settings.setScene(value) } }
 
     fun setPullPlayer(value: Boolean) { viewModelScope.launch { container.settings.setPullPlayer(value) } }
 

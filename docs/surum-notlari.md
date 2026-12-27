@@ -1,5 +1,7 @@
 Android 16 ya da yenisi, 64 bit ARM telefon ve tablet için.
 
+- **Birlikte dinle:** iki telefonu yaklaştır (ya da kodu yaz), aynı şarkı ikisinde aynı anda çalsın. İnternet gerekmez; ikiniz de duraklatıp şarkı geçebilirsiniz. Şarkı karşıda saklanmaz. İki telefonda da 0.36.0 olmalı.
+- **Hızlı düğmeler:** uygulama simgesine basılı tutunca DJ, karışık çal, arama ve birlikte dinle. DJ ve birlikte dinle bildirim paneline de eklenir: Ayarlar, Diğer.
 - **Düzeltme (0.35.2):** bütün dokunma ve kaydırma hareketleri denetlendi. Düğmeyle geçişin hemen ardından kapağı çekmek, süre çizgisinin üstünden aşağı çekmek, sözleri uzun süre tutmak ve menüde çift dokunmak ya da seçip hemen dışarı dokunmak artık doğru çalışır.
 - **Hareketleri kapatma:** çift dokunup atlama, kapağı kaydırma ve oynatıcıyı çekme ayarlardan kapanır.
 - **Bu satırın çevirisini düzelt:** basılı tutmadan, söz ayarlarından da.

@@ -153,7 +153,7 @@ class AppContainer(private val context: Context) {
     val suggester by lazy { Suggester(libraryRepo, database.playbackDao(), catalogRepo, followedArtists, clock) }
     val mixDirector by lazy { MixDirector(songDao, songSound) }
     val soundScan by lazy { SoundScan(songDao, songSound, appScope) }
-    val collectionRepo by lazy { CollectionRepo(database.collectionDao(), clock) }
+    val collectionRepo by lazy { CollectionRepo(database.collectionDao(), clock, settings.listOrders) }
     val artistInfoRepo by lazy {
         ArtistInfoRepo(
             database.artistInfoDao(),

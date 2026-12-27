@@ -1,5 +1,6 @@
 package com.eren.muzik.data
 
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import androidx.room.ColumnInfo
 import com.eren.muzik.core.Clock
@@ -51,6 +52,9 @@ data class ShelfEntry(
 
 data class PlaylistRow(val id: Long, val name: String, val count: Int, @ColumnInfo(name = "cover_key") val coverKey: String?, @ColumnInfo(name = "cover_color") val coverColor: Int?)
 
+/** [id] şarkı, [at] listeye eklendiği an. */
+data class ListAdded(val id: Long, val at: Long)
+
 data class PlaylistCover(
     @ColumnInfo(name = "playlist_id") val playlistId: Long,
     @ColumnInfo(name = "cover_key") val coverKey: String,
@@ -64,7 +68,12 @@ const val FOLDER = "Music/Muzik"
 
 private const val DAY_MS = 24 * 60 * 60 * 1000L
 
-class CollectionRepo(private val dao: CollectionDao, private val clock: Clock) {
+class CollectionRepo(
+    private val dao: CollectionDao,
+    private val clock: Clock,
+    /** Kümelerin seçilmiş dizilişleri, [orderKey] ile. */
+    private val orders: Flow<Map<String, ListOrder>> = flowOf(emptyMap()),
+) {
     val albums = dao.albums()
     val artists = dao.artists()
     val folders = dao.folders()
@@ -94,7 +103,21 @@ class CollectionRepo(private val dao: CollectionDao, private val clock: Clock) {
 
     fun albumsOf(artistId: Long): Flow<List<CollectionRow>> = dao.albumsOf(artistId)
 
-    fun songs(type: CollectionType, id: String): Flow<List<SongListItem>> = when (type) {
+    /** Kümenin seçilmiş dizilişi; seçilmemişse kendisininki. Dizilişi değişmeyen kümede null. */
+    fun order(type: CollectionType, id: String): Flow<ListOrder?> {
+        val choices = ListSort.choices(type, id)
+        return if (choices.isEmpty()) flowOf(null) else orders.map { all -> all[orderKey(type, id)]?.takeIf { it.sort in choices } ?: ListOrder(choices.first()) }.distinctUntilChanged()
+    }
+
+    /** Ekranda görünen ve çalan sıra; aynı olsun diye herkes buradan alır. */
+    fun songs(type: CollectionType, id: String): Flow<List<SongListItem>> {
+        if (ListSort.choices(type, id).isEmpty()) return own(type, id)
+        val added = if (type == CollectionType.PLAYLIST) dao.playlistAdded(id.toLong()).map { rows -> rows.associate { it.id to it.at } } else flowOf(emptyMap())
+        return combine(own(type, id), order(type, id), added) { songs, order, times -> order?.apply(songs, times) ?: songs }.flowOn(Dispatchers.Default)
+    }
+
+    /** Kümenin kendi sırası; çalma listesinde elle dizilen. */
+    fun own(type: CollectionType, id: String): Flow<List<SongListItem>> = when (type) {
         CollectionType.PLAYLIST -> dao.playlistSongs(id.toLong())
         CollectionType.LIKED -> dao.likedSongs()
         CollectionType.ALBUM -> dao.albumSongs(id.toLong())
@@ -114,6 +137,9 @@ class CollectionRepo(private val dao: CollectionDao, private val clock: Clock) {
     /** Çalma listesinin en son kaç gün önce değiştiği; ötekilerde null. */
     fun updatedDaysAgo(type: CollectionType, id: String): Flow<Int?> =
         if (type != CollectionType.PLAYLIST) flowOf(null) else dao.playlistUpdated(id.toLong()).map { at -> at?.let { ((clock.wallMs() - it) / DAY_MS).toInt().coerceAtLeast(0) } }
+
+    /** [orders] içindeki anahtar. */
+    fun orderKey(type: CollectionType, id: String) = "${type.dbName}|$id"
 
     /** Beğenilenlerin adı ekranda yazılır; null döner. */
     fun name(type: CollectionType, id: String?): Flow<String?> = when (type) {

@@ -159,6 +159,8 @@ data class PlayerActions(
     val mix: () -> Unit,
     /** Kapağa çift dokununca atlanan saniye. */
     val seekStep: Int,
+    /** Ses efektleri paneli. */
+    val openScene: () -> Unit,
     val openArtist: () -> Unit,
     val openAlbum: () -> Unit,
     val neverPlay: () -> Unit,
@@ -418,6 +420,7 @@ fun FullPlayer(
                                 // Sözler açıkken kalbin yerinde çeviri durur; beğenme buradan.
                                 MenuLine(if (song.liked) R.drawable.ic_heart_filled else R.drawable.ic_heart, stringResource(if (song.liked) R.string.unlike else R.string.like)) { growing.close(); haptics.confirm(); actions.like() },
                                 MenuLine(R.drawable.ic_smart, stringResource(R.string.radio_from_song)) { growing.close(); actions.mix() },
+                                MenuLine(R.drawable.ic_effect, stringResource(R.string.scene_title)) { growing.close(); actions.openScene() },
                                 MenuLine(R.drawable.ic_volume, stringResource(R.string.sound_title)) { growing.close(); actions.openSound() },
                                 MenuLine(R.drawable.ic_quality, stringResource(R.string.file_info)) { growing.open(Growing.QUALITY) },
                                 MenuLine(R.drawable.ic_playlist_add, stringResource(R.string.add_to_playlist)) { growing.close(); actions.addToPlaylist() },

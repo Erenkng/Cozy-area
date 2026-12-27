@@ -79,6 +79,7 @@ class PlaybackService : MediaLibraryService() {
     private val container by lazy { (application as MuzikApp).container }
     private val queue get() = container.playbackQueue
     private val equalizer = EqualizerProcessor()
+    private val scene = SceneProcessor()
     private val level = LevelProcessor { sound -> scope.launch { keepHeard(sound) } }
     private val rate = RateProcessor()
     private val mix = MixProcessor(SystemClock::elapsedRealtime) { started ->
@@ -113,7 +114,7 @@ class PlaybackService : MediaLibraryService() {
         val renderers = object : DefaultRenderersFactory(this) {
             override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioOutputPlaybackParams: Boolean): AudioSink? =
                 DefaultAudioSink.Builder(context).setEnableFloatOutput(enableFloatOutput).setEnableAudioOutputPlaybackParameters(enableAudioOutputPlaybackParams)
-                    .setAudioProcessorChain(MixChain(mix, level, rate, mix, treble, equalizer)).setAudioTrackBufferSizeProvider(buffers).build().let { BeatSink(SongSink(it, bounds), container.beatMeter, container.clock) }
+                    .setAudioProcessorChain(MixChain(mix, level, rate, mix, treble, equalizer, scene)).setAudioTrackBufferSizeProvider(buffers).build().let { BeatSink(SongSink(it, bounds), container.beatMeter, container.clock) }
 
             override fun buildAudioRenderers(
                 context: Context, extensionRendererMode: Int, mediaCodecSelector: MediaCodecSelector, enableDecoderFallback: Boolean,
@@ -146,6 +147,7 @@ class PlaybackService : MediaLibraryService() {
         )
 
         scope.launch { container.settings.sound.collect { equalizer.tuning = it } }
+        scope.launch { container.settings.scene.collect { scene.tuning = it } }
         scope.launch { container.settings.treble.collect { treble.enabled = it } }
         container.mixAheadMs = { mix.aheadMs }
         container.playhead = { player.currentMediaItem?.mediaId?.toLongOrNull()?.let { Head(it, player.currentPosition, player.isPlaying, player.playbackParameters.speed) } }

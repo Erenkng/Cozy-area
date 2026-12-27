@@ -1,5 +1,6 @@
 package com.eren.muzik.ui
 
+import com.eren.muzik.ui.sound.SceneSheet
 import androidx.compose.animation.scaleIn
 import com.eren.muzik.ui.share.TogetherScreen
 import com.eren.muzik.ui.share.TogetherPill
@@ -297,6 +298,7 @@ fun AppScreen(
     var lyricsOpen by rememberSaveable { mutableStateOf(false) }
     var queueOpen by rememberSaveable { mutableStateOf(false) }
     var sleepOpen by rememberSaveable { mutableStateOf(false) }
+    var sceneOpen by rememberSaveable { mutableStateOf(false) }
     // Sekmenin üstüne açılan sayfalar, en üstteki sonda; metin olarak ki ekran yeniden kurulunca kaybolmasın.
     // Her sekme kendi sayfalarını tutar: başka sekmeye gidip dönünce açık sayfa yerindedir.
     val stacks = rememberSaveable(saver = PageStacks.Saver) { PageStacks() }
@@ -439,6 +441,7 @@ fun AppScreen(
     }
     val pending by youTube.pending.collectAsStateWithLifecycle()
     val swipeMini by library.swipeMini.collectAsStateWithLifecycle()
+    val scene by library.scene.collectAsStateWithLifecycle()
     val pullPlayer by library.pullPlayer.collectAsStateWithLifecycle()
     val swipeRows by library.swipeRows.collectAsStateWithLifecycle()
     var barHeight by remember { mutableIntStateOf(0) }
@@ -559,6 +562,7 @@ fun AppScreen(
         openSleep = { sleepOpen = true },
         dj = if (playContext == DJ) player::changeDj else null,
         openSound = { open(Page.Sound); sheet.collapse() },
+        openScene = { sceneOpen = true },
         addToPlaylist = { addingToPlaylist = listOf(song.id) },
         mix = { haptics.click(); youTube.mix(song.id, song.title) },
         seekStep = seekStep,
@@ -640,6 +644,7 @@ fun AppScreen(
             menu = null
             addingToPlaylist = null
             sleepOpen = false
+            sceneOpen = false
             queueOpen = false
         }
         Surface(Modifier.fillMaxSize().stirs(snow).sinks(depth).meetingWave(meeting?.invite, discColors(now.song?.coverColor, Brand)[0], discColors(meeting?.peer?.color, Brand)[0]).djTurn(djState.working, djTalks, shown = sheet.expanded || stacks[tab].lastOrNull() == Page.Dj.save(), discColors(now.song?.coverColor, Brand)[0]) { if (it) haptics.confirm() else haptics.click() }) {
@@ -811,6 +816,7 @@ fun AppScreen(
                                         onOpen = { snow.shake(12); sheet.expand() },
                                         onToggle = { haptics.click(); connection.togglePlay() },
                                         onNext = { haptics.click(); connection.next() },
+                                        scene = scene, onScene = { haptics.click(); sceneOpen = true },
                                         before = if (swipeMini) queueState.items.getOrNull(queueState.currentIndex - 1) else null,
                                         after = if (swipeMini) queueState.items.getOrNull(queueState.currentIndex + 1) else null,
                                         songOf = player::song,
@@ -835,8 +841,14 @@ fun AppScreen(
                 }
                 // Çubukların önünde: arkalarındaki bulanıklık yukarı taşar, altta kalan bildirimin yarısını örtüyordu.
                 Box(Modifier.fillMaxSize().padding(bottom = bottomSpace)) {
-                    SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter)) { data ->
-                        GlassNotice(data, backdrop)
+                    Column(Modifier.align(Alignment.BottomCenter), horizontalAlignment = Alignment.CenterHorizontally) {
+                        AnimatedVisibility(
+                            together != null && pages.lastOrNull() != Page.Together.save(), Modifier.padding(bottom = 8.dp),
+                            enter = fadeIn(Motion.defaultEffects()) + scaleIn(Motion.defaultSpatial(), 0.8f), exit = fadeOut(Motion.fade()),
+                        ) { together?.let { TogetherPill(it.peer, it.sync, Modifier) { open(Page.Together) } } }
+                        SnackbarHost(snackbar) { data ->
+                            GlassNotice(data, backdrop)
+                        }
                     }
                 }
                 val song = now.song
@@ -912,12 +924,6 @@ fun AppScreen(
         }
         val shareText = stringResource(R.string.share_title)
         val togetherText = stringResource(R.string.together_title)
-        Box(Modifier.fillMaxSize().statusBarsPadding().padding(top = 6.dp), Alignment.TopCenter) {
-            androidx.compose.animation.AnimatedVisibility(
-                together != null && pages.lastOrNull() != Page.Together.save() && !sheet.visible,
-                enter = fadeIn(Motion.defaultEffects()) + scaleIn(Motion.defaultSpatial(), 0.8f), exit = fadeOut(Motion.fade()),
-            ) { together?.let { TogetherPill(it.peer, it.sync, Modifier) { open(Page.Together) } } }
-        }
         QuickActions(
             tablet == null && !selection.active && !sheet.visible, backdrop,
             listOf(
@@ -1028,6 +1034,7 @@ fun AppScreen(
             )
         }
         editing?.let { song -> EditSongSheet(song, onSave = { title, artist, album -> care.edit(song.id, title, artist, album) }, onDismiss = { editing = null }) }
+        if (sceneOpen) SceneSheet(scene, library::setScene) { sceneOpen = false }
         if (sleepOpen) SleepSheet(player.sleepTimer, sleepPlan, onDismiss = { sleepOpen = false })
         if (queueOpen) {
             val queue by player.queue.collectAsStateWithLifecycle()

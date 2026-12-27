@@ -340,3 +340,16 @@ Gerçek parmak olaylarıyla, önce eski sonra yeni kodda denendi.
 | Satır çekme, kenar, çapraz, sıralama, çizgiye dokunma ve sürükleme | Geçti | Geçti |
 
 - Denenmedi: telefondaki his ve akıcılık; geri jestinin gerçek telefonda araya girmesi.
+
+## 0.36.0: birlikte dinle, hızlı düğmeler (27.12.2026)
+
+| Ölçüt | Sonuç |
+| --- | --- |
+| İki telefon aynı anda çalar; duraklatma, sürdürme ve şarkı geçme konuktan da çalışır | Geçti (gerçek soket, sahte çalar; fark 35 ms'nin altında) |
+| Saatleri farklı, geç başlayan, yerini oynak söyleyen telefon yakın kalır | Geçti (benzetim, 40-900 ms gecikme; fark 25 ms'nin altında) |
+| Gelen dosya baytı baytına aynı, bitince silinir | Geçti (birim test) |
+| Kulaklık çıkınca konuk kendiliğinden yeniden başlamaz | Geçti (birim test) |
+| Eski sürüme istek gönderilmez, bağlantı bozulmaz | Geçti (birim test) |
+| Paylaşma eskisi gibi çalışır | Geçti (birim test) |
+
+- Denenmedi: iki gerçek telefonda Wi-Fi Direct, kulağa gelen eşlik, Bluetooth kulaklık, ekran kapalıyken konuğun sürmesi, çevrimiçi şarkı; hızlı ayarlar düğmeleri ve kısayollar telefonda.
