@@ -148,6 +148,7 @@ internal fun Art(covers: List<SongListItem>, index: Int, modifier: Modifier, cor
 /** Yeniliğin canlı örneği. */
 @Composable
 internal fun NewsShow(item: News, covers: List<SongListItem>) = when (item) {
+    News.MAP -> MapShow()
     News.READY -> ForYouShow()
     News.COVER -> CoverShow()
     News.TOGETHER -> TogetherShow(covers)
@@ -232,6 +233,30 @@ private fun SceneShow() = BoxWithConstraints(Modifier.fillMaxSize()) {
             }
         }
         Text(stringResource(scenes[on].label), Modifier.padding(top = 10.dp), Color.White, style = MaterialTheme.typography.titleLarge)
+    }
+}
+
+/** Yıldızların arasından geçen yol çizilir, geçtiği yıldızlar yanar. */
+@Composable
+private fun MapShow() {
+    val time = clock(6)
+    val stars = remember { kotlin.random.Random(23).let { dice -> List(90) { Triple(dice.nextFloat(), dice.nextFloat(), dice.nextInt(COLORS.size)) } } }
+    fun road(t: Float) = Offset(0.10f + 0.80f * t, 0.30f + 0.13f * sin(t * 6.2f))
+    val near = remember { stars.map { (x, y, _) -> (0..60).minBy { k -> road(k / 60f).let { (it.x - x) * (it.x - x) + (it.y * 1f - y * 0.62f) * (it.y - y * 0.62f) } }.let { k -> road(k / 60f).let { p -> if (kotlin.math.hypot(p.x - x, p.y - y * 0.62f) < 0.055f) k / 60f else -1f } } } }
+    Canvas(Modifier.fillMaxSize()) {
+        val drawn = ease(segment(time.value, 0.6f, 3.6f))
+        val fade = 1f - segment(time.value, 5.4f, 6f)
+        val line = androidx.compose.ui.graphics.Path()
+        val steps = (drawn * 60).toInt()
+        for (k in 0..steps) road(k / 60f).let { if (k == 0) line.moveTo(it.x * size.width, it.y * size.height) else line.lineTo(it.x * size.width, it.y * size.height) }
+        drawPath(line, Color.White, 0.13f * fade, androidx.compose.ui.graphics.drawscope.Stroke(34.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round))
+        stars.forEachIndexed { i, (x, y, c) ->
+            val at = Offset(x * size.width, y * 0.62f * size.height)
+            val lit = if (near[i] in 0f..drawn) fade else 0f
+            val color = lerp(lerp(Color(COLORS[c]), Color.White, 0.35f), Color(0xFFFFD58A), lit)
+            drawCircle(color, (9 + 7 * lit).dp.toPx(), at, alpha = 0.10f + 0.16f * lit)
+            drawCircle(color, (2.4f + 2.2f * lit).dp.toPx(), at, alpha = 0.65f + 0.35f * lit)
+        }
     }
 }
 

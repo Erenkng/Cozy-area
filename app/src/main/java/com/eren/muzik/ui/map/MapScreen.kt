@@ -210,7 +210,10 @@ private fun Sky(scene: MapScene, touch: Boolean, songs: SongActions, onKept: (St
             val stars = found.map { map.stars[it] }
             val wide = max(stars.maxOf { it.x } - stars.minOf { it.x }, 4f)
             val high = max(stars.maxOf { it.y } - stars.minOf { it.y }, 4f)
-            fly((stars.maxOf { it.x } + stars.minOf { it.x }) / 2, (stars.maxOf { it.y } + stars.minOf { it.y }) / 2, min(camera.size.width / (wide + 4), (camera.size.height - camera.low) / (high + 6)).coerceIn(range))
+            // Sonuç paneli altta yer kaplar; yol onun üstünde kalan yere sığar.
+            val panel = with(density) { 150.dp.toPx() }
+            val scale = min(camera.size.width / (wide + 5), (camera.size.height - camera.low - panel) / (high + 7)).coerceIn(range)
+            fly((stars.maxOf { it.x } + stars.minOf { it.x }) / 2, (stars.maxOf { it.y } + stars.minOf { it.y }) / 2 - panel / 2 / scale, scale)
         }
     }
 
@@ -314,7 +317,7 @@ private fun Sky(scene: MapScene, touch: Boolean, songs: SongActions, onKept: (St
             if (current >= 0) Round(R.drawable.ic_target, R.string.map_now) { map.stars[current].let { fly(it.x, it.y, max(camera.scale, with(density) { 46.dp.toPx() }).coerceIn(range)) } }
             Round(R.drawable.ic_add, R.string.map_closer) { fly(camera.x, camera.y, (camera.scale * 1.8f).coerceIn(range)) }
             Round(R.drawable.ic_remove, R.string.map_farther) { fly(camera.x, camera.y, (camera.scale / 1.8f).coerceIn(range)) }
-            Round(R.drawable.ic_collapse, R.string.map_all) { fly(0f, 0f, fit(camera, map.radius)) }
+            Round(R.drawable.ic_fit, R.string.map_all) { fly(0f, 0f, fit(camera, map.radius)) }
         }
         AnimatedVisibility(route.isNotEmpty(), enter = slideInVertically(Motion.defaultSpatial()) { it / 2 } + fadeIn(Motion.fade()), exit = slideOutVertically(Motion.defaultSpatial()) { it / 2 } + fadeOut(Motion.fade())) {
             var kept by remember { mutableStateOf(route) }
@@ -380,11 +383,11 @@ private fun Found(songs: List<com.eren.muzik.data.SongListItem>, drawn: Boolean,
     }
     if (drawn) Row(Modifier.padding(end = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
         Text(stringResource(R.string.map_width), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-        listOf(0.6f to R.string.map_thin, 1.2f to R.string.map_usual, 2.4f to R.string.map_wide).forEach { (value, label) -> Pill(stringResource(label), null, width == value) { onWidth(value) } }
+        listOf(0.6f to R.string.map_thin, 1.2f to R.string.map_usual, 2.4f to R.string.map_wide).forEach { (value, label) -> Pill(stringResource(label), null, width == value, ground = INNER) { onWidth(value) } }
     }
     Row(Modifier.padding(end = 8.dp), Arrangement.spacedBy(8.dp)) {
-        Pill(stringResource(R.string.play), R.drawable.ic_play, true, Modifier.weight(1f), onPlay)
-        Pill(stringResource(R.string.map_keep), R.drawable.ic_playlist_add, false, Modifier.weight(1f), onKeep)
+        Pill(stringResource(R.string.play), R.drawable.ic_play, true, Modifier.weight(1f), onClick = onPlay)
+        Pill(stringResource(R.string.map_keep), R.drawable.ic_playlist_add, false, Modifier.weight(1.5f), INNER, onKeep)
     }
 }
 
@@ -392,10 +395,10 @@ private fun Found(songs: List<com.eren.muzik.data.SongListItem>, drawn: Boolean,
 private fun Round(icon: Int, label: Int, onClick: () -> Unit) = IconAction(icon, stringResource(label), onClick, Modifier.background(PANEL, CircleShape))
 
 @Composable
-private fun Pill(text: String, icon: Int?, on: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+private fun Pill(text: String, icon: Int?, on: Boolean, modifier: Modifier = Modifier, ground: Color = PANEL, onClick: () -> Unit) {
     val ink = if (on) BrandInk else Color.White
     Row(
-        modifier.clip(CircleShape).background(if (on) Color.White else PANEL).clickable(role = Role.Button, onClick = onClick).heightIn(min = 48.dp).padding(horizontal = 16.dp),
+        modifier.clip(CircleShape).background(if (on) Color.White else ground).clickable(role = Role.Button, onClick = onClick).heightIn(min = 48.dp).padding(horizontal = 16.dp),
         Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), Alignment.CenterVertically,
     ) {
         if (icon != null) Icon(painterResource(icon), null, Modifier.size(20.dp), ink)
@@ -418,7 +421,7 @@ private fun glows(scene: MapScene): List<Glow> {
     }.map { (kind, own) ->
         val (hue, size) = kind
         val color = if (hue < 0) Color(0xFFE6EAFF) else lerp(Color.hsv(hue * 30f + 15f, 0.62f, 1f), Color.White, 0.22f)
-        Glow(color, 1f + 0.45f * size, own.toIntArray())
+        Glow(color, 0.8f + 0.5f * size, own.toIntArray())
     }
 }
 
@@ -454,12 +457,14 @@ private fun Stars(
         fun at(i: Int) = map.stars[i].let { camera.toScreen(it.x * (0.12f + 0.88f * born), it.y * (0.12f + 0.88f * born)) }
         val screen = Rect(-20f, -20f, size.width + 20f, size.height + 20f)
         val dim = if (route.isEmpty()) 1f else 0.32f
-        sides.forEach { (word, side) ->
+        // Yön adları yalnız haritanın bütünü görünürken.
+        val wideView = (2.2f - camera.scale / fit(camera, map.radius)).coerceIn(0f, 1f)
+        if (wideView > 0f) sides.forEach { (word, side) ->
             val spot = camera.toScreen(side.x * (map.radius + 1.5f), side.y * (map.radius + 1.5f))
             // Uçtaki yön adları ekranın kenarında bekler, dışarı kaçmaz.
             val x = (spot.x - word.size.width / 2).coerceIn(14.dp.toPx(), size.width - word.size.width - 14.dp.toPx())
             val y = (spot.y - word.size.height / 2).coerceIn(92.dp.toPx(), size.height - camera.low - 74.dp.toPx())
-            drawText(word, Color.White, Offset(x, y), alpha = 0.34f * born)
+            drawText(word, Color.White, Offset(x, y), alpha = 0.40f * born * wideView)
         }
         // Takımyıldızların çizgileri.
         val thread = (camera.scale / 30.dp.toPx()).coerceIn(0.35f, 1f)
@@ -470,14 +475,15 @@ private fun Stars(
                 if (screen.contains(p) || screen.contains(q)) drawLine(Color.White, p, q, 1.dp.toPx(), alpha = 0.20f * thread * dim * born)
             }
         }
-        val base = (camera.scale * 0.17f).coerceIn(1.5.dp.toPx(), 5.dp.toPx())
+        val base = (camera.scale * 0.13f).coerceIn(1.1.dp.toPx(), 3.6.dp.toPx())
         glows.forEachIndexed { g, glow ->
             val points = ArrayList<Offset>(glow.stars.size)
             glow.stars.forEach { i -> at(i).let { if (screen.contains(it)) points += it } }
             if (points.isEmpty()) return@forEachIndexed
             val blink = 0.86f + 0.14f * sin(time * 2 * PI.toFloat() / 6f + g * 1.7f)
-            drawPoints(points, PointMode.Points, glow.color, base * glow.size * 5.2f, StrokeCap.Round, alpha = 0.10f * dim * blink * born)
-            drawPoints(points, PointMode.Points, glow.color, base * glow.size * 2f, StrokeCap.Round, alpha = dim * blink * born)
+            // Işık merkezden dışa üç katta söner; ortası beyaza yakın.
+            HALO.forEach { (wide, strong) -> drawPoints(points, PointMode.Points, glow.color, base * glow.size * wide, StrokeCap.Round, alpha = strong * dim * blink * born) }
+            drawPoints(points, PointMode.Points, lerp(glow.color, Color.White, 0.55f), base * glow.size * 1.5f, StrokeCap.Round, alpha = dim * blink * born)
         }
         drawPath(path, camera, width)
         drawRoute(route, ::at, shown(), base)
@@ -487,6 +493,8 @@ private fun Stars(
             drawCircle(Color.White, base * 1.5f, spot)
         }
         drawNames(names, camera, dim * born)
+        // Başlığın arkası koyulur ki yıldızların üstünde okunsun.
+        drawRect(Brush.verticalGradient(0f to NIGHT.copy(alpha = 0.85f), 1f to Color.Transparent, endY = 120.dp.toPx()), size = Size(size.width, 120.dp.toPx()))
     }
 }
 
@@ -577,6 +585,10 @@ private fun Faces(scene: MapScene, camera: Camera, route: List<Int>) {
     }
 }
 
+/** Işığın katları: yıldızın boyunun kaç katı ve ne kadar görünür. */
+private val HALO = listOf(8.5f to 0.05f, 5.6f to 0.09f, 3.4f to 0.20f, 2.2f to 0.55f)
 private val NIGHT = Color(0xFF07080F)
 private val PANEL = Color(0xE6222330)
+/** Panelin içindeki düğmeler panelden ayrılır. */
+private val INNER = Color(0xFF3A3B4B)
 private val GOLD = Color(0xFFFFD58A)

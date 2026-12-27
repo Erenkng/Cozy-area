@@ -385,3 +385,14 @@ Gerçek parmak olaylarıyla, önce eski sonra yeni kodda denendi.
 | Hazır zemin düzenleyicide değişir, katmanları kapanır, kaydedilir | Ekran görüntüsü |
 
 - Denenmedi: gerçek telefonda akıcılık ve pil.
+
+## 0.39.0: müzik haritası (27.12.2026)
+
+| Ölçüt | Sonuç |
+| --- | --- |
+| Yıldızlar üst üste binmez; sağda hareketli, yukarıda neşeli; aynı sanatçı yan yana; aynı kitaplık aynı harita | Geçti (birim test) |
+| Çizilen yol geçtiği yıldızları sırayla, daire içindekileri alır; hazır yollar söylediği sırada | Geçti (birim test, benzetilmiş dokunuş) |
+| Dokunulan yıldız çalar | Geçti (benzetilmiş dokunuş) |
+| İnternet gerekmez | Geçti (paket ağa bağlı değil) |
+
+- Denenmedi: gerçek telefonda akıcılık ve parmak hissi, kullanıcının kendi kitaplığında bölgelerin kulağa uyması.

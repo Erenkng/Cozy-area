@@ -29,7 +29,7 @@ class SongMapTest {
             assertTrue(one.stars.all { it.x.isFinite() && it.y.isFinite() })
             val nearest = one.stars.map { a -> one.stars.filter { it !== a }.minOfOrNull { far(a, it) } ?: 9f }
             assertTrue("$many ${nearest.min()}", nearest.min() > 0.7f)
-            assertTrue("$many ${one.radius}", one.radius < 2.2f * kotlin.math.sqrt(many.toFloat()) + 5)
+            assertTrue("$many ${one.radius}", one.radius < 2.6f * kotlin.math.sqrt(many.toFloat()) + 5)
         }
         assertEquals(0, SongMap.of(emptyList()).stars.size)
     }
@@ -73,8 +73,11 @@ class SongMapTest {
         val found = MapRoute.along(map, path, 1f)
         assertTrue("${found.size}", found.size in 10..MapRoute.MOST)
         assertEquals(found.size, found.distinct().size)
-        assertTrue(found.zipWithNext().all { (a, b) -> map.stars[b].x > map.stars[a].x - 3f })
-        assertEquals(found.reversed(), MapRoute.along(map, path.reversed(), 1f))
+        assertTrue(found.zipWithNext().all { (a, b) -> map.stars[b].x > map.stars[a].x - 4f })
+        assertEquals(found.toSet(), MapRoute.along(map, path.reversed(), 1f).toSet())
+        // Zikzak yapmaz: yolun boyu, çizilenin üç katını aşmaz.
+        val walked = found.zipWithNext().sumOf { (a, b) -> far(map.stars[a], map.stars[b]).toDouble() }
+        assertTrue("$walked", walked < 3 * path.zipWithNext().sumOf { (a, b) -> hypot(a.x - b.x, a.y - b.y).toDouble() })
         assertTrue(MapRoute.along(map, path, 2f).size > found.size)
         assertEquals(emptyList<Int>(), MapRoute.along(map, path.take(1), 1f))
         assertEquals(emptyList<Int>(), MapRoute.along(map, List(5) { Spot(0f, 0f) }, 1f))

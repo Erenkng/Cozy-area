@@ -355,6 +355,13 @@
     <string name="ready_line_force">Çizginin gücü</string>
     <string name="ready_speck_force">Parçacığın gücü</string>
     <string name="ready_hue">Renk tonu</string>
+    <string name="news_map">Kitaplığın bir gökyüzü.</string>
+    <string name="news_map_text">Her şarkı bir yıldız, benzeyenler yan yana. Ana sayfadaki Müzik haritası’na dokun, yıldızların arasında gez.</string>
+    <string-array name="news_map_points">
+        <item>Yol çiz|Parmağının geçtiği şarkılar sırayla çalma listesi olur. Daire çizersen içindekileri alır.</item>
+        <item>Hazır yollar|Sakinden coşkuya, uykuya doğru, eskiden yeniye.</item>
+        <item>Yıldıza dokun|O şarkı çalar, arkası en yakınındakilerle sürer.</item>
+    </string-array>
     <string name="news_ready">Her adın kendi kapağı.</string>
     <string name="news_ready_text">Listeler, mix’ler ve kapağı olmayan şarkılar adlarından çıkan, kendine özgü hareketli bir kapak aldı.</string>
     <string-array name="news_ready_points">

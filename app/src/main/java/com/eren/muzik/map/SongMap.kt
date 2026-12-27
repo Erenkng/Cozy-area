@@ -28,7 +28,7 @@ class SongMap(val stars: List<Star>, val clusters: List<Cluster>, val radius: Fl
         /** [together] art arda dinlenen sanatçı çiftleri ve kaç kez. */
         fun of(songs: List<MapSong>, together: Map<Pair<String, String>, Int> = emptyMap()): SongMap {
             if (songs.isEmpty()) return SongMap(emptyList(), emptyList(), 1f)
-            val span = 0.62f * sqrt(songs.size.toFloat()) + 1.6f
+            val span = 0.95f * sqrt(songs.size.toFloat()) + 1.6f
             val groups = songs.indices.groupBy { songs[it].artist }
             // Ölçülmemiş şarkı sanatçısının ortalamasını, o da yoksa ortayı alır.
             fun mean(of: List<Int>, read: (MapSong) -> Double?): Double? = of.mapNotNull { read(songs[it]) }.takeIf { it.isNotEmpty() }?.average()
@@ -53,7 +53,7 @@ class SongMap(val stars: List<Star>, val clusters: List<Cluster>, val radius: Fl
             val spots = Array(songs.size) { hopes[it].copyOf() }
             named.forEachIndexed { n, (_, own) ->
                 // Tek şarkılık sanatçı kendi yerinde durur; çok şarkılılar bir takımyıldız olur.
-                val pull = if (own.size == 1) 0.25f else 0.72f
+                val pull = if (own.size == 1) 0.25f else 0.60f
                 own.forEach { i -> for (k in 0..1) spots[i][k] = hopes[i][k] * (1 - pull) + centers[n][k] * pull }
             }
             spread(spots)
@@ -68,7 +68,7 @@ class SongMap(val stars: List<Star>, val clusters: List<Cluster>, val radius: Fl
         /** Kalabalık kitaplıkta da kısa sürsün: yalnız en çok şarkısı olan [MOST_ARTISTS] sanatçı birbirine bakar. */
         private fun settle(names: List<String>, sizes: List<Int>, traits: List<Set<String>>, at: List<FloatArray>, together: Map<Pair<String, String>, Int>, span: Float) {
             val many = names.size.coerceAtMost(MOST_ARTISTS)
-            val rooms = FloatArray(many) { 0.62f * sqrt(sizes[it].toFloat()) + 0.4f }
+            val rooms = FloatArray(many) { 0.80f * sqrt(sizes[it].toFloat()) + 0.4f }
             val homes = at.map { it.copyOf() }
             val place = names.withIndex().associate { it.value to it.index }
             class Bond(val a: Int, val b: Int, val strength: Float)

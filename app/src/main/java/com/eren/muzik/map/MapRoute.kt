@@ -47,7 +47,21 @@ object MapRoute {
         }
         // Çoksa yola en yakın olanlar kalır.
         val kept = found.sortedWith(compareBy({ it.away }, { it.star })).take(MOST)
-        return if (loop) chain(map, kept.map { it.star }) else kept.sortedWith(compareBy({ it.at }, { it.star })).map { it.star }
+        return if (loop) chain(map, kept.map { it.star }) else lane(map, kept.sortedWith(compareBy({ it.at }, { it.star })).map { it.star to it.at }, width)
+    }
+
+    /** Yol boyunca ilerler ama iki kenar arasında zikzak yapmaz: biraz ilerideki yakın yıldız, yandaki uzağa yeğdir. */
+    private fun lane(map: SongMap, sorted: List<Pair<Int, Float>>, width: Float): List<Int> {
+        val left = sorted.toMutableList()
+        val done = ArrayList<Int>()
+        while (left.isNotEmpty()) {
+            val reach = left.first().second + 1.5f + 2 * width
+            val last = done.lastOrNull()?.let { map.stars[it] }
+            val next = left.asSequence().takeWhile { it.second <= reach }.minWith(compareBy({ (star, at) -> (if (last == null) 0f else far(last, map.stars[star])) + 0.5f * (at - left.first().second) }, { it.first }))
+            left -= next
+            done += next.first
+        }
+        return done
     }
 
     private fun closed(path: List<Spot>, total: Float) = path.size > 6 && hypot(path.first().x - path.last().x, path.first().y - path.last().y) < 0.16f * total
