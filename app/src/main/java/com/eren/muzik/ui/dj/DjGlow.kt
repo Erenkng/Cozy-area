@@ -118,9 +118,9 @@ layout(color) uniform half4 c;
 
 half4 main(float2 at) {
     // Ekranın yuvarlak köşeli kenarına uzaklık, içeride artı.
-    float round1 = 40.0 * dp;
+    float round1 = 30.0 * dp;
     float2 box = abs(at - size * 0.5) - size * 0.5 + round1;
-    float inside = round1 - length(max(box, 0.0)) - min(max(box.x, box.y), 0.0);
+    float inside = max(round1 - length(max(box, 0.0)) - min(max(box.x, box.y), 0.0), 0.0);
     float2 way = (at - size * 0.5) / size;
     float g = atan(way.y, way.x);
 
