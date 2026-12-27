@@ -611,6 +611,7 @@ Eren yirmi seçenekten on ikisini seçti (1, 2, 3, 4, 5, 7, 12, 13, 15, 16, 17, 
 
 - **`BatterySaver`** (`settings/`): kapalı ve dört derece; neyin durduğu özelliklerinde yazar. `AppContainer.power` şu an geçerli olanı verir: şarjdayken, "Şarjdayken de uygula" seçilmediyse kapalıdır. Ekranlar `Power.saver`'dan okur.
 - Kendi kendine akan her şey saatini `flowFrame`'den alır; tasarruf onu bekletince hepsi durur. `Effects.level` seçilenle tasarrufun istediğinden hafif olanıdır, kapanınca seçim geri gelir. `Motion.enabled` son iki derecede kapalıdır.
+- **Ana sayfanın sırası**: Sana özel (ilk kartı `DjTile`), Senin için seçtiklerimiz, müzik haritası, sonra ötekiler. `DjCard` kalktı.
 - **Alt çubuk tek parça** (`FloatingBars`): beş eş hücre, DJ, Ana, Ara, Kitaplık, artı. Artının görüntüsü çubukta, dokunuşu ve açılan seçenekleri `QuickActions` içindedir; açılınca bulanık ekranın üstünde kalması gerekir. DJ sayfasında hücresi yanar, ayarlarda söner.
 - **`Unplugged`**: kulaklık çıktığı için duran müzik, beş dakika içinde kulaklık takılınca sürer; kullanıcı araya girdiyse sürmez. `SleepPlan.AfterSongs` yalnız kendiliğinden biten şarkıyı sayar.
 - `CoverStore.keepInGallery` kapağı `Resimler/Müzik` içine kopyalar; izin gerekmez, kullanıcı istemeden çalışmaz.

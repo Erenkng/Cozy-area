@@ -538,28 +538,3 @@ private fun <T> Choices(title: String, options: List<T>, chosen: T, name: @Compo
         }
     }
 }
-
-/** Ana ekrandaki kart: dokununca sahnesi açılır, düğmesi hemen çaldırır. */
-@Composable
-fun DjCard(onOpen: () -> Unit, viewModel: DjViewModel = viewModel()) {
-    val state by viewModel.state.collectAsStateWithLifecycle()
-    val active by viewModel.active.collectAsStateWithLifecycle()
-    val talking by viewModel.talking.collectAsStateWithLifecycle()
-    val now by viewModel.now.collectAsStateWithLifecycle()
-    val word by viewModel.word.collectAsStateWithLifecycle()
-    val source = remember { MutableInteractionSource() }
-    val snow = LocalSnow.current
-    Box(Modifier.padding(16.dp, 12.dp, 16.dp, 0.dp).fillMaxWidth().pressScale(source, 0.98f).snowy(41, 32.dp, 13.dp).clip(RoundedCornerShape(32.dp)).clickable(source, null, role = Role.Button) { snow?.shake(41); onOpen() }) {
-        DjHorizon(now.song?.coverKey, now.song?.coverColor, active && now.isPlaying, talking, state.working, word, state.line, remember { BeatFlow() }, Modifier.matchParentSize(), edge = 2f)
-        Row(Modifier.fillMaxWidth().padding(22.dp, 20.dp, 16.dp, 20.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-            Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
-                Text(state.title.takeIf { active } ?: stringResource(R.string.dj), style = MaterialTheme.typography.headlineSmall, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(
-                    (if (active) state.line else null) ?: stringResource(if (state.problem == DjProblem.EMPTY) R.string.dj_empty else R.string.dj_card),
-                    style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.9f), maxLines = 2, overflow = TextOverflow.Ellipsis,
-                )
-            }
-            PlayButton(active && now.isPlaying, Color.White, BrandInk, 56.dp, { if (active) viewModel.toggle() else viewModel.start() }, connecting = state.working)
-        }
-    }
-}

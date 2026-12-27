@@ -1,5 +1,6 @@
 Android 16 ya da yenisi, 64 bit ARM telefon ve tablet için.
 
+- **Ana sayfa (0.42.0):** DJ artık Sana özel’in ilk kartı, kendine özgü dalgalı zeminiyle. Müzik haritası Senin için seçtiklerimiz’in altında.
 - **Tek çubuk (0.42.0):** DJ, sekmeler ve artı düğmesi artık ayrı parçalar değil, mini oynatıcıyla aynı ende tek bir çubuk.
 - **On dört küçük dokunuş (0.42.0):**
   - Kulaklık çıkınca duran müzik, geri takınca sürer.
