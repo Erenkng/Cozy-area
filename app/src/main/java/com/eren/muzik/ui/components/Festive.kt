@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.components
 
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.graphics.drawscope.rotate
@@ -50,10 +51,10 @@ fun ChristmasTree(snow: Snow, modifier: Modifier, shift: () -> Float = { 0f }) {
     val tick by rememberTick(snow)
     var place by remember { mutableStateOf(Offset.Zero) }
     Spacer(modifier.onGloballyPositioned { place = it.positionInRoot() }.graphicsLayer { translationY = shift() }.drawBehind {
-        if (!snow.on) return@drawBehind
+        if (!snow.on && !snow.festive) return@drawBehind
         val now = tick / RATE
         mesh.move(snow, now, place + Offset(0f, shift()), size, 1.dp.toPx())
-        with(mesh) { draw(now) }
+        with(mesh) { draw(now, beat(snow)) }
     })
 }
 
@@ -61,7 +62,19 @@ fun ChristmasTree(snow: Snow, modifier: Modifier, shift: () -> Float = { 0f }) {
 private const val RATE = 60f
 
 @Composable
-private fun rememberTick(snow: Snow): State<Int> = remember(snow) { derivedStateOf { (snow.time * RATE).toInt().let { if (snow.time - snow.stirred < 6f) it else it / 3 * 3 } } }
+private fun rememberTick(snow: Snow): State<Int> = remember(snow) {
+    derivedStateOf { (snow.time * RATE).toInt().let { if (snow.time - snow.stirred < 6f) it else if (beat(snow) > 0.03f) it / 2 * 2 else it / 3 * 3 } }
+}
+
+/** Vuruş saatle birlikte okunur; her değişmesi ayrıca çizim istemez. */
+private fun beat(snow: Snow) = Snapshot.withoutReadObservation { snow.pulse() }
+
+/** Ampulün parlaklığı: kendi ağır sönüp yanması, müzik çalarken vuruşla. Tek ve çift ampuller sırayla coşar. */
+private fun lit(i: Int, time: Float, speed: Float, pulse: Float): Float {
+    val calm = (0.5f + 0.5f * sin(time * speed + i * 1.9f)).let { it * it }
+    val turn = if ((i + (time / 1.6f).toInt()) % 2 == 0) 1f else 0.35f
+    return (0.32f + 0.68f * calm * (1 - 0.55f * pulse) + 0.85f * pulse * turn).coerceIn(0f, 1.15f)
+}
 
 private class TreeMesh {
     private class Point(val x: Float, val y: Float, val z: Float)
@@ -101,7 +114,7 @@ private class TreeMesh {
 
     private fun hash(i: Int) = sin(i * 91.7f + 4.3f).let { (it * 43758.547f).let { v -> v - floor(v) } }
 
-    fun DrawScope.draw(time: Float) {
+    fun DrawScope.draw(time: Float, pulse: Float) {
         val tall = size.height * 0.90f
         val cx = size.width / 2
         val top = size.height * 0.085f
@@ -206,10 +219,10 @@ private class TreeMesh {
             if (near < -0.01f) continue
             val at = put(p)
             val ink = LAMPS[i % LAMPS.size]
-            val lit = 0.35f + 0.65f * (0.5f + 0.5f * sin(time * 1.9f + i * 1.7f)).pow(2)
+            val lit = lit(i, time, 1.9f, pulse)
             val big = tall * (0.030f + 0.018f * lit)
-            drawCircle(Brush.radialGradient(0f to ink.copy(alpha = 0.55f * lit), 1f to Color.Transparent, center = at, radius = big), big, at)
-            drawCircle(lerp(ink, Color.White, 0.55f * lit), tall * 0.0062f, at)
+            drawCircle(Brush.radialGradient(0f to ink.copy(alpha = (0.55f * lit).coerceAtMost(1f)), 1f to Color.Transparent, center = at, radius = big), big, at)
+            drawCircle(lerp(ink, Color.White, (0.55f * lit).coerceAtMost(1f)), tall * 0.0062f, at)
         }
 
         // Yıldız: on yüz, ortası öne çıkık.
@@ -256,10 +269,10 @@ fun FairyLights(snow: Snow, modifier: Modifier) {
     val string = remember { LightString() }
     var place by remember { mutableStateOf(Offset.Zero) }
     Spacer(modifier.onGloballyPositioned { place = it.positionInRoot() }.graphicsLayer().drawBehind {
-        if (!snow.on) return@drawBehind
+        if (!snow.on && !snow.festive) return@drawBehind
         val now = tick / RATE
         string.move(snow, now, place, size, 1.dp.toPx())
-        with(string) { draw(now) }
+        with(string) { draw(now, beat(snow)) }
     })
 }
 
@@ -305,7 +318,7 @@ private class LightString {
         }
     }
 
-    fun DrawScope.draw(time: Float) {
+    fun DrawScope.draw(time: Float, pulse: Float) {
         val dp = 1.dp.toPx()
         val cord = Path()
         for (rope in ropes) for (i in 0..PARTS) if (i == 0) cord.moveTo(rope.x[0], rope.y[0]) else cord.lineTo(rope.x[i], rope.y[i])
@@ -319,9 +332,9 @@ private class LightString {
                 val down = Offset(sin(swing), cos(swing))
                 val at = hook + down * (5 * dp)
                 val ink = LAMPS[i % LAMPS.size]
-                val lit = 0.30f + 0.70f * (0.5f + 0.5f * sin(time * 1.5f + i * 2.1f)).pow(2)
+                val lit = lit(i, time, 1.5f, pulse)
                 drawLine(Color(0xFF17171B), hook, hook + down * (3.5f * dp), 2.2f * dp)
-                drawCircle(Brush.radialGradient(0f to ink.copy(alpha = 0.42f * lit), 1f to Color.Transparent, center = at, radius = 17 * dp), 17 * dp, at)
+                drawCircle(Brush.radialGradient(0f to ink.copy(alpha = (0.42f * lit).coerceAtMost(1f)), 1f to Color.Transparent, center = at, radius = 17 * dp), 17 * dp, at)
                 rotate(-swing * 180f / PI.toFloat(), at) { drawOval(lerp(ink, Color.White, 0.45f * lit), Offset(at.x - 2.2f * dp, at.y - 2.6f * dp), Size(4.4f * dp, 6.2f * dp)) }
             }
         }

@@ -1,5 +1,10 @@
 **Telefon:** Android 16 ya da yenisi, 64 bit ARM (`.apk`). **Bilgisayar:** Windows 10 ya da 11, 64 bit (`.msi`).
 
+- **Yeni yıla geri sayım:** ana sayfada, ağacın yanında. Dokununca havai fişek kalkar; gece yarısı bütün ekranda gösteri başlar. Önceden görmek için: Ayarlar, Görünüm, Yılbaşı gösterisini oynat.
+- **Günün hediyesi:** ağacın altındaki kutudan her gün kitaplığından unuttuğun ya da hiç açmadığın bir şarkı çıkar.
+- **Işıklar müzikle parlar:** ağaçta, aramada, kitaplıkta, ayarlarda, DJ’de ve oynatıcıda.
+- **Küçük yılbaşı süsleri:** şeker bastonu gibi ilerleme çizgisi, Yılbaşı gecesi ve Kış akşamı mixleri, DJ’in yılbaşı sözleri.
+- **Kar yağmıyorsa nedenini söyler:** pil tasarrufu ya da kapalı animasyonlar. Engel kalkınca kendiliğinden başlar.
 - **Kar ve yılbaşı:** uygulamada kar yağar, düğmelerin, kartların, kapakların ve ayar kutularının üstünde birikir, dokununca silkelenir. Mini oynatıcıyı yukarı çekince üstündeki kar savrulup oynatıcının içine yağar. Ana sayfada süslü bir ağaç, aramada ve kitaplıkta ışıklar var; sayfayı kaydırınca ya da dokununca sallanırlar. Kapatmak için: Ayarlar, Görünüm, Kar yağsın.
 - **DJ’in yeni sesi, Jessica:** telefonunda üretilen, doğal bir Türkçe ses. DJ sayfasındaki ayarlardan bir kez iner (yaklaşık 178 MB, Wi-Fi ile), sonra internet istemez. Ses yüksekliği ayrı ayarlanır.
 - **DJ’in huyu:** saate, uğramadığın günlere ve geçtiğin şarkılara göre konuşur. Havayı değiştirince ve söze girince bütün ekran plak gibi döner.

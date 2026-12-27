@@ -63,6 +63,8 @@ class DjLines(private val resources: Resources, file: File? = null, private val 
                 DjRemark.Kind.BACK -> one(R.array.dj_back, it.number)
                 DjRemark.Kind.WEEKEND -> one(R.array.dj_weekend)
                 DjRemark.Kind.LATE -> one(R.array.dj_late)
+                DjRemark.Kind.YEAR_END -> one(R.array.dj_year_end)
+                DjRemark.Kind.NEW_YEAR -> one(R.array.dj_new_year)
                 DjRemark.Kind.CHANGED -> one(R.array.dj_change_said)
                 DjRemark.Kind.RESTLESS -> one(R.array.dj_restless, it.number)
                 DjRemark.Kind.REFUSED -> one(R.array.dj_refused)
@@ -118,7 +120,7 @@ class DjLines(private val resources: Resources, file: File? = null, private val 
             R.array.dj_release to "release", R.array.dj_request to "request", R.array.dj_changed to "changed", R.array.dj_about_place to "about_place",
             R.array.dj_about_year to "about_year", R.array.dj_sign to "sign",
             R.array.dj_back to "back", R.array.dj_weekend to "weekend", R.array.dj_late to "late", R.array.dj_change_said to "change_said", R.array.dj_restless to "restless",
-            R.array.dj_refused to "refused", R.array.dj_streak to "streak", R.array.dj_aside to "aside",
+            R.array.dj_refused to "refused", R.array.dj_streak to "streak", R.array.dj_aside to "aside", R.array.dj_year_end to "year_end", R.array.dj_new_year to "new_year",
         )
     }
 }

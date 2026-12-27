@@ -1,5 +1,9 @@
 package com.eren.muzik.ui.home
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import com.eren.muzik.ui.components.SongSheet
+import com.eren.muzik.data.Gift
 import com.eren.muzik.ui.components.snowyCard
 import com.eren.muzik.ui.components.ChristmasTree
 import com.eren.muzik.ui.components.LocalSnow
@@ -113,7 +117,12 @@ fun HomeScreen(
     val under = rememberBackdrop()
     val veil by animateFloatAsState(if (past) 1f else 0f, Motion.defaultEffects(), label = "üst başlık")
     val snow = LocalSnow.current
-    val day = remember { java.time.LocalDate.now() }
+    val day = remember(hour) { java.time.LocalDate.now() }
+    val gift by viewModel.gift.collectAsStateWithLifecycle()
+    var opened by remember { mutableStateOf<Gift?>(null) }
+    opened?.let { one ->
+        SongSheet({ opened = null }) { GiftCard(one) { opened = null; songs.play(listOf(one.song) + shelves.forgotten.filter { it.id != one.song.id }, one.song, PlayContext("forgotten")) } }
+    }
     Box(Modifier.fillMaxSize()) {
     Box(Modifier.fillMaxSize().feeds(under)) {
     // Işık listeyle birlikte yukarı kayar.
@@ -133,8 +142,8 @@ fun HomeScreen(
                 Text(stringResource(if (festive) newYear(day, hour) ?: greeting(hour) else greeting(hour)), Modifier.weight(1f), style = MaterialTheme.typography.headlineLarge)
                 IconAction(R.drawable.ic_settings, stringResource(R.string.settings), onSettings)
             }
-            // Ağacın görünmesi için yer.
-            if (festive) Spacer(Modifier.height(128.dp))
+            // Ağacın solunda geri sayım ve hediye.
+            if (festive) FestiveHeader(gift) { opened = it; viewModel.openGift(it) }
         }
         item("update") { UpdateCard() }
         item("dj") { DjCard(onDj) }

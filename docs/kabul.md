@@ -282,3 +282,15 @@ Ekran görüntüsüyle: iki satırlık ad, açık ve masada katlanabilirde şark
 
 - Denenmedi: Jessica'nın telefonda indirilmesi, üretim hızı ve sesi; karın ve söz geçişinin telefondaki akıcılığı; gerçek kitaplıkla tür sırası.
 - Denenmedi: gerçek dinleme geçmişiyle önerilerin isabeti; kapakların ve karşılamanın telefondaki akıcılığı; indirme sayfasında kapak, telefonda.
+
+## 0.34.0: yılbaşı (26.12.2026)
+
+| Ölçüt | Sonuç |
+| --- | --- |
+| Kalan süre gece yarısında biter; gösteri yılda bir kez, ilk üç günde açılır | Geçti (birim test) |
+| Hediye gün içinde değişmez, telefondaki bir şarkıdır, yeni çalan seçilmez | Geçti (birim test) |
+| DJ yılbaşı sözünü günde bir kez, yalnız ayar açıkken söyler | Geçti (birim test) |
+| Geri sayım, hediye kutusu ve içinden çıkan şarkı, havai fişek, gösteri, oynatıcıdaki ışıklar ve çizgi | Geçti (ekran görüntüsü) |
+| Pil tasarrufu açılınca nedeni ana sayfada ve ayarda yazar, kapanınca kar kendiliğinden başlar | Geçti (ekran görüntüsü) |
+
+- Denenmedi: havai fişeğin ve müzikle parlayan ışıkların telefondaki akıcılığı; gerçek gece yarısı geçişi.

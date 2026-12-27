@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.settings
 
+import com.eren.muzik.ui.components.rememberSnowStop
 import com.eren.muzik.ui.components.snowyCard
 import kotlinx.coroutines.delay
 import androidx.compose.ui.draw.drawBehind
@@ -162,6 +163,8 @@ fun SettingsPartScreen(
     onEngineTest: () -> Unit,
     onWelcome: () -> Unit,
     onNews: () -> Unit,
+    /** Yılbaşı zamanı değilse null. */
+    onNewYear: (() -> Unit)? = null,
     onShare: () -> Unit,
     onSound: () -> Unit,
     onTwins: () -> Unit,
@@ -181,7 +184,10 @@ fun SettingsPartScreen(
                     SwitchItem(stringResource(R.string.left_handed), stringResource(R.string.left_handed_note), left, library::setLeftHanded)
                 }
                 val snow by library.snow.collectAsStateWithLifecycle()
-                ChoiceItem(stringResource(R.string.snow), SnowMode.entries, snow, { when (it) { SnowMode.WINTER -> R.string.snow_winter; SnowMode.ALWAYS -> R.string.snow_always; SnowMode.NEVER -> R.string.snow_never } }, { R.string.snow_note }, library::setSnow)
+                val stop by rememberSnowStop()
+                val month = remember { java.time.LocalDate.now().month }
+                ChoiceItem(stringResource(R.string.snow), SnowMode.entries, snow, { when (it) { SnowMode.WINTER -> R.string.snow_winter; SnowMode.ALWAYS -> R.string.snow_always; SnowMode.NEVER -> R.string.snow_never } }, { R.string.snow_note }, stop?.takeIf { snow.falls(month) }?.let { stringResource(it.text) } ?: if (snow == SnowMode.WINTER && !snow.falls(month)) stringResource(R.string.snow_season) else null, library::setSnow)
+                if (onNewYear != null) Item(stringResource(R.string.show_new_year), stringResource(R.string.show_new_year_note), onNewYear)
                 Item(stringResource(R.string.show_news), null, onNews)
                 Item(stringResource(R.string.show_welcome), null, onWelcome)
             }
@@ -257,8 +263,8 @@ fun SettingsPartScreen(
             Section(stringResource(R.string.settings_quality), R.drawable.ic_quality) {
                 val wifi by library.wifiQuality.collectAsStateWithLifecycle()
                 val mobile by library.mobileQuality.collectAsStateWithLifecycle()
-                ChoiceItem(stringResource(R.string.quality_wifi), OnlineQuality.entries, wifi, { it.label }, { it.detail }, library::setWifiQuality)
-                ChoiceItem(stringResource(R.string.quality_mobile), OnlineQuality.entries, mobile, { it.label }, { it.detail }, library::setMobileQuality)
+                ChoiceItem(stringResource(R.string.quality_wifi), OnlineQuality.entries, wifi, { it.label }, { it.detail }, onChoose = library::setWifiQuality)
+                ChoiceItem(stringResource(R.string.quality_mobile), OnlineQuality.entries, mobile, { it.label }, { it.detail }, onChoose = library::setMobileQuality)
                 Note(stringResource(R.string.quality_note))
             }
             Section(stringResource(R.string.settings_download), R.drawable.ic_download) {
@@ -267,7 +273,7 @@ fun SettingsPartScreen(
                     stringResource(R.string.download_quality), DownloadQuality.entries.asReversed(), downloadQuality,
                     { it.label },
                     { it.detail },
-                    library::setDownloadQuality,
+                    onChoose = library::setDownloadQuality,
                 )
                 val wifiOnly by library.downloadWifiOnly.collectAsStateWithLifecycle()
                 SwitchItem(stringResource(R.string.download_wifi), stringResource(R.string.download_wifi_detail), wifiOnly, library::setDownloadWifiOnly)
@@ -370,9 +376,9 @@ internal fun SwitchItem(title: String, detail: String, checked: Boolean, onChang
 }
 
 @Composable
-private fun <T> ChoiceItem(title: String, options: List<T>, chosen: T, label: (T) -> Int, detail: (T) -> Int, onChoose: (T) -> Unit) {
+private fun <T> ChoiceItem(title: String, options: List<T>, chosen: T, label: (T) -> Int, detail: (T) -> Int, /** Seçimin neden işlemediği. */ snag: String? = null, onChoose: (T) -> Unit) {
     var open by remember { mutableStateOf(false) }
-    Item(title, stringResource(label(chosen))) { open = true }
+    Item(title, listOfNotNull(stringResource(label(chosen)), snag).joinToString(" · ")) { open = true }
     if (!open) return
     SongSheet({ open = false }) {
         Column(Modifier.navigationBarsPadding().padding(bottom = 12.dp).selectableGroup()) {

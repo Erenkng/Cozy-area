@@ -19,6 +19,12 @@ data class DjRemark(val kind: Kind, val number: Int = 0) {
         /** Gecenin bir yarısı. */
         LATE,
 
+        /** Yılın son haftası. */
+        YEAR_END,
+
+        /** Yeni yılın ilk günleri. */
+        NEW_YEAR,
+
         /** "Havayı değiştir" denildi. */
         CHANGED,
 
@@ -47,8 +53,8 @@ internal class DjMind {
     private var told = 0
     private var quiet = 0
 
-    /** Oturum başlıyor. [seen] öncekinin saati. */
-    fun open(seen: Long, now: Long, zone: ZoneId) {
+    /** Oturum başlıyor. [seen] öncekinin saati; [festive] yılbaşı sözleri açık mı. */
+    fun open(seen: Long, now: Long, zone: ZoneId, festive: Boolean = false) {
         changes = 0
         streak = 0
         told = 0
@@ -56,7 +62,10 @@ internal class DjMind {
         val at = Instant.ofEpochMilli(now).atZone(zone)
         val days = if (seen <= 0) 0 else (at.toLocalDate().toEpochDay() - Instant.ofEpochMilli(seen).atZone(zone).toLocalDate().toEpochDay()).toInt()
         pending = when {
+            festive && at.dayOfYear <= 3 && (days > 0 || seen <= 0) -> DjRemark(DjRemark.Kind.NEW_YEAR)
             days >= 3 -> DjRemark(DjRemark.Kind.BACK, days)
+            // Günde bir kez, o gün ilk açılışta.
+            festive && at.monthValue == 12 && at.dayOfMonth >= 24 && (days > 0 || seen <= 0) -> DjRemark(DjRemark.Kind.YEAR_END)
             at.hour in 1..4 -> DjRemark(DjRemark.Kind.LATE)
             at.dayOfWeek == DayOfWeek.FRIDAY && at.hour >= 17 || at.dayOfWeek == DayOfWeek.SATURDAY && at.hour >= 11 -> DjRemark(DjRemark.Kind.WEEKEND)
             else -> null

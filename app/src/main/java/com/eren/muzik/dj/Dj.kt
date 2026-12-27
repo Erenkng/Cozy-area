@@ -52,6 +52,8 @@ interface DjDeck {
 
 /** DJ'in ayarları. */
 interface DjPrefs {
+    /** Yılbaşı sözleri; karla aynı ayar. */
+    val djFestive: Flow<Boolean> get() = flowOf(false)
     val djVoice: Flow<Boolean>
     val djTaste: Flow<DjTaste>
     val djRest: Flow<Int>
@@ -125,7 +127,7 @@ class Dj(
         current = null
         wish = null
         skips = 0
-        mind.open(settings.djSeen.first(), clock.wallMs(), ZoneId.systemDefault())
+        mind.open(settings.djSeen.first(), clock.wallMs(), ZoneId.systemDefault(), settings.djFestive.first())
         settings.setDjSeen(clock.wallMs())
         begin(first = true)
     }

@@ -1,5 +1,9 @@
 package com.eren.muzik.ui.home
 
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flow
+import com.eren.muzik.data.DailyGift
+import com.eren.muzik.data.Gift
 import com.eren.muzik.catalog.CatalogRepo
 import kotlinx.coroutines.delay
 import com.eren.muzik.catalog.Suggestions
@@ -81,6 +85,15 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private val plays = container.queueRepo.plays().shareIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 1)
+
+    private fun today() = Instant.ofEpochMilli(container.clock.wallMs()).atZone(ZoneId.systemDefault()).toLocalDate().toEpochDay()
+
+    /** Günün hediyesi; gece yarısı yenisi gelir. Kitaplık boşsa yoktur. */
+    val gift: StateFlow<Gift?> = combine(library.songs(""), plays, container.settings.gift, flow { while (true) { emit(today()); delay(30_000) } }.distinctUntilChanged()) { songs, rows, opened, day ->
+        DailyGift.of(songs, rows.groupBy { it.songId }.mapValues { (_, own) -> own.maxOf { it.startedAt } }, container.clock.wallMs(), day, opened)
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    fun openGift(gift: Gift) { viewModelScope.launch { container.settings.setGift(DailyGift.note(today(), gift.song.id)) } }
 
     /** Uzun dönem; yalnız sayfası açıkken okunur. */
     fun stats(range: StatsRange): Flow<ListeningSummary> = container.queueRepo.plays(2L * 370).map { ListeningSummary.of(it, container.clock.wallMs(), ZoneId.systemDefault(), range) }.flowOn(Dispatchers.Default)

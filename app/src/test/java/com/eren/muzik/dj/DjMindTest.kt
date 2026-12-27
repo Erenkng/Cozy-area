@@ -25,6 +25,17 @@ class DjMindTest {
     }
 
     @Test
+    fun `yilbasi sozu gunde bir kez ve yalniz aciksa`() {
+        fun on(seen: Long, now: Long, festive: Boolean = true) = DjMind().apply { open(seen, now, zone, festive) }.remark(true, false)?.kind
+        val first = LocalDateTime.of(2027, 1, 1, 14, 0).atZone(zone).toInstant().toEpochMilli()
+        assertEquals(Kind.YEAR_END, on(at(29, 20), at(30, 10)))
+        assertNull("o gün daha önce açıldı", on(at(30, 9), at(30, 10)))
+        assertEquals(Kind.NEW_YEAR, on(at(25, 9), first))
+        assertNull(on(at(29, 20), at(30, 10), festive = false))
+        assertNull("henüz erken", on(at(9, 20), at(10, 10)))
+    }
+
+    @Test
     fun `degistirmeleri sayar, ucuncuden sonra sayisini soyler`() {
         val mind = opened(0, at(22, 9))
         repeat(2) { mind.changed(); assertEquals(DjRemark(Kind.CHANGED), mind.remark(false, false)) }

@@ -180,6 +180,7 @@
         <item>o meşhur nakarat</item>
     </string-array>
     <string name="welcome_finish">Dinlemeye başla</string>
+    <string name="close">Kapat</string>
     <string name="dismiss">Vazgeç</string>
     <string name="not_now">Şimdi değil</string>
     <string name="show_news">Yenilikleri göster</string>
@@ -390,6 +391,14 @@
         <item>Indie</item>
         <item>Synthwave</item>
     </string-array>
+    <string-array name="radio_winter">
+        <item>Yılbaşı gecesi</item>
+        <item>Kış akşamı</item>
+    </string-array>
+    <string-array name="radio_winter_searches">
+        <item>yılbaşı parti şarkıları</item>
+        <item>christmas songs classics</item>
+    </string-array>
     <!-- Aynı sırayla, YouTube'da aranacak söz -->
     <string-array name="radio_genre_searches">
         <item>türkçe pop hareketli</item>
@@ -458,7 +467,32 @@
     <string name="settings_search">Ayarlarda ara</string>
     <string name="settings_nothing">“%1$s” diye bir ayar yok.</string>
     <string name="snow">Kar yağsın</string>
-    <string name="snow_note">Taneler yavaşça düşer, çubuğun ve kartların üstünde birikir. Dokununca silkelenir. Yılbaşında ağaç ve ışıklar da gelir.</string>
+    <string name="snow_note">Taneler yavaşça düşer, çubuğun ve kartların üstünde birikir. Dokununca silkelenir. Yılbaşında ağaç, ışıklar, geri sayım ve hediye de gelir.</string>
+    <string name="snow_saver">Pil tasarrufu açık, kar durdu</string>
+    <string name="snow_still">Telefonun animasyonları kapalı, kar durdu</string>
+    <string name="snow_season">Aralıkta başlar</string>
+    <string name="to_new_year">Yeni yıla</string>
+    <string name="year_day">Yeni yılın %1$d. günü</string>
+    <plurals name="days_left">
+        <item quantity="one">%1$d gün</item>
+        <item quantity="other">%1$d gün</item>
+    </plurals>
+    <string name="fireworks">Havai fişek at</string>
+    <string name="new_year_wish">Güzel şarkılarla dolu bir yıl olsun.</string>
+    <string name="show_new_year">Yılbaşı gösterisini oynat</string>
+    <string name="show_new_year_note">Gece yarısı kendiliğinden de açılır</string>
+    <string name="gift_open">Günün hediyesini aç</string>
+    <string name="gift_again">Günün hediyesine bak</string>
+    <string name="gift_title">Günün hediyesi</string>
+    <string name="gift_never">Kitaplığında duruyordu, hiç açmamıştın.</string>
+    <plurals name="gift_long">
+        <item quantity="one">Bir zamanlar %1$d kez dinlemiştin, epeydir çalmadı.</item>
+        <item quantity="other">Bir zamanlar %1$d kez dinlemiştin, epeydir çalmadı.</item>
+    </plurals>
+    <string name="gift_picked">Bugün için bunu seçtik.</string>
+    <string name="gift_tomorrow">Yarın kutuda başka bir şarkı var.</string>
+    <string name="news_winter">Yılbaşı geldi.</string>
+    <string name="news_winter_text">Kar yağar, ışıklar müzikle parlar, ağacın altında her gün bir hediye bekler. Gece yarısı ekrana bak. Kapatmak istersen: Ayarlar, Görünüm.</string>
     <string name="snow_winter">Kışın</string>
     <string name="snow_always">Hep</string>
     <string name="snow_never">Hiç</string>
@@ -1381,6 +1415,45 @@
         <item>Özlemedim desem yalan olur, %1$d gün geçmiş.</item>
         <item>%1$d gün müziksiz mi geçti, yoksa beni mi aldattın?</item>
         <item>Kapı %1$d gündür açıktı. Gel, otur.</item>
+    </string-array>
+    <string-array name="dj_year_end">
+        <item>Yıl bitiyor, güzel şarkılar kalsın.</item>
+        <item>Takvimde az yaprak kaldı, onları müzikle çevirelim.</item>
+        <item>Yılın son günlerindeyiz, bu listeyi ona göre açtım.</item>
+        <item>Bu yılın son şarkılarını beraber seçelim mi?</item>
+        <item>Yeni yıl kapıda, içerisi sıcak olsun.</item>
+        <item>Işıklar yandı, ağaç kuruldu, bir tek müzik eksikti.</item>
+        <item>Bu yıl bitmeden çalmam gereken birkaç şey var.</item>
+        <item>Yılı iyi bir şarkıyla kapatmak lazım.</item>
+        <item>Eski yıla güzel bir veda hazırladım.</item>
+        <item>Aralığın sonu, yavaşlamak için güzel bir bahane.</item>
+        <item>Kalan günler az, şarkılar bol.</item>
+        <item>Yılın yorgunluğunu burada bırakabilirsin.</item>
+        <item>Yeni yıl kararlarını sonra yazarız, önce müzik.</item>
+        <item>Hediyen hazır, paketi ben açıyorum.</item>
+        <item>Yılın son sayfalarına fon müziği yapıyorum.</item>
+        <item>Dışarısı kış, burası bizim.</item>
+        <item>Bir yılı daha beraber bitiriyoruz.</item>
+        <item>Şu günlerin kendine has bir havası var, bozmayalım.</item>
+    </string-array>
+    <string-array name="dj_new_year">
+        <item>Yeni yılın kutlu olsun, ilk şarkılar benden.</item>
+        <item>Tertemiz bir yıl, tertemiz bir liste.</item>
+        <item>Mutlu yıllar. Bu yıl da kulağın bana emanet.</item>
+        <item>Yılın ilk günleri, ses seviyesi umutlu.</item>
+        <item>Yeni yıla doğru şarkıyla başlayalım.</item>
+        <item>Takvim sıfırlandı, zevkin aynen duruyor.</item>
+        <item>Yeni yıl geldi, eski huylarım yerinde.</item>
+        <item>Yılın ilk konuğu sensin.</item>
+        <item>Kararlar bir hafta sürer, müzik bütün yıl.</item>
+        <item>Yeni yılda da işim belli, sana iyi şarkı bulmak.</item>
+        <item>Havai fişekler sustu, şimdi sıra bizde.</item>
+        <item>İlk günden güzel bir iz bırakalım.</item>
+        <item>Bu yılın ilk listesini ben açıyorum.</item>
+        <item>Yeni yıl, yeni sıra. Buyur.</item>
+        <item>Umarım bu yıl en az bu şarkılar kadar güzel geçer.</item>
+        <item>Yılın başı, işin başı. Başlıyoruz.</item>
+        <item>Yeni yılda ilk söz benim, gerisi şarkıların.</item>
     </string-array>
     <string-array name="dj_weekend">
         <item>Hafta bitti, sıra bizde.</item>

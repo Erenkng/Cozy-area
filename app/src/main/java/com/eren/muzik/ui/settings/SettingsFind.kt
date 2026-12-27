@@ -20,7 +20,7 @@ internal object SettingsFind {
 
     val all: List<SettingEntry> = listOf(
         SettingEntry(R.string.swipe_rows, R.string.swipe_rows_note, SettingsPart.LOOK), SettingEntry(R.string.swipe_mini, R.string.swipe_mini_note, SettingsPart.LOOK),
-        SettingEntry(R.string.snow, R.string.snow_note, SettingsPart.LOOK), SettingEntry(R.string.show_news, R.string.part_look, SettingsPart.LOOK), SettingEntry(R.string.show_welcome, R.string.part_look, SettingsPart.LOOK),
+        SettingEntry(R.string.snow, R.string.snow_note, SettingsPart.LOOK), SettingEntry(R.string.show_new_year, R.string.show_new_year_note, SettingsPart.LOOK), SettingEntry(R.string.show_news, R.string.part_look, SettingsPart.LOOK), SettingEntry(R.string.show_welcome, R.string.part_look, SettingsPart.LOOK),
         SettingEntry(R.string.living_cover, R.string.living_cover_note, SettingsPart.PLAYER), SettingEntry(R.string.sound_title, R.string.sound_note, SettingsPart.PLAYER),
         SettingEntry(R.string.lyric_line, R.string.lyric_line_note, SettingsPart.LYRICS), SettingEntry(R.string.find_lyrics, R.string.find_lyrics_note, SettingsPart.LYRICS),
         SettingEntry(R.string.lyrics_files, R.string.lyrics_files_note, SettingsPart.LYRICS), SettingEntry(R.string.main_translator, R.string.part_lyrics, SettingsPart.LYRICS),

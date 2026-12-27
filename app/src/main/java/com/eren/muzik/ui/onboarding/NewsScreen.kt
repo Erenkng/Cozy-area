@@ -1,5 +1,11 @@
 package com.eren.muzik.ui.onboarding
 
+import androidx.compose.runtime.SideEffect
+import com.eren.muzik.ui.components.FireworksLayer
+import com.eren.muzik.ui.components.Fireworks
+import com.eren.muzik.ui.components.ChristmasTree
+import com.eren.muzik.ui.components.Snowfall
+import com.eren.muzik.ui.components.rememberSnow
 import com.eren.muzik.ui.components.LiveCover
 import com.eren.muzik.ui.components.CoverStyle
 import androidx.compose.animation.core.animateFloatAsState
@@ -118,6 +124,7 @@ import kotlin.math.sin
 
 /** Güncellemeyle gelen özellik. [since] geldiği sürüm kodu; o sürümden önce son kez bakan görür. */
 enum class News(val since: Int, @param:StringRes val title: Int, @param:StringRes val text: Int) {
+    WINTER(47, R.string.news_winter, R.string.news_winter_text),
     FOR_YOU(46, R.string.news_for_you, R.string.news_for_you_text),
     PC(44, R.string.news_pc, R.string.news_pc_text),
     TOUCH(42, R.string.news_touch, R.string.news_touch_text),
@@ -155,6 +162,7 @@ fun NewsScreen(news: List<News>, covers: List<SongListItem>, onDone: () -> Unit)
             Box(Modifier.fillMaxSize()) {
                 Box(Modifier.fillMaxSize().clearAndSetSemantics { }) {
                     when (item) {
+                        News.WINTER -> WinterShow()
                         News.FOR_YOU -> ForYouShow()
                         News.PC -> PcShow(covers)
                         News.TOUCH -> TouchShow(covers)
@@ -201,6 +209,18 @@ private fun Art(covers: List<SongListItem>, index: Int, modifier: Modifier, corn
 }
 
 /** Hareketli kapaklar üç sütunda, ters yönlere süzülür. */
+/** Karın altında ağaç, arkasında havai fişekler. */
+@Composable
+private fun WinterShow() = BoxWithConstraints(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color(0xFF3A1030), 0.6f to MaterialTheme.colorScheme.background))) {
+    val snow = rememberSnow(true)
+    val sky = remember { Fireworks() }
+    SideEffect { snow.festive = true }
+    LaunchedEffect(Unit) { while (Motion.enabled) { delay(1_300); sky.launch(1) } }
+    FireworksLayer(sky, Modifier.fillMaxSize())
+    ChristmasTree(snow, Modifier.align(Alignment.TopCenter).padding(top = maxHeight * 0.08f).size(maxHeight * 0.40f, maxHeight * 0.5f))
+    Snowfall(snow, Modifier.fillMaxSize())
+}
+
 @Composable
 private fun ForYouShow() = BoxWithConstraints(Modifier.fillMaxSize()) {
     val names = listOf(

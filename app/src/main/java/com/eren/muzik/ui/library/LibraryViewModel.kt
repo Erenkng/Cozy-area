@@ -179,6 +179,8 @@ class LibraryViewModel(private val app: Application) : AndroidViewModel(app) {
 
     /** Ayar okunana dek yağmaz; kapalıysa bir an bile görünmesin. */
     val snow: StateFlow<SnowMode> = container.settings.snow.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SnowMode.NEVER)
+    val newYearSeen: StateFlow<Int?> = container.settings.newYearSeen.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    fun setNewYearSeen(year: Int) { viewModelScope.launch { container.settings.setNewYearSeen(year) } }
     fun setSnow(mode: SnowMode) { viewModelScope.launch { container.settings.setSnow(mode) } }
 
     val livingCover: StateFlow<Boolean> = container.settings.livingCover.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)

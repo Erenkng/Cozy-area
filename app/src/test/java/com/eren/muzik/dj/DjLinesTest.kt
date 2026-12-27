@@ -22,7 +22,7 @@ class DjLinesTest {
             "dj_discover" to arrayOf<Any>("Mavi Kedi"), "dj_release" to arrayOf<Any>("Mavi Kedi"), "dj_request" to arrayOf<Any>("Mavi Kedi"), "dj_about_place" to arrayOf<Any>("Mavi Kedi", 1994, "İzmir"), "dj_about_year" to arrayOf<Any>("Mavi Kedi", 1994),
             "dj_back" to arrayOf<Any>(5), "dj_restless" to arrayOf<Any>(4), "dj_streak" to arrayOf<Any>(8),
         )
-        assertEquals(30, arrays.size)
+        assertEquals(32, arrays.size)
         assertTrue("toplam ${arrays.values.sumOf { it.size }}", arrays.values.sumOf { it.size } >= 1_000)
         assertEquals("başka kümede yinelenen", emptyList<String>(), arrays.values.flatten().groupBy { it }.filterValues { it.size > 1 }.keys.toList())
         for ((name, lines) in arrays) {
