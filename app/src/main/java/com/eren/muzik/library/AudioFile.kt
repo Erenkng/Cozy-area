@@ -28,6 +28,9 @@ interface AudioSource {
 
     /** Dosya gerçekten açılabiliyor mu? İzin yüzünden bilinemiyorsa true: şüphede "eksik" denmez. */
     suspend fun exists(uri: String): Boolean
+
+    /** Dosyanın kendi albüm etiketi var mı? Okunamıyorsa true: şüphede albüm kaldırılmaz. */
+    suspend fun hasAlbum(uri: String): Boolean
 }
 
 object AudioFilter {

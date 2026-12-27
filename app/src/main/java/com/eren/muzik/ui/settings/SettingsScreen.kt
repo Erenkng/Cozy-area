@@ -185,6 +185,7 @@ fun SettingsPartScreen(
     onShare: () -> Unit,
     onSound: () -> Unit,
     onTwins: () -> Unit,
+    onAlbums: () -> Unit,
     onSources: () -> Unit,
     care: CareViewModel,
     onBack: () -> Unit,
@@ -353,7 +354,7 @@ fun SettingsPartScreen(
             }
         }
         SettingsPart.LIBRARY -> {
-            BackupSection(care, onTwins)
+            BackupSection(care, onTwins, onAlbums)
             Section(stringResource(R.string.settings_tags), R.drawable.ic_note) {
                 val completeTags by library.completeTags.collectAsStateWithLifecycle()
                 val untagged by library.untagged.collectAsStateWithLifecycle()

@@ -124,4 +124,13 @@ interface LibraryStore {
     suspend fun setMissing(ids: List<Long>, missing: Boolean)
     suspend fun withoutCover(): List<SongRef>
     suspend fun setCovers(covers: List<CoverResult>)
+
+    /** Albümünün adı klasörünün adıyla aynı olanlar; elle düzenlenenler hariç. */
+    suspend fun folderAlbums(): List<SongRef>
+
+    /** Şarkılar kalır, albümleri boşalır. */
+    suspend fun dropAlbums(ids: List<Long>)
 }
+
+/** Toplu albüm düzenlemesinden önceki hal; geri almak için. */
+data class AlbumMark(val id: Long, @ColumnInfo(name = "album_id") val albumId: Long?, @ColumnInfo(name = "artist_id") val artistId: Long?, @ColumnInfo(name = "user_edited") val edited: Boolean)

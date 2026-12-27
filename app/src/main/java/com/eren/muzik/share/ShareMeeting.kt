@@ -127,6 +127,9 @@ class ShareMeeting(
     private var wire: Wire? = null
     private var talk: ShareTalk? = null
 
+    /** Bağlanmadan önce seçilen gönderildi; bundan sonrası [later] ile gider. Ayrı tutulmasa tam o anda basılan iki kez giderdi. */
+    private var greeted = false
+
     /** Karşıdakinin sürümü; daha söylemediyse null. */
     private val version = MutableStateFlow<Int?>(null)
 
@@ -178,6 +181,7 @@ class ShareMeeting(
                 _state.update { it?.copy(linked = true) }
                 me().let { say(ShareMessage.Me(it.name, it.color, ShareTalk.VERSION)) }
                 if ((now.quiet || wantsTogether) && _state.value?.step is ShareStep.Choosing) step(ShareStep.Calling)
+                greeted = true
                 when (_state.value?.step) {
                     ShareStep.Calling -> call()
                     ShareStep.Waiting -> say(ShareMessage.Want)
@@ -206,7 +210,7 @@ class ShareMeeting(
 
     fun listenTogether() {
         step(ShareStep.Calling)
-        if (talk != null) call()
+        if (greeted) call()
     }
 
     /** Eski sürüm bu iletiyi bilmez, bağlantıyı koparırdı; önce sürümü beklenir. */
@@ -422,7 +426,7 @@ class ShareMeeting(
 
     /** Bağlantı daha kurulmadıysa [connect] kurulunca gönderir. */
     private fun later(message: ShareMessage) {
-        if (talk == null) return
+        if (!greeted) return
         scope.launch {
             try {
                 say(message)
@@ -443,6 +447,7 @@ class ShareMeeting(
         sending?.cancel()
         room?.close()
         talk = null
+        greeted = false
         try {
             wire?.close()
         } catch (_: IOException) {

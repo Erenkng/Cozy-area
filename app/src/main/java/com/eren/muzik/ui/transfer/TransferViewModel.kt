@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.transfer
 
+import com.eren.muzik.stream.TransferRow
 import android.app.Application
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
@@ -26,11 +27,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
-
-/** Aktarılacak şarkı: telefondaki ([owned]) ya da katalogdaki ([online]) karşılığı; ikisi de yoksa bulunamadı. */
-data class TransferRow(val wanted: TransferTrack, val owned: SongListItem? = null, val online: YouTubeVideo? = null) {
-    val found get() = owned != null || online != null
-}
 
 sealed interface TransferState {
     data object Idle : TransferState
@@ -78,7 +74,7 @@ class TransferViewModel(app: Application) : AndroidViewModel(app) {
             _state.value = TransferState.Reading()
             _state.value = try {
                 val list = load()
-                TransferState.Ready(list.name, match(list.tracks), list.partial)
+                TransferState.Ready(list.name, container.transferWork.match(list.tracks) { done, total -> _state.value = TransferState.Matching(done, total) }, list.partial)
             } catch (e: TransferException) {
                 TransferState.Failed(e.problem)
             } catch (_: IOException) {
@@ -87,60 +83,21 @@ class TransferViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    private suspend fun match(tracks: List<TransferTrack>): List<TransferRow> {
-        val mine = container.libraryRepo.songs("").first().filter { !it.online && !it.missing }.associateBy { TransferMatcher.key(it.title, it.artist.orEmpty()) }
-        val rows = ArrayList<TransferRow>(tracks.size)
-        _state.value = TransferState.Matching(0, tracks.size)
-        tracks.chunked(TOGETHER).forEach { some ->
-            var asked = false
-            rows += coroutineScope {
-                some.map { wanted ->
-                    val owned = mine[TransferMatcher.key(wanted.title, wanted.artist)]
-                    if (owned == null && wanted.track == null) asked = true
-                    async {
-                        when {
-                            owned != null -> TransferRow(wanted, owned = owned)
-                            wanted.track != null -> TransferRow(wanted, online = wanted.track.toVideo())
-                            else -> TransferRow(wanted, online = find(wanted))
-                        }
-                    }
-                }.awaitAll()
-            }
-            _state.value = TransferState.Matching(rows.size, tracks.size)
-            // Kataloğun sınırı 5 saniyede 50 istek.
-            if (asked) delay(700)
-        }
-        return rows
-    }
-
-    /** Bulunamazsa null; bağlantı koparsa IOException, yoksa bütün liste "bulunamadı" görünürdü. */
-    private suspend fun find(wanted: TransferTrack): YouTubeVideo? {
-        val query = "${TransferMatcher.base(wanted.title)} ${wanted.artist.substringBefore(',')}".trim()
-        val first = container.catalogRepo.search(query).tracks
-        return TransferMatcher.pick(wanted, first)?.toVideo()
-    }
-
-    /** Bulunanlar aynı sırayla yeni listeye girer. Telefonda olmayanlar çevrimiçi çalınır, istenirse listeden indirilir. */
     fun save(name: String, onDone: (Long) -> Unit) {
         val ready = _state.value as? TransferState.Ready ?: return
         if (ready.saving) return
         _state.value = ready.copy(saving = true)
         viewModelScope.launch {
-            val videos = ready.rows.mapNotNull { it.online }
-            val saved = videos.zip(container.onlineSongs.save(videos)).toMap()
-            val ids = ready.rows.mapNotNull { row -> row.owned?.id ?: row.online?.let(saved::get) }.distinct()
-            val list = container.collectionRepo.create(name)
-            container.collectionRepo.add(list, ids)
-            _state.value = TransferState.Idle
-            onDone(list)
-            container.onlineSongs.smallCovers(videos, videos.map(saved::getValue))
+            container.transferWork.save(name, ready.rows) { list ->
+                _state.value = TransferState.Idle
+                onDone(list)
+            }
         }
     }
 
     suspend fun thumbnail(url: String): File? = container.thumbnails.file(url)
 
     private companion object {
-        const val TOGETHER = 5
         const val MOST_BYTES = 6_000_000
     }
 }

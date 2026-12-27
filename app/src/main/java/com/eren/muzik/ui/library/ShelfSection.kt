@@ -90,6 +90,8 @@ internal fun ShelfSection(
     onTransfer: () -> Unit,
     /** Yanındaki telefonla paylaşma. */
     onShare: () -> Unit,
+    /** Albümleri toplu düzenleme. */
+    onTidy: () -> Unit,
 ) {
     val shelf by collections.shelf.collectAsStateWithLifecycle()
     val liked by collections.likedCount.collectAsStateWithLifecycle()
@@ -137,6 +139,7 @@ internal fun ShelfSection(
                 Text(stringResource(if (type == CollectionType.PLAYLIST) listSort.label else if (byName) R.string.sort_title else R.string.library_recent), style = MaterialTheme.typography.labelLarge)
             }
             Spacer(Modifier.weight(1f))
+            if (type == CollectionType.ALBUM) TextButton(onTidy) { Text(stringResource(R.string.albums_tidy_short)) }
             if (type == CollectionType.PLAYLIST) {
                 TextButton(onTransfer) { Text(stringResource(R.string.transfer_short)) }
                 IconAction(R.drawable.ic_share_near, stringResource(R.string.share_title), onShare)

@@ -1,5 +1,7 @@
 package com.eren.muzik.data.db
 
+import com.eren.muzik.data.SongRef
+import com.eren.muzik.data.AlbumMark
 import com.eren.muzik.data.SongMood
 import androidx.room.Upsert
 import com.eren.muzik.mix.SongShape
@@ -344,6 +346,35 @@ abstract class SongDao {
             return existing
         }
     }
+
+    /** Albüm adı klasör adıyla aynı; LIKE yerine substr, adında % ya da _ olabilir. */
+    @Query(
+        """SELECT s.id, s.media_uri AS mediaUri FROM songs s JOIN albums al ON al.id = s.album_id WHERE $LOCAL AND s.user_edited = 0 AND s.missing = 0
+        AND (s.folder = al.name OR substr(s.folder, -length(al.name) - 1) = '/' || al.name)""",
+    )
+    abstract suspend fun folderAlbums(): List<SongRef>
+
+    @Query("SELECT id, album_id, artist_id, user_edited FROM songs WHERE album_id IN (:albums) ORDER BY album_id, track_no IS NULL, track_no, id")
+    abstract suspend fun albumSongs(albums: List<Long>): List<AlbumMark>
+
+    /** [name] null ise albümsüz kalırlar ve doğru albümleri yeniden aranabilir; doluysa kullanıcının seçimidir, korunur. */
+    @Transaction
+    open suspend fun setAlbum(ids: List<Long>, name: String?, artistId: Long?) {
+        val album = name?.let { albumId(it, artistId, null) }
+        ids.forEach { id -> tagTarget(id)?.let { song -> writeAlbum(id, album, name != null, TextKey.norm(listOfNotNull(song.title, song.artist, name).joinToString(" "))) } }
+    }
+
+    @Transaction
+    open suspend fun restoreAlbums(songs: List<AlbumMark>) = songs.forEach { old ->
+        writeAlbum(old.id, old.albumId, false, "")
+        tagTarget(old.id)?.let { song -> restoreAlbum(old.id, old.edited, TextKey.norm(listOfNotNull(song.title, song.artist, song.album).joinToString(" "))) }
+    }
+
+    @Query("UPDATE songs SET album_id = :albumId, user_edited = MAX(user_edited, :edited), search_text = :searchText WHERE id = :id")
+    protected abstract suspend fun writeAlbum(id: Long, albumId: Long?, edited: Boolean, searchText: String)
+
+    @Query("UPDATE songs SET user_edited = :edited, search_text = :searchText WHERE id = :id")
+    protected abstract suspend fun restoreAlbum(id: Long, edited: Boolean, searchText: String)
 
     private suspend fun artistId(name: String): Long {
         val key = TextKey.norm(name).ifEmpty { name }

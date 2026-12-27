@@ -4,10 +4,13 @@ import java.text.Collator
 import java.util.Locale
 
 enum class SongSort {
-    TITLE, ARTIST, ADDED, PLAYED;
+    TITLE, ARTIST, ADDED, PLAYED,
+
+    /** Kullanıcının elle dizdiği. */
+    OWN;
 
     /** Adlar Türkçe alfabeyle: ç c'den, ı i'den önce gelir. SQLite bunu bilmediği için burada sıralanır. */
-    fun apply(songs: List<SongListItem>): List<SongListItem> {
+    fun apply(songs: List<SongListItem>, /** [OWN] için dizilmiş kimlikler. */ own: List<Long> = emptyList()): List<SongListItem> {
         val turkish = Collator.getInstance(TURKISH)
         return when (this) {
             TITLE -> songs.sortedBy { turkish.getCollationKey(it.title) }
@@ -15,6 +18,11 @@ enum class SongSort {
             ARTIST -> songs.map { Triple(it, it.artist?.let(turkish::getCollationKey), turkish.getCollationKey(it.title)) }
                 .sortedWith(compareBy({ it.second == null }, { it.second }, { it.third })).map { it.first }
             ADDED -> songs.sortedByDescending { it.addedAt }
+            // Dizildikten sonra gelen şarkı en başta; kendi arasında yenisi önce.
+            OWN -> {
+                val places = own.withIndex().associate { it.value to it.index }
+                songs.sortedWith(compareBy<SongListItem> { places[it.id] ?: -1 }.thenByDescending { it.addedAt })
+            }
             PLAYED -> songs.sortedWith(compareByDescending<SongListItem> { it.playCount }.thenBy { turkish.getCollationKey(it.title) })
         }
     }

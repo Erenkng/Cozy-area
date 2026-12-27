@@ -21,6 +21,8 @@ private fun file(id: Int, size: Long = 1000L + id, modified: Long = 1, folder: S
 private class FakeSource(var files: List<AudioFile>, val unreadable: MutableSet<String> = mutableSetOf()) : AudioSource {
     override suspend fun files() = files
     override suspend fun exists(uri: String) = uri !in unreadable
+    val tagged = mutableSetOf<String>()
+    override suspend fun hasAlbum(uri: String) = uri in tagged
 }
 
 private class FakeStore : LibraryStore {
@@ -47,6 +49,9 @@ private class FakeStore : LibraryStore {
 
     override suspend fun setCovers(covers: List<CoverResult>) =
         covers.forEach { rows[it.songId] = rows.getValue(it.songId).copy(cover = it) }
+
+    override suspend fun folderAlbums() = rows.values.filter { it.draft.album != null && it.draft.album == it.draft.folder.substringAfterLast('/') }.map { SongRef(it.id, it.draft.mediaUri) }
+    override suspend fun dropAlbums(ids: List<Long>) = ids.forEach { id -> rows[id] = rows.getValue(id).let { it.copy(draft = it.draft.copy(album = null)) } }
 }
 
 class LibraryScannerTest {
@@ -133,6 +138,31 @@ class LibraryScannerTest {
         coverRequests.clear()
         scan()
         assertEquals(listOf("uri:2"), coverRequests)
+    }
+
+    private fun inFolder(id: Int, artist: String, folder: String, trackNo: Int? = null) = file(id, folder = "Music/$folder").copy(artist = artist, album = folder, trackNo = trackNo)
+
+    @Test
+    fun `karisik klasorun adi album olmaz, etiketli ve tek sanatcili klasor kalir`() = runTest {
+        source.files = listOf(
+            inFolder(11, "Ayaz", "Yeni klasör"), inFolder(12, "Lodos", "Yeni klasör"), inFolder(13, "Defne", "Yeni klasör"), inFolder(14, "Defne", "Yeni klasör", trackNo = 3),
+            inFolder(15, "Tuz", "Kıyı"), inFolder(16, "Tuz feat. Ayaz", "Kıyı"),
+        )
+        source.tagged += "uri:13"
+        LibraryScanner(source, store, coverMaker, StandardTestDispatcher(testScheduler)).scan().toList()
+        val albums = store.rows.values.associate { it.draft.mediaUri to it.draft.album }
+        assertEquals(listOf(null, null, "Yeni klasör", "Yeni klasör", "Kıyı", "Kıyı"), (11..16).map { albums["uri:$it"] })
+    }
+
+    @Test
+    fun `sonradan karisan klasorun eski albumu de kalkar`() = runTest {
+        val scanner = LibraryScanner(source, store, coverMaker, StandardTestDispatcher(testScheduler))
+        source.files = listOf(inFolder(11, "Ayaz", "İndirilen"))
+        scanner.scan().toList()
+        assertEquals("İndirilen", store.rows.values.single().draft.album)
+        source.files += inFolder(12, "Lodos", "İndirilen")
+        scanner.scan().toList()
+        assertEquals(listOf(null, null), store.rows.values.map { it.draft.album })
     }
 }
 

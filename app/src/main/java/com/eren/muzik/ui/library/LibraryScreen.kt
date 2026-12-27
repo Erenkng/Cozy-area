@@ -1,5 +1,9 @@
 package com.eren.muzik.ui.library
 
+import com.eren.muzik.ui.components.rememberReorderState
+import com.eren.muzik.ui.components.ReorderRow
+import com.eren.muzik.ui.components.DragHandle
+import com.eren.muzik.data.SongListItem
 import com.eren.muzik.ui.tablet.hasCorner
 import com.eren.muzik.ui.tablet.LocalTabletShape
 import androidx.compose.runtime.State
@@ -44,7 +48,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
@@ -129,6 +132,7 @@ fun LibraryScreen(
     onSettings: () -> Unit,
     onTransfer: () -> Unit,
     onShare: () -> Unit,
+    onTidy: () -> Unit,
     downloads: YouTubeViewModel,
 ) {
     val active by downloads.active.collectAsStateWithLifecycle()
@@ -184,10 +188,10 @@ fun LibraryScreen(
             places.SaveableStateProvider(shown?.name ?: "raf") {
                 when (shown) {
                     null -> LibraryHome(sorted?.songs?.size ?: 0, collections, { section = Section.SONGS }, { section = Section.PLAYLISTS }, { section = Section.ALBUMS }, onOpen)
-                    Section.SONGS -> SongsSection(sorted, viewModel::setSort, songs)
+                    Section.SONGS -> SongsSection(sorted, viewModel::setSort, viewModel::setOwnOrder, songs)
                     Section.FOLDERS -> FoldersSection(collections, onOpen)
                     Section.DOWNLOADS -> DownloadsScreen(downloads)
-                    else -> ShelfSection(shown.type, sorted?.songs?.size ?: 0, viewModel, collections, onSongs = { section = Section.SONGS }, onOpen, onTransfer, onShare)
+                    else -> ShelfSection(shown.type, sorted?.songs?.size ?: 0, viewModel, collections, onSongs = { section = Section.SONGS }, onOpen, onTransfer, onShare, onTidy)
                 }
             }
         }
@@ -255,9 +259,14 @@ private fun SectionChips(selected: Section?, onSelect: (Section?) -> Unit) {
 }
 
 @Composable
-private fun SongsSection(sorted: SortedSongs?, onSort: (SongSort) -> Unit, songs: SongActions) {
+private fun SongsSection(sorted: SortedSongs?, onSort: (SongSort) -> Unit, onOwn: (List<Long>) -> Unit, songs: SongActions) {
     val all = sorted?.songs.orEmpty()
-    val list = rememberLazyListState()
+    val order = rememberReorderState(all, SongListItem::id)
+    val list = order.list
+    // Özel sıra seçilince açılır; satırlar tutamaçla sürüklenir ya da düğmeyle en üste çıkar.
+    var arranging by rememberSaveable { mutableStateOf(false) }
+    val arranges = arranging && sorted?.sort == SongSort.OWN
+    BackHandler(arranges) { arranging = false }
     // Kısa listede harf çubuğu kalabalık eder.
     val letters = sorted?.letters.orEmpty().takeIf { all.size >= 40 && it.size >= 5 }.orEmpty()
     // Sıralama değişince en başa.
@@ -276,8 +285,9 @@ private fun SongsSection(sorted: SortedSongs?, onSort: (SongSort) -> Unit, songs
             if (all.isNotEmpty() && sort != null) {
                 item("bar") {
                     Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 12.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                        SortMenu(sort, onSort)
+                        SortMenu(sort) { arranging = it == SongSort.OWN; onSort(it) }
                         Spacer(Modifier.weight(1f))
+                        if (sort == SongSort.OWN) TextButton({ arranging = !arranging }) { Text(stringResource(if (arranges) R.string.done else R.string.songs_arrange)) }
                         IconAction(R.drawable.ic_shuffle, stringResource(R.string.shuffle_play), { songs.shuffle(all, PlayContext("all")) })
                         Spacer(Modifier.size(4.dp))
                         Surface({ songs.playInOrder(all, PlayContext("all")) }, Modifier.size(48.dp), shape = CircleShape, color = MaterialTheme.colorScheme.primary) {
@@ -289,7 +299,14 @@ private fun SongsSection(sorted: SortedSongs?, onSort: (SongSort) -> Unit, songs
             if (sorted != null && all.isEmpty()) {
                 item("empty") { EmptyState(R.drawable.ic_note, stringResource(R.string.library_empty)) }
             }
-            items(all, key = { it.id }) { song -> SongRow(song, songs, { songs.play(all, song, PlayContext("all")) }) }
+            if (arranges) items(order.entries, key = { it.id }) { song ->
+                ReorderRow(order, song.id, Color.Transparent) {
+                    SongRow(song, songs, onPlay = {}, trailing = {
+                        IconAction(R.drawable.ic_to_top, stringResource(R.string.move_top, song.title), { onOwn(listOf(song.id) + all.map { it.id }.filter { it != song.id }) }, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        DragHandle(order, song.id, song.title) { _, _ -> onOwn(order.entries.map { it.id }) }
+                    })
+                }
+            } else items(all, key = { it.id }) { song -> SongRow(song, songs, { songs.play(all, song, PlayContext("all")) }) }
         }
         if (letters.isNotEmpty()) LetterBar(letters, list, headerItems = 1, Modifier.align(Alignment.TopEnd).padding(top = 8.dp, bottom = 8.dp + LocalBottomSpace.current))
     }
@@ -325,6 +342,7 @@ private fun SongSort.label() = when (this) {
     SongSort.ARTIST -> R.string.sort_artist
     SongSort.ADDED -> R.string.sort_added
     SongSort.PLAYED -> R.string.sort_played
+    SongSort.OWN -> R.string.list_own
 }
 
 /** Tarama sürerken bölümlerin altında ince bir çizgi. */

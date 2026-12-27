@@ -64,6 +64,11 @@ sealed interface Page {
     }
 
     /** Aynı şarkının kopyaları. */
+    /** Albümleri toplu düzenleme. */
+    data object Albums : Page {
+        override fun save() = "albums"
+    }
+
     data object Twins : Page {
         override fun save() = "twins"
     }
@@ -90,6 +95,11 @@ sealed interface Page {
     /** Başka müzik uygulamasından liste. [text] paylaşılan bağlantı; elle girilecekse boş. */
     data class Transfer(val text: String) : Page {
         override fun save() = "t:$text"
+    }
+
+    /** Spotify hesabından listeler. */
+    data object Spotify : Page {
+        override fun save() = "spotify"
     }
 
     data object Summary : Page {
@@ -132,7 +142,9 @@ sealed interface Page {
             text == "radio" -> Radio
             text == "sources" -> Sources
             text == "twins" -> Twins
+            text == "albums" -> Albums
             text == "summary" -> Summary
+            text == "spotify" -> Spotify
             text == "key" -> ApiKey
             text == "deepl" -> DeepL
             text == "engine" -> EngineTest

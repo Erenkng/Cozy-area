@@ -30,6 +30,7 @@ internal object SettingsFind {
         SettingEntry(R.string.download_quality, R.string.settings_download, SettingsPart.ONLINE), SettingEntry(R.string.download_wifi, R.string.download_wifi_detail, SettingsPart.ONLINE),
         SettingEntry(R.string.sources_title, R.string.sources_note, SettingsPart.ONLINE), SettingEntry(R.string.complete_tags, R.string.complete_tags_note, SettingsPart.LIBRARY),
         SettingEntry(R.string.covers_refresh, R.string.covers_note, SettingsPart.LIBRARY), SettingEntry(R.string.backup_save, R.string.care_title, SettingsPart.LIBRARY),
+        SettingEntry(R.string.albums_tidy, R.string.albums_tidy_note, SettingsPart.LIBRARY),
         SettingEntry(R.string.tile_dj, R.string.tile_add, SettingsPart.OTHER),
         SettingEntry(R.string.share_setting, R.string.share_setting_note, SettingsPart.SHARE),
         SettingEntry(R.string.settings_update, R.string.part_update, SettingsPart.UPDATE), SettingEntry(R.string.car_title, R.string.car_note, SettingsPart.OTHER),

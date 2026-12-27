@@ -1,5 +1,6 @@
 package com.eren.muzik.library
 
+import android.media.MediaMetadataRetriever
 import android.content.ContentResolver
 import android.content.ContentUris
 import android.database.Cursor
@@ -28,6 +29,22 @@ class MediaStoreAudioSource(private val resolver: ContentResolver) : AudioSource
         } catch (_: FileNotFoundException) {
             false
         } catch (_: SecurityException) {
+            true
+        }
+    }
+
+    override suspend fun hasAlbum(uri: String): Boolean = withContext(Dispatchers.IO) {
+        try {
+            // MediaStore'un dediği değil, dosyanın içindeki.
+            resolver.openFileDescriptor(uri.toUri(), "r")?.use { file ->
+                MediaMetadataRetriever().use { reader ->
+                    reader.setDataSource(file.fileDescriptor)
+                    !reader.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ALBUM).isNullOrBlank()
+                }
+            } ?: true
+        } catch (_: IOException) {
+            true
+        } catch (_: RuntimeException) {
             true
         }
     }

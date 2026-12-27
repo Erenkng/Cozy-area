@@ -607,6 +607,21 @@ Eren yirmi seçenekten on ikisini seçti (1, 2, 3, 4, 5, 7, 12, 13, 15, 16, 17, 
 - **Sayfalar sekme başına tutulur** (`PageStacks`); aynı sekmeye yeniden basmak yığını boşaltır.
 - **Sayfa geçişi:** yeni sayfa kurulduktan iki kare sonra kayar; kayan sayfa `CompositingStrategy.Offscreen` ile tek resimdir, alttaki sayfanın bulanıklığı bir kez alınan küçük resimdir. Sayfa renkleri (`rememberListColors`) saklanır ve ilk gelişte akmadan yerine oturur. `rememberCoverShade` ve gezinmenin rengi çizerken okunur; şarkı değişince ekran yeniden kurulmaz.
 
+## 0.43.0: Spotify hesabı (27.12.2026)
+
+- **`SpotifyAccount`** (`transfer/`): Spotify'ın resmi giriş yolu, PKCE. Şifre ve gizli anahtar yoktur; kullanıcı Spotify'ın geliştirici sayfasında kendi kaydını açıp Client ID'yi verir (kural: küçük uygulamalarda kaydı açanın Premium olması gerekir). İzinler yalnız okuma. Yenileme izni şifreli saklanır, yedeğe girmez, altı ayda bir biter. Client ID gizli değildir, izin adresinde görünür; giriş ve yenileme izinleri hiçbir adrese yazılmaz.
+- Dönüş adresi `muzik-spotify://callback`. Başka uygulamanın gönderdiği adres `state` ile elenir.
+- Liste içeriği `/v1/playlists/{id}/items` adresinden; şarkı `item` altında, eskisi `track`. İkisi de okunur.
+- **`TransferWork`** eşleştirme ve kaydı iki aktarma yolunun da ortak parçası yaptı; **`SpotifyImport`** seçilen listeleri sırayla getirir, sayfa kapansa da sürer, aynı adlı listenin eksiklerini tamamlar.
+
+## 0.43.0: klasör adından doğan albümler (27.12.2026)
+
+- Albüm etiketi olmayan dosyada MediaStore albüm yerine klasörün adını verir; albüm sanatçıyla birlikte tutulduğundan karışık bir klasör her sanatçı için ayrı "albüm" oluyordu. **`FolderAlbums`**: klasörde en az iki sanatçı varsa, parça numarası ve albüm sanatçısı yoksa ve dosyanın kendi albüm etiketi boşsa albüm boş kalır. Dosya okunamazsa albüme dokunulmaz. Eski kayıtlar da her taramada denetlenir; elle düzenlenen şarkı hariç.
+- **`AlbumTidyScreen`**: seçilen albümler birleşir, tek listeye toplanır ya da kalkar. Birleştirme kullanıcının seçimidir (`user_edited`), tarama ve etiket tamamlama geri almaz. Son iş geri alınabilir. Dosyalar taşınmaz, etiketleri değişmez.
+- **YouTube listesi ekranı** (`PlaylistImportScreen`): dokunmak çalar, indirme ayrı düğmedir. Eskiden dokunmak indirme kutusunu işaretliyordu; kutular artık yalnız "Seçip indir" açıkken görünür.
+- **`SongSort.OWN`**: bütün şarkıların elle dizilişi, ayarlarda kimlik listesi olarak durur. Dizildikten sonra gelen şarkı en başta görünür. Sürüklemenin düğme karşılığı "en üste".
+- **`ShareMeeting.greeted`**: bağlantı kurulurken basılan "Gönder" hem bağlanan işten hem düğmeden gidiyordu.
+
 ## 0.42.0: pil tasarrufu (27.12.2026)
 
 - **`BatterySaver`** (`settings/`): kapalı ve dört derece; neyin durduğu özelliklerinde yazar. `AppContainer.power` şu an geçerli olanı verir: şarjdayken, "Şarjdayken de uygula" seçilmediyse kapalıdır. Ekranlar `Power.saver`'dan okur.

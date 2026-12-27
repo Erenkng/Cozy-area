@@ -1,5 +1,7 @@
 package com.eren.muzik.ui
 
+import com.eren.muzik.ui.care.AlbumTidyScreen
+import com.eren.muzik.ui.transfer.SpotifyScreen
 import com.eren.muzik.core.songAsText
 import android.content.ClipboardManager
 import android.content.ClipData
@@ -740,6 +742,7 @@ fun AppScreen(
                                                     onSettings = { open(Page.Settings) },
                                                     onTransfer = { open(Page.Transfer("")) },
                                                     onShare = { open(Page.Share) },
+                                                    onTidy = { open(Page.Albums) },
                                                     downloads = youTube,
                                                 )
                                                 Tab.DOWNLOADS -> Unit
@@ -769,9 +772,11 @@ fun AppScreen(
                                             }
                                             is Page.YouTubeList -> PlaylistImportScreen(
                                                 page.id, youTube, ::goBack,
-                                                onPlay = { list -> list.firstOrNull { it.available }?.let { youTube.play(list, it, page.id) } },
+                                                onPlay = { list, video -> youTube.play(list, video, page.id) },
                                                 onShuffle = { youTube.shuffle(it, page.id) },
-                                                onDownload = { download(it); goBack() },
+                                                onMore = { openVideo = OpenVideo(it.id, it, null) },
+                                                onDownload = ::download,
+                                                swipe = videoSwipe,
                                             )
                                             Page.Sources -> SourcesScreen(::goBack)
                                             Page.Sound -> SoundScreen(::goBack, onBass = { open(Page.Bass) })
@@ -782,12 +787,15 @@ fun AppScreen(
                                             Page.Dj -> DjScreen(::goBack)
                                             Page.Map -> MapScreen(songs, ::goBack, onKept = { title, id -> tell(resources.getString(R.string.map_kept, title), R.string.open) { open(Page.Collection(CollectionRef(CollectionType.PLAYLIST, id.toString()))) } })
                                             Page.Twins -> TwinsScreen(care, ::goBack)
+                                            Page.Albums -> AlbumTidyScreen(care, ::goBack)
                                             Page.Share -> ShareScreen(share, ::goBack)
                                             Page.Together -> TogetherScreen(share, friends, now.song, ::goBack) { open(Page.Profile) }
                                             Page.Profile -> ProfileScreen(::goBack, onTogether = { open(Page.Together) })
+                                            Page.Spotify -> SpotifyScreen(::goBack)
                                             is Page.Transfer -> TransferScreen(
                                                 page.text, ::goBack,
                                                 onYouTube = { goBack(); openLink(it) },
+                                                onSpotify = { open(Page.Spotify) },
                                                 onDone = { id -> goBack(); open(Page.Collection(CollectionRef(CollectionType.PLAYLIST, id.toString()))) },
                                             )
                                             is Page.Chart -> ChartScreen(
@@ -816,6 +824,7 @@ fun AppScreen(
                                                 onShare = { open(Page.Share) },
                                                 onSound = { open(Page.Sound) },
                                                 onTwins = { open(Page.Twins) },
+                                                onAlbums = { open(Page.Albums) },
                                                 onSources = { open(Page.Sources) },
                                                 care = care,
                                                 onBack = ::goBack,
@@ -969,8 +978,11 @@ fun AppScreen(
             }
             FlyingRecord(unfold, now.song)
         }
+        val spotifyAnswer by library.spotifyAnswer.collectAsStateWithLifecycle()
+        LaunchedEffect(spotifyAnswer) { if (spotifyAnswer != null && pages.lastOrNull() != Page.Spotify.save()) open(Page.Spotify) }
         val shareText = stringResource(R.string.share_title)
         val mapText = stringResource(R.string.map_title)
+        val transferText = stringResource(R.string.transfer_title)
         val togetherText = stringResource(R.string.together_title)
         QuickActions(
             tablet == null && !selection.active && !sheet.visible,
@@ -978,6 +990,7 @@ fun AppScreen(
                 SheetLine(R.drawable.ic_shuffle, stringResource(R.string.shuffle_everything), onClick = home::shuffleAll),
                 SheetLine(R.drawable.ic_smart, stringResource(R.string.radio_title)) { open(Page.Radio) },
                 SheetLine(R.drawable.ic_map, mapText) { open(Page.Map) },
+                SheetLine(R.drawable.ic_playlist_add, transferText) { open(Page.Transfer("")) },
                 SheetLine(R.drawable.ic_together, togetherText) { open(Page.Together) },
                 SheetLine(R.drawable.ic_share_near, shareText) { open(Page.Share) },
             ),

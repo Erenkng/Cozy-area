@@ -55,7 +55,7 @@ import java.time.LocalDate
 
 /** Ayarlardaki yedek bölümü. */
 @Composable
-fun BackupSection(viewModel: CareViewModel, onTwins: () -> Unit) = Section(stringResource(R.string.care_title), R.drawable.ic_library) {
+fun BackupSection(viewModel: CareViewModel, onTwins: () -> Unit, onAlbums: () -> Unit) = Section(stringResource(R.string.care_title), R.drawable.ic_library) {
     val state by viewModel.backup.collectAsStateWithLifecycle()
     val save = rememberLauncherForActivityResult(CreateDocument("application/json")) { it?.let(viewModel::save) }
     val open = rememberLauncherForActivityResult(OpenDocument()) { it?.let(viewModel::restore) }
@@ -74,6 +74,7 @@ fun BackupSection(viewModel: CareViewModel, onTwins: () -> Unit) = Section(strin
     ) { if (!busy) save.launch("muzik-yedek-${LocalDate.now()}.json") }
     Item(stringResource(R.string.backup_restore), stringResource(R.string.backup_restore_note)) { if (!busy) asking = true }
     Item(stringResource(R.string.twins_title), stringResource(R.string.twins_note), onTwins)
+    Item(stringResource(R.string.albums_tidy), stringResource(R.string.albums_tidy_note), onAlbums)
     if (asking) {
         AlertDialog(
             onDismissRequest = { asking = false },

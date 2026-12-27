@@ -1,5 +1,9 @@
 package com.eren.muzik.ui.care
 
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.SharingStarted
+import com.eren.muzik.data.CollectionRow
+import com.eren.muzik.data.AlbumMark
 import android.app.Application
 import android.content.IntentSender
 import android.net.Uri
@@ -29,6 +33,8 @@ sealed interface BackupState {
     data object NotBackup : BackupState
     data object Failed : BackupState
 }
+
+class Tidied(val albums: Int, val songs: List<AlbumMark>)
 
 /** Yedek, kopya şarkılar, silme ve elle düzenleme. */
 class CareViewModel(private val app: Application) : AndroidViewModel(app) {
@@ -66,6 +72,39 @@ class CareViewModel(private val app: Application) : AndroidViewModel(app) {
             }
         }
     }
+
+    val albums: StateFlow<List<CollectionRow>?> = container.collectionRepo.albums.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** Son toplu albüm düzenlemesi; sayfadan çıkınca unutulur. */
+    private val _tidied = MutableStateFlow<Tidied?>(null)
+    val tidied: StateFlow<Tidied?> = _tidied
+
+    private fun tidy(albums: List<String>, change: suspend (List<AlbumMark>) -> Unit) {
+        viewModelScope.launch {
+            val songs = container.libraryRepo.albumSongs(albums.map(String::toLong))
+            change(songs)
+            _tidied.value = Tidied(albums.size, songs)
+        }
+    }
+
+    fun mergeAlbums(albums: List<String>, name: String) = tidy(albums) { container.libraryRepo.mergeAlbums(it, name) }
+
+    fun clearAlbums(albums: List<String>) = tidy(albums) { songs -> container.libraryRepo.dropAlbums(songs.map { it.id }) }
+
+    /** Şarkılar tek çalma listesinde toplanır, albümler kalkar. */
+    fun albumsToList(albums: List<String>, name: String) = tidy(albums) { songs ->
+        container.collectionRepo.run { add(create(name), songs.map { it.id }) }
+        container.libraryRepo.dropAlbums(songs.map { it.id })
+    }
+
+    /** Albümler eski haline döner; açılmış çalma listesi kalır. */
+    fun undoTidy() {
+        val last = _tidied.value ?: return
+        _tidied.value = null
+        viewModelScope.launch { container.libraryRepo.undoAlbums(last.songs) }
+    }
+
+    fun forgetTidy() { _tidied.value = null }
 
     fun findTwins() {
         viewModelScope.launch { _twins.value = container.careRepo.twins() }

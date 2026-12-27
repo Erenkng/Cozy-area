@@ -1,5 +1,10 @@
 Android 16 ya da yenisi, 64 bit ARM telefon ve tablet için.
 
+- **Spotify hesabı (0.43.0):** Spotify Premium’un varsa hesabını bağla; beğendiklerin ve bütün listelerin tek seferde gelsin, 100 şarkı sınırı olmadan. İzni Spotify’ın kendi sayfasında verirsin, uygulama yalnız okur. Alttaki artı, Listeni getir.
+- **Dağınık albümler (0.43.0):** albüm etiketi olmayan MP3’lerde klasörün adı albüm sanılmıyor. Kitaplık, Albümler, Düzenle’den albümleri birleştir, tek listeye topla ya da kaldır; dosyalar yerinde kalır, geri alabilirsin.
+- **YouTube listeleri dinlenir (0.43.0):** aramada açtığın oynatma listesinde bir şarkıya dokun, indirmeden çalsın; ardından liste sürer. İndirmek istersen her satırda düğmesi var, topluca için “Seçip indir”.
+- **Özel sıra (0.43.0):** Kitaplık, Şarkılar’daki sıralama menüsüne geldi. Bütün şarkılarını elle sürükleyip diz ya da düğmeyle en üste çıkar; çalarken de o sıra geçerli olur.
+- **Paylaşma düzeltmesi (0.43.0):** iki telefon tam bağlanırken “Gönder”e basınca aktarma takılabiliyordu.
 - **Ana sayfa (0.42.0):** DJ artık Sana özel’in ilk kartı, kendine özgü dalgalı zeminiyle. Müzik haritası Senin için seçtiklerimiz’in altında.
 - **Tek çubuk (0.42.0):** DJ, sekmeler ve artı düğmesi artık ayrı parçalar değil, mini oynatıcıyla aynı ende tek bir çubuk. DJ çalarken onun köşesinden şarkının renkleri yayılır.
 - **On dört küçük dokunuş (0.42.0):**

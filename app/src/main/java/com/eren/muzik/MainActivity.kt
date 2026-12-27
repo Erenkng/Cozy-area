@@ -1,5 +1,6 @@
 package com.eren.muzik
 
+import com.eren.muzik.transfer.SpotifyAccount
 import com.eren.muzik.ui.player.TimeLook
 import com.eren.muzik.ui.player.LocalTimeLook
 import com.eren.muzik.ui.motion.Power
@@ -204,6 +205,7 @@ class MainActivity : ComponentActivity() {
         if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
         QuickAsk.of(intent.action)?.let { container.quickAsk.value = it }
         if (intent.action == MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH) container.playerConnection.ask(intent.getStringExtra(SearchManager.QUERY).orEmpty())
+        if (intent.action == Intent.ACTION_VIEW) intent.dataString?.takeIf { it.startsWith(SpotifyAccount.REDIRECT) }?.let { container.spotifyAnswer.value = it }
         if (intent.action != Intent.ACTION_SEND) return
         // Bağlantı birkaç yüz harftir; uzun metin taranmaz.
         sharedText.value = intent.getStringExtra(Intent.EXTRA_TEXT)?.take(2_000)

@@ -9,6 +9,7 @@ import com.eren.muzik.R
 enum class News(
     val since: Int, val color: Long, @param:DrawableRes val icon: Int, @param:StringRes val title: Int, @param:StringRes val text: Int, @param:ArrayRes val points: Int, val icons: List<Int>,
 ) {
+    SPOTIFY(60, 0xFF7BE0A4, R.drawable.ic_library, R.string.news_spotify, R.string.news_spotify_text, R.array.news_spotify_points, listOf(R.drawable.ic_heart, R.drawable.ic_check, R.drawable.ic_library)),
     TOUCHES(59, 0xFF8BE8A4, R.drawable.ic_battery, R.string.news_touches, R.string.news_touches_text, R.array.news_touches_points, listOf(R.drawable.ic_battery, R.drawable.ic_headphones, R.drawable.ic_search)),
     LIST_MIX(58, 0xFF7FD6FF, R.drawable.ic_sort, R.string.news_list_mix, R.string.news_list_mix_text, R.array.news_list_mix_points, listOf(R.drawable.ic_effect, R.drawable.ic_smart, R.drawable.ic_target)),
     BASS(57, 0xFFFF9F6B, R.drawable.ic_effect, R.string.news_bass, R.string.news_bass_text, R.array.news_bass_points, listOf(R.drawable.ic_target, R.drawable.ic_volume, R.drawable.ic_moon)),
