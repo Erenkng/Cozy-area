@@ -195,6 +195,13 @@
     <string name="news_look">Sırayla bak</string>
     <string name="news_mixer">Gerçek DJ gibi geçiş.</string>
     <string name="news_mixer_text">Karıştırma motoru baştan yazıldı. İki şarkıyı da dinler, nerede ve nasıl bağlayacağına ona göre karar verir.</string>
+    <string name="news_mood">DJ’in duygusu senden.</string>
+    <string name="news_mood_text">Nasıl hissettiğini seç, DJ ona göre çalsın. Hüzünlü bir gece mi, neşeli bir sabah mı?</string>
+    <string-array name="news_mood_points">
+        <item>Dokuz duygu|Enerjikten sakine, nostaljikten geceye.</item>
+        <item>Harmanla|Üçe kadar seç, ikisinin payını kaydırarak ayarla.</item>
+        <item>Konusu sırada yazar|DJ’in o an ne çaldığını sırada da görürsün.</item>
+    </string-array>
     <string name="news_search">Aradığın en başta.</string>
     <string name="news_search_text">Şarkının aslı ve en çok dinleneni önce gelir. Karaoke, taklit ve remiksler arkada kalır.</string>
     <string name="news_library">Kitaplığın toplandı.</string>
@@ -266,7 +273,7 @@
     <string-array name="news_lyric_points">
         <item>Kelime kelime|Söylenen yer parlayarak ilerler.</item>
         <item>Satıra dokun|Şarkı oraya gider.</item>
-        <item>Çeviri|Sözün altında, kendi dilinde.</item>
+        <item>Çeviri de ilerler|Asıl sözle aynı anda, ışıkla.</item>
     </string-array>
     <string-array name="news_lanes">
         <item>Davul</item>

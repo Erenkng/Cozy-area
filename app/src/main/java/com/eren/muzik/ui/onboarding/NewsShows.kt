@@ -78,6 +78,7 @@ import com.eren.muzik.data.Lyrics
 import com.eren.muzik.data.LyricsState
 import com.eren.muzik.data.SongListItem
 import com.eren.muzik.data.SongLyrics
+import com.eren.muzik.dj.DjMood
 import com.eren.muzik.radio.GenreColors
 import com.eren.muzik.ui.components.ChristmasTree
 import com.eren.muzik.ui.components.Cover
@@ -133,6 +134,7 @@ internal fun Art(covers: List<SongListItem>, index: Int, modifier: Modifier, cor
 @Composable
 internal fun NewsShow(item: News, covers: List<SongListItem>) = when (item) {
     News.MIXER -> MixerShow(covers)
+    News.MOOD -> MoodShow()
     News.SEARCH -> SearchShow(covers)
     News.LIBRARY -> LibraryShow(covers)
     News.SMOOTH -> SmoothShow()
@@ -214,6 +216,44 @@ private fun DrawScope.lane(lane: Int, look: MixingLook) {
         bar(segment(x, into.first, into.second), look.to, false)
     }
     drawLine(Color.White, Offset(size.width * look.part, -2.dp.toPx()), Offset(size.width * look.part, size.height + 2.dp.toPx()), 1.6.dp.toPx())
+}
+
+/** Üç duygunun rengi birbirine karışır; altında adları sırayla yanar. */
+@Composable
+private fun MoodShow() = BoxWithConstraints(Modifier.fillMaxSize()) {
+    val time = clock(12)
+    val moods = listOf(DjMood.SAD, DjMood.NIGHT, DjMood.ENERGETIC, DjMood.CALM, DjMood.HAPPY, DjMood.ROMANTIC)
+    val on by remember { derivedStateOf { (time.value / 2f).toInt().coerceIn(0, 5) } }
+    val tall = maxHeight
+    Column(Modifier.fillMaxWidth().padding(24.dp, tall * 0.13f, 24.dp, 0.dp), Arrangement.spacedBy(20.dp), Alignment.CenterHorizontally) {
+        Canvas(Modifier.size(tall * 0.25f)) {
+            val turn = time.value / 12f * 2 * PI.toFloat()
+            repeat(3) { i ->
+                // Üç ışık ortada buluşur; o an seçilen duygular renklerini verir.
+                val from = Color(moods[(on + i) % 6].color)
+                val to = Color(moods[(on + i + 1) % 6].color)
+                val color = androidx.compose.ui.graphics.lerp(from, to, ease(segment(time.value % 2f, 1.2f, 2f)))
+                val angle = turn * 2 + i * 2.0944f
+                val at = Offset(center.x + cos(angle) * size.width * 0.17f, center.y + sin(angle) * size.width * 0.17f)
+                val reach = size.width * 0.38f
+                drawCircle(Brush.radialGradient(0f to color, 0.7f to color.copy(alpha = 0.75f), 1f to Color.Transparent, center = at, radius = reach), reach, at, blendMode = BlendMode.Screen)
+            }
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            moods.chunked(3).forEachIndexed { row, part ->
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    part.forEachIndexed { i, mood ->
+                        val lit by animateFloatAsState(if ((row * 3 + i - on + 6) % 6 < 3) 1f else 0f, Motion.defaultEffects(), label = "duygu")
+                        Text(
+                            stringResource(mood.label),
+                            Modifier.drawBehind { drawRoundRect(Color.White.copy(alpha = 0.12f), cornerRadius = CornerRadius(size.height)); drawRoundRect(Color(mood.color), cornerRadius = CornerRadius(size.height), alpha = lit) }.padding(16.dp, 9.dp),
+                            androidx.compose.ui.graphics.lerp(Color.White, BrandInk, lit), style = MaterialTheme.typography.labelLarge, maxLines = 1,
+                        )
+                    }
+                }
+            }
+        }
+    }
 }
 
 /** Kitaplıktaki bir şarkı eksik harfle yazılır; aslı alt sıradan en başa çıkar. */

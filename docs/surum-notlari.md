@@ -1,10 +1,18 @@
-**Telefon:** Android 16 ya da yenisi, 64 bit ARM (`.apk`). **Bilgisayar:** Windows 10 ya da 11, 64 bit (`.msi`).
+Android 16 ya da yenisi, 64 bit ARM telefon ve tablet için.
 
 - **Yeni karıştırma motoru:** iki şarkıyı da dinleyip geçişi ona göre yapar. İki kişi aynı anda söylemez, davullar tam üst üste oturur, hız eşitlenirken ton kaymaz, ses yüksekliği oynamaz. Hızları uymayan şarkılar davulsuz bir köprüyle bağlanır. DJ, bölümün şarkılarını birbirine uyacak sıraya dizer.
+- **DJ’in duygusu senden:** enerjik, sakin, hüzünlü, gece… En çok üçünü seç, harmanla; ikisinin payını kaydırıcıyla ayarla. Sırada DJ’in o an çaldığı konu yazar.
+- **DJ sahnesi:** konuşurken ses dalgası yerine tepeden inen spotlar.
+- **Çeviri de ışıkla ilerler,** asıl sözle aynı anda. Parantez içindeki arka sesler satırın altında, küçük.
+- **Yeni yenilik ekranı:** her özellik canlı görseli ve ayrıntılarıyla.
+- **“Karıştırılıyor”** artık süre çizgisinin altında, iki şarkının renginden dolan küçük bir hap. Çal düğmesi camdan.
+- **İndir ve kur:** güncelleme inince kurulumu kendisi başlar. Android ilk seferde izin ister.
 - **Arama baştan yazıldı:** aradığın şarkının aslı ve en çok dinleneni başta; karaoke ve taklitler arkada. Yazım hatasını ve “lana dealer” gibi kısa yazımı anlar.
 - **Düzenli kitaplık:** üstte arama, dört sabit kutu, altında listelerin ve albümlerin.
 - **İndirilenler:** indirdiğin her şarkı kendiliğinden burada; listeye eklemen gerekmez.
 - **Performans ayarı:** Otomatik, Tam, Dengeli, Hafif. Hiçbir animasyon kapanmaz, daha az işle çizilir. Akan zeminler her seçimde eskisinden hafif.
+- **Düzeltmeler:** kulaklık takılınca adı hemen görünür; sözlerin arkasındaki geçiş her açılışta baştan oynamaz; karışım sırasında bir an başka şarkının kapağı gelmez.
+- **Kalktı:** canlı kapak ayarı ve Windows uygulaması.
 - **Yeni yıla geri sayım:** ana sayfada, ağacın yanında. Dokununca havai fişek kalkar; gece yarısı bütün ekranda gösteri başlar. Önceden görmek için: Ayarlar, Görünüm, Yılbaşı gösterisini oynat.
 - **Günün hediyesi:** ağacın altındaki kutudan her gün kitaplığından unuttuğun ya da hiç açmadığın bir şarkı çıkar.
 - **Işıklar müzikle parlar:** ağaçta, aramada, kitaplıkta, ayarlarda, DJ’de ve oynatıcıda.
@@ -23,8 +31,6 @@
 - **Karşılama baştan çekildi:** karanlıkta gerçek bir plak, çevresinde dolaşan kamera ve senin kapakların.
 - **Düzeltme:** listeden indirilen şarkıların kapağı indirme sayfasında görünüyor.
 - **Sekiz yeni geçiş efekti:** reverb içinde eriyen bitiş, reverb ile kesim, su altına batma, jet sesi, bitişi döngüye alıp köprü yapma, yükseliş, kesik kesik ve plağı geri sarma. Hangisinin geleceğini şarkıların temposu ve ölçüsü belirler.
-- **Windows uygulaması:** kitaplık yan yana sütunlarda, ana sayfa sinema gibi, albümler kapak akışında, sözler duvar boyu. DJ sayfasında kolu elle iterek şarkıdan şarkıya geçilen bir masa, bütün şarkıların bir haritası, `Ctrl + F` ile her yerden açılan arama ve telefon boyunda yan pencere var. YouTube, mix, DJ ve indirme de içinde.
-- **Telefonla eşleşme:** beğenilerin, listelerin ve geçmişin ev ağından, şifreli olarak bilgisayara geçer; telefon bilgisayarın kumandası olur. Ayarlar, Bilgisayar.
 - **Sanatçıyı doğru bilir:** etikette videoyu yükleyen kanal yazsa bile gerçek sanatçı, ad, albüm ve kapak kendiliğinden bulunur. Emin olamadığına dokunmaz.
 - **DJ artık radyo sunucusu:** 1000’den çok sözü var, hepsini söylemeden aynısına dönmez.
 - **Geçiş motoru yenilendi:** vuruşu ve ölçünün başını çok daha doğru bulur. İki yeni efekt: gittikçe sıklaşan döngü ve elle durdurulan plak.
@@ -33,7 +39,6 @@
 - **Tablet:** sözler ve oynatıcı artık saatin ve görev çubuğunun altında kalmıyor, sekmelerle aynı çizgide duruyor. Kapak büyüdü, şarkının adı kadranın yanına indi. Ayarlar da soldaki çubukta.
 - **Düzeltme:** uzun şarkı adı söz satırının üstüne binmiyor; tek satırda kayarak okunuyor.
 - **Açılış:** uygulama artık hep Ana sayfada açılıyor.
-- Windows ilk açılışta “bilinmeyen yayıncı” diyebilir, çünkü uygulama ücretli bir sertifikayla imzalı değil: Ek bilgi, Yine de çalıştır.
 - **Düzeltme:** “Sıraya eklendi” gibi bildirimlerin altı artık kesilmiyor, yazısı ve “Geri al” düğmesi görünüyor.
 - **Bekleme halkası** baştan çizildi: tam bir halkanın üstünde kuyruğu eriyen ışık döner. Kitaplıktaki yenileme simgesi de düzeldi, tararken döner.
 - **DJ düğmeleri:** “Havayı değiştir” ve “Bundan az çal” yeniden çizildi, çalma düğmesiyle aynı hizada. Oynatıcıdaki DJ yazısının içinde kapağın renkleri akar.

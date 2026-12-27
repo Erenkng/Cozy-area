@@ -53,7 +53,6 @@ Yaylar ve süreler `ui/motion/Motion.kt` içinde. Sistem animasyonları kapalıy
 | Uygulamaya giriş | Plak dönerek gelir, olukları çizilir, durur. Sonra göbeğindeki delik büyür ve uygulama içinden görünür; krem yüzey ekranı kaplamadan söner | |
 | Sözler | Satırlar yaylanarak, alttakiler biraz geç, dalga gibi yükselir. Kelime zamanı varsa kelime yumuşak kenarla dolar, hafifçe kalkar, uzun kelime ışıldar. Sözsüz arada nefes alan üç nokta. Elle gezince netleşir ve 4 saniye bekler | M09 |
 | Şarkı geçişi | Sıradaki kapak sağ alttan sıvı gibi açılır, sınırı kırılarak akar; zemin rengi birlikte değişir | |
-| Canlı kapak | Çalarken kapak hafifçe dalgalanır, yaklaşıp uzaklaşır, 12 saniyede bir üstünden ışık geçer; bulanık zemin yavaşça döner. Ayardan kapanır | |
 | Söylenen kelime | Soldan sağa dolar, 2 dp yükselir; 0,7 saniyeden uzun söyleniyorsa ışıldar. Her kelime ayrı ölçülüp kırpmadan çizilir, ışıltı yalnız o kelimede olur | |
 | Mini oynatıcı | Gezinmenin üstünde yüzen hap. İçinde kapağın dört renginden ağ alttan yükselir, tepeye varmadan erir; çalarken yavaşça akar. İlerleme, çalma düğmesinin halkasında. Açılınca hap ekrana büyür | |
 | Gezinme | Zemini ortasından yukarı doğru eriyip listeye karışır; seçili sekmenin arkasındaki hap kayar ve şarkının rengini alır | |
@@ -102,9 +101,9 @@ Telefonlar değince ekranın tam ortasında bembeyaz bir ışık açılır, ekra
 
 DJ'in yüzü kapağın renkleriyle dolu, akan bir küre ve üç yumuşak halkadır (`DjOrb`). Dururken nefes alır, vuruşta kabarır. Konuşurken her sözcük küreyi iter, itki halkalara sırayla geçer. Hava değişince küre büzülüp dışarı bir dalga salar. Tam ekran oynatıcıda DJ konuştuğu sürece kapağın yerini küre ve söylediği söz alır, susunca kapak döner. Ana ekrandaki kartta küçüğü durur. Oynatıcıda beyaz DJ hapı havayı değiştirir. Animasyonlar kapalıysa küre durgundur.
 
-## Bilgisayar
+## 0.35.0
 
-Renk kuralı telefonla aynı: zemin kapaktan gelir, düğmeler beyaz hap. Eren'in seçtiği yerleşim: 5 Sütunlar (açılış) + 2 İnce ray + 10 Sinema + 7 Kapak akışı + 11 Söz duvarı + 17 Karıştırma masası + 18 Arama merkezli + 20 Harita + 21 Yan pencere.
-
-- Fare üstüne gelince görünen her düğmenin sağ tık menüsünde de karşılığı vardır; her sayfa klavyeyle gezilir.
-- Alttaki oynatıcı en çok 800 dp enindedir ve ortada yüzer: iki ucu bir bakışta görülür. Kapağın renkleri içinde akar; sayfa altına doğru aşama aşama bulanıklaşıp koyulaşır (`bottomHaze`). Pencere 560 dp'den daralınca yan pencere görünümüne geçer.
+- **Çal düğmesi** oynatıcıda ve DJ’de cam: iki yanındaki simgelerle bir durur. Küçük kartlarda beyaz kalır. Simgenin köşeleri yuvarlak, çubukları kalın.
+- **DJ konuşurken** salon kararır, dört spot iner; ses dalgası yok.
+- **Yenilik ekranı:** önce hepsinin listesi, sonra her biri canlı görsel, bir cümle ve üç ayrıntı. Kaydırarak ya da düğmeyle.
+- **DJ duyguları** renkli haplardır; seçerken müzik değişmez, “Bu duyguyla çal” deyince geçer.

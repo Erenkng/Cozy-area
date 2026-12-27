@@ -308,4 +308,6 @@ Ekran görüntüsüyle: iki satırlık ad, açık ve masada katlanabilirde şark
 | Yalnız sanatçı adı en çok dinlenenleri, kısaltılmış ad şarkıyı verir | Geçti (gerçek katalogda 20'şer arama: 18'den 20'ye) |
 | Performans seçimi takılınca hafifler, gidip gelmez | Geçti (birim test) |
 
+- Sonradan eklenenler: çevirinin asıl sözle ilerlemesi, parantezin ayrılması, DJ duygusunun seçimi ve saklanması birim testten geçti. Yenilik ekranı, hap, cam düğme, DJ duyguları ve sıra başlığı ekran görüntüsünde denetlendi. Spotlar ve söz satırları gerçek gölgelendiriciyle bilgisayarda çizildi.
+- Denenmedi: kulaklık adının telefonda anında gelmesi; indirdikten sonra kendiliğinden kurulum; kapağın ve söz zemininin gerçek karışımda artık sıçramadığı (nedenleri kodda bulundu ve düzeltildi); duyguya göre internetten gelen listeler.
 - Denenmedi: geçişlerin kulağa gelişi telefonda ve kendi şarkılarınla; hazırlık süresi telefonda (bilgisayarda 1-3 saniye); performans ayarının telefondaki etkisi; Türkiye'den katalog araması.

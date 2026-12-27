@@ -633,6 +633,27 @@ Eren yirmi seçenekten on ikisini seçti (1, 2, 3, 4, 5, 7, 12, 13, 15, 16, 17, 
 - `Effects`: Tam, Dengeli, Hafif. Kaydırma ve geçişler hep ekranın hızında; değişen yalnız kendi kendine akan zeminlerin kare aralığı (16, 25, 40 ms), çözünürlüğü ve tane sayısı. Bütün akışlar `flowFrame` ile aynı anda uyanır. Önceden her zemin ekranın her karesinde (120) çiziliyordu.
 - "Otomatik"te `FrameWatch` geciken kareleri sayar, `EffectsJudge` karar verir: iki kötü pencerede bir basamak hafifler, ısınmada ve pil tasarrufunda hemen Hafif; geri çıkmayı en çok iki kez dener.
 
+### DJ duyguları (`dj/DjMood`)
+
+- `DjBlend`: en çok üç duygu ve yüzde payları. Şarkının uyumu, her duyguya uyumunun paylarıyla ağırlıklı geometrik ortalamasıdır: harmanda şarkı hepsine birden uymalı.
+- Ölçü telefonda: yükseklik ve tempodan hareketlilik (`Mood`), ton majör mü minör mü (`song_shapes.music_key`), yıl. Uyan şarkı 12’den azsa en yakınları alınır.
+- Çevrimiçi bölümler duygunun adıyla aranan herkese açık listelerden gelir. Yazıyla istek duygudan önce gelir.
+- Sıradaki başlıkta o bölümün konusu yazar (`queue_topic`).
+
+### Oynatıcı ve sözler
+
+- **"Karıştırılıyor"** (`MixingPill`) süre çizgisinin altında, DJ ve biçim haplarının yerindedir; büyük yazı kalktı, sözler karışım boyunca görünür.
+- **Çevirinin zamanı** (`follow`): kelime zamanı yoktur; harflerinin yüzde kaçı asıl sözün aynı yüzdesine denk geliyorsa o an parlar. Asıl sözün de kelime zamanı yoksa ikisi de bütün olarak parlar.
+- **Arka ses** (`splitBack`): parantez içi, kendi kelime zamanlarıyla altta küçük yazılır. Bütünü parantezdeyse satır olduğu gibi kalır.
+- **Söz zemini** (`LiquidGround`): renk patlaması yalnız şarkı kimliği değişince olur. Önceden kapağın renkleri sonradan okununca her açılışta oynuyordu.
+- **Kapak** (`FollowSongEnd`): karışımın ortasında şarkı değişir; kalan yarısı yeni şarkının sıradakine geçişi sayılmaz. Önceden o sırada üçüncü şarkının kapağı görünüyordu.
+- **Ses çıkışının adı**: `AudioDeviceCallback` ile anında; `MediaRouter2` yalnız dinlediği yollar varken haber veriyordu.
+- **Canlı kapak** kaldırıldı; akan zemin kaldı.
+
+### Güncelleme
+
+"İndir ve kur" (`Updater.get`) iner inmez kurar. İzin yoksa ya da uygulamadan çıkıldıysa dönünce sürer (`resume`). Kendiliğinden inen sürüm habersiz kurulmaz; Android’in sorusunda vazgeçilirse yeniden sorulmaz.
+
 ## 0.34.0: yılbaşı (26.12.2026)
 
 - **Kar neden durdu** (`ui/components/SnowStop`): pil tasarrufu ya da kapalı animasyonlar karı durdurur; nedeni ayarda ve geri sayımın altında yazar. İkisi de dinlenir, engel kalkınca kar kendiliğinden başlar. Kar durmuşken ağaç ve ışıklar kıpırdamadan görünür.
@@ -678,20 +699,6 @@ Eren yirmi seçenekten on ikisini seçti (1, 2, 3, 4, 5, 7, 12, 13, 15, 16, 17, 
   - Hangisinin geleceği ikilinin kimliğinden çıkar: aynı ikili hep aynı geçişi yapar. Reverb ve flanger `mix/Room.kt` içinde kendi kodumuz, kütüphane yok. Her efekt gidenin kendisiyle başlar, gelenin örneği örneğine aynısıyla biter.
 - **Mix kapağı** (`components/MixArt`) iki uygulamada ortaktır. Son mixler ayarlarda durur (`PastMixes`). Mix hazırlanırken `LocalMaking` doludur; oynatıcıdaki ses biçimi hapının yerine `GlowPill` gelir.
 
-## Bilgisayar uygulaması (25.12.2026)
+## Bilgisayar uygulaması
 
-Eren'in kararı: Windows için yerel uygulama, Electron değil. **Compose Desktop**; sesi çözmek için **ffmpeg**, Windows'un kilidi ve medya tuşları için **JNA** (onaylandı). Bölüm 2'deki "tek Gradle modülü" kuralından sapma: ikinci modül `:desktop`.
-
-- **Kod kopyalanmaz.** `desktop/build.gradle.kts` içindeki `sharedFiles`, `app` içindeki Android'e bağlı olmayan dosyaları olduğu gibi derler: veritabanı (aynı şema, `BundledSQLiteDriver`), sıra kuralları, DJ, mix, karışım, sözler, katalog, YouTube, indirme, akan sözler ve gölgelendiriciler. Bu dosyalara Android sınıfı girerse bilgisayar uygulaması derlenmez; Android'e bağlı yarılar ayrı dosyadadır (`EqualizerProcessor`, `BeatSink`, `SoundScanWorker`, `MlKitTranslator`, `KeystoreApiKeyStore`, `PlaybackErrors`).
-- **Metinler** telefonun `strings.xml` dosyasından okunur; yalnız bilgisayarda geçenler `desktop/src/main/resources/pc/strings.xml` içinde.
-- **Küçük köprüler** (`android.content.res.Resources`, `android.graphics.RuntimeShader`, `stringResource` gibi) aynı adla `desktop/src/main/kotlin` altındadır.
-- **Ses motoru** (`pc/audio/Engine`): tek iş parçacığı 10 ms'lik parçalar hazırlar. ffmpeg ayrı süreçte çözer (48 kHz, iki kanal, 32 bit), 6 saniye önden okunur. Şarkılar arasında boşluk yoktur; karışım (`MixRender`) aynı çözücüden okunduğu için kare kare oturur. Opus sarınca 8 ms kaydığından baştan çözülüp atlanır. Ses aygıtı susarsa yenisi açılır.
-- **Çevrimiçi ses** çalarken diske iner (`OnlineFiles`, en çok 2 GB), bitince her yerine sarılır ve internetsiz çalar.
-- **yt-dlp** telefondaki gibi python ile çalışan tek dosyadır, açık motor (`HotEngine`) ortaktır. Güncellemesi yt-dlp'nin kendi sayfasından, parmak izi denetlenerek iner.
-- **Gizli anahtarlar** Windows'ta DPAPI ile şifrelenir; başka sistemde diske yazılmaz.
-- **Yerleşim** (Eren'in seçimi): solda simge rayı; kitaplık üç sütun (`ColumnsPage`, uygulama burada açılır), ana sayfa sinema (`HomePage`), albümler kapak akışı (`FlowPage`), şarkı ekranı söz duvarı (`Stage`), DJ masası (`DeskPage`, kol `Engine.slide` ile gerçek karışımı yürütür), arama kutusu (`FindBox`, komut da anlar), harita (`MapPage`: sakin solda, hareketli sağda; çok dinlenen yukarıda), telefon boyunda yan pencere (`Mini`).
-- **Gölgelendirici fırçası** her çizimde yeniden kurulur (`drawRect(ShaderBrush(shader))`). Compose fırçanın ilk gölgelendiricisini saklar; Android'de aynı nesnenin değerleri değiştiği için sorun yoktur, bilgisayarda zemin ilk karede donar.
-- **Telefonla bağ** (`link` paketi, iki uygulamada ortak): bilgisayar 47831 numaralı UDP kapısında yalnız adını ve TCP kapısını söyler. Hat, iki tarafın da bildiği sırla kurulur; sır gönderilmez (HMAC ile kanıtlanır, önce bağlanan kanıtlar), her yönün AES-GCM anahtarı bağlantı başına yenidir. İlk sır ekrandaki 8 haneli kodtan türetilir (10 dakika, beş yanlışta değişir), sonra bilgisayarın ürettiği kalıcı sır geçer; telefonda Keystore'da, bilgisayarda DPAPI ile saklanır. Yerel ağ dışından gelen bağlantı kapatılır.
-- **Eşitleme tek yönlüdür**, telefondan bilgisayara, yedek biçimiyle (`BackupRepo`). Üstüne ekler, hiçbir şeyi silmez; ayarlar geçmez. Bağlanınca ve en çok on dakikada bir yapılır. Telefon yalnız uygulama ekrandayken bağlanır; çalma ve kitaplık bu bağa bağlı değildir.
-- **Dosyalar:** ayarlar, veritabanı ve kapaklar `%LOCALAPPDATA%\MuzikVeri` içinde. Kurulum `Muzik` klasöründedir ve güncellenirken silinir; ikisi bir araya konmaz. Uygulama aynı anda bir kez açılır (`acik.kilit`).
-- **Kurulum dosyası** `.github/workflows/pc.yml` ile GitHub'ın Windows makinesinde derlenir. ffmpeg (LGPL), gömülü Python, yt-dlp ve quickjs-ng orada indirilir, parmak izi ya da imzası denetlenir. Kurulan uygulama `--kontrol` ile kendini dener (`SelfCheck`); geçmezse yayınlanmaz. Dosya kod imzalı değildir, Windows ilk açılışta uyarır.
+Windows uygulaması (Compose Desktop) ve telefondaki eşleşme 27.12.2026’da Eren’in isteğiyle kaldırıldı. Kodu git geçmişindedir (`desktop/`, `link/`); son yayını 0.34.0.

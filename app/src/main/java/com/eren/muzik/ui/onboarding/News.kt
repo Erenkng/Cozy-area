@@ -10,6 +10,7 @@ enum class News(
     val since: Int, val color: Long, @param:DrawableRes val icon: Int, @param:StringRes val title: Int, @param:StringRes val text: Int, @param:ArrayRes val points: Int, val icons: List<Int>,
 ) {
     MIXER(48, 0xFFFF8A5C, R.drawable.ic_shuffle, R.string.news_mixer, R.string.news_mixer_text, R.array.news_mixer_points, listOf(R.drawable.ic_lyrics, R.drawable.ic_quality, R.drawable.ic_smart)),
+    MOOD(48, 0xFF9A7BFF, R.drawable.ic_palette, R.string.news_mood, R.string.news_mood_text, R.array.news_mood_points, listOf(R.drawable.ic_heart, R.drawable.ic_smart, R.drawable.ic_queue)),
     SEARCH(48, 0xFF7FB2FF, R.drawable.ic_search, R.string.news_search, R.string.news_search_text, R.array.news_search_points, listOf(R.drawable.ic_check, R.drawable.ic_shuffle, R.drawable.ic_note)),
     LIBRARY(48, 0xFF7BE0A4, R.drawable.ic_library, R.string.news_library, R.string.news_library_text, R.array.news_library_points, listOf(R.drawable.ic_download, R.drawable.ic_search, R.drawable.ic_sort)),
     SMOOTH(48, 0xFFB79BFF, R.drawable.ic_smart, R.string.news_smooth, R.string.news_smooth_text, R.array.news_smooth_points, listOf(R.drawable.ic_refresh, R.drawable.ic_palette, R.drawable.ic_settings)),
