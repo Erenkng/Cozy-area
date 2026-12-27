@@ -67,7 +67,9 @@ class MixEditViewModel(app: Application) : AndroidViewModel(app) {
             val b = songs[to]
             if (a == null || b == null) return@launch
             _pair.value = MixPairView(a, b)
-            if (container.songDao.files(listOf(from, to)).any { !container.songSound.ready(it.mediaUri) }) {
+            val files = container.songDao.files(listOf(from, to))
+            // Dosyası silinmiş şarkı bu listede yoktur.
+            if (files.size < 2 || files.any { !container.songSound.ready(it.mediaUri) }) {
                 _trouble.value = MixTrouble.AWAY
                 return@launch
             }
