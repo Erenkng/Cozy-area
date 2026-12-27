@@ -327,7 +327,7 @@ fun MixScreen(id: String, viewModel: HomeViewModel, songs: SongActions, onBack: 
                     title,
                     line = pluralStringResource(R.plurals.song_count, list.size, list.size) + " · " + durationText(list.sumOf { it.durationMs }),
                     detail = mix?.about(), colors, list.isNotEmpty(), onBack,
-                    onPlay = { songs.playInOrder(list, from) }, onShuffle = { songs.shuffle(list, from) }, cover = remember(title) { CoverRecipe.of(title) }, coverPaint = own,
+                    onPlay = { songs.playInOrder(list, from) }, onShuffle = { songs.shuffle(list, from) }, cover = remember(title) { title.ifEmpty { null }?.let(CoverRecipe::of) }, coverPaint = own,
                     extra = { RoundAction(R.drawable.ic_playlist_add, stringResource(R.string.mix_keep), list.isNotEmpty()) { onKeep(title, list.map { it.id }) } },
                 ) {}
             }
