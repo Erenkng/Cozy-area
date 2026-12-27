@@ -1,5 +1,6 @@
 package com.eren.muzik.settings
 
+import com.eren.muzik.net.DataSaver
 import com.eren.muzik.haptics.BassTuning
 import com.eren.muzik.player.SceneTuning
 import com.eren.muzik.data.ShelfSort
@@ -149,6 +150,19 @@ class SettingsStore(private val store: DataStore<Preferences>) : DjPrefs {
         if (store.data.first()[TRANSLATION_METHOD] == TRANSLATION_VERSION) return
         clear()
         store.edit { it[TRANSLATION_METHOD] = TRANSLATION_VERSION }
+    }
+
+    /** Veri tasarrufu; [dataSaverEverywhere] değilse yalnız mobil veride. */
+    val dataSaver: Flow<DataSaver> = read(DATA_SAVER, DataSaver::of)
+
+    suspend fun setDataSaver(value: DataSaver) {
+        store.edit { it[DATA_SAVER] = value.name }
+    }
+
+    val dataSaverEverywhere: Flow<Boolean> = read(DATA_SAVER_ALL) { it == true }
+
+    suspend fun setDataSaverEverywhere(value: Boolean) {
+        store.edit { it[DATA_SAVER_ALL] = value }
     }
 
     /** Şarkıları tanıma yöntemi değişince [again] bir kez çalışır: eski yöntemin tanıyamadıkları yeniden sorulur. */
@@ -437,7 +451,8 @@ class SettingsStore(private val store: DataStore<Preferences>) : DjPrefs {
 
     private companion object {
         val IDENTITY = intPreferencesKey("identity_version")
-        const val IDENTITY_VERSION = 1
+        // 2: 700 pikselden küçük kapaklar da yenilenir.
+        const val IDENTITY_VERSION = 2
         val SONG_SORT = stringPreferencesKey("song_sort")
         val WIFI_QUALITY = stringPreferencesKey("wifi_quality")
         val MOBILE_QUALITY = stringPreferencesKey("mobile_quality")
@@ -446,6 +461,8 @@ class SettingsStore(private val store: DataStore<Preferences>) : DjPrefs {
         val COVER_TOUCH = booleanPreferencesKey("cover_touch")
         val MAP_TOUCH = booleanPreferencesKey("map_touch")
         val BASS = stringPreferencesKey("bass")
+        val DATA_SAVER = stringPreferencesKey("data_saver")
+        val DATA_SAVER_ALL = booleanPreferencesKey("data_saver_all")
         val DECK_TOUCH = booleanPreferencesKey("deck_touch")
         val SLEEP_MELTS = booleanPreferencesKey("sleep_melts")
         val LIBRARY_GRID = booleanPreferencesKey("library_grid")
@@ -475,7 +492,7 @@ class SettingsStore(private val store: DataStore<Preferences>) : DjPrefs {
 
         /** Yedeklenen ayarlar ve türleri. */
         val PORTABLE = mapOf(
-            "song_sort" to String::class, "wifi_quality" to String::class, "mobile_quality" to String::class, "shuffle_mode" to String::class, "swipe_rows" to Boolean::class, "cover_touch" to Boolean::class, "map_touch" to Boolean::class, "bass" to String::class, "sleep_melts" to Boolean::class, "deck_touch" to Boolean::class,
+            "song_sort" to String::class, "wifi_quality" to String::class, "mobile_quality" to String::class, "shuffle_mode" to String::class, "swipe_rows" to Boolean::class, "cover_touch" to Boolean::class, "map_touch" to Boolean::class, "bass" to String::class, "sleep_melts" to Boolean::class, "deck_touch" to Boolean::class, "data_saver" to String::class, "data_saver_all" to Boolean::class,
             "library_grid" to Boolean::class, "library_by_name" to Boolean::class, "complete_tags" to Boolean::class,
             "beat_percent_2" to Int::class, "translation_first" to Boolean::class, "translate_lyrics" to Boolean::class, "download_quality" to String::class, "download_wifi_only" to Boolean::class,
             "translation_model" to String::class, "left_handed" to Boolean::class, "find_lyrics" to Boolean::class, "lyric_line" to Boolean::class, "auto_update" to Boolean::class, "near_share" to Boolean::class,

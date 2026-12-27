@@ -26,7 +26,7 @@ internal object SettingsFind {
         SettingEntry(R.string.lyric_line, R.string.lyric_line_note, SettingsPart.LYRICS), SettingEntry(R.string.find_lyrics, R.string.find_lyrics_note, SettingsPart.LYRICS),
         SettingEntry(R.string.lyrics_files, R.string.lyrics_files_note, SettingsPart.LYRICS), SettingEntry(R.string.main_translator, R.string.part_lyrics, SettingsPart.LYRICS),
         SettingEntry(R.string.deepl_title, R.string.deepl_off, SettingsPart.LYRICS), SettingEntry(R.string.languages_installed, R.string.part_lyrics, SettingsPart.LYRICS),
-        SettingEntry(R.string.quality_wifi, R.string.quality_note, SettingsPart.ONLINE), SettingEntry(R.string.quality_mobile, R.string.quality_note, SettingsPart.ONLINE),
+        SettingEntry(R.string.saver_title, R.string.saver_note, SettingsPart.ONLINE), SettingEntry(R.string.quality_wifi, R.string.quality_note, SettingsPart.ONLINE), SettingEntry(R.string.quality_mobile, R.string.quality_note, SettingsPart.ONLINE),
         SettingEntry(R.string.download_quality, R.string.settings_download, SettingsPart.ONLINE), SettingEntry(R.string.download_wifi, R.string.download_wifi_detail, SettingsPart.ONLINE),
         SettingEntry(R.string.sources_title, R.string.sources_note, SettingsPart.ONLINE), SettingEntry(R.string.complete_tags, R.string.complete_tags_note, SettingsPart.LIBRARY),
         SettingEntry(R.string.covers_refresh, R.string.covers_note, SettingsPart.LIBRARY), SettingEntry(R.string.backup_save, R.string.care_title, SettingsPart.LIBRARY),

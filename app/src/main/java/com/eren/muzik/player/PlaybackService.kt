@@ -379,6 +379,8 @@ class PlaybackService : MediaLibraryService() {
                 delay(2_500)
                 val uris = songs.files(listOf(pair.toSong, pair.fromSong)).map { it.mediaUri }
                 if (uris.any { !container.songSound.ready(it) }) {
+                    // Tasarrufta sıradaki şarkı önden inmez; şarkılar art arda çalar.
+                    if (!container.saving().readsAhead) return@collectLatest
                     // Çevrimiçi şarkı ancak tamamı inince karışır. Çalan şarkıda kalındığı anlaşılınca sıradaki de baştan sona iner; zaten az sonra çalacak.
                     delay(ONLINE_WAIT_MS)
                     player.preloadConfiguration = ExoPlayer.PreloadConfiguration(WHOLE_US)

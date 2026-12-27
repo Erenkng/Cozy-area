@@ -70,7 +70,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             container.online.collectLatest { online ->
                 if (online && _charts.value.isEmpty()) _charts.value = container.catalogRepo.lists(online = false)
-                _charts.value = container.catalogRepo.lists(online).ifEmpty { _charts.value }
+                _charts.value = container.catalogRepo.lists(online && container.saving().findsNew).ifEmpty { _charts.value }
             }
         }
     }
@@ -112,13 +112,13 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     /** Dinlediğin sanatçıların yenileri ve onlara benzeyen, kitaplığında olmayan sanatçılar. */
     val fresh: StateFlow<FreshShelves> = finder.fresh
 
-    suspend fun findFresh() = finder.find()
+    suspend fun findFresh() { if (container.saving().findsNew) finder.find() }
 
     /** Dinlediklerine göre, kitaplığında olmayan şarkılar. */
     val suggestions: StateFlow<Suggestions> = container.suggester.found
 
     /** İnternet gelince; ana ekranın kendisi beklemez. */
-    suspend fun findSuggestions() = container.online.collectLatest { online -> if (online) { delay(900); container.suggester.find() } }
+    suspend fun findSuggestions() = container.online.collectLatest { online -> if (online && container.saving().findsNew) { delay(900); container.suggester.find() } }
 
     suspend fun thumbnail(url: String): File? = container.thumbnails.file(url)
 

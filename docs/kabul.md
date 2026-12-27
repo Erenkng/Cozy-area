@@ -416,5 +416,8 @@ Gerçek parmak olaylarıyla, önce eski sonra yeni kodda denendi.
 | Uyumlu sıralama hiçbir şarkıyı yitirmez, komşuların uzaklığını yüzde altmıştan çok azaltır | Geçti (birim test) |
 | Plak dokunulmazsa şarkıyı aynen çalar; döngü, kekeleme ve bırakma çıtlamaz; kekeleme, geri ve çizikten sonra şarkı yerini yitirmez | Geçti (birim test) |
 | Mix ve geçişler yedeğe girer, eski yedek açılır; şema belgeyle aynı | Geçti (birim test) |
+| Veri tasarrufunun her derecesi öncekinden az harcar, seçilen kaliteyi yükseltmez | Geçti (birim test) |
+| Kapak adresi istenen boya çevrilir, tanınmayan adrese dokunulmaz | Geçti (birim test) |
 
+- Denenemedi: Deezer ve Apple’ın 1400 piksellik kapağı gerçekten verip vermediği (bu makineden sunucularına çıkılmıyor). Vermezlerse eski boy iner.
 - Denenmedi, yalnız telefonda anlaşılır: plağın parmağı izlemesi ve gecikmesi, geçişlerin kulağa gelişi, sayfadan çıkınca şarkının kesintisiz sürmesi.

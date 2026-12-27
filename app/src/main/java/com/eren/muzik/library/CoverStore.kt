@@ -19,6 +19,9 @@ class CoverStore(private val context: Context) : CoverMaker {
     fun small(key: String) = File(dir, "${key}_300.jpg")
     fun large(key: String) = File(dir, "${key}_1080.jpg")
 
+    /** Saklanan büyük kapağın kısa kenarı, piksel; dosya yoksa 0. */
+    fun side(key: String): Int = BitmapFactory.Options().apply { inJustDecodeBounds = true }.also { BitmapFactory.decodeFile(large(key).path, it) }.let { minOf(it.outWidth, it.outHeight).coerceAtLeast(0) }
+
     /** Ekranda kötü duran kapak: küçük, kare değil ya da çevresi düz renkli çerçeve (YouTube resmi). */
     fun isPoor(key: String): Boolean {
         val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
@@ -114,7 +117,7 @@ class CoverStore(private val context: Context) : CoverMaker {
         dir.mkdirs()
         val temp = File.createTempFile("kapak", null, dir)
         try {
-            temp.outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, 88, it) }
+            temp.outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, 94, it) }
             if (!temp.renameTo(target)) throw IOException("Kapak yazılamadı: $target")
         } finally {
             temp.delete()
@@ -127,6 +130,6 @@ class CoverStore(private val context: Context) : CoverMaker {
     private companion object {
         const val SMALL = 300
         const val LARGE = 1080
-        const val POOR = 480
+        const val POOR = 700
     }
 }

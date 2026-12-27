@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.settings
 
+import com.eren.muzik.net.DataSaver
 import com.eren.muzik.ui.friends.ProfileCard
 import com.eren.muzik.quick.askForTile
 import com.eren.muzik.quick.TogetherTile
@@ -314,6 +315,13 @@ fun SettingsPartScreen(
             }
         }
         SettingsPart.ONLINE -> {
+            Section(stringResource(R.string.saver_title), R.drawable.ic_cloud) {
+                val level by library.dataSaver.collectAsStateWithLifecycle()
+                val everywhere by library.dataSaverEverywhere.collectAsStateWithLifecycle()
+                val mobile by library.mobileQuality.collectAsStateWithLifecycle()
+                SaverPicker(level, mobile, library::setDataSaver)
+                if (level != DataSaver.OFF) SwitchItem(stringResource(R.string.saver_wifi), stringResource(R.string.saver_wifi_note), everywhere, library::setDataSaverEverywhere)
+            }
             Section(stringResource(R.string.settings_quality), R.drawable.ic_quality) {
                 val wifi by library.wifiQuality.collectAsStateWithLifecycle()
                 val mobile by library.mobileQuality.collectAsStateWithLifecycle()

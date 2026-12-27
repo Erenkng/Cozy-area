@@ -60,7 +60,6 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -114,7 +113,6 @@ fun DeckScreen(onBack: () -> Unit, viewModel: DeckViewModel = viewModel()) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), Arrangement.spacedBy(14.dp), Alignment.CenterHorizontally) {
             Strip(wave, place, now.beat)
             Record(now, place, touch)
-            Text(now.song.title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium)
             Loops(engine, now.beat != null)
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
                 Pad(engine, DeckPad.SCRATCH, R.string.deck_scratch)
@@ -174,7 +172,7 @@ private fun Record(now: DeckView, place: State<Double>, touch: Boolean) {
     val haptics = rememberHaptics()
     val hold = stringResource(R.string.deck_record)
     Box(
-        Modifier.widthIn(max = 300.dp).fillMaxWidth(0.76f).aspectRatio(1f).semantics { contentDescription = hold }.then(
+        Modifier.widthIn(max = 300.dp).fillMaxWidth(0.68f).aspectRatio(1f).semantics { contentDescription = hold }.then(
             if (!touch) Modifier else Modifier.pointerInput(engine) {
                 awaitEachGesture {
                     val down = awaitFirstDown()
