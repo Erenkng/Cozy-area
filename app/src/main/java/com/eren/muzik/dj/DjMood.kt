@@ -10,18 +10,18 @@ data class DjFeel(val energy: Double, val minor: Boolean? = null)
 
 /** DJ'e verilen duygu. [energy] aranan hareketlilik, [minor] yakışan ton, [until] en yeni yıl. [words] internette aranacak liste adları. */
 enum class DjMood(@param:StringRes val label: Int, val color: Long, val energy: Double, val minor: Boolean?, val words: List<String>, val until: Int? = null) {
-    ENERGETIC(R.string.mood_energetic, 0xFFFF6B3D, 1.4, null, listOf("enerjik", "workout energy")),
-    PARTY(R.string.mood_party, 0xFFFF4FA3, 1.0, null, listOf("parti", "party hits")),
-    HAPPY(R.string.mood_happy, 0xFFFFC23D, 0.6, false, listOf("neşeli", "feel good")),
-    ROMANTIC(R.string.mood_romantic, 0xFFFF7A9A, -0.5, null, listOf("romantik", "love songs")),
-    PEACEFUL(R.string.mood_peaceful, 0xFF9BE3A0, -1.0, false, listOf("huzurlu", "peaceful")),
-    CALM(R.string.mood_calm, 0xFF5BD6B8, -1.2, null, listOf("sakin", "chill")),
-    FOCUS(R.string.mood_focus, 0xFF7FB2FF, -0.7, null, listOf("odaklanma", "focus")),
-    SAD(R.string.mood_sad, 0xFF6E86F0, -0.8, true, listOf("hüzünlü", "sad songs")),
-    MELANCHOLIC(R.string.mood_melancholic, 0xFF9FB0E0, -0.4, true, listOf("melankolik", "melancholy")),
-    DARK(R.string.mood_dark, 0xFFD0607A, 0.5, true, listOf("karanlık", "dark")),
-    NIGHT(R.string.mood_night, 0xFF9A7BFF, -0.2, true, listOf("gece", "late night")),
-    NOSTALGIC(R.string.mood_nostalgic, 0xFFD9A066, -0.1, null, listOf("nostalji", "throwback"), until = 2009);
+    ENERGETIC(R.string.mood_energetic, 0xFFED987D, 1.4, null, listOf("enerjik", "workout energy")),
+    PARTY(R.string.mood_party, 0xFFED88B8, 1.0, null, listOf("parti", "party hits")),
+    HAPPY(R.string.mood_happy, 0xFFEDCA7D, 0.6, false, listOf("neşeli", "feel good")),
+    ROMANTIC(R.string.mood_romantic, 0xFFEDA0B3, -0.5, null, listOf("romantik", "love songs")),
+    PEACEFUL(R.string.mood_peaceful, 0xFFB6E3B9, -1.0, false, listOf("huzurlu", "peaceful")),
+    CALM(R.string.mood_calm, 0xFF8AD6C3, -1.2, null, listOf("sakin", "chill")),
+    FOCUS(R.string.mood_focus, 0xFFA3C1ED, -0.7, null, listOf("odaklanma", "focus")),
+    SAD(R.string.mood_sad, 0xFF9EACED, -0.8, true, listOf("hüzünlü", "sad songs")),
+    MELANCHOLIC(R.string.mood_melancholic, 0xFFB8C2E0, -0.4, true, listOf("melankolik", "melancholy")),
+    DARK(R.string.mood_dark, 0xFFD08B9B, 0.5, true, listOf("karanlık", "dark")),
+    NIGHT(R.string.mood_night, 0xFFB3A1ED, -0.2, true, listOf("gece", "late night")),
+    NOSTALGIC(R.string.mood_nostalgic, 0xFFD9B692, -0.1, null, listOf("nostalji", "throwback"), until = 2009);
 
     /** Şarkı bu duyguya ne kadar uyuyor, 0-1. Ölçülmemiş şarkı ne iyi ne kötü sayılır. */
     fun fits(feel: DjFeel?, year: Int?): Double {

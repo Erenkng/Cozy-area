@@ -104,6 +104,7 @@ DJ'in yüzü kapağın renkleriyle dolu, akan bir küre ve üç yumuşak halkad�
 ## 0.35.0
 
 - **Çal düğmesi** oynatıcıda ve DJ’de cam: iki yanındaki simgelerle bir durur. Küçük kartlarda beyaz kalır. Simgenin köşeleri yuvarlak, çubukları kalın.
+- **DJ zemini** kapağın renginden ama doygunluğu ve ışığı kısılmış; bütün ekranı kapladığı için tam canlısı göz yoruyordu.
 - **DJ konuşurken** salon kararır, dört spot iner; ses dalgası yok.
 - **Yenilik ekranı:** önce hepsinin listesi, sonra her biri canlı görsel, bir cümle ve üç ayrıntı. Kaydırarak ya da düğmeyle.
 - **DJ duyguları** renkli haplardır; seçerken müzik değişmez, “Bu duyguyla çal” deyince geçer.

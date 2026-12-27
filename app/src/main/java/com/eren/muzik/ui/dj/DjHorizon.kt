@@ -193,7 +193,9 @@ half4 main(float2 at) {
     float line = edge + 0.030 * sin(x * 3.0 + time * 0.7) + 0.020 * sin(x * 5.0 - time * 0.4) + 0.020 * beat;
     float m = smoothstep(line + 0.24, line - 0.36, y - 0.03 * voice);
     // Konuşma başlayınca salonun ışığı kısılır; spotlar ve yazı öne çıkar.
-    glow *= 1.0 - 0.42 * voice;
+    glow *= 1.0 - 0.28 * voice;
+    // Kapağın rengi bütün ekranı kaplayınca göz yorar: doygunluğu ve ışığı kısılır.
+    glow = mix(float3(dot(glow, float3(0.2126, 0.7152, 0.0722))), glow, 0.68) * 0.76;
     float3 color = mix(night, glow, m * m);
 
     // Spotlar: tepedeki dört lamba ağır ağır salınır. Demet aşağı doğru genişler ve söner, indiği yerde ışık birikir.
