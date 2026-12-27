@@ -1,5 +1,7 @@
 package com.eren.muzik.ui.player
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.TextButton
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -50,10 +52,10 @@ fun rememberSleepMinutes(timer: SleepTimer, plan: SleepPlan?): Int? {
 @Composable
 fun SleepSheet(timer: SleepTimer, plan: SleepPlan?, /** Sonunda ses erisin mi? */ melts: Boolean, onMelts: (Boolean) -> Unit, playing: Boolean, onDismiss: () -> Unit) {
     SongSheet(onDismiss) {
-        Column(Modifier.navigationBarsPadding().padding(bottom = 12.dp)) {
+        Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 12.dp)) {
             Text(stringResource(R.string.sleep_timer), Modifier.padding(horizontal = 20.dp), style = MaterialTheme.typography.titleMedium)
             Text(
-                stringResource(R.string.sleep_explain),
+                stringResource(if (melts) R.string.sleep_explain_melts else R.string.sleep_explain),
                 Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,

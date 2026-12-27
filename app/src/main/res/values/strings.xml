@@ -302,6 +302,7 @@
     <string name="news_glass">Her şey camdan.</string>
     <string name="news_glass_text">Altından geçen kapaklar süzülür. Şarkıya basılı tut, gerisi bulanıklaşsın.</string>
     <string name="open">Aç</string>
+    <string name="sleep_explain_melts">Süre dolunca müzik durur; sonuna doğru yavaşça eriyip kaybolur.</string>
     <string name="sleep_melts">Uykuya dalar gibi erisin</string>
     <string name="sleep_melts_note">Son sekiz dakikada müzik yavaşça ağırlaşır, boğuklaşır ve uzaklaşır. Kapalıyken yalnız son yarım dakikada kısılır.</string>
     <string name="sleep_try">Nasıl duyulacağını dinle</string>
