@@ -1,5 +1,6 @@
 package com.eren.muzik.data.db
 
+import com.eren.muzik.data.ListAdded
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
@@ -96,6 +97,10 @@ abstract class CollectionDao {
 
     @Query("$SONG_LIST_COLUMNS JOIN playlist_songs ps ON ps.song_id = s.id WHERE ps.playlist_id = :id ORDER BY ps.position")
     abstract fun playlistSongs(id: Long): Flow<List<SongListItem>>
+
+    /** Şarkıların listeye ne zaman eklendiği. */
+    @Query("SELECT song_id AS id, added_at AS at FROM playlist_songs WHERE playlist_id = :id")
+    abstract fun playlistAdded(id: Long): Flow<List<ListAdded>>
 
     @Query(
         """SELECT p.id, p.name, COUNT(ps.song_id) AS count, p.cover_key, p.cover_color FROM playlists p

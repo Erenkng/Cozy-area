@@ -108,14 +108,14 @@ class ShareMeetingTest {
     @Test
     fun `kodla bulusan telefonlar birbirinin adini ogrenir`() = runBlocking {
         val code = Invite.newCode()
-        val shows = ShareMeeting(scope, link, Library(songs), folder.newFolder())
-        shows.showCode(Peer("Gösteren", 7), "Arkadaşın")
+        val shows = ShareMeeting(scope, link, Library(songs), folder.newFolder(), me = { Peer("Gösteren", 7) })
+        shows.showCode("Arkadaşın")
         val shown = withTimeout(10_000) { shows.state.first { it?.code != null } }!!
         assertEquals("Arkadaşın", shown.peer.name)
         assertEquals(Invite.ofCode(shown.code!!), shown.invite)
         val library = Library(emptyMap())
-        val types = ShareMeeting(scope, link, library, folder.newFolder())
-        types.enterCode(Invite.cleanCode(" ${shown.code!!.lowercase().chunked(4).joinToString("-")} "), Peer("Yazan", null), "Arkadaşın")
+        val types = ShareMeeting(scope, link, library, folder.newFolder(), me = { Peer("Yazan", null) })
+        types.enterCode(Invite.cleanCode(" ${shown.code!!.lowercase().chunked(4).joinToString("-")} "), "Arkadaşın")
         withTimeout(10_000) { types.state.first { it?.byCode == true } }
         types.receive()
         shows.connect()

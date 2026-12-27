@@ -9,7 +9,7 @@ import com.eren.muzik.core.TextKey
 
 /** Aranabilen bir ayar: adı, açıklaması, bulunduğu bölüm. [part] null ise DJ'in ya da sesin kendi sayfasındadır. */
 internal data class SettingEntry(val title: Int, val note: Int, val part: SettingsPart?, val page: Extra? = null) {
-    enum class Extra { DJ, SOUND }
+    enum class Extra { DJ, SOUND, PROFILE }
 }
 
 /** Metne çevrilmiş ayar; arama bununla yapılır. */
@@ -30,11 +30,14 @@ internal object SettingsFind {
         SettingEntry(R.string.download_quality, R.string.settings_download, SettingsPart.ONLINE), SettingEntry(R.string.download_wifi, R.string.download_wifi_detail, SettingsPart.ONLINE),
         SettingEntry(R.string.sources_title, R.string.sources_note, SettingsPart.ONLINE), SettingEntry(R.string.complete_tags, R.string.complete_tags_note, SettingsPart.LIBRARY),
         SettingEntry(R.string.covers_refresh, R.string.covers_note, SettingsPart.LIBRARY), SettingEntry(R.string.backup_save, R.string.care_title, SettingsPart.LIBRARY),
+        SettingEntry(R.string.tile_dj, R.string.tile_add, SettingsPart.OTHER),
         SettingEntry(R.string.share_setting, R.string.share_setting_note, SettingsPart.SHARE),
         SettingEntry(R.string.settings_update, R.string.part_update, SettingsPart.UPDATE), SettingEntry(R.string.car_title, R.string.car_note, SettingsPart.OTHER),
         SettingEntry(R.string.engine_test_title, R.string.engine_test_about, SettingsPart.OTHER), SettingEntry(R.string.key_title, R.string.part_other, SettingsPart.OTHER),
         SettingEntry(R.string.dj_volume, R.string.dj_volume_note, null, SettingEntry.Extra.DJ), SettingEntry(R.string.dj_jessica, R.string.dj_jessica_ready, null, SettingEntry.Extra.DJ),
         SettingEntry(R.string.dj_voice, R.string.dj_voice_note, null, SettingEntry.Extra.DJ), SettingEntry(R.string.dj_taste, R.string.dj_settings, null, SettingEntry.Extra.DJ),
+        SettingEntry(R.string.profile_title, R.string.profile_detail, null, SettingEntry.Extra.PROFILE),
+        SettingEntry(R.string.scene_title, R.string.scene_about, null, SettingEntry.Extra.SOUND),
         SettingEntry(R.string.mix_title, R.string.mix_note, null, SettingEntry.Extra.SOUND), SettingEntry(R.string.speed_title, R.string.speed_note, null, SettingEntry.Extra.SOUND),
         SettingEntry(R.string.level_now, R.string.sound_note, null, SettingEntry.Extra.SOUND),
     ) + WinterItem.entries.map { SettingEntry(it.label, it.note, SettingsPart.WINTER) }

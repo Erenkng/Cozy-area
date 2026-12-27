@@ -204,8 +204,16 @@ private fun Step(step: ShareStep, meeting: Meeting, playing: PlayableSong?, view
                 Main(R.string.share_receive, Modifier.weight(1f), filled = false, onClick = share::receive)
                 Main(R.string.share_send, Modifier.weight(1f), onClick = share::pick)
             }
+            Main(R.string.together_title, filled = false, onClick = share::listenTogether)
             Quiet(R.string.share_cancel, share::end)
         }
+        ShareStep.Calling -> Panel(stringResource(R.string.together_calling, meeting.peer.name), stringResource(R.string.together_calling_note)) { Quiet(R.string.share_cancel, share::end) }
+        ShareStep.Called -> Panel(stringResource(R.string.together_called, meeting.peer.name), stringResource(R.string.together_called_note)) {
+            Main(R.string.together_join) { share.join(true) }
+            Quiet(R.string.share_refuse) { share.join(false) }
+        }
+        // Birlikte dinlemenin kendi sayfası var.
+        is ShareStep.Listening -> Unit
         is ShareStep.Picking -> Picker(step, meeting, playing, viewModel)
         ShareStep.Waiting -> Panel(stringResource(R.string.share_waiting, meeting.peer.name), stringResource(R.string.share_waiting_note)) { Quiet(R.string.share_cancel, share::end) }
         is ShareStep.Asking -> Panel(stringResource(R.string.share_asking, meeting.peer.name), stringResource(R.string.share_asking_note, step.songs)) { Quiet(R.string.share_cancel, share::end) }
@@ -325,4 +333,5 @@ private val ShareProblem.message: Int
         ShareProblem.LOST -> R.string.share_problem_lost
         ShareProblem.REFUSED -> R.string.share_problem_refused
         ShareProblem.NO_SPACE -> R.string.share_problem_space
+        ShareProblem.OLD_APP -> R.string.together_problem_old
     }

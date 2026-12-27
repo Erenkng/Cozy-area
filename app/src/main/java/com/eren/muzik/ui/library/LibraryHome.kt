@@ -93,7 +93,7 @@ internal fun LibraryHome(
     fun smart(list: SmartList) = CollectionRef(CollectionType.SMART, list.name)
     val saved by remember { collections.songs(smart(SmartList.DOWNLOADED)) }.collectAsStateWithLifecycle(null)
     val fresh by remember { collections.songs(smart(SmartList.MONTH)) }.collectAsStateWithLifecycle(null)
-    val lists = remember(shelf) { shelf.orEmpty().filter { it.type == CollectionType.PLAYLIST } }
+    val lists = collections.lists.collectAsStateWithLifecycle().value.orEmpty()
     // Tek şarkılık albüm kalabalık eder; kendi süzgecinde görünür.
     val albums = remember(shelf) { shelf.orEmpty().filter { it.type == CollectionType.ALBUM && it.count > 1 }.take(12) }
     var naming by remember { mutableStateOf(false) }

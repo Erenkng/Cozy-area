@@ -1,5 +1,18 @@
 package com.eren.muzik.ui
 
+import androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions
+import com.eren.muzik.share.WifiDirectLink
+import com.eren.muzik.share.ShareProblem
+import com.eren.muzik.ui.friends.rememberFriendLight
+import com.eren.muzik.ui.friends.ProfileScreen
+import com.eren.muzik.ui.friends.FriendsViewModel
+import com.eren.muzik.ui.friends.CameraLight
+import com.eren.muzik.ui.sound.SceneSheet
+import androidx.compose.animation.scaleIn
+import com.eren.muzik.ui.share.TogetherScreen
+import com.eren.muzik.ui.share.TogetherPill
+import com.eren.muzik.share.ShareStep
+import com.eren.muzik.quick.QuickAsk
 import com.eren.muzik.ui.dj.DjDeck
 import com.eren.muzik.ui.tablet.TabsWidth
 import com.eren.muzik.ui.tablet.LocalTabletShape
@@ -273,7 +286,14 @@ fun AppScreen(
     val home: HomeViewModel = viewModel()
     val share: ShareViewModel = viewModel()
     val care: CareViewModel = viewModel()
-    val meeting by share.meeting.state.collectAsStateWithLifecycle()
+    val allMeeting by share.meeting.state.collectAsStateWithLifecycle()
+    // Birlikte dinlemenin kendi sayfası var; buluşma ekranı çekilir.
+    val listening = allMeeting?.step is ShareStep.Listening
+    // Arkadaşla buluşurken ekran kapanmaz; kameranın ışığı yeter. Olmazsa nedeni yine o ekranda yazar.
+    val quiet = allMeeting?.quiet == true && allMeeting?.step !is ShareStep.Failed
+    val meeting = allMeeting.takeIf { !listening && !quiet }
+    val together by share.together.state.collectAsStateWithLifecycle()
+    val quickAsk by share.quickAsk.collectAsStateWithLifecycle()
     val connection = player.connection
     val now by player.now.collectAsStateWithLifecycle()
     val playContext by player.playContext.collectAsStateWithLifecycle()
@@ -287,6 +307,7 @@ fun AppScreen(
     var lyricsOpen by rememberSaveable { mutableStateOf(false) }
     var queueOpen by rememberSaveable { mutableStateOf(false) }
     var sleepOpen by rememberSaveable { mutableStateOf(false) }
+    var sceneOpen by rememberSaveable { mutableStateOf(false) }
     // Sekmenin üstüne açılan sayfalar, en üstteki sonda; metin olarak ki ekran yeniden kurulunca kaybolmasın.
     // Her sekme kendi sayfalarını tutar: başka sekmeye gidip dönünce açık sayfa yerindedir.
     val stacks = rememberSaveable(saver = PageStacks.Saver) { PageStacks() }
@@ -388,6 +409,7 @@ fun AppScreen(
         }
     }
 
+    val context = LocalContext.current
     val added = stringResource(R.string.added_to_queue)
     fun tell(text: String, label: Int = R.string.undo, action: (() -> Unit)? = null) {
         scope.launch {
@@ -395,6 +417,15 @@ fun AppScreen(
             val button = if (action == null) null else resources.getString(label)
             if (snackbar.showSnackbar(text, button, duration = SnackbarDuration.Short) == SnackbarResult.ActionPerformed) action?.invoke()
         }
+    }
+    val friends: FriendsViewModel = viewModel()
+    val connectNow = rememberLauncherForActivityResult(RequestMultiplePermissions()) { answers ->
+        if (answers.values.all { it }) share.meeting.connect() else share.meeting.fail(ShareProblem.PERMISSION)
+    }
+    LaunchedEffect(allMeeting?.invite, quiet) {
+        if (!quiet || allMeeting?.linked == true) return@LaunchedEffect
+        val missing = WifiDirectLink.PERMISSIONS.filter { context.checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
+        if (missing.isEmpty()) share.meeting.connect() else connectNow.launch(missing.toTypedArray())
     }
     fun openLink(text: String) {
         val video = LinkParser.videoId(text)
@@ -408,7 +439,6 @@ fun AppScreen(
     }
     val noticeSeen by youTube.noticeSeen.collectAsStateWithLifecycle()
     var awaitingNotice by remember { mutableStateOf<List<YouTubeVideo>?>(null) }
-    val context = LocalContext.current
     // Verilmezse indirme yine çalışır, yalnız bildirimi görünmez.
     val askNotifications = rememberLauncherForActivityResult(RequestPermission()) {}
     fun enqueue(videos: List<YouTubeVideo>) {
@@ -429,6 +459,7 @@ fun AppScreen(
     }
     val pending by youTube.pending.collectAsStateWithLifecycle()
     val swipeMini by library.swipeMini.collectAsStateWithLifecycle()
+    val scene by library.scene.collectAsStateWithLifecycle()
     val pullPlayer by library.pullPlayer.collectAsStateWithLifecycle()
     val swipeRows by library.swipeRows.collectAsStateWithLifecycle()
     var barHeight by remember { mutableIntStateOf(0) }
@@ -474,6 +505,27 @@ fun AppScreen(
             onLike = { youTube.like(it); tell(resources.getString(R.string.liked_done)) },
             onMenu = { openVideo = OpenVideo(it.id, it, null) },
         )
+    }
+    LaunchedEffect(listening) {
+        if (!listening) return@LaunchedEffect
+        sheet.collapse()
+        open(Page.Together)
+    }
+    LaunchedEffect(Unit) { share.meeting.left.collect { tell(resources.getString(R.string.together_left, it.name)) } }
+    LaunchedEffect(quickAsk) {
+        val ask = quickAsk ?: return@LaunchedEffect
+        share.quickAsk.value = null
+        sheet.collapse()
+        lyricsOpen = false
+        when (ask) {
+            QuickAsk.DJ -> {
+                if (playContext == DJ && now.song != null) { if (!now.isPlaying) connection.togglePlay() } else home.startDj()
+                open(Page.Dj)
+            }
+            QuickAsk.SHUFFLE -> home.shuffleAll()
+            QuickAsk.SEARCH -> { stacks[Tab.SEARCH] = emptyList(); tab = Tab.SEARCH }
+            QuickAsk.TOGETHER -> open(Page.Together)
+        }
     }
     LaunchedEffect(sharedText) {
         if (sharedText == null) return@LaunchedEffect
@@ -528,6 +580,7 @@ fun AppScreen(
         openSleep = { sleepOpen = true },
         dj = if (playContext == DJ) player::changeDj else null,
         openSound = { open(Page.Sound); sheet.collapse() },
+        openScene = { sceneOpen = true },
         addToPlaylist = { addingToPlaylist = listOf(song.id) },
         mix = { haptics.click(); youTube.mix(song.id, song.title) },
         seekStep = seekStep,
@@ -609,6 +662,7 @@ fun AppScreen(
             menu = null
             addingToPlaylist = null
             sleepOpen = false
+            sceneOpen = false
             queueOpen = false
         }
         Surface(Modifier.fillMaxSize().stirs(snow).sinks(depth).meetingWave(meeting?.invite, discColors(now.song?.coverColor, Brand)[0], discColors(meeting?.peer?.color, Brand)[0]).djTurn(djState.working, djTalks, shown = sheet.expanded || stacks[tab].lastOrNull() == Page.Dj.save(), discColors(now.song?.coverColor, Brand)[0]) { if (it) haptics.confirm() else haptics.click() }) {
@@ -701,6 +755,8 @@ fun AppScreen(
                                             Page.Dj -> DjScreen(::goBack)
                                             Page.Twins -> TwinsScreen(care, ::goBack)
                                             Page.Share -> ShareScreen(share, ::goBack)
+                                            Page.Together -> TogetherScreen(share, friends, now.song, ::goBack) { open(Page.Profile) }
+                                            Page.Profile -> ProfileScreen(::goBack, onTogether = { open(Page.Together) })
                                             is Page.Transfer -> TransferScreen(
                                                 page.text, ::goBack,
                                                 onYouTube = { goBack(); openLink(it) },
@@ -720,7 +776,7 @@ fun AppScreen(
                                                 collections.create(title, ids) { tell(resources.getString(R.string.added_to_playlist, title)) }
                                             }
                                             Page.Summary -> SummaryScreen(home, ::goBack)
-                                            Page.Settings -> SettingsScreen(library, onPart = { open(Page.Setting(it)) }, onDj = { open(Page.Dj) }, onSound = { open(Page.Sound) }, ::goBack)
+                                            Page.Settings -> SettingsScreen(library, { open(Page.Profile) }, onPart = { open(Page.Setting(it)) }, onDj = { open(Page.Dj) }, onSound = { open(Page.Sound) }, ::goBack)
                                             is Page.Setting -> SettingsPartScreen(
                                                 page.part, library, youTube,
                                                 onKey = { open(Page.ApiKey) },
@@ -779,6 +835,7 @@ fun AppScreen(
                                         onOpen = { snow.shake(12); sheet.expand() },
                                         onToggle = { haptics.click(); connection.togglePlay() },
                                         onNext = { haptics.click(); connection.next() },
+                                        scene = scene, onScene = { haptics.click(); sceneOpen = true },
                                         before = if (swipeMini) queueState.items.getOrNull(queueState.currentIndex - 1) else null,
                                         after = if (swipeMini) queueState.items.getOrNull(queueState.currentIndex + 1) else null,
                                         songOf = player::song,
@@ -803,8 +860,14 @@ fun AppScreen(
                 }
                 // Çubukların önünde: arkalarındaki bulanıklık yukarı taşar, altta kalan bildirimin yarısını örtüyordu.
                 Box(Modifier.fillMaxSize().padding(bottom = bottomSpace)) {
-                    SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter)) { data ->
-                        GlassNotice(data, backdrop)
+                    Column(Modifier.align(Alignment.BottomCenter), horizontalAlignment = Alignment.CenterHorizontally) {
+                        AnimatedVisibility(
+                            together != null && pages.lastOrNull() != Page.Together.save(), Modifier.padding(bottom = 8.dp),
+                            enter = fadeIn(Motion.defaultEffects()) + scaleIn(Motion.defaultSpatial(), 0.8f), exit = fadeOut(Motion.fade()),
+                        ) { together?.let { TogetherPill(it.peer, it.sync, Modifier) { open(Page.Together) } } }
+                        SnackbarHost(snackbar) { data ->
+                            GlassNotice(data, backdrop)
+                        }
                     }
                 }
                 val song = now.song
@@ -879,12 +942,14 @@ fun AppScreen(
             FlyingRecord(unfold, now.song)
         }
         val shareText = stringResource(R.string.share_title)
+        val togetherText = stringResource(R.string.together_title)
         QuickActions(
             tablet == null && !selection.active && !sheet.visible, backdrop,
             listOf(
                 SheetLine(R.drawable.ic_shuffle, stringResource(R.string.shuffle_everything), onClick = home::shuffleAll),
                 SheetLine(R.drawable.ic_headphones, stringResource(R.string.dj_start)) { home.startDj(); open(Page.Dj) },
                 SheetLine(R.drawable.ic_smart, stringResource(R.string.radio_title)) { open(Page.Radio) },
+                SheetLine(R.drawable.ic_together, togetherText) { open(Page.Together) },
                 SheetLine(R.drawable.ic_share_near, shareText) { open(Page.Share) },
             ),
         )
@@ -905,6 +970,7 @@ fun AppScreen(
             )
         }
         party?.let { NewYearShow(it) { party = null } }
+        CameraLight(rememberFriendLight(friends, allMeeting, quiet || listening, together) { open(Page.Together) })
     } }
     // Bitince son hali solarak kaybolur.
     var lastMeeting by remember { mutableStateOf(meeting) }
@@ -988,6 +1054,7 @@ fun AppScreen(
             )
         }
         editing?.let { song -> EditSongSheet(song, onSave = { title, artist, album -> care.edit(song.id, title, artist, album) }, onDismiss = { editing = null }) }
+        if (sceneOpen) SceneSheet(scene, library::setScene) { sceneOpen = false }
         if (sleepOpen) SleepSheet(player.sleepTimer, sleepPlan, onDismiss = { sleepOpen = false })
         if (queueOpen) {
             val queue by player.queue.collectAsStateWithLifecycle()

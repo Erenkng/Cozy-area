@@ -1,5 +1,13 @@
 package com.eren.muzik.ui.player
 
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.res.painterResource
+import androidx.compose.material3.Icon
+import androidx.compose.foundation.background
+import com.eren.muzik.ui.theme.BrandInk
+import com.eren.muzik.ui.sound.label
+import com.eren.muzik.ui.sound.SceneArt
+import com.eren.muzik.player.SceneTuning
 import kotlinx.coroutines.flow.Flow
 import com.eren.muzik.ui.components.WaitingRing
 import com.eren.muzik.ui.gesture.Haptics
@@ -82,6 +90,9 @@ fun MiniPlayer(
     onOpen: () -> Unit,
     onToggle: () -> Unit,
     onNext: () -> Unit,
+    /** Ses efekti; açıksa düğmede kendi resmi durur. */
+    scene: SceneTuning,
+    onScene: () -> Unit,
     /** Kaydırınca gelecek önceki ve sonraki; yoksa ya da kaydırma kapalıysa null. */
     before: QueueItem?,
     after: QueueItem?,
@@ -110,7 +121,7 @@ fun MiniPlayer(
                 .clickable(onClickLabel = stringResource(R.string.open_player), onClick = onOpen)
                 .heightIn(min = MiniHeight)
                 .padding(end = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
@@ -142,6 +153,12 @@ fun MiniPlayer(
                         }.clearAndSetSemantics {},
                     )
                 }
+            }
+            val effect = stringResource(R.string.scene_title)
+            val sounds = stringResource(scene.scene.label)
+            IconButton(onScene, Modifier.size(44.dp).semantics { contentDescription = effect; stateDescription = sounds }) {
+                if (scene.on) Box(Modifier.size(32.dp).background(Color.White, CircleShape), Alignment.Center) { SceneArt(scene.scene, BrandInk, Modifier.size(20.dp)) }
+                else Icon(painterResource(R.drawable.ic_effect), null, Modifier.size(22.dp), Color.White.copy(alpha = 0.85f))
             }
             val label = stringResource(if (now.isPlaying || now.connecting) R.string.pause else R.string.play)
             IconButton(onToggle, Modifier.size(46.dp).semantics { contentDescription = label }) {

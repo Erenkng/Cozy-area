@@ -30,6 +30,11 @@ data class Invite(val network: String, val pass: String, val secret: String) {
         fun ofCode(code: String): Invite {
             require(code.length == CODE_LENGTH)
             val key = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(PBEKeySpec(code.toCharArray(), "Muzik paylas 1".encodeToByteArray(), 150_000, 60 * 8)).encoded
+            return ofKey(key)
+        }
+
+        /** En az 60 baytlık ortak anahtardan. */
+        fun ofKey(key: ByteArray): Invite {
             fun word(from: Int, length: Int) = String(CharArray(length) { LETTERS[(key[from + it].toInt() and 0xFF) % LETTERS.length] })
             return Invite("DIRECT-${word(0, 2)}-Muzik${word(2, 6)}", word(8, 20), word(28, 32))
         }

@@ -604,6 +604,37 @@ Eren yirmi seçenekten on ikisini seçti (1, 2, 3, 4, 5, 7, 12, 13, 15, 16, 17, 
 - **Sayfalar sekme başına tutulur** (`PageStacks`); aynı sekmeye yeniden basmak yığını boşaltır.
 - **Sayfa geçişi:** yeni sayfa kurulduktan iki kare sonra kayar; kayan sayfa `CompositingStrategy.Offscreen` ile tek resimdir, alttaki sayfanın bulanıklığı bir kez alınan küçük resimdir. Sayfa renkleri (`rememberListColors`) saklanır ve ilk gelişte akmadan yerine oturur. `rememberCoverShade` ve gezinmenin rengi çizerken okunur; şarkı değişince ekran yeniden kurulmaz.
 
+## 0.36.0: birlikte dinle, hızlı düğmeler (27.12.2026)
+
+**Birlikte dinle** (`together/`). Yan yana iki telefon aynı şarkıyı aynı anda çalar. Buluşma, ağ ve kimlik kanıtı paylaşmanınkidir (`ShareMeeting`, `WifiDirectLink`, `ShareTalk`); kabul edilince söz `ListenRoom`'a geçer.
+
+- **Önder ve konuk.** İsteyen önderdir ve her zamanki oynatıcısıyla çalar; oynatma servisine yalnız o anki yerini söyleyen `playhead` eklendi. Konuğun ayrı, küçük bir çaları vardır (`GuestPlayer`, `GuestService`): kitaplığa, sıraya ve geçmişe dokunmaz, kendi bildirimi olur. Oynatma kodu ağı bilmez.
+- **Dosya.** Önder çalanı ve sıradakini 128 kB'lık parçalarla gönderir; arada öteki iletiler beklemez. Aynı boyda aynı dosya konukta varsa gönderilmez. Gelenler `cacheDir/birlikte` içindedir, bitince silinir. Çevrimiçi şarkı önderin önbelleğinde tamsa dosya gibi gider, değilse konuk kendisi açar.
+- **Saat.** `ClockMatch` iki telefonun saat farkını soru-cevabın en çabuk döneninden bulur. Önder 400 ms'de bir "şu anda şuradayım" der.
+- **Eşlik.** `SyncBrain`: 12 ms'nin altında bir şey yapılmaz; 220 ms'ye kadar çalma hızı %2-4 değişir (ton değişmez); fazlasında atlanır ve atlamanın telefonda kaç ms sürdüğü öğrenilir.
+- **Bluetooth** gecikmesini telefon her zaman bilmez; konukta elle verilen kayma var (±500 ms).
+- Birlikte dinlerken önderde şarkı karışımı kapalıdır: konuk iki şarkıyı üst üste çalamaz.
+- Konuğun düğmeleri önderi yönetir. Kulaklık çıkar ya da başka uygulama sesi alırsa konuk kendiliğinden yeniden başlamaz.
+- Eski sürüm bu iletileri bilmez; telefonlar bağlanınca sürümünü söyler (`ShareMessage.Me.version`), eskiyse istek gönderilmez.
+- Uzaktaki arkadaşla dinleme yok. Eklenirse eşlik kısmı aynı kalır, yalnız `Wire`'ın yerine başka bir yol gelir.
+
+**Profil ve arkadaşlar** (`friends/`, `ui/friends/`). Hesap ya da sunucu yoktur.
+
+- `Profile`: rastgele kimlik, ad, renk, fotoğraf ve bir gizli değer. `Friend`: birlikte dinlemeye başlayınca iki telefon kartlarını değişir (`ShareMessage.Card`), ortak anahtar ikisinin yarısından çıkar. İkisi de Keystore'la şifreli saklanır (`FriendBook`), yedeğe girmez. Paylaşma kart göndermez.
+- **Yakınlık** Bluetooth LE yayınıyla (`NearFriends`), yalnız uygulama ekrandayken ve arkadaş varsa. Yayılan on bayt gizli değerden hesaplanır, on beş dakikada bir değişir (`NearCode`): arkadaş tanır, başkası izleyemez. Sinyal gücü yumuşatılır; açılma -62, kapanma -74 dBm (`NearSense`).
+- **Çağrı** da aynı yayındadır: hangi arkadaşa olduğu ve sırası yazar. Kurulacak Wi-Fi Direct ağının adı ve parolası havada geçmez, iki telefon ortak anahtardan aynısını çıkarır. Çağıran önderdir.
+- Unutulan arkadaş bu telefonda silinir; onun telefonunda kayıt kalır. Tamamen görünmemek için ayarı var.
+- **Kameranın ışığı** (`CameraLight`): ön kameranın yeri `DisplayCutout`'tan alınır, delik yoksa durum çubuğunun ortası. Durum çubuğuna dokunulamadığı için kart onun altına açılır.
+- İki yeni izin: `BLUETOOTH_SCAN` (`neverForLocation`) ve `BLUETOOTH_ADVERTISE`; "yakındaki cihazlar" grubunda, ilk arkadaştan sonra istenir.
+
+**Listelerin dizilişi** (`ListOrder`, `ShelfSort`). Seçim ayarlarda durur, şema değişmedi. `CollectionRepo.songs` seçilmiş sırayla verir ki ekranda görünen, çalan ve araçta görünen aynı olsun; `own` elle dizilen sıradır. Düzenlerken hep özel sıra görünür, bir şarkı taşınınca o geçerli olur.
+
+**Kapak seçme** (`ListCoverSheet`): galeriden, listedeki bir şarkıdan, kendiliğinden ya da tasarlayarak.
+
+**Ses efektleri** (`SoundScene`, `SceneProcessor`). Oynatma zincirinin sonunda, 16 bit sesin üstünde: süzgeç, yankı, perde oynaması, ezilme, hışırtı ve çıtırtı. Kapalıyken örnekler aynen geçer. Değişince eskisi ile yenisi 180 ms birlikte hesaplanır. Efektler sesi en çok birkaç desibel değiştirir, tavana yumuşak yaklaşır. Birlikte dinlerken yalnız kendi telefonunda duyulur; konuğun çalarında efekt yoktur.
+
+**Hızlı düğmeler** (`quick/`). Simgeye basılı tutunca dört kısayol (`xml/shortcuts.xml`), hızlı ayarlarda iki düğme (`DjTile`, `TogetherTile`). Android arka plandan ses başlatmaya izin vermediğinden düğme uygulamayı açar ve iş orada başlar; DJ zaten çalıyorsa ekran açılmadan duraklatır. Eylemler `QuickAsk`'tadır, dışarıdan veri almaz.
+
 ## 0.35.2: jest denetimi (27.12.2026)
 
 - **Yarıda kesilen jest iş yapmaz.** Hareketi sistem alırsa (geri jesti, bildirim paneli) kalkma olayı tüketilmiş gelir; satır, kapak, sıralama ve oynatıcı o zaman başladığı yere döner.

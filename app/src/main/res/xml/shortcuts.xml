@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Uygulama simgesine basılı tutunca. Eylemler QuickAsk ile aynı. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/shortcut_dj"
+        android:shortcutId="dj"
+        android:shortcutShortLabel="@string/shortcut_dj">
+        <intent
+            android:action="com.eren.muzik.quick.DJ"
+            android:targetClass="com.eren.muzik.MainActivity"
+            android:targetPackage="com.eren.muzik" />
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/shortcut_shuffle"
+        android:shortcutId="shuffle"
+        android:shortcutShortLabel="@string/shortcut_shuffle">
+        <intent
+            android:action="com.eren.muzik.quick.SHUFFLE"
+            android:targetClass="com.eren.muzik.MainActivity"
+            android:targetPackage="com.eren.muzik" />
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/shortcut_search"
+        android:shortcutId="search"
+        android:shortcutShortLabel="@string/shortcut_search">
+        <intent
+            android:action="com.eren.muzik.quick.SEARCH"
+            android:targetClass="com.eren.muzik.MainActivity"
+            android:targetPackage="com.eren.muzik" />
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/shortcut_together"
+        android:shortcutId="together"
+        android:shortcutShortLabel="@string/shortcut_together">
+        <intent
+            android:action="com.eren.muzik.quick.TOGETHER"
+            android:targetClass="com.eren.muzik.MainActivity"
+            android:targetPackage="com.eren.muzik" />
+    </shortcut>
+</shortcuts>

@@ -57,6 +57,16 @@ sealed interface Page {
         override fun save() = "n:"
     }
 
+    /** Ad, fotoğraf ve arkadaşlar. */
+    data object Profile : Page {
+        override fun save() = "profile"
+    }
+
+    /** Yan yana iki telefonda aynı anda dinleme. */
+    data object Together : Page {
+        override fun save() = "together"
+    }
+
     /** Başka müzik uygulamasından liste. [text] paylaşılan bağlantı; elle girilecekse boş. */
     data class Transfer(val text: String) : Page {
         override fun save() = "t:$text"
@@ -98,6 +108,8 @@ sealed interface Page {
             text == "n:" -> Share
             text.startsWith("s:") -> SettingsPart.entries.find { it.name == text.drop(2) }?.let(::Setting) ?: Settings
             text == "dj" -> Dj
+            text == "together" -> Together
+            text == "profile" -> Profile
             text == "sound" -> Sound
             text == "radio" -> Radio
             text == "sources" -> Sources

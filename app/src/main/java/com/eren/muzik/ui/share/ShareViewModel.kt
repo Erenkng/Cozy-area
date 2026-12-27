@@ -21,14 +21,18 @@ class ShareViewModel(app: Application) : AndroidViewModel(app) {
     private val container = (app as MuzikApp).container
     val meeting = container.shareMeeting
     val radar = container.shareRadar
+    val together = container.together
+
+    /** Kısayoldan ya da hızlı ayarlardan istenen. */
+    val quickAsk = container.quickAsk
     val allowed: StateFlow<Boolean> = container.settings.nearShare.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
 
     fun setAllowed(value: Boolean) {
         viewModelScope.launch { container.settings.setNearShare(value) }
     }
 
-    fun showCode(unknown: String) = meeting.showCode(container.shareMe(), unknown)
-    fun enterCode(code: String, unknown: String) = meeting.enterCode(code, container.shareMe(), unknown)
+    fun showCode(unknown: String) = meeting.showCode(unknown)
+    fun enterCode(code: String, unknown: String) = meeting.enterCode(code, unknown)
 
     /** Boş listeler gösterilmez. */
     suspend fun rows(liked: String): List<ShareRow> {

@@ -83,7 +83,7 @@ fun ShareScreen(viewModel: ShareViewModel, onBack: () -> Unit) = PageColumn(stri
 
 /** Yaklaştırma olmuyorsa ya da NFC yoksa: biri kodu gösterir, öteki yazar. */
 @Composable
-private fun ByCode(viewModel: ShareViewModel) = Column(Modifier.padding(top = 10.dp), Arrangement.spacedBy(12.dp)) {
+internal fun ByCode(viewModel: ShareViewModel) = Column(Modifier.padding(top = 10.dp), Arrangement.spacedBy(12.dp)) {
     val unknown = stringResource(R.string.share_friend)
     var typed by rememberSaveable { mutableStateOf("") }
     val ready = typed.length == Invite.CODE_LENGTH
@@ -103,7 +103,7 @@ private fun ByCode(viewModel: ShareViewModel) = Column(Modifier.padding(top = 10
 }
 
 @Composable
-private fun Missing(text: Int, button: Int, onClick: () -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+internal fun Missing(text: Int, button: Int, onClick: () -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
     Text(stringResource(text), style = MaterialTheme.typography.titleMedium)
     Button(onClick, Modifier.fillMaxWidth().heightIn(min = 54.dp), shape = CircleShape, colors = ButtonDefaults.buttonColors(Color.White, BrandInk)) {
         Text(stringResource(button), style = MaterialTheme.typography.titleMedium)
@@ -112,7 +112,7 @@ private fun Missing(text: Int, button: Int, onClick: () -> Unit) = Column(vertic
 
 /** İki telefon sırt sırta gelene dek yaklaşır: öndeki arkadakinin üstüne kayar, değdiklerinde halka yayılır. */
 @Composable
-private fun Phones(searching: Boolean, modifier: Modifier) {
+internal fun Phones(searching: Boolean, modifier: Modifier) {
     val clock = if (!Motion.enabled || !searching) null else rememberInfiniteTransition(label = "telefonlar").animateFloat(0f, 1f, infiniteRepeatable(tween(3_600, easing = LinearEasing)), label = "yaklaşma")
     Canvas(modifier) {
         val t = clock?.value ?: 0.5f

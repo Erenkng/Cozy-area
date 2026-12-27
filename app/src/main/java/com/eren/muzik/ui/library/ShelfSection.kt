@@ -1,5 +1,7 @@
 package com.eren.muzik.ui.library
 
+import com.eren.muzik.ui.collection.label
+import com.eren.muzik.ui.collection.ShelfSortSheet
 import com.eren.muzik.ui.components.snowyCard
 import androidx.compose.ui.layout.layout
 import com.eren.muzik.ui.radio.PastMixes
@@ -104,8 +106,11 @@ internal fun ShelfSection(
         CollectionType.PLAYLIST to stringResource(R.string.kind_playlist), CollectionType.ALBUM to stringResource(R.string.kind_album),
         CollectionType.ARTIST to stringResource(R.string.kind_artist),
     )
-    val shown = remember(shelf, type, byName) {
-        shelf.orEmpty()
+    val lists by collections.lists.collectAsStateWithLifecycle()
+    val listSort by collections.shelfSort.collectAsStateWithLifecycle()
+    var sorting by remember { mutableStateOf(false) }
+    val shown = remember(shelf, type, byName, lists) {
+        if (type == CollectionType.PLAYLIST) lists.orEmpty() else shelf.orEmpty()
             // Karışık rafta sanatçılar hiç durmaz, tek şarkılık albümler de kalabalık eder; kendi süzgeçlerinde görünürler.
             .filter { if (type == null) it.type == CollectionType.PLAYLIST || it.type == CollectionType.ALBUM && it.count > 1 else it.type == type }
             .let { list -> if (byName) list.sortedBy { TextKey.norm(it.title) } else list }
@@ -125,11 +130,11 @@ internal fun ShelfSection(
     val bar = @Composable {
         Row(Modifier.fillMaxWidth().padding(start = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Row(
-                Modifier.clip(CircleShape).clickable(role = Role.Button) { library.setByName(!byName) }.heightIn(min = 48.dp).padding(horizontal = 10.dp),
+                Modifier.clip(CircleShape).clickable(role = Role.Button) { if (type == CollectionType.PLAYLIST) sorting = true else library.setByName(!byName) }.heightIn(min = 48.dp).padding(horizontal = 10.dp),
                 Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
             ) {
                 Icon(painterResource(R.drawable.ic_sort), null, Modifier.size(18.dp))
-                Text(stringResource(if (byName) R.string.sort_title else R.string.library_recent), style = MaterialTheme.typography.labelLarge)
+                Text(stringResource(if (type == CollectionType.PLAYLIST) listSort.label else if (byName) R.string.sort_title else R.string.library_recent), style = MaterialTheme.typography.labelLarge)
             }
             Spacer(Modifier.weight(1f))
             if (type == CollectionType.PLAYLIST) {
@@ -165,6 +170,7 @@ internal fun ShelfSection(
             }
         }
     }
+    if (sorting) ShelfSortSheet(lists.orEmpty(), listSort, collections::setShelfSort, collections::setShelfOwn) { sorting = false }
     if (naming) {
         NameDialog(
             stringResource(R.string.new_playlist), "",

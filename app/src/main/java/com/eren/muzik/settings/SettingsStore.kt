@@ -1,5 +1,8 @@
 package com.eren.muzik.settings
 
+import com.eren.muzik.player.SceneTuning
+import com.eren.muzik.data.ShelfSort
+import com.eren.muzik.data.ListOrder
 import kotlinx.coroutines.flow.combine
 import com.eren.muzik.ui.components.WinterItem
 import com.eren.muzik.ui.components.WinterLook
@@ -336,9 +339,34 @@ class SettingsStore(private val store: DataStore<Preferences>) : DjPrefs {
         store.edit { it[SWIPE_MINI] = value }
     }
 
+    /** Çalan sesin efekti. */
+    val scene: Flow<SceneTuning> = read(SCENE, SceneTuning::restore)
+    suspend fun setScene(value: SceneTuning) { store.edit { it[SCENE] = value.save() } }
+
+    /** Kümelerin dizilişi; her satır "anahtar=diziliş". */
+    val listOrders: Flow<Map<String, ListOrder>> = read(LIST_ORDERS) { text ->
+        text.orEmpty().lines().mapNotNull { line -> ListOrder.restore(line.substringAfterLast('='))?.let { line.substringBeforeLast('=') to it } }.toMap()
+    }
+    suspend fun setListOrder(key: String, order: ListOrder) {
+        store.edit { all ->
+            val kept = all[LIST_ORDERS].orEmpty().lines().filter { it.isNotBlank() && it.substringBeforeLast('=') != key }
+            all[LIST_ORDERS] = (kept + "$key=${order.save()}").joinToString("\n")
+        }
+    }
+
+    /** Kitaplıktaki çalma listelerinin dizilişi ve elle dizilen kimlikler. */
+    val shelfSort: Flow<ShelfSort> = read(SHELF_SORT) { name -> ShelfSort.entries.find { it.name == name } ?: ShelfSort.RECENT }
+    suspend fun setShelfSort(sort: ShelfSort) { store.edit { it[SHELF_SORT] = sort.name } }
+    val shelfOwn: Flow<List<String>> = read(SHELF_OWN) { it?.split(',').orEmpty() }
+    suspend fun setShelfOwn(ids: List<String>) { store.edit { it[SHELF_OWN] = ids.joinToString(",") } }
+
     /** Oynatıcıyı çekerek açıp kapatma. */
     val pullPlayer: Flow<Boolean> = read(PULL_PLAYER) { it != false }
     suspend fun setPullPlayer(value: Boolean) { store.edit { it[PULL_PLAYER] = value } }
+
+    /** Yakındaki arkadaşı bulma ve ona görünme. */
+    val nearFriends: Flow<Boolean> = read(NEAR_FRIENDS) { it != false }
+    suspend fun setNearFriends(value: Boolean) { store.edit { it[NEAR_FRIENDS] = value } }
 
     /** Yanına gelen telefonu NFC ile bulma. */
     val nearShare: Flow<Boolean> = read(NEAR_SHARE) { it != false }
@@ -410,7 +438,7 @@ class SettingsStore(private val store: DataStore<Preferences>) : DjPrefs {
             "library_grid" to Boolean::class, "library_by_name" to Boolean::class, "complete_tags" to Boolean::class,
             "beat_percent_2" to Int::class, "translation_first" to Boolean::class, "translate_lyrics" to Boolean::class, "download_quality" to String::class, "download_wifi_only" to Boolean::class,
             "translation_model" to String::class, "left_handed" to Boolean::class, "find_lyrics" to Boolean::class, "lyric_line" to Boolean::class, "auto_update" to Boolean::class, "near_share" to Boolean::class,
-            "swipe_mini" to Boolean::class, "pull_player" to Boolean::class, "lyrics_files" to Boolean::class, "mix" to String::class, "level" to String::class, "treble" to Boolean::class, "dj_voice" to Boolean::class, "dj_taste" to String::class, "dj_rest" to Int::class, "dj_volume" to Int::class, "snow" to String::class, "seek_step" to Int::class, "winter" to String::class, "effects" to String::class, "dj_memory" to String::class, "sound" to String::class,
+            "swipe_mini" to Boolean::class, "pull_player" to Boolean::class, "scene" to String::class, "shelf_sort" to String::class, "lyrics_files" to Boolean::class, "mix" to String::class, "level" to String::class, "treble" to Boolean::class, "dj_voice" to Boolean::class, "dj_taste" to String::class, "dj_rest" to Int::class, "dj_volume" to Int::class, "snow" to String::class, "seek_step" to Int::class, "winter" to String::class, "effects" to String::class, "dj_memory" to String::class, "sound" to String::class,
         )
         val LYRICS_FILES = booleanPreferencesKey("lyrics_files")
         val OWN_SOURCES = stringPreferencesKey("own_sources")
@@ -434,7 +462,12 @@ class SettingsStore(private val store: DataStore<Preferences>) : DjPrefs {
         val AUTO_UPDATE = booleanPreferencesKey("auto_update")
         val UPDATE_CHECKED = longPreferencesKey("update_checked_at")
         val SWIPE_MINI = booleanPreferencesKey("swipe_mini")
+        val NEAR_FRIENDS = booleanPreferencesKey("near_friends")
         val PULL_PLAYER = booleanPreferencesKey("pull_player")
+        val SCENE = stringPreferencesKey("scene")
+        val LIST_ORDERS = stringPreferencesKey("list_orders")
+        val SHELF_SORT = stringPreferencesKey("shelf_sort")
+        val SHELF_OWN = stringPreferencesKey("shelf_own")
         val NEAR_SHARE = booleanPreferencesKey("near_share")
         val WELCOMED = booleanPreferencesKey("welcomed")
         val NEWS_SEEN = intPreferencesKey("news_seen")

@@ -1,5 +1,11 @@
 package com.eren.muzik.ui.collection
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.clickable
+import com.eren.muzik.data.ListSort
+import com.eren.muzik.data.ListOrder
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.eren.muzik.ui.radio.RadioViewModel
 import com.eren.muzik.radio.RadioSeed
@@ -83,12 +89,16 @@ fun CollectionScreen(
     onDesign: () -> Unit,
 ) {
     val radio: RadioViewModel = viewModel()
-    val list by remember(ref) { viewModel.songs(ref) }.collectAsStateWithLifecycle(null)
+    var editing by remember(ref) { mutableStateOf(false) }
+    // Düzenlerken elle dizilen sıra görünür; yer değiştirince o geçerli olur.
+    val list by remember(ref, editing) { if (editing) viewModel.own(ref) else viewModel.songs(ref) }.collectAsStateWithLifecycle(null)
+    val order by remember(ref) { viewModel.order(ref) }.collectAsStateWithLifecycle(null)
+    var sorting by remember { mutableStateOf(false) }
+    var picking by remember { mutableStateOf(false) }
     val name by remember(ref) { viewModel.name(ref) }.collectAsStateWithLifecycle(null)
     val all = list.orEmpty()
     val isPlaylist = ref.type == CollectionType.PLAYLIST
     val from = PlayContext(ref.type.dbName, ref.id)
-    var editing by remember(ref) { mutableStateOf(false) }
     val reorder = rememberReorderState(all, SongListItem::id)
     val smart = SmartList.entries.find { ref.type == CollectionType.SMART && it.name == ref.id }
     val title = if (ref.type == CollectionType.LIKED) stringResource(R.string.liked_songs) else if (smart != null) stringResource(smart.title) else name.orEmpty()
@@ -112,7 +122,7 @@ fun CollectionScreen(
                     DownloadRound(look, stringResource(if (look.done) R.string.list_downloaded else R.string.chart_download), colors.ground) { songs.download(online) }
                 }
                 val menu = @Composable {
-                    PlaylistMenu(ref.id.toLongOrNull().takeIf { isPlaylist }, title, editing, { editing = !editing }, { songs.queueAll(all) }, { all.randomOrNull()?.let { radio.start(RadioSeed.Song(it.id, title)) } }, viewModel, onBack, onDesign)
+                    PlaylistMenu(ref.id.toLongOrNull().takeIf { isPlaylist }, title, editing, { editing = !editing }, { songs.queueAll(all) }, { all.randomOrNull()?.let { radio.start(RadioSeed.Song(it.id, title)) } }, viewModel, onBack) { picking = true }
                 }
                 val picture = if (ref.type == CollectionType.ALBUM) all.firstNotNullOfOrNull { it.coverKey } else ownCover
                 if (picture != null) {
@@ -131,6 +141,16 @@ fun CollectionScreen(
                     onShuffle = { songs.shuffle(all, from) },
                     extra = download, menu = menu,
                 )
+            }
+            val now = order
+            if (now != null && !editing && all.size > 1) item("sort") {
+                Row(
+                    Modifier.padding(start = 6.dp).clip(CircleShape).clickable(role = Role.Button) { sorting = true }.heightIn(min = 48.dp).padding(horizontal = 12.dp),
+                    Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
+                ) {
+                    Icon(painterResource(R.drawable.ic_sort), stringResource(R.string.list_sort), Modifier.size(18.dp))
+                    Text(stringResource(now.sort.label) + if (now.reversed) " · " + stringResource(R.string.list_reversed_short) else "", style = MaterialTheme.typography.labelLarge)
+                }
             }
             if (list != null && all.isEmpty()) {
                 item("empty") {
@@ -154,6 +174,7 @@ fun CollectionScreen(
                             )
                             DragHandle(reorder, song.id, song.title) { _, _ ->
                                 viewModel.reorder(ref.id.toLong(), reorder.entries.map { it.id })
+                                viewModel.setOrder(ref, ListOrder(ListSort.OWN))
                             }
                         })
                     }
@@ -171,6 +192,9 @@ fun CollectionScreen(
                 }
             }
         }
+        val now = order
+        if (sorting && now != null) ListSortSheet(ListSort.choices(ref.type, ref.id), now, { viewModel.setOrder(ref, it) }) { sorting = false }
+        if (picking) ListCoverSheet(ref.id.toLong(), all, viewModel, onDesign) { picking = false }
     }
 }
 
@@ -233,7 +257,7 @@ private fun PlaylistMenu(
                     name,
                     listOf(SheetLine(R.drawable.ic_queue_add, stringResource(R.string.queue_all), onClick = onQueue), SheetLine(R.drawable.ic_smart, stringResource(R.string.mix_from_list), onClick = onMix)) + if (id == null) emptyList() else listOf(
                         SheetLine(R.drawable.ic_drag, stringResource(R.string.edit_playlist)) { if (!editing) onEdit() },
-                        SheetLine(R.drawable.ic_palette, stringResource(R.string.design_cover), onClick = onDesign),
+                        SheetLine(R.drawable.ic_palette, stringResource(R.string.cover_pick), onClick = onDesign),
                         SheetLine(R.drawable.ic_playlist_add, stringResource(R.string.rename)) { naming = true },
                         SheetLine(R.drawable.ic_remove, stringResource(R.string.delete_playlist)) { deleting = true },
                     ),

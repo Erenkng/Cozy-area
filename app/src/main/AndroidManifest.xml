@@ -21,6 +21,11 @@
         android:name="android.permission.NEARBY_WIFI_DEVICES"
         android:usesPermissionFlags="neverForLocation" />
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
+    <!-- Birlikte dinlenen arkadaş yakına gelince tanınsın; yalnız uygulama ekrandayken. -->
+    <uses-permission
+        android:name="android.permission.BLUETOOTH_SCAN"
+        android:usesPermissionFlags="neverForLocation" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADVERTISE" />
     <!-- Kendi yeni sürümünü kurma. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
@@ -30,6 +35,9 @@
         android:required="false" />
     <uses-feature
         android:name="android.hardware.nfc.hce"
+        android:required="false" />
+    <uses-feature
+        android:name="android.hardware.bluetooth_le"
         android:required="false" />
     <uses-feature
         android:name="android.hardware.wifi"
@@ -70,6 +78,9 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
             <!-- YouTube'un paylaş menüsünden gelen bağlantı. -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
@@ -95,6 +106,38 @@
                 <action android:name="androidx.media3.session.MediaSessionService" />
                 <!-- Android Auto kitaplığı buradan açar; kimin okuyabildiği PlaybackService.reads'te. -->
                 <action android:name="android.media.browse.MediaBrowserService" />
+            </intent-filter>
+        </service>
+
+        <!-- Birlikte dinlerken konuk telefonun çaları. -->
+        <service
+            android:name=".together.GuestService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback">
+            <intent-filter>
+                <action android:name="androidx.media3.session.MediaSessionService" />
+            </intent-filter>
+        </service>
+
+        <!-- Hızlı ayarlardaki düğmeler. -->
+        <service
+            android:name=".quick.DjTile"
+            android:exported="true"
+            android:icon="@drawable/ic_headphones"
+            android:label="@string/tile_dj"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+        <service
+            android:name=".quick.TogetherTile"
+            android:exported="true"
+            android:icon="@drawable/ic_together"
+            android:label="@string/together_title"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
             </intent-filter>
         </service>
 

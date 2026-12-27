@@ -1,5 +1,11 @@
 package com.eren.muzik.ui.collection
 
+import kotlinx.coroutines.flow.combine
+import com.eren.muzik.ui.cover.CoverPattern
+import com.eren.muzik.ui.cover.CoverDesign
+import com.eren.muzik.data.ShelfSort
+import com.eren.muzik.data.ShelfEntry
+import com.eren.muzik.data.ListOrder
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.Dispatchers
@@ -30,6 +36,7 @@ data class CollectionRef(val type: CollectionType, val id: String = "") {
 class CollectionViewModel(app: Application) : AndroidViewModel(app) {
     private val repo = (app as MuzikApp).container.collectionRepo
     private val covers = (app as MuzikApp).container.coverStore
+    private val settings = (app as MuzikApp).container.settings
 
     val playlists = repo.playlists.shared()
     val albums = repo.albums.shared()
@@ -37,6 +44,43 @@ class CollectionViewModel(app: Application) : AndroidViewModel(app) {
     val folders = repo.folders.shared()
     val likedCount = repo.likedCount.shared()
     val shelf = repo.shelf.shared()
+
+    val shelfSort: StateFlow<ShelfSort> = settings.shelfSort.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ShelfSort.RECENT)
+
+    /** Kitaplıkta görünen sırasıyla çalma listeleri. */
+    val lists: StateFlow<List<ShelfEntry>?> = combine(repo.shelf, settings.shelfSort, settings.shelfOwn) { all, sort, own -> sort.apply(all.filter { it.type == CollectionType.PLAYLIST }, own) }.shared()
+
+    /** Özel sıraya geçince ilk diziliş ekrandakidir. */
+    fun setShelfSort(sort: ShelfSort) = launch {
+        if (sort == ShelfSort.OWN && settings.shelfOwn.first().none { it.isNotEmpty() }) settings.setShelfOwn(lists.value.orEmpty().map { it.id })
+        settings.setShelfSort(sort)
+    }
+
+    fun setShelfOwn(ids: List<String>) = launch { settings.setShelfOwn(ids) }
+
+    fun order(ref: CollectionRef): Flow<ListOrder?> = repo.order(ref.type, ref.id)
+    fun setOrder(ref: CollectionRef, order: ListOrder) = launch { settings.setListOrder(repo.orderKey(ref.type, ref.id), order) }
+
+    /** Çalma listesinin elle dizilen sırası; düzenlerken görünen budur. */
+    fun own(ref: CollectionRef): Flow<List<SongListItem>> = repo.own(ref.type, ref.id)
+
+    /** Kapak olarak listedeki bir şarkınınki. */
+    fun useSongCover(playlistId: Long, song: SongListItem) = launch { repo.setCover(playlistId, song.coverKey, song.coverColor, null) }
+
+    /** Kapak olarak galeriden bir resim; tasarım sayfası da aynı resimle açılır. */
+    fun usePhoto(playlistId: Long, uri: Uri, onDone: () -> Unit) = launch {
+        val cover = withContext(Dispatchers.IO) {
+            try {
+                getApplication<Application>().contentResolver.openInputStream(uri)?.use { it.readBytes() }?.let { covers.makeFrom(it, square = true) }
+            } catch (_: IOException) {
+                null
+            } catch (_: SecurityException) {
+                null
+            }
+        }
+        if (cover != null) repo.setCover(playlistId, cover.key, cover.color, CoverDesign(CoverPattern.PHOTO, 0xFF1D1D1F.toInt(), 0xFFF6F1E7.toInt(), text = false, photo = cover.key).save())
+        onDone()
+    }
 
     fun songs(ref: CollectionRef): Flow<List<SongListItem>> = repo.songs(ref.type, ref.id)
 
@@ -84,7 +128,7 @@ class CollectionViewModel(app: Application) : AndroidViewModel(app) {
 
     /** [onDone] çıkarmadan önceki sırayı alır. */
     fun removeWithUndo(playlistId: Long, songId: Long, onDone: (before: List<Long>) -> Unit) = launch {
-        val before = repo.songs(CollectionType.PLAYLIST, playlistId.toString()).first().map { it.id }
+        val before = repo.own(CollectionType.PLAYLIST, playlistId.toString()).first().map { it.id }
         repo.remove(playlistId, listOf(songId))
         onDone(before)
     }

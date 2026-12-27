@@ -501,6 +501,7 @@ internal fun TabletPlayer(
                     line(R.drawable.ic_playlist_add, stringResource(R.string.add_to_playlist), actions.addToPlaylist),
                     line(R.drawable.ic_headphones, stringResource(R.string.open_artist), actions.openArtist),
                     line(R.drawable.ic_library, stringResource(R.string.open_album), actions.openAlbum),
+                    line(R.drawable.ic_effect, stringResource(R.string.scene_title), actions.openScene),
                     line(R.drawable.ic_volume, stringResource(R.string.sound_title), actions.openSound),
                     line(R.drawable.ic_quality, stringResource(R.string.file_info)) { card = PanelCard.QUALITY },
                     line(R.drawable.ic_download, stringResource(R.string.download), actions.download).takeIf { song.online },
