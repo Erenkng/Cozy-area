@@ -65,6 +65,9 @@ class OnlineSearch(private val catalog: CatalogRepo, private val youTube: YouTub
             // Şarkılar önce; sanatçı ve albümler arkalarından gelir.
             launch {
                 val artists = orEmpty { catalog.artists(text) }
+                // Aranan sanatçının kendi şarkıları; katalog aramasında geride kalmış ya da hiç gelmemiş olabilirler.
+                val own = try { catalog.closer(text, artists) } catch (_: IOException) { emptyList() }
+                if (own.isNotEmpty()) _results.update { it.copy(tracks = (own + it.tracks).distinctBy { track -> track.key }) }
                 val albums = orEmpty { catalog.albums(text) }
                 _results.update { it.copy(artists = artists, albums = albums.filter { album -> SearchBlend.matches(text, album.title, album.subtitle) }) }
             }

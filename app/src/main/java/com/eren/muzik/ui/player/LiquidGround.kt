@@ -1,5 +1,8 @@
 package com.eren.muzik.ui.player
 
+import com.eren.muzik.ui.motion.coarse
+import com.eren.muzik.ui.motion.Effects
+import com.eren.muzik.ui.motion.flowFrame
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import kotlin.random.Random
@@ -60,7 +63,7 @@ internal fun LiquidGround(colors: List<State<Color>>, clock: State<Float>, beat:
             shift.run(now, if (!Motion.enabled || amount() < 0.05f) 0 else if (mixing.on) 5_600 else 2_900)
         }
     }
-    Spacer(Modifier.fillMaxSize().graphicsLayer { alpha = amount() }.drawBehind { liquid.draw(this, Rect(0f, 0f, size.width, size.height), 0f, colors, clock.value, beat, shift = shift) })
+    Spacer(Modifier.fillMaxSize().graphicsLayer { alpha = amount() }.coarse(Effects.level.coarse).drawBehind { liquid.draw(this, Rect(0f, 0f, size.width, size.height), 0f, colors, clock.value, beat, shift = shift) })
 }
 
 /** Bir şarkının renklerinden ötekininkine geçiş. [go] 0-1; 1 iken hiçbir şey sürmüyordur. */
@@ -135,15 +138,16 @@ internal fun rememberBeatFlow(meter: BeatMeter, percent: Int, running: Boolean, 
         // Kulak gibi: az yüzde de fark edilsin, çoğu patlamasın.
         val strength = (percent / 100f).pow(0.6f)
         var last = withFrameMillis { it }
-        while (on || flow.pulse.floatValue > 0.002f) depth.clear().also { withFrameMillis { now ->
-            val steps = if (restMs > 0) 2 else 1
+        while (on || flow.pulse.floatValue > 0.002f) depth.clear().also { flowFrame(restMs) { now ->
+            // Adım seyrekleşince vuruş geç kalmasın: iki kareye bir adım yerine o kadar adım.
+            val steps = ((now - last + 8) / 16).coerceIn(1, 4).toInt()
             val dt = (now - last).coerceAtMost(50) / 1000f
             last = now
             val target = if (on) meter.pulse(SystemClock.elapsedRealtime()) * strength else 0f
             val ease = if (target > flow.pulse.floatValue) 0.55f else 0.16f
             repeat(steps) { flow.pulse.floatValue += (target - flow.pulse.floatValue) * ease }
             flow.push.floatValue += flow.pulse.floatValue * dt * 7f
-        } }.also { if (restMs > 0) delay(restMs) }
+        } }
     }
     return flow
 }

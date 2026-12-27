@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.player
 
+import com.eren.muzik.ui.motion.flowFrame
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -135,7 +136,7 @@ internal fun MixingLine(look: MixingLook, size: TextUnit, modifier: Modifier = M
     var time by remember { mutableLongStateOf(0L) }
     LaunchedEffect(Unit) {
         val start = withFrameMillis { it }
-        if (Motion.enabled) while (true) withFrameMillis { time = it - start }
+        if (Motion.enabled) while (true) flowFrame { time = it - start }
     }
     val style = LyricStyle.copy(fontSize = size, lineHeight = size * 1.24f, letterSpacing = (-0.4).sp)
     val measurer = rememberTextMeasurer(cacheSize = 0)
@@ -195,7 +196,7 @@ private fun DrawScope.drawLetters(letters: List<Letter>, look: MixingLook, shown
 @Composable
 internal fun MixingShort(look: MixingLook, style: TextStyle, modifier: Modifier = Modifier) {
     var time by remember { mutableLongStateOf(0L) }
-    LaunchedEffect(Unit) { if (Motion.enabled) while (true) withFrameMillis { time = it } }
+    LaunchedEffect(Unit) { if (Motion.enabled) while (true) flowFrame { time = it } }
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
     Text(
         stringResource(R.string.mixing),

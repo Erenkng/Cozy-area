@@ -10,6 +10,8 @@ data class CatalogTrack(
     /** Bilinmiyorsa 0. */
     val durationMs: Long,
     val coverUrl: String?,
+    /** Ne kadar dinlendiği, 0-1000000. Bilinmiyorsa 0. */
+    val rank: Int = 0,
 )
 
 data class CatalogPage(val tracks: List<CatalogTrack>, val next: Int?)

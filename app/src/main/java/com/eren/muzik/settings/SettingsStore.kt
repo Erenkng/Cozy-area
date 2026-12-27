@@ -267,6 +267,10 @@ class SettingsStore(private val store: DataStore<Preferences>) : DjPrefs {
     val snow: Flow<SnowMode> = read(SNOW) { name -> SnowMode.entries.find { it.name == name } ?: SnowMode.WINTER }
     override val djFestive: Flow<Boolean> = snow.map { it.festive(java.time.LocalDate.now()) }
 
+    /** Görsel efektlerin ağırlığı. */
+    val effects: Flow<EffectsMode> = read(EFFECTS) { name -> EffectsMode.entries.find { it.name == name } ?: EffectsMode.AUTO }
+    suspend fun setEffects(mode: EffectsMode) { store.edit { it[EFFECTS] = mode.name } }
+
     /** Açılmış son hediye ([com.eren.muzik.data.DailyGift.note]). */
     val gift: Flow<String?> = read(GIFT) { it }
     suspend fun setGift(note: String) { store.edit { it[GIFT] = note } }
@@ -410,7 +414,7 @@ class SettingsStore(private val store: DataStore<Preferences>) : DjPrefs {
             "library_grid" to Boolean::class, "library_by_name" to Boolean::class, "complete_tags" to Boolean::class, "living_cover" to Boolean::class,
             "beat_percent_2" to Int::class, "translation_first" to Boolean::class, "translate_lyrics" to Boolean::class, "download_quality" to String::class, "download_wifi_only" to Boolean::class,
             "translation_model" to String::class, "left_handed" to Boolean::class, "find_lyrics" to Boolean::class, "lyric_line" to Boolean::class, "auto_update" to Boolean::class, "near_share" to Boolean::class,
-            "swipe_mini" to Boolean::class, "lyrics_files" to Boolean::class, "mix" to String::class, "level" to String::class, "treble" to Boolean::class, "dj_voice" to Boolean::class, "dj_taste" to String::class, "dj_rest" to Int::class, "dj_volume" to Int::class, "snow" to String::class, "dj_memory" to String::class, "sound" to String::class,
+            "swipe_mini" to Boolean::class, "lyrics_files" to Boolean::class, "mix" to String::class, "level" to String::class, "treble" to Boolean::class, "dj_voice" to Boolean::class, "dj_taste" to String::class, "dj_rest" to Int::class, "dj_volume" to Int::class, "snow" to String::class, "effects" to String::class, "dj_memory" to String::class, "sound" to String::class,
         )
         val LYRICS_FILES = booleanPreferencesKey("lyrics_files")
         val OWN_SOURCES = stringPreferencesKey("own_sources")
@@ -420,6 +424,7 @@ class SettingsStore(private val store: DataStore<Preferences>) : DjPrefs {
         val DJ_VOICE = booleanPreferencesKey("dj_voice")
         val SNOW = stringPreferencesKey("snow")
         val GIFT = stringPreferencesKey("gift")
+        val EFFECTS = stringPreferencesKey("effects")
         val NEW_YEAR_SEEN = intPreferencesKey("new_year_seen")
         val DJ_VOLUME = intPreferencesKey("dj_volume")
         val DJ_SEEN = longPreferencesKey("dj_seen")

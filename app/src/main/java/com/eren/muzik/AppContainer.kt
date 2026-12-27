@@ -1,5 +1,6 @@
 package com.eren.muzik
 
+import com.eren.muzik.ui.FrameReport
 import kotlinx.coroutines.flow.StateFlow
 import com.eren.muzik.radio.GenreTaste
 import com.eren.muzik.catalog.genreTaste
@@ -133,6 +134,8 @@ class AppContainer(private val context: Context) {
     val songDao by lazy { database.songDao() }
     val libraryRepo by lazy { LibraryRepo(songDao) }
     val songSound: SongSound by lazy { SongDecoder(context) { playbackSources } }
+    /** Son beş saniyede çizilen kareler; Performans sayfasında görünür. */
+    val frames = MutableStateFlow(FrameReport())
     private val _genres = MutableStateFlow<GenreTaste?>(null)
 
     /** Türlerin sana göre sırası; hesaplanana dek null. */

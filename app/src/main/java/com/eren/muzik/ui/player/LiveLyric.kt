@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.player
 
+import com.eren.muzik.ui.motion.Effects
 import com.eren.muzik.ui.components.LocalDepth
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.SizeTransform
@@ -98,7 +99,7 @@ internal fun LiveLyric(view: LyricsView, translation: TranslationView, liveMs: (
                 translationY = -26.dp.toPx() * out
                 lerp(1f, 0.94f, out).let { scaleX = it; scaleY = it }
                 val blur = 9.dp.toPx() * out
-                renderEffect = if (Motion.enabled && blur > 0.5f) BlurEffect(blur, blur, TileMode.Decal) else null
+                renderEffect = if (Motion.enabled && Effects.softens && blur > 0.5f) BlurEffect(blur, blur, TileMode.Decal) else null
             }.padding(vertical = LyricBleed)
             when {
                 row == null -> Box(Modifier)

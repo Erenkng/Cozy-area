@@ -1,7 +1,7 @@
 package com.eren.muzik.ui.player
 
+import com.eren.muzik.ui.motion.flowFrame
 import com.eren.muzik.ui.components.LocalDepth
-import kotlinx.coroutines.delay
 import android.graphics.RenderEffect
 import android.graphics.RuntimeShader
 import androidx.compose.animation.core.animateFloatAsState
@@ -36,11 +36,10 @@ internal fun rememberCoverClock(running: Boolean, restMs: Long = 0): State<Float
                 depth.clear()
                 last = withFrameMillis { it }
             }
-            withFrameMillis { now ->
+            flowFrame(restMs) { now ->
                 seconds.floatValue += (now - last) / 1000f
                 last = now
             }
-            if (restMs > 0) delay(restMs)
         }
     }
     return seconds

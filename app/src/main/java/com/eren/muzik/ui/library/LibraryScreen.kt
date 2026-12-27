@@ -108,7 +108,7 @@ private enum class Section(@param:StringRes val label: Int, val type: Collection
     SONGS(R.string.section_songs),
     ALBUMS(R.string.section_albums, CollectionType.ALBUM),
     ARTISTS(R.string.section_artists, CollectionType.ARTIST),
-    DOWNLOADS(R.string.tab_downloads),
+    DOWNLOADS(R.string.download_queue),
     FOLDERS(R.string.section_folders),
 }
 
@@ -163,21 +163,29 @@ fun LibraryScreen(
             IconAction(R.drawable.ic_refresh, stringResource(R.string.rescan), { if (granted) viewModel.startScan() }, Modifier.spins(scan.progress != null && scan.progress !is ScanProgress.Done))
             IconAction(R.drawable.ic_settings, stringResource(R.string.settings), onSettings)
         }
-        SectionChips(section) { section = it }
+        val find by viewModel.find.collectAsStateWithLifecycle()
+        BackHandler(find.isNotEmpty()) { viewModel.setFind("") }
+        LibrarySearchBox(find, viewModel::setFind)
+        if (find.isBlank()) SectionChips(section) { section = it }
         // İndirme sürerken her bölümde görünür; dokununca sırası açılır.
         AnimatedVisibility(active.isNotEmpty() && section != Section.DOWNLOADS) {
             DownloadStrip(active) { section = Section.DOWNLOADS }
         }
         ScanLine(scan)
         if (!granted) Box(Modifier.padding(16.dp, 8.dp)) { PermissionNotice(onResult = { granted = it }) }
-        Crossfade(section, Modifier.weight(1f).softTop(), Motion.fade(), label = "bölüm") { shown ->
+        Crossfade(section to find.isNotBlank(), Modifier.weight(1f).softTop(), Motion.fade(), label = "bölüm") { (shown, finding) ->
+            if (finding) {
+                LibraryResults(find, viewModel, collections, songs, onOpen)
+                return@Crossfade
+            }
             // Bölüme dönünce liste kaldığı yerde.
             places.SaveableStateProvider(shown?.name ?: "raf") {
                 when (shown) {
+                    null -> LibraryHome(sorted?.songs?.size ?: 0, collections, { section = Section.SONGS }, { section = Section.PLAYLISTS }, { section = Section.ALBUMS }, onOpen)
                     Section.SONGS -> SongsSection(sorted, viewModel::setSort, songs)
                     Section.FOLDERS -> FoldersSection(collections, onOpen)
                     Section.DOWNLOADS -> DownloadsScreen(downloads)
-                    else -> ShelfSection(shown?.type, sorted?.songs?.size ?: 0, viewModel, collections, onSongs = { section = Section.SONGS }, onOpen, onTransfer, onShare)
+                    else -> ShelfSection(shown.type, sorted?.songs?.size ?: 0, viewModel, collections, onSongs = { section = Section.SONGS }, onOpen, onTransfer, onShare)
                 }
             }
         }

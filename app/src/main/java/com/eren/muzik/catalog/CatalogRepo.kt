@@ -1,5 +1,7 @@
 package com.eren.muzik.catalog
 
+import com.eren.muzik.core.TextKey
+import com.eren.muzik.stream.SearchRank
 import com.eren.muzik.data.ArtistShelf
 import com.eren.muzik.core.Clock
 import com.eren.muzik.data.CatalogList
@@ -12,6 +14,39 @@ import java.io.IOException
 /** Hazır listeler ve katalog araması. Listeler telefonda saklanır: günde bir yenilenir, internetsiz de açılır. */
 class CatalogRepo(private val deezer: DeezerCatalog, private val apple: AppleCharts, private val dao: YouTubeDao, private val clock: Clock) {
     suspend fun search(text: String, from: Int = 0): CatalogPage = deezer.search(text, from)
+
+    /**
+     * Aranan bir sanatçının adıysa en çok dinlenenleri; yanında bir şey daha yazılmışsa o sanatçının o adlı şarkıları.
+     * "sezen firuze" gibi kısaltılmış ad için sözcükler tek tek denenir. Bulunamazsa boş.
+     */
+    suspend fun closer(text: String, artists: List<CatalogList>): List<CatalogTrack> {
+        val words = TextKey.norm(text).split(' ').filter { it.isNotEmpty() }
+        from(words, artists)?.let { if (it.isNotEmpty()) return it }
+        if (words.size < 2) return emptyList()
+        for (part in listOf(words.take(words.size - 1).take(2), words.take(1), words.takeLast(1)).distinct()) {
+            if (part.joinToString("").length < 3) continue
+            from(words, deezer.artists(part.joinToString(" ")).take(2))?.let { if (it.isNotEmpty()) return it }
+        }
+        return emptyList()
+    }
+
+    private suspend fun from(words: List<String>, artists: List<CatalogList>): List<CatalogTrack>? {
+        for (artist in artists.take(3)) {
+            val name = TextKey.norm(artist.title).split(' ')
+            fun like(i: Int, part: String) = SearchRank.likeness(words[i], part, i == words.lastIndex)
+            val used = name.mapNotNull { part -> words.indices.maxByOrNull { like(it, part) }?.takeIf { like(it, part) >= 0.7 } }.toSet()
+            // Adının yarısı bile geçmiyorsa başkasıdır.
+            if (used.size * 2 < name.size) continue
+            val rest = words.filterIndexed { i, _ -> i !in used }
+            if (rest.isNotEmpty()) return deezer.search(artist.title, rest.joinToString(" "))
+            if (used.size < name.size) continue
+            // Sanatçının kendi sırası korunsun: katalog onu dünyadaki dinlenmeye göre değil, sanatçınınkine göre dizer.
+            val top = deezer.top(artist.id)
+            val most = top.maxOfOrNull { it.rank } ?: 0
+            return top.mapIndexed { i, one -> one.copy(rank = (most - i * 9_000).coerceAtLeast(0)) }
+        }
+        return null
+    }
 
     suspend fun artists(text: String): List<CatalogList> = deezer.artists(text)
 

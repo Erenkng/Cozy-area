@@ -493,6 +493,20 @@
     <string name="gift_tomorrow">Yarın kutuda başka bir şarkı var.</string>
     <string name="news_winter">Yılbaşı geldi.</string>
     <string name="news_winter_text">Kar yağar, ışıklar müzikle parlar, ağacın altında her gün bir hediye bekler. Gece yarısı ekrana bak. Kapatmak istersen: Ayarlar, Görünüm.</string>
+    <string name="settings_performance">Performans</string>
+    <string name="part_performance">Görsel efektlerin ağırlığı</string>
+    <string name="effects">Görsel efektler</string>
+    <string name="effects_auto">Otomatik</string>
+    <string name="effects_auto_detail">Akıcılığa ve ısınmaya bakıp kendisi seçer. Önerilen.</string>
+    <string name="effects_full">Tam</string>
+    <string name="effects_full_detail">Akan zeminler en yumuşak haliyle.</string>
+    <string name="effects_balanced">Dengeli</string>
+    <string name="effects_balanced_detail">Görüntü aynı, akan zeminler biraz seyrek çizilir.</string>
+    <string name="effects_light">Hafif</string>
+    <string name="effects_light_detail">Bütün efektler yerinde kalır, daha az işle çizilir. Isınan ya da takılan telefon için.</string>
+    <string name="effects_now">şu an %1$s</string>
+    <string name="effects_note">Hiçbir animasyon kapanmaz. Kaydırma ve sayfa geçişleri her seçimde ekranın hızında kalır; değişen, arkada akan renklerin ne kadar sık ve ne kadar ince çizildiğidir.</string>
+    <string name="effects_frames">Son saniyelerde karelerin %%%1$d kadarı zamanında çizildi.</string>
     <string name="snow_winter">Kışın</string>
     <string name="snow_always">Hep</string>
     <string name="snow_never">Hiç</string>
@@ -2032,6 +2046,14 @@
     <string name="kind_collection">Derleme</string>
 
     <!-- Kitaplık -->
+    <string name="library_find">Kitaplığında ara</string>
+    <string name="library_nothing">“%1$s” kitaplığında yok. İnternette aramak için Ara sekmesine geç.</string>
+    <string name="library_see_all">Tümü</string>
+    <string name="library_smart">Kendini güncelleyen listeler</string>
+    <string name="library_no_lists">Henüz listen yok. Artı düğmesiyle ilkini oluştur.</string>
+    <string name="smart_month_short">Son eklenenler</string>
+    <string name="smart_downloaded">İndirilenler</string>
+    <string name="download_queue">İndirme sırası</string>
     <string name="library_all">Bütün şarkılar</string>
     <string name="library_clear">Süzgeci kaldır</string>
     <string name="library_recent">Son dinlenen</string>

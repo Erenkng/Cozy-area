@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.player
 
+import com.eren.muzik.ui.motion.Effects
 import com.eren.muzik.ui.components.LocalDepth
 import androidx.compose.ui.graphics.asComposeRenderEffect
 import com.eren.muzik.ui.components.edgeHaze
@@ -208,7 +209,7 @@ private fun Line(row: LyricRow, line: LyricLine, distance: Int, held: Boolean, m
     val far = abs(distance)
     // Sıradakiler söylenmişlerden biraz daha küçük; öne gelen büyür.
     val size by animateFloatAsState(if (isActive) 1f else if (distance > 0) 0.84f else 0.9f, if (Motion.enabled) spring(dampingRatio = 0.9f, stiffness = 90f) else tween(0), label = "boy")
-    val blur by animateFloatAsState(if (held || isActive) 0f else (far * 1.2f).coerceAtMost(3.6f), tween(420), label = "bulanıklık")
+    val blur by animateFloatAsState(if (held || isActive || !Effects.softens) 0f else (far * 1.2f).coerceAtMost(3.6f), tween(420), label = "bulanıklık")
     val rest by animateFloatAsState(if (held) 0.6f else if (far <= 1) 0.42f else 0.3f, tween(420), label = "solukluk")
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
     val measurer = rememberTextMeasurer(cacheSize = 0)

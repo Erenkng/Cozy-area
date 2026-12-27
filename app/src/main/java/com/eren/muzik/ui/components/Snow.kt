@@ -1,5 +1,8 @@
 package com.eren.muzik.ui.components
 
+import com.eren.muzik.ui.motion.EffectsLevel
+import com.eren.muzik.ui.motion.Effects
+import com.eren.muzik.ui.motion.flowFrame
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -51,7 +54,6 @@ import kotlin.math.floor
 import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.math.sqrt
-import kotlinx.coroutines.delay
 
 /** Kar ne zaman yağsın? */
 enum class SnowMode {
@@ -152,7 +154,7 @@ class Snow internal constructor() {
         val now = time
         val own = ledges[seed] ?: return 0
         val moving = now - own.shaken < 0.6f || own.hits.lastOrNull()?.let { now - it.y < 0.5f } == true
-        return (now * (if (moving) 60 else 6)).toInt()
+        return (now * (if (moving) 60 else if (Effects.level == EffectsLevel.LIGHT) 2 else 6)).toInt()
     }
 
     /** Dokunuldu: üstündeki kar dökülür. */
@@ -231,7 +233,7 @@ class Snow internal constructor() {
         this@Snow.dp = dp
         this@Snow.tall = size.height + 8 * dp
         val tall = size.height + 24 * dp
-        for (i in 0 until FLAKES) {
+        for (i in 0 until (FLAKES * Effects.level.dust).toInt()) {
             val near = hash(i * 3 + 1)
             val speed = (13 + 30 * near) * dp
             val path = time * speed + hash(i * 5 + 2) * tall
@@ -359,14 +361,13 @@ fun rememberSnow(falls: Boolean): Snow {
     LaunchedEffect(going) {
         var last = withFrameMillis { it }
         while (going) {
-            withFrameMillis { now ->
+            // Ağır ağır düşen tanelere bu kadar kare yeter; pil de dayanır.
+            flowFrame(25) { now ->
                 val passed = (now - last).coerceIn(0, 100) / 1_000f
                 last = now
                 snow.move(passed)
                 snow.time += passed
             }
-            // Ağır ağır düşen tanelere saniyede kırk kare yeter; pil de dayanır.
-            delay(16)
         }
     }
     return snow

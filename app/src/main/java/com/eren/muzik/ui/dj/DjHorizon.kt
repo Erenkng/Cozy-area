@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.dj
 
+import com.eren.muzik.ui.motion.flowFrame
 import androidx.compose.ui.graphics.Shadow
 import com.eren.muzik.ui.components.SPARK
 import android.graphics.RuntimeShader
@@ -60,7 +61,7 @@ internal fun DjHorizon(coverKey: String?, coverColor: Int?, playing: Boolean, ta
     LaunchedEffect(running) {
         if (!Motion.enabled) return@LaunchedEffect
         var last = withFrameMillis { it }
-        while (running || alive > 0.01f || voice > 0.01f) withFrameMillis { at ->
+        while (running || alive > 0.01f || voice > 0.01f) flowFrame { at ->
             // Hazırlanırken hızlı akar: beklendiği anlaşılır.
             time += (at - last).coerceIn(0, 50) / 1000f * (0.35f + 0.65f * alive + 2.5f * busy)
             last = at
