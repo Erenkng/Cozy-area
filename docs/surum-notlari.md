@@ -1,5 +1,6 @@
 Android 16 ya da yenisi, 64 bit ARM telefon ve tablet için.
 
+- **Kapak düzenleyici (0.37.0):** çalma listenin kapağını katman katman kur: metin, etiket, fotoğraf, 22 çıkartma ve 10 arka plan. Her katman gizlenir, silinir, kopyalanır, öne arkaya alınır; boyu, dönüşü, rengi ve yeri ayrı ayarlanır. Geri alma ve yineleme var. Listenin üç noktası, Kapak seç, Kapağını tasarla.
 - **İki efekt birden (0.36.1):** ses efektlerinden ikisini seç, karışsın. Kasetle uzaktan, yan odada çalan teyp gibi.
 - **Düzeltme (0.36.1):** birlikte dinlemeyi bitirince arkadaşının telefonunda bazen “bağlantı koptu” yazıyordu.
 - **DJ her yerde (0.36.1):** alt çubuğun solundaki düğme her sayfada durur (ayarlar dışında), oynatıcıda da vardır. Bulunduğun yerden çıkmadan DJ’i başlatır, havasını değiştirir ya da bir şey istersin.

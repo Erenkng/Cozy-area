@@ -1,5 +1,14 @@
 package com.eren.muzik.ui.onboarding
 
+import androidx.compose.ui.text.rememberTextMeasurer
+import com.eren.muzik.ui.cover.drawLayer
+import com.eren.muzik.ui.cover.Sticker
+import com.eren.muzik.ui.cover.LayerKind
+import com.eren.muzik.ui.cover.Layer
+import com.eren.muzik.ui.cover.LabelStyle
+import com.eren.muzik.ui.cover.Face
+import com.eren.muzik.ui.cover.CoverPattern
+import com.eren.muzik.ui.cover.ArtKit
 import com.eren.muzik.ui.sound.label
 import com.eren.muzik.ui.sound.SceneArt
 import com.eren.muzik.player.SoundScene
@@ -140,6 +149,7 @@ internal fun Art(covers: List<SongListItem>, index: Int, modifier: Modifier, cor
 /** Yeniliğin canlı örneği. */
 @Composable
 internal fun NewsShow(item: News, covers: List<SongListItem>) = when (item) {
+    News.COVER -> CoverShow()
     News.TOGETHER -> TogetherShow(covers)
     News.SCENE -> SceneShow()
     News.MIXER -> MixerShow(covers)
@@ -222,6 +232,31 @@ private fun SceneShow() = BoxWithConstraints(Modifier.fillMaxSize()) {
             }
         }
         Text(stringResource(scenes[on].label), Modifier.padding(top = 10.dp), Color.White, style = MaterialTheme.typography.titleLarge)
+    }
+}
+
+/** Kapak katman katman kurulur: zemin, yazı, çıkartmalar, etiket. */
+@Composable
+private fun CoverShow() = BoxWithConstraints(Modifier.fillMaxSize(), Alignment.TopCenter) {
+    val time = clock(8)
+    val name = stringResource(R.string.news_cover_name)
+    val label = stringResource(R.string.news_cover_label)
+    val layers = remember(name, label) {
+        listOf(
+            Layer(0, LayerKind.GROUND, CoverPattern.GLOW.name, color = 0xFF16275C.toInt(), second = 0xFFFF6F91.toInt()),
+            Layer(1, LayerKind.STICKER, Sticker.MOON.name, color = 0xFFFFE066.toInt(), x = 0.76f, y = 0.24f, size = 0.34f, turn = -12f),
+            Layer(2, LayerKind.TEXT, Face.BOLD.name, name, x = 0.4f, y = 0.56f, size = 0.44f),
+            Layer(3, LayerKind.STICKER, Sticker.HEADPHONES.name, x = 0.24f, y = 0.24f, size = 0.26f, turn = 10f, extra = false),
+            Layer(4, LayerKind.LABEL, LabelStyle.FILLED.name, label, 0xFFFF6F91.toInt(), x = 0.33f, y = 0.82f, size = 0.24f),
+        )
+    }
+    val kit = ArtKit(emptyMap(), emptyList(), rememberTextMeasurer(), MaterialTheme.typography.headlineLarge.fontFamily)
+    val side = minOf(maxWidth * 0.62f, maxHeight * 0.34f)
+    Canvas(Modifier.padding(top = maxHeight * 0.12f).size(side).clip(RoundedCornerShape(28.dp))) {
+        layers.forEachIndexed { i, layer ->
+            val come = ease(segment(time.value, i * 0.8f, i * 0.8f + 0.7f)) * (1f - ease(segment(time.value, 7.3f, 7.9f)))
+            if (i == 0) drawLayer(layer, kit) else if (come > 0f) drawLayer(layer.copy(y = layer.y + 0.22f * (1f - come), turn = layer.turn + 24f * (1f - come), alpha = come), kit)
+        }
     }
 }
 

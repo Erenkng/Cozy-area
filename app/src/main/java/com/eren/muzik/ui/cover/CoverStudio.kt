@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -33,9 +32,13 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -147,7 +150,7 @@ fun CoverStudio(playlistId: Long, viewModel: CollectionViewModel, touch: Boolean
         // Birbirine çok benzeyenler bir kez.
         val colors = (own + PALETTE).fold(emptyList<Int>()) { list, color -> if (list.any { near(it, color) }) list else list + color }
         val covers = keys.take(4).mapNotNull { read(files.large(it)) }
-        val art = Artwork.restore(kept, name) ?: Artwork.restore(viewModel.design(playlistId), name) ?: Artwork.plain(colors.first(), name)
+        val art = Artwork.restore(kept, name) ?: Artwork.restore(viewModel.design(playlistId), name) ?: Artwork.plain(colors.first(), name, colors.first { !near(it, colors.first()) })
         if (first == null) first = art.save()
         ready = Studio(art, name, colors, keys, covers)
     }
@@ -228,7 +231,7 @@ private fun Workshop(studio: Studio, playlistId: Long, viewModel: CollectionView
         pick.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))
     }
 
-    BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()) {
+    BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).imePadding()) {
         val wide = maxWidth > maxHeight
         val side = if (wide) minOf(maxHeight - 150.dp, maxWidth * 0.46f) else minOf(maxWidth - 32.dp, maxHeight * 0.44f)
         val bar = @Composable {
@@ -275,14 +278,14 @@ private fun Workshop(studio: Studio, playlistId: Long, viewModel: CollectionView
             }
         }
         val tools = @Composable {
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).background(PANEL).padding(6.dp, 8.dp), Arrangement.SpaceEvenly) {
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).background(PANEL).navigationBarsPadding().padding(3.dp, 8.dp)) {
                 val open = studio.drawer
                 val kind = studio.chosen?.kind
-                Tool(R.drawable.ic_label, R.string.studio_label, open == Drawer.Labels || kind == LayerKind.LABEL, Modifier.weight(1f)) { studio.drawer = Drawer.Labels }
-                Tool(R.drawable.ic_letter, R.string.studio_text, kind == LayerKind.TEXT, Modifier.weight(1f)) { studio.add(Artwork.words(studio.name.ifBlank { "Aa" }, inkOn(art.ground.color))) }
+                Tool(R.drawable.ic_label, R.string.studio_label, open == Drawer.Labels || kind == LayerKind.LABEL, Modifier.weight(1.06f)) { studio.drawer = Drawer.Labels }
+                Tool(R.drawable.ic_letter, R.string.studio_text, kind == LayerKind.TEXT, Modifier.weight(0.9f)) { studio.add(Artwork.words(studio.name.ifBlank { "Aa" }, inkOn(art.ground.color))) }
                 Tool(R.drawable.ic_image, R.string.studio_image, open == Drawer.Images || kind == LayerKind.IMAGE, Modifier.weight(1f)) { studio.drawer = Drawer.Images }
                 Tool(R.drawable.ic_stripes, R.string.studio_ground, kind == LayerKind.GROUND, Modifier.weight(1f)) { studio.drawer = Drawer.Settings(art.ground.id) }
-                Tool(R.drawable.ic_sticker, R.string.studio_sticker, open == Drawer.Stickers || kind == LayerKind.STICKER, Modifier.weight(1f)) { studio.drawer = Drawer.Stickers }
+                Tool(R.drawable.ic_sticker, R.string.studio_sticker, open == Drawer.Stickers || kind == LayerKind.STICKER, Modifier.weight(1.2f)) { studio.drawer = Drawer.Stickers }
             }
         }
         Column(Modifier.fillMaxSize()) {
@@ -319,11 +322,11 @@ private fun Tool(icon: Int, label: Int, on: Boolean, modifier: Modifier, onClick
     val haptics = rememberHaptics()
     val tint = if (on) Color.White else Color.White.copy(alpha = 0.72f)
     Column(
-        modifier.clip(RoundedCornerShape(20.dp)).background(if (on) Color.White.copy(alpha = 0.12f) else Color.Transparent).clickable(role = Role.Button) { haptics.click(); onClick() }.heightIn(min = 60.dp).padding(2.dp, 8.dp),
+        modifier.clip(RoundedCornerShape(20.dp)).background(if (on) Color.White.copy(alpha = 0.12f) else Color.Transparent).clickable(role = Role.Button) { haptics.click(); onClick() }.heightIn(min = 60.dp).padding(1.dp, 8.dp),
         Arrangement.spacedBy(5.dp, Alignment.CenterVertically), Alignment.CenterHorizontally,
     ) {
         Icon(painterResource(icon), null, Modifier.size(24.dp), tint)
-        Text(stringResource(label), color = tint, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(stringResource(label), color = tint, style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

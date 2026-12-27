@@ -79,7 +79,7 @@ data class Artwork(val layers: List<Layer>) {
     companion object {
         const val MOST = 20
 
-        fun plain(ground: Int, name: String): Artwork = Artwork(listOf(Layer(0, LayerKind.GROUND, CoverPattern.PLAIN.name, color = ground, second = inkOn(ground)))).let { if (name.isBlank()) it else it.add(words(name, inkOn(ground))) }
+        fun plain(ground: Int, name: String, second: Int = inkOn(ground)): Artwork = Artwork(listOf(Layer(0, LayerKind.GROUND, CoverPattern.PLAIN.name, color = ground, second = second))).let { if (name.isBlank()) it else it.add(words(name, inkOn(ground))) }
 
         fun words(text: String, ink: Int) = Layer(0, LayerKind.TEXT, Face.BOLD.name, text, ink, size = if (text.length > 14) 0.26f else 0.42f)
 

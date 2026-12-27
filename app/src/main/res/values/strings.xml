@@ -301,6 +301,15 @@
     <string name="news_small_headphones">Kulaklığın bağlandı</string>
     <string name="news_glass">Her şey camdan.</string>
     <string name="news_glass_text">Altından geçen kapaklar süzülür. Şarkıya basılı tut, gerisi bulanıklaşsın.</string>
+    <string name="news_cover">Kapağını kendin yap.</string>
+    <string name="news_cover_text">Yazı, fotoğraf, etiket, çıkartma ve arka plan: hepsi ayrı katman. Listenin üç noktasında Kapak seç, sonra Kapağını tasarla.</string>
+    <string-array name="news_cover_points">
+        <item>Katman katman|Gizle, sil, kopyala, öne al; her birinin kendi ayarı var.</item>
+        <item>Parmağınla|Sürükle, iki parmakla büyüt ve çevir.</item>
+        <item>Geri al|Beğenmediğin adımdan dön, istersen yinele.</item>
+    </string-array>
+    <string name="news_cover_name">Gece\nyolu</string>
+    <string name="news_cover_label">Yolculuk</string>
     <string name="news_scene">Sesi başka yerden duy.</string>
     <string name="news_scene_text">Eski MP3 çalar, plak, kaset, sahnenin önü ya da birkaç sokak öteden gelen müzik. Mini oynatıcıdaki dalgaya dokun.</string>
     <string-array name="news_scene_points">

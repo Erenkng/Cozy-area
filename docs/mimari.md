@@ -604,6 +604,13 @@ Eren yirmi seçenekten on ikisini seçti (1, 2, 3, 4, 5, 7, 12, 13, 15, 16, 17, 
 - **Sayfalar sekme başına tutulur** (`PageStacks`); aynı sekmeye yeniden basmak yığını boşaltır.
 - **Sayfa geçişi:** yeni sayfa kurulduktan iki kare sonra kayar; kayan sayfa `CompositingStrategy.Offscreen` ile tek resimdir, alttaki sayfanın bulanıklığı bir kez alınan küçük resimdir. Sayfa renkleri (`rememberListColors`) saklanır ve ilk gelişte akmadan yerine oturur. `rememberCoverShade` ve gezinmenin rengi çizerken okunur; şarkı değişince ekran yeniden kurulmaz.
 
+## 0.37.0: kapak düzenleyici (27.12.2026)
+
+- **`ui/cover/`**: `Artwork` katmanların listesi ve kaydı, `ArtHistory` geri alma, `ArtworkDraw` çizim, `CoverStudio` ekran. Eski tek sayfalık tasarımın yerine geçti. `Page` değil, bütün ekranı kaplayan bir örtüdür: gezinme ve oynatıcı altında kalır.
+- Kayıt yine `playlists.cover_design` sütununda, şema değişmedi. "2" ile başlayan kayıt satır satır katmandır; "1|" ile başlayan eski kayıt açılırken katmanlara çevrilir. Kaydedilen resim önizlemeyle aynı çizimden, 1080 pikselde çıkar.
+- İlk katman hep zemindir; gizlenir ama silinmez, yeri değişmez. En çok 20 katman.
+- Parmakla taşıma, büyütme ve çevirmenin hepsi kaydırıcılarla da yapılır; ayarlardan kapanır (`cover_touch`).
+
 ## 0.36.1: DJ her sayfada (27.12.2026)
 
 - Gezinmenin solunda DJ düğmesi (`QuickActions`), büyük ekranda köşe sekmelerinde; ayarlarda ve DJ'in kendi sayfasında yok. `DjSheet` bulunulan sayfanın üstünde açılır, denetimleri DJ sayfasınınkidir (`DjControls`). Telefonun oynatıcısındaki DJ hapı DJ çalmazken de durur ve paneli açar; büyük ekranda sekmelerde zaten vardır.
