@@ -1,5 +1,12 @@
 package com.eren.muzik.ui
 
+import androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions
+import com.eren.muzik.share.WifiDirectLink
+import com.eren.muzik.share.ShareProblem
+import com.eren.muzik.ui.friends.rememberFriendLight
+import com.eren.muzik.ui.friends.ProfileScreen
+import com.eren.muzik.ui.friends.FriendsViewModel
+import com.eren.muzik.ui.friends.CameraLight
 import com.eren.muzik.ui.sound.SceneSheet
 import androidx.compose.animation.scaleIn
 import com.eren.muzik.ui.share.TogetherScreen
@@ -282,7 +289,9 @@ fun AppScreen(
     val allMeeting by share.meeting.state.collectAsStateWithLifecycle()
     // Birlikte dinlemenin kendi sayfası var; buluşma ekranı çekilir.
     val listening = allMeeting?.step is ShareStep.Listening
-    val meeting = allMeeting.takeIf { !listening }
+    // Arkadaşla buluşurken ekran kapanmaz; kameranın ışığı yeter. Olmazsa nedeni yine o ekranda yazar.
+    val quiet = allMeeting?.quiet == true && allMeeting?.step !is ShareStep.Failed
+    val meeting = allMeeting.takeIf { !listening && !quiet }
     val together by share.together.state.collectAsStateWithLifecycle()
     val quickAsk by share.quickAsk.collectAsStateWithLifecycle()
     val connection = player.connection
@@ -400,6 +409,7 @@ fun AppScreen(
         }
     }
 
+    val context = LocalContext.current
     val added = stringResource(R.string.added_to_queue)
     fun tell(text: String, label: Int = R.string.undo, action: (() -> Unit)? = null) {
         scope.launch {
@@ -407,6 +417,15 @@ fun AppScreen(
             val button = if (action == null) null else resources.getString(label)
             if (snackbar.showSnackbar(text, button, duration = SnackbarDuration.Short) == SnackbarResult.ActionPerformed) action?.invoke()
         }
+    }
+    val friends: FriendsViewModel = viewModel()
+    val connectNow = rememberLauncherForActivityResult(RequestMultiplePermissions()) { answers ->
+        if (answers.values.all { it }) share.meeting.connect() else share.meeting.fail(ShareProblem.PERMISSION)
+    }
+    LaunchedEffect(allMeeting?.invite, quiet) {
+        if (!quiet || allMeeting?.linked == true) return@LaunchedEffect
+        val missing = WifiDirectLink.PERMISSIONS.filter { context.checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
+        if (missing.isEmpty()) share.meeting.connect() else connectNow.launch(missing.toTypedArray())
     }
     fun openLink(text: String) {
         val video = LinkParser.videoId(text)
@@ -420,7 +439,6 @@ fun AppScreen(
     }
     val noticeSeen by youTube.noticeSeen.collectAsStateWithLifecycle()
     var awaitingNotice by remember { mutableStateOf<List<YouTubeVideo>?>(null) }
-    val context = LocalContext.current
     // Verilmezse indirme yine çalışır, yalnız bildirimi görünmez.
     val askNotifications = rememberLauncherForActivityResult(RequestPermission()) {}
     fun enqueue(videos: List<YouTubeVideo>) {
@@ -737,7 +755,8 @@ fun AppScreen(
                                             Page.Dj -> DjScreen(::goBack)
                                             Page.Twins -> TwinsScreen(care, ::goBack)
                                             Page.Share -> ShareScreen(share, ::goBack)
-                                            Page.Together -> TogetherScreen(share, now.song, ::goBack)
+                                            Page.Together -> TogetherScreen(share, friends, now.song, ::goBack) { open(Page.Profile) }
+                                            Page.Profile -> ProfileScreen(::goBack, onTogether = { open(Page.Together) })
                                             is Page.Transfer -> TransferScreen(
                                                 page.text, ::goBack,
                                                 onYouTube = { goBack(); openLink(it) },
@@ -757,7 +776,7 @@ fun AppScreen(
                                                 collections.create(title, ids) { tell(resources.getString(R.string.added_to_playlist, title)) }
                                             }
                                             Page.Summary -> SummaryScreen(home, ::goBack)
-                                            Page.Settings -> SettingsScreen(library, onPart = { open(Page.Setting(it)) }, onDj = { open(Page.Dj) }, onSound = { open(Page.Sound) }, ::goBack)
+                                            Page.Settings -> SettingsScreen(library, { open(Page.Profile) }, onPart = { open(Page.Setting(it)) }, onDj = { open(Page.Dj) }, onSound = { open(Page.Sound) }, ::goBack)
                                             is Page.Setting -> SettingsPartScreen(
                                                 page.part, library, youTube,
                                                 onKey = { open(Page.ApiKey) },
@@ -951,6 +970,7 @@ fun AppScreen(
             )
         }
         party?.let { NewYearShow(it) { party = null } }
+        CameraLight(rememberFriendLight(friends, allMeeting, quiet || listening, together) { open(Page.Together) })
     } }
     // Bitince son hali solarak kaybolur.
     var lastMeeting by remember { mutableStateOf(meeting) }

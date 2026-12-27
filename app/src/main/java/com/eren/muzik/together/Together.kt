@@ -1,5 +1,7 @@
 package com.eren.muzik.together
 
+import kotlinx.coroutines.CompletableDeferred
+import com.eren.muzik.friends.Friend
 import com.eren.muzik.data.OnlineUri
 import com.eren.muzik.player.QueueItem
 import com.eren.muzik.player.QueueState
@@ -78,11 +80,19 @@ interface TogetherShelf {
     suspend fun mine(song: ShareSong): String?
 }
 
+/** Birlikte dinleyenlerin birbirini tanıması. */
+interface TogetherFriends {
+    suspend fun card(): ShareMessage.Card
+    suspend fun meet(theirs: ShareMessage.Card, mine: ShareMessage.Card): Friend?
+}
+
 enum class Sync { WAITING, TUNING, TOGETHER }
 
 data class TogetherState(
     val leads: Boolean,
     val peer: Peer,
+    /** Kartı gelince dolar. */
+    val friend: Friend? = null,
     val song: ShareSong? = null,
     val cover: ByteArray? = null,
     val playing: Boolean = false,
@@ -107,6 +117,7 @@ class Together(
     private val shelf: TogetherShelf,
     private val temp: File,
     private val nowUs: () -> Long,
+    private val friends: TogetherFriends? = null,
     private val makeSpeaker: (onKey: (TogetherKey) -> Unit) -> TogetherSpeaker,
 ) : ListenRoom {
     private val _state = MutableStateFlow<TogetherState?>(null)
@@ -121,13 +132,21 @@ class Together(
         _state.value = TogetherState(leads, peer)
         val life = CoroutineScope(scope.coroutineContext + SupervisorJob(scope.coroutineContext.job)).also { life = it }
         if (leads) lead(life) else follow(life)
+        if (friends != null) life.launch {
+            val mine = friends.card()
+            say(mine)
+            card.complete(mine)
+        }
     }
+
+    private var card = CompletableDeferred<ShareMessage.Card>()
 
     override fun close() {
         life?.cancel()
         life = null
         talk = null
         _state.value = null
+        card = CompletableDeferred()
         numbers.clear()
         sent.clear()
         near = emptySet()
@@ -162,7 +181,10 @@ class Together(
     override suspend fun hear(message: ShareMessage, talk: ShareTalk) {
         // Parçanın baytları ne olursa olsun okunur, yoksa sonraki ileti bozulur.
         val bytes = if (message is ShareMessage.Chunk) io { talk.readChunk(message) } else null
-        if (_state.value?.leads == true) hearGuest(message) else hearLeader(message, bytes)
+        if (message is ShareMessage.Card) {
+            val card = card
+            life?.launch { friends?.meet(message, card.await())?.let { friend -> _state.update { it?.copy(friend = friend) } } }
+        } else if (_state.value?.leads == true) hearGuest(message) else hearLeader(message, bytes)
     }
 
     // Önder

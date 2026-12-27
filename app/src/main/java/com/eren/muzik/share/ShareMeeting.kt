@@ -101,6 +101,10 @@ sealed interface ShareStep {
 /** [code] kodla buluşmada, gösteren telefonda dolu; [byCode] ikisinde de. */
 data class Meeting(
     val invite: Invite, val host: Boolean, val peer: Peer, val linked: Boolean = false, val step: ShareStep = ShareStep.Choosing(), val byCode: Boolean = false, val code: String? = null,
+    /** Birlikte dinlemek için buluşuldu: "al mı gönder mi" ekranı açılmaz, kameranın ışığı yeter. */
+    val quiet: Boolean = false,
+    /** Karşıdaki daha kabul etmedi; uzun beklenir. */
+    val patient: Boolean = false,
 )
 
 /**
@@ -135,7 +139,14 @@ class ShareMeeting(
         val now = _state.value
         if (now != null && (now.linked || now.step !is ShareStep.Choosing && now.step !is ShareStep.Failed)) return false
         clear()
-        _state.value = Meeting(invite, host, peer)
+        _state.value = Meeting(invite, host, peer, quiet = wantsTogether)
+        return true
+    }
+
+    /** Yakındaki arkadaşla, kodsuz. */
+    fun meetFriend(invite: Invite, host: Boolean, peer: Peer): Boolean {
+        if (!meet(invite, host, peer)) return false
+        _state.update { it?.copy(quiet = true, patient = host) }
         return true
     }
 
@@ -159,13 +170,13 @@ class ShareMeeting(
         if (now.step is ShareStep.Failed) step(ShareStep.Choosing())
         job = scope.launch {
             try {
-                val opened = link.open(now.invite, now.host, patient = now.code != null).also { wire = it }
+                val opened = link.open(now.invite, now.host, patient = now.code != null || now.patient).also { wire = it }
                 val talk = ShareTalk(opened.input, opened.output, now.invite.secret, now.host)
                 io { talk.greet() }
                 this@ShareMeeting.talk = talk
                 _state.update { it?.copy(linked = true) }
                 me().let { say(ShareMessage.Me(it.name, it.color, ShareTalk.VERSION)) }
-                if (wantsTogether && _state.value?.step is ShareStep.Choosing) step(ShareStep.Calling)
+                if ((now.quiet || wantsTogether) && _state.value?.step is ShareStep.Choosing) step(ShareStep.Calling)
                 when (_state.value?.step) {
                     ShareStep.Calling -> call()
                     ShareStep.Waiting -> say(ShareMessage.Want)

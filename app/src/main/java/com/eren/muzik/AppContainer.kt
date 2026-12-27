@@ -1,5 +1,9 @@
 package com.eren.muzik
 
+import com.eren.muzik.together.TogetherFriends
+import com.eren.muzik.share.ShareMessage
+import com.eren.muzik.friends.NearFriends
+import com.eren.muzik.friends.FriendBook
 import com.eren.muzik.together.TogetherDeck
 import com.eren.muzik.together.Together
 import com.eren.muzik.together.PhoneTogetherShelf
@@ -385,6 +389,10 @@ class AppContainer(private val context: Context) {
     private val shareLibrary by lazy {
         PhoneShareLibrary(context, libraryRepo, collectionRepo, coverStore, MediaStoreImporter(context, libraryRepo, coverStore), onlineSongs)
     }
+    /** Profil ve bir kez birlikte dinlenen arkadaşlar. */
+    val friendBook by lazy { FriendBook(KeystoreApiKeyStore(context, "profil"), KeystoreApiKeyStore(context, "arkadaslar"), File(context.filesDir, "arkadas"), appScope, clock::wallMs, ::phoneName) }
+    val nearFriends by lazy { NearFriends(context, friendBook, shareMeeting, appScope, clock::wallMs) }
+
     /** Çaların o anki yeri; oynatma servisi verir. Birlikte dinlemede ekranın tahmini yetmez. */
     @Volatile var playhead: () -> Head? = { null }
 
@@ -402,6 +410,10 @@ class AppContainer(private val context: Context) {
                 }
             },
             PhoneTogetherShelf(libraryRepo, shareLibrary) { playbackSources }, File(context.cacheDir, "birlikte"), nowUs = { SystemClock.elapsedRealtimeNanos() / 1_000 },
+            object : TogetherFriends {
+                override suspend fun card() = friendBook.card()
+                override suspend fun meet(theirs: ShareMessage.Card, mine: ShareMessage.Card) = friendBook.meet(theirs, mine)
+            },
         ) { onKey -> GuestPlayer(context, playbackSources, onKey) }
     }
     val shareMeeting by lazy { ShareMeeting(appScope, WifiDirectLink(context), shareLibrary, File(context.cacheDir, "paylas"), together, ::shareMe) }
@@ -419,7 +431,9 @@ class AppContainer(private val context: Context) {
     }
 
     /** Karşıdaki telefonun göreceği ad ve renk. */
-    fun shareMe() = Peer(Settings.Global.getString(context.contentResolver, Settings.Global.DEVICE_NAME)?.ifBlank { null } ?: Build.MODEL, coverColor.value)
+    fun shareMe() = Peer(friendBook.shownName(), friendBook.profile.value?.color ?: coverColor.value)
+
+    private fun phoneName() = Settings.Global.getString(context.contentResolver, Settings.Global.DEVICE_NAME)?.ifBlank { null } ?: Build.MODEL
 
     suspend fun wifiOnly(): Boolean = settings.downloadWifiOnly.first()
 

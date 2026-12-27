@@ -301,10 +301,17 @@
     <string name="news_small_headphones">Kulaklığın bağlandı</string>
     <string name="news_glass">Her şey camdan.</string>
     <string name="news_glass_text">Altından geçen kapaklar süzülür. Şarkıya basılı tut, gerisi bulanıklaşsın.</string>
+    <string name="news_scene">Sesi başka yerden duy.</string>
+    <string name="news_scene_text">Eski MP3 çalar, plak, kaset, sahnenin önü ya da birkaç sokak öteden gelen müzik. Mini oynatıcıdaki dalgaya dokun.</string>
+    <string-array name="news_scene_points">
+        <item>Sekiz efekt|Ne kadar duyulacağını kaydırıcıyla ayarla.</item>
+        <item>Listelerini diz|Son eklenenler, ada, sanatçıya göre ya da özel sıra.</item>
+        <item>Kapağını seç|Galeriden ya da listedeki bir şarkıdan.</item>
+    </string-array>
     <string name="news_together">Aynı şarkı, iki telefon.</string>
-    <string name="news_together_text">Telefonunu arkadaşınınkine yaklaştır, çaldığın şarkı ikinizde aynı anda çalsın. İnternet gerekmez.</string>
+    <string name="news_together_text">Profilini kur, telefonunu arkadaşınınkine yaklaştır, çaldığın şarkı ikinizde aynı anda çalsın. İnternet gerekmez.</string>
     <string-array name="news_together_points">
-        <item>Yaklaştır, başlasın|İster hoparlörden, ister iki kulaklıktan.</item>
+        <item>Kameranın ışığı|Arkadaşın yanına gelince adı kameranın çevresinden çıkar.</item>
         <item>İkiniz de yönetin|Duraklatmak ve geçmek iki telefonda da çalışır.</item>
         <item>Hızlı düğmeler|Uygulama simgesine basılı tut, ya da bildirim paneline ekle.</item>
     </string-array>
@@ -450,6 +457,32 @@
     <string name="cover_from_song">Listedeki bir şarkıdan</string>
     <string name="cover_use">%1$s kapağını kullan</string>
     <string name="cover_auto">Şarkılardan kendiliğinden</string>
+    <string name="profile_title">Profil</string>
+    <string name="profile_make">Profilini kur</string>
+    <string name="profile_detail">Adın, fotoğrafın ve birlikte dinlediğin arkadaşların</string>
+    <string name="profile_name">Adın</string>
+    <string name="profile_photo">Fotoğraf seç</string>
+    <string name="profile_photo_remove">Kaldır</string>
+    <string name="profile_color">Renk</string>
+    <string name="profile_note">Hesap açılmaz, internete bir şey gitmez. Adını ve fotoğrafını yalnız birlikte dinlediğin arkadaşın görür.</string>
+    <string name="friends_title">Arkadaşlar</string>
+    <string name="friends_visible">Yakındaki arkadaşlarımı bul</string>
+    <string name="friends_visible_note">Uygulama ekrandayken yan yana gelince birbirinizi görürsünüz. Kapatınca sen de görünmezsin.</string>
+    <string name="friends_none">Henüz kimse yok. Bir kez birlikte dinlediğin kişi buraya eklenir.</string>
+    <string name="friends_forget">%1$s kişisini unut</string>
+    <string name="friends_permission">Arkadaşın yanına gelince görünsün diye “Yakındaki cihazlar” izni gerekiyor. Konumun kullanılmaz.</string>
+    <string name="friends_find">İzin ver</string>
+    <string name="friends_bluetooth">Yakındaki arkadaşını görmek için Bluetooth’u aç.</string>
+    <string name="friends_call_note">Yanındaki arkadaşına dokun; onun telefonunda kameranın çevresi parlar.</string>
+    <string name="together_as">%1$s olarak görünüyorsun</string>
+    <string name="light_near">Yanında</string>
+    <string name="light_listen">Birlikte dinle</string>
+    <string name="light_calls">Birlikte dinlemek istiyor</string>
+    <string name="light_later">Şimdi değil</string>
+    <string name="light_calling">Katılması bekleniyor</string>
+    <string name="light_linking">Telefonlar bağlanıyor</string>
+    <string name="light_linked">Bağlandı</string>
+    <string name="light_listening">Birlikte dinliyorsunuz</string>
     <string name="scene_title">Ses efekti</string>
     <string name="scene_about">Eski MP3 çalar, plak, kaset, radyo, sahne, uzaktan</string>
     <string name="scene_amount">Ne kadar duyulsun</string>

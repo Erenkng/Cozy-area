@@ -1,5 +1,13 @@
 package com.eren.muzik.ui.share
 
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.border
+import com.eren.muzik.ui.friends.MyAvatar
+import com.eren.muzik.ui.friends.FriendsViewModel
+import com.eren.muzik.ui.friends.FindFriends
+import com.eren.muzik.ui.friends.Avatar
 import android.content.Intent
 import android.graphics.BitmapFactory
 import android.provider.Settings
@@ -92,26 +100,58 @@ import kotlin.math.sin
 
 /** Yan yana iki telefonda aynı anda dinleme. Bağlı değilken nasıl buluşulacağını, bağlıyken çalanı gösterir. */
 @Composable
-fun TogetherScreen(viewModel: ShareViewModel, playing: PlayableSong?, onBack: () -> Unit) = PageColumn(stringResource(R.string.together_title), onBack) {
+fun TogetherScreen(viewModel: ShareViewModel, friends: FriendsViewModel, playing: PlayableSong?, onBack: () -> Unit, onProfile: () -> Unit) = PageColumn(stringResource(R.string.together_title), onBack) {
     val now by viewModel.together.state.collectAsStateWithLifecycle()
     // Bu sayfadayken buluşan telefonlara "al mı gönder mi" sorulmaz.
     DisposableEffect(Unit) {
         viewModel.meeting.wantsTogether = true
         onDispose { viewModel.meeting.wantsTogether = false }
     }
-    now?.let { Live(it, playing, viewModel) } ?: Meet(viewModel)
+    now?.let { Live(it, playing, viewModel, friends) } ?: Meet(viewModel, friends, onProfile)
 }
 
 @Composable
-private fun Meet(viewModel: ShareViewModel) {
+private fun Meet(viewModel: ShareViewModel, friends: FriendsViewModel, onProfile: () -> Unit) {
+    val known by friends.book.friends.collectAsStateWithLifecycle()
+    val near by friends.nearby.near.collectAsStateWithLifecycle()
+    val profile by friends.book.profile.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val open by viewModel.radar.open.collectAsStateWithLifecycle()
     val allowed by viewModel.allowed.collectAsStateWithLifecycle()
     DisposableEffect(Unit) {
         viewModel.radar.search(true)
-        onDispose { viewModel.radar.search(false) }
+        friends.nearby.searching.value = true
+        onDispose {
+            viewModel.radar.search(false)
+            friends.nearby.searching.value = false
+        }
     }
     Column(Modifier.padding(horizontal = 16.dp), Arrangement.spacedBy(14.dp)) {
+        Row(
+            Modifier.fillMaxWidth().clip(CircleShape).background(Color.White.copy(alpha = 0.10f)).clickable(role = Role.Button, onClick = onProfile).padding(8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
+        ) {
+            MyAvatar(friends, 40.dp)
+            Text(
+                profile?.name?.ifBlank { null }?.let { stringResource(R.string.together_as, it) } ?: stringResource(R.string.profile_make), Modifier.weight(1f).padding(end = 12.dp),
+                style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+        }
+        if (known.isNotEmpty()) {
+            Text(stringResource(R.string.friends_title), style = MaterialTheme.typography.titleMedium)
+            FindFriends(friends)
+            Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(14.dp)) {
+                known.forEach { friend ->
+                    val here = near?.friend?.id == friend.id
+                    Column(
+                        Modifier.widthIn(max = 84.dp).clip(RoundedCornerShape(20.dp)).clickable(role = Role.Button) { friends.call(friend) }.padding(6.dp), Arrangement.spacedBy(6.dp), Alignment.CenterHorizontally,
+                    ) {
+                        Avatar(friend, friends, 60.dp, if (here) Modifier.border(3.dp, Color.White, CircleShape) else Modifier)
+                        Text(friend.name, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
+            Text(stringResource(R.string.friends_call_note), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+        }
         Phones(open, Modifier.fillMaxWidth().height(230.dp))
         when {
             !viewModel.radar.supported -> Text(stringResource(R.string.share_no_nfc), style = MaterialTheme.typography.titleMedium)
@@ -127,7 +167,7 @@ private fun Meet(viewModel: ShareViewModel) {
 }
 
 @Composable
-private fun Live(now: TogetherState, playing: PlayableSong?, viewModel: ShareViewModel) = Column(
+private fun Live(now: TogetherState, playing: PlayableSong?, viewModel: ShareViewModel, friends: FriendsViewModel) = Column(
     Modifier.fillMaxWidth().padding(horizontal = 20.dp), Arrangement.spacedBy(16.dp), Alignment.CenterHorizontally,
 ) {
     val together = viewModel.together
@@ -151,7 +191,7 @@ private fun Live(now: TogetherState, playing: PlayableSong?, viewModel: ShareVie
         Text(title ?: stringResource(R.string.together_nothing), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
         (if (now.leads) playing?.artist else now.song?.artist)?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis) }
     }
-    Pair(now, playing?.coverColor)
+    Pair(now, friends)
     Text(said(now), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMedium)
     if (!now.leads) Place(now, viewModel)
     Row(horizontalArrangement = Arrangement.spacedBy(18.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -183,9 +223,10 @@ private fun said(now: TogetherState): String = when {
 
 /** İki telefon ve aralarındaki dalga: eşlenirken iki dalga ayrı akar, eşlenince üst üste biner. */
 @Composable
-private fun Pair(now: TogetherState, color: Int?) {
-    val mine = discColors(if (now.leads) color else null, Brand)[0]
-    val theirs = discColors(now.peer.color, Color(0xFFB9B2A6))[0]
+private fun Pair(now: TogetherState, friends: FriendsViewModel) {
+    val profile by friends.book.profile.collectAsStateWithLifecycle()
+    val mine = discColors(profile?.color, Brand)[0]
+    val theirs = discColors(now.friend?.color ?: now.peer.color, Color(0xFFB9B2A6))[0]
     val same by animateFloatAsState(if (now.sync == Sync.TOGETHER) 1f else 0f, Motion.slowSpatial(), label = "eş")
     val loud by animateFloatAsState(if (now.playing && !now.held) 1f else 0.12f, Motion.slowSpatial(), label = "ses")
     var time by remember { mutableFloatStateOf(0f) }
@@ -197,7 +238,7 @@ private fun Pair(now: TogetherState, color: Int?) {
         }
     }
     Row(Modifier.widthIn(max = 420.dp).fillMaxWidth().clearAndSetSemantics { }, Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-        Name(stringResource(R.string.together_me), mine, Modifier.weight(1f))
+        Name(stringResource(R.string.together_me), Modifier.weight(1f)) { MyAvatar(friends, 46.dp) }
         Canvas(Modifier.weight(1.4f).height(44.dp)) {
             fun wave(shift: Float, ink: Color) = drawPath(
                 Path().apply {
@@ -213,13 +254,15 @@ private fun Pair(now: TogetherState, color: Int?) {
             wave(0f, lerp(theirs, Color.White, same))
             wave((1f - same) * 2.4f, lerp(mine, Color.White, same))
         }
-        Name(now.peer.name, theirs, Modifier.weight(1f))
+        Name(now.friend?.name ?: now.peer.name, Modifier.weight(1f)) {
+            now.friend?.let { Avatar(it, friends, 46.dp) } ?: Avatar(now.peer.name, now.peer.color ?: Color(0xFFB9B2A6).toArgb(), null, 0, 46.dp)
+        }
     }
 }
 
 @Composable
-private fun Name(name: String, color: Color, modifier: Modifier) = Column(modifier, Arrangement.spacedBy(6.dp), Alignment.CenterHorizontally) {
-    Box(Modifier.size(40.dp).background(color, CircleShape), Alignment.Center) { Icon(painterResource(R.drawable.ic_headphones), null, Modifier.size(20.dp), BrandInk) }
+private fun Name(name: String, modifier: Modifier, picture: @Composable () -> Unit) = Column(modifier, Arrangement.spacedBy(6.dp), Alignment.CenterHorizontally) {
+    picture()
     Text(name, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
 }
 

@@ -1,5 +1,8 @@
 package com.eren.muzik.ui.onboarding
 
+import com.eren.muzik.ui.sound.label
+import com.eren.muzik.ui.sound.SceneArt
+import com.eren.muzik.player.SoundScene
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.StrokeCap
@@ -138,6 +141,7 @@ internal fun Art(covers: List<SongListItem>, index: Int, modifier: Modifier, cor
 @Composable
 internal fun NewsShow(item: News, covers: List<SongListItem>) = when (item) {
     News.TOGETHER -> TogetherShow(covers)
+    News.SCENE -> SceneShow()
     News.MIXER -> MixerShow(covers)
     News.MOOD -> MoodShow()
     News.SEARCH -> SearchShow(covers)
@@ -195,6 +199,29 @@ private fun TogetherShow(covers: List<SongListItem>) = BoxWithConstraints(Modifi
             }
             drawPath(path, lerp(inks[side], Color.White, same), style = Stroke(3.dp.toPx(), cap = StrokeCap.Round))
         }
+    }
+}
+
+/** Efektlerin resimleri; sırayla yanar, yananın adı altında yazar ve dalgası onun gibi olur. */
+@Composable
+private fun SceneShow() = BoxWithConstraints(Modifier.fillMaxSize()) {
+    val scenes = SoundScene.entries.drop(1)
+    val time = clock(scenes.size * 2)
+    val on by remember { derivedStateOf { (time.value / 2f).toInt().coerceIn(0, scenes.lastIndex) } }
+    val side = minOf(maxWidth * 0.17f, maxHeight * 0.095f)
+    Column(Modifier.fillMaxWidth().padding(top = maxHeight * 0.15f), Arrangement.spacedBy(14.dp), Alignment.CenterHorizontally) {
+        scenes.chunked(4).forEachIndexed { row, part ->
+            Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                part.forEachIndexed { i, scene ->
+                    val lit by animateFloatAsState(if (row * 4 + i == on) 1f else 0f, Motion.defaultSpatial(), label = "efekt")
+                    Box(
+                        Modifier.size(side).graphicsLayer { scaleX = 1f + 0.12f * lit; scaleY = scaleX }.drawBehind { drawRoundRect(lerp(Color.White.copy(alpha = 0.10f), Color(0xFFFFC36B), lit.coerceIn(0f, 1f)), cornerRadius = CornerRadius(22.dp.toPx())) },
+                        Alignment.Center,
+                    ) { SceneArt(scene, lerp(Color.White, BrandInk, lit.coerceIn(0f, 1f)), Modifier.size(side * 0.52f)) }
+                }
+            }
+        }
+        Text(stringResource(scenes[on].label), Modifier.padding(top = 10.dp), Color.White, style = MaterialTheme.typography.titleLarge)
     }
 }
 

@@ -1,5 +1,6 @@
 package com.eren.muzik.share
 
+import java.util.Base64
 import com.eren.muzik.net.Json
 import com.eren.muzik.net.JsonObject
 import java.io.DataInputStream
@@ -69,6 +70,13 @@ sealed interface ShareMessage {
 
     /** Konuk aynı anda mı çalıyor? */
     data class Tuned(val on: Boolean) : ShareMessage
+
+    /** Birlikte dinlemeye başlayınca iki taraf da kendini tanıtır; bundan sonra yakındayken birbirlerini bulurlar. [half] ortak anahtarın yarısı. */
+    class Card(val id: String, val name: String, val color: Int, val presence: String, val half: String, val photo: ByteArray?) : ShareMessage {
+        companion object {
+            const val MOST_PHOTO = 60_000
+        }
+    }
 }
 
 enum class TogetherKey { TOGGLE, NEXT, PREVIOUS }
@@ -188,6 +196,7 @@ class ShareTalk(input: InputStream, output: OutputStream, private val secret: St
             is ShareMessage.Ping -> """{"t":"ping","id":${message.id}}"""
             is ShareMessage.Pong -> """{"t":"pong","id":${message.id},"us":${message.atUs}}"""
             is ShareMessage.Press -> """{"t":"press","key":${Json.quote(message.key.name)}}"""
+            is ShareMessage.Card -> """{"t":"card","id":${Json.quote(message.id)},"name":${Json.quote(message.name)},"color":${message.color},"key":${Json.quote(message.presence)},"half":${Json.quote(message.half)},"photo":${Json.quote(message.photo?.let(Base64.getEncoder()::encodeToString))}}"""
             is ShareMessage.Tuned -> """{"t":"tuned","on":${if (message.on) 1 else 0}}"""
         }
 
@@ -219,6 +228,16 @@ class ShareTalk(input: InputStream, output: OutputStream, private val secret: St
             "ping" -> ShareMessage.Ping(json.int("id") ?: bad())
             "pong" -> ShareMessage.Pong(json.int("id") ?: bad(), json.long("us") ?: bad())
             "press" -> ShareMessage.Press(TogetherKey.entries.find { it.name == json.text("key") } ?: bad())
+            "card" -> ShareMessage.Card(
+                json.hex("id", 16), json.text("name")?.clean()?.take(24) ?: bad(), json.int("color") ?: bad(), json.hex("key", 64), json.hex("half", 64),
+                json.text("photo")?.let { text ->
+                    try {
+                        Base64.getDecoder().decode(text).takeIf { it.size <= ShareMessage.Card.MOST_PHOTO }
+                    } catch (_: IllegalArgumentException) {
+                        bad()
+                    }
+                },
+            )
             "tuned" -> ShareMessage.Tuned(json.int("on") == 1)
             else -> bad()
         }
@@ -238,6 +257,8 @@ class ShareTalk(input: InputStream, output: OutputStream, private val secret: St
                 json.text("ext").orEmpty().lowercase(), key,
             )
         }
+
+        private fun JsonObject.hex(name: String, length: Int): String = text(name)?.takeIf { it.length == length && it.all { c -> c in '0'..'9' || c in 'a'..'f' } } ?: bad()
 
         private fun JsonObject.number(): Int = int("n")?.takeIf { it >= 0 } ?: bad()
 

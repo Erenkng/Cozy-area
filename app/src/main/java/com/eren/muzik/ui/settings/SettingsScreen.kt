@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.settings
 
+import com.eren.muzik.ui.friends.ProfileCard
 import com.eren.muzik.quick.askForTile
 import com.eren.muzik.quick.TogetherTile
 import com.eren.muzik.quick.DjTile
@@ -123,7 +124,7 @@ enum class SettingsPart(val title: Int, val detail: Int, val icon: Int) {
 
 /** [onExtra] DJ'in ya da sesin sayfasını açar: o ayarlar orada durur. */
 @Composable
-fun SettingsScreen(library: LibraryViewModel, onPart: (SettingsPart) -> Unit, onDj: () -> Unit, onSound: () -> Unit, onBack: () -> Unit) = PageColumn(stringResource(R.string.settings), onBack) {
+fun SettingsScreen(library: LibraryViewModel, onProfile: () -> Unit, onPart: (SettingsPart) -> Unit, onDj: () -> Unit, onSound: () -> Unit, onBack: () -> Unit) = PageColumn(stringResource(R.string.settings), onBack) {
     var query by rememberSaveable { mutableStateOf("") }
     TextField(
         query, { query = it.take(60) }, Modifier.fillMaxWidth().padding(16.dp, 0.dp, 16.dp, 6.dp).snowyCard("ayar ara", 28.dp, 8.dp), placeholder = { Text(stringResource(R.string.settings_search)) },
@@ -133,19 +134,21 @@ fun SettingsScreen(library: LibraryViewModel, onPart: (SettingsPart) -> Unit, on
         colors = TextFieldDefaults.colors(focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent, focusedContainerColor = Color.White.copy(alpha = 0.12f), unfocusedContainerColor = Color.White.copy(alpha = 0.08f)),
     )
     if (query.isNotBlank()) {
-        val texts = SettingsFind.all.map { one -> SettingText(one, stringResource(one.title), stringResource(one.note), stringResource(one.part?.title ?: if (one.page == SettingEntry.Extra.DJ) R.string.dj else R.string.sound_title)) }
+        val texts = SettingsFind.all.map { one -> SettingText(one, stringResource(one.title), stringResource(one.note), stringResource(one.part?.title ?: when (one.page) { SettingEntry.Extra.DJ -> R.string.dj; SettingEntry.Extra.PROFILE -> R.string.profile_title; else -> R.string.sound_title })) }
         val found = remember(query, texts) { SettingsFind.search(query, texts) }
         if (found.isEmpty()) Text(stringResource(R.string.settings_nothing, query.trim()), Modifier.padding(22.dp, 18.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
         else Section(null) {
             found.forEach { hit ->
                 Item(hit.title, hit.place) {
                     SettingsFind.wanted = hit.title
+                    if (hit.entry.page == SettingEntry.Extra.PROFILE) return@Item onProfile()
                     hit.entry.part?.let(onPart) ?: if (hit.entry.page == SettingEntry.Extra.DJ) onDj() else onSound()
                 }
             }
         }
         return@PageColumn
     }
+    ProfileCard(onProfile)
     LibraryCard(library)
     Section(null) {
         SettingsPart.entries.forEach { part ->

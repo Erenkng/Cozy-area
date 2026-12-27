@@ -82,6 +82,12 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) { container.keepLyricsFiles() }
         }
+        // Yakındaki arkadaşı yalnız ekrandayken arar.
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                combine(container.settings.nearFriends, container.settings.welcomed) { on, welcomed -> on && welcomed }.distinctUntilChanged().collectLatest { on -> if (on) container.nearFriends.run() }
+            }
+        }
         // Yanına gelen telefonu yalnız ekrandayken dinler.
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.RESUMED) {

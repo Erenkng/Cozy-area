@@ -364,6 +364,10 @@ class SettingsStore(private val store: DataStore<Preferences>) : DjPrefs {
     val pullPlayer: Flow<Boolean> = read(PULL_PLAYER) { it != false }
     suspend fun setPullPlayer(value: Boolean) { store.edit { it[PULL_PLAYER] = value } }
 
+    /** Yakındaki arkadaşı bulma ve ona görünme. */
+    val nearFriends: Flow<Boolean> = read(NEAR_FRIENDS) { it != false }
+    suspend fun setNearFriends(value: Boolean) { store.edit { it[NEAR_FRIENDS] = value } }
+
     /** Yanına gelen telefonu NFC ile bulma. */
     val nearShare: Flow<Boolean> = read(NEAR_SHARE) { it != false }
     suspend fun setNearShare(value: Boolean) {
@@ -458,6 +462,7 @@ class SettingsStore(private val store: DataStore<Preferences>) : DjPrefs {
         val AUTO_UPDATE = booleanPreferencesKey("auto_update")
         val UPDATE_CHECKED = longPreferencesKey("update_checked_at")
         val SWIPE_MINI = booleanPreferencesKey("swipe_mini")
+        val NEAR_FRIENDS = booleanPreferencesKey("near_friends")
         val PULL_PLAYER = booleanPreferencesKey("pull_player")
         val SCENE = stringPreferencesKey("scene")
         val LIST_ORDERS = stringPreferencesKey("list_orders")
