@@ -28,31 +28,43 @@ import androidx.compose.ui.unit.dp
 import com.eren.muzik.R
 import com.eren.muzik.data.OnlineQuality
 import com.eren.muzik.net.DataSaver
+import com.eren.muzik.settings.BatterySaver
 
-/** Veri tasarrufunun dereceleri: çubuklar ne kadar veri kaldığını gösterir. [mobile] mobil veri için seçilen ses kalitesi. */
+/** Veri tasarrufunun dereceleri. [mobile] mobil veri için seçilen ses kalitesi. */
 @Composable
-internal fun SaverPicker(level: DataSaver, mobile: OnlineQuality, onChoose: (DataSaver) -> Unit) = Column(
-    Modifier.fillMaxWidth().shownWhenFound(stringResource(R.string.saver_title)).background(Color.White.copy(alpha = 0.06f)).padding(14.dp, 16.dp).animateContentSize(), Arrangement.spacedBy(12.dp),
+internal fun SaverPicker(level: DataSaver, mobile: OnlineQuality, onChoose: (DataSaver) -> Unit) =
+    LevelPicker(R.string.saver_title, level.ordinal, level.about, stringResource(R.string.saver_hour, level.quality(mobile).hourMb)) { onChoose(DataSaver.entries[it]) }
+
+/** Pil tasarrufunun dereceleri. [now] şu an geçerli olan: şarjdayken kapalı olabilir. */
+@Composable
+internal fun BatteryPicker(level: BatterySaver, now: BatterySaver, onChoose: (BatterySaver) -> Unit) =
+    LevelPicker(R.string.battery_title, level.ordinal, level.about, if (level != now) stringResource(R.string.battery_charging) else null) { onChoose(BatterySaver.entries[it]) }
+
+/** Kapalı ve dört derece yan yana; çubuklar azaldıkça daha çok kısılır. */
+@Composable
+private fun LevelPicker(title: Int, chosen: Int, about: Int, line: String?, onChoose: (Int) -> Unit) = Column(
+    Modifier.fillMaxWidth().shownWhenFound(stringResource(title)).background(Color.White.copy(alpha = 0.06f)).padding(14.dp, 16.dp).animateContentSize(), Arrangement.spacedBy(12.dp),
 ) {
     Row(Modifier.fillMaxWidth().selectableGroup(), Arrangement.spacedBy(6.dp)) {
-        DataSaver.entries.forEach { one ->
-            val chosen = one == level
+        LEVELS.forEachIndexed { at, name ->
             Column(
-                Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(if (chosen) Color.White else Color.White.copy(alpha = 0.08f))
-                    .selectable(chosen, role = Role.RadioButton) { onChoose(one) }.heightIn(min = 72.dp).padding(2.dp, 10.dp),
+                Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(if (at == chosen) Color.White else Color.White.copy(alpha = 0.08f))
+                    .selectable(at == chosen, role = Role.RadioButton) { onChoose(at) }.heightIn(min = 72.dp).padding(2.dp, 10.dp),
                 Arrangement.spacedBy(8.dp, Alignment.CenterVertically), Alignment.CenterHorizontally,
             ) {
-                val ink = if (chosen) Color.Black else Color.White
+                val ink = if (at == chosen) Color.Black else Color.White
                 Row(Modifier.height(20.dp), Arrangement.spacedBy(3.dp), Alignment.Bottom) {
-                    repeat(DataSaver.entries.size) { i -> Box(Modifier.width(4.dp).height((6 + i * 3.5f).dp).background(ink.copy(alpha = if (i < DataSaver.entries.size - one.ordinal) 1f else 0.22f), CircleShape)) }
+                    repeat(LEVELS.size) { i -> Box(Modifier.width(4.dp).height((6 + i * 3.5f).dp).background(ink.copy(alpha = if (i < LEVELS.size - at) 1f else 0.22f), CircleShape)) }
                 }
-                Text(stringResource(one.label), color = ink, maxLines = 1, style = MaterialTheme.typography.labelMedium)
+                Text(stringResource(name), color = ink, maxLines = 1, style = MaterialTheme.typography.labelMedium)
             }
         }
     }
-    Text(stringResource(level.about), style = MaterialTheme.typography.bodyMedium)
-    Text(stringResource(R.string.saver_hour, level.quality(mobile).hourMb), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+    Text(stringResource(about), style = MaterialTheme.typography.bodyMedium)
+    if (line != null) Text(line, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
 }
+
+private val LEVELS = listOf(R.string.saver_off, R.string.saver_light, R.string.saver_medium, R.string.saver_strong, R.string.saver_most)
 
 /** Bir saatlik ses, megabayt: 160, 128 ve 60 kbps. */
 private val OnlineQuality.hourMb: Int
@@ -62,13 +74,13 @@ private val OnlineQuality.hourMb: Int
         OnlineQuality.LOW -> 27
     }
 
-private val DataSaver.label: Int
+private val BatterySaver.about: Int
     get() = when (this) {
-        DataSaver.OFF -> R.string.saver_off
-        DataSaver.LIGHT -> R.string.saver_light
-        DataSaver.MEDIUM -> R.string.saver_medium
-        DataSaver.STRONG -> R.string.saver_strong
-        DataSaver.MOST -> R.string.saver_most
+        BatterySaver.OFF -> R.string.battery_off_about
+        BatterySaver.LIGHT -> R.string.battery_light_about
+        BatterySaver.MEDIUM -> R.string.battery_medium_about
+        BatterySaver.STRONG -> R.string.battery_strong_about
+        BatterySaver.MOST -> R.string.battery_most_about
     }
 
 private val DataSaver.about: Int

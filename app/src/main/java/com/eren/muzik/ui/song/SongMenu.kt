@@ -1,5 +1,8 @@
 package com.eren.muzik.ui.song
 
+import java.time.format.DateTimeFormatter
+import java.time.ZoneId
+import java.time.Instant
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -38,6 +41,10 @@ class SongMenuActions(
     val select: () -> Unit,
     val neverPlay: () -> Unit,
     val edit: () -> Unit,
+    /** "Şarkı – Sanatçı" panoya. */
+    val copyName: () -> Unit,
+    /** Kapağı yoksa null. */
+    val keepCover: (() -> Unit)?,
     val delete: () -> Unit,
 )
 
@@ -72,6 +79,8 @@ fun SongMenu(target: SongMenuTarget, details: PlayableSong?, downloading: Boolea
                     else SheetLine(R.drawable.ic_close, stringResource(if (details.neverPlay) R.string.allow_play else R.string.never_play), onClick = closing(actions.neverPlay)),
                     if (details == null) null else SheetLine(R.drawable.ic_note, stringResource(R.string.edit_song), onClick = closing(actions.edit)),
                     if (online || details == null || details.missing) null else SheetLine(R.drawable.ic_remove, stringResource(R.string.delete_song), onClick = closing(actions.delete)),
+                    SheetLine(R.drawable.ic_copy, stringResource(R.string.copy_name), onClick = closing(actions.copyName)),
+                    actions.keepCover?.let { SheetLine(R.drawable.ic_image, stringResource(R.string.keep_cover), onClick = closing(it)) },
                     SheetLine(R.drawable.ic_quality, stringResource(R.string.song_facts)) { facts = !facts },
                 ),
                 facts = details?.let { factsOf(it, label?.format) }.orEmpty(),
@@ -87,6 +96,8 @@ fun SongMenu(target: SongMenuTarget, details: PlayableSong?, downloading: Boolea
 @Composable
 private fun factsOf(song: PlayableSong, format: String?): List<Pair<String, String>> {
     val locale = LocalLocale.current.platformLocale
+    val days = DateTimeFormatter.ofPattern("d MMMM yyyy", locale)
+    fun day(at: Long) = days.format(Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault()))
     return listOfNotNull(
         song.album?.let { stringResource(R.string.quality_album) to it },
         format?.let { stringResource(R.string.fact_format) to it },
@@ -94,5 +105,7 @@ private fun factsOf(song: PlayableSong, format: String?): List<Pair<String, Stri
         song.sizeBytes.takeIf { it > 0 }?.let { stringResource(R.string.quality_size) to stringResource(R.string.megabytes, String.format(locale, "%.1f", it / 1_000_000.0)) },
         song.folder.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.quality_folder) to it },
         stringResource(R.string.fact_played) to stringResource(R.string.fact_times, song.playCount),
+        song.lastPlayedAt?.let { stringResource(R.string.fact_last) to day(it) },
+        song.addedAt.takeIf { it > 0 }?.let { stringResource(R.string.fact_added) to day(it) },
     )
 }

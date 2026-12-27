@@ -20,7 +20,6 @@ import com.eren.muzik.ui.components.feeds
 import androidx.compose.ui.graphics.graphicsLayer
 import com.eren.muzik.ui.components.hazeBar
 import androidx.compose.animation.core.animateFloatAsState
-import com.eren.muzik.ui.dj.DjCard
 import com.eren.muzik.ui.components.EmptyState
 import com.eren.muzik.ui.update.UpdateCard
 import com.eren.muzik.data.RecentItem
@@ -153,20 +152,18 @@ fun HomeScreen(
         item("update") { UpdateCard() }
         // Kullanıcının istediği sıra: önce ona seçilenler, mix yapmak aşağıda.
         val (library, yours) = mixes.partition { it.kind.fromLibrary }
-        if (yours.isNotEmpty()) {
-            item("mixes") {
-                ShelfTitle(R.string.for_you)
-                MixShelf(yours, onMix)
-            }
+        // DJ hep rafın ilk kartı; karışım kurulamasa da durur.
+        item("mixes") {
+            ShelfTitle(R.string.for_you)
+            MixShelf(yours, onMix, onDj)
         }
         if (suggestions.picks.isNotEmpty()) {
             item("picks") { PicksShelf(suggestions.picks, viewModel::thumbnail, onOnline, onOnlineMore) }
         }
-        item("dj") {
-            if (yours.isNotEmpty() || suggestions.picks.isNotEmpty()) Spacer(Modifier.height(14.dp))
-            DjCard(onDj)
+        if (shelves.recent.isNotEmpty()) item("map") {
+            Spacer(Modifier.height(14.dp))
+            MapCard(onMap)
         }
-        if (shelves.recent.isNotEmpty()) item("map") { MapCard(onMap) }
         if (fresh.discoveries.isNotEmpty()) {
             item("discoveries") {
                 ShelfTitle(R.string.discover_new)

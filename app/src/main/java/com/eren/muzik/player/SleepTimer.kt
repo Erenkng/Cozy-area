@@ -9,6 +9,9 @@ sealed interface SleepPlan {
     /** [meltMs] sesin eriyeceği son bölüm; sıfırsa yalnız son yarım dakikada kısılır. */
     data class At(val endsAt: Long, val meltMs: Long = 0) : SleepPlan
     data object EndOfSong : SleepPlan
+
+    /** Çalanla birlikte [left] şarkı daha; sonuncusunda [EndOfSong] olur. */
+    data class AfterSongs(val left: Int) : SleepPlan
 }
 
 /**
@@ -45,6 +48,15 @@ class SleepTimer(private val clock: Clock) {
 
     fun atEndOfSong() {
         _plan.value = SleepPlan.EndOfSong
+    }
+
+    fun afterSongs(count: Int) {
+        _plan.value = if (count <= 1) SleepPlan.EndOfSong else SleepPlan.AfterSongs(count)
+    }
+
+    /** Şarkı kendiliğinden bitti; elle geçilen sayılmaz. */
+    fun songEnded() {
+        (_plan.value as? SleepPlan.AfterSongs)?.let { afterSongs(it.left - 1) }
     }
 
     /** Süren sayaca ekler; sayaç yoksa bir şey yapmaz. */

@@ -9,7 +9,7 @@ import androidx.compose.animation.core.tween
 /** Bütün yaylar ve süreler burada (mimari bölüm 8). Sistem animasyonları kapalıysa hepsi 150 ms'lik geçişe döner. */
 object Motion {
     /** false ise sürekli dönen, dalgalanan ve uçan hiçbir şey gösterilmez. */
-    val enabled: Boolean get() = ValueAnimator.areAnimatorsEnabled()
+    val enabled: Boolean get() = Power.saver.transitions && ValueAnimator.areAnimatorsEnabled()
 
     fun <T> fastSpatial(): FiniteAnimationSpec<T> = pick(0.6f, 800f)
     fun <T> defaultSpatial(): FiniteAnimationSpec<T> = pick(0.8f, 380f)

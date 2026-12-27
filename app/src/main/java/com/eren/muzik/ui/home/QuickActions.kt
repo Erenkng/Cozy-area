@@ -7,7 +7,9 @@ import com.eren.muzik.ui.components.snowy
 import com.eren.muzik.ui.components.LocalSnow
 import com.eren.muzik.ui.theme.BrandInk
 import com.eren.muzik.ui.components.Backdrop
-import com.eren.muzik.ui.NavWidth
+import com.eren.muzik.ui.NavCells
+import com.eren.muzik.ui.NavEdge
+import com.eren.muzik.ui.player.MiniMargin
 import com.eren.muzik.ui.NavLift
 import com.eren.muzik.ui.NavHeight
 import androidx.compose.ui.draw.drawBehind
@@ -66,16 +68,12 @@ import com.eren.muzik.ui.gesture.rememberHaptics
 import com.eren.muzik.ui.motion.Motion
 
 /**
- * Hızlı düğme: gezinmenin sağında, ondan ayrık, aynı boyda ve aynı camdan. Dokununca arkası bulanıklaşır, seçenekler
- * yukarı doğru saçılır, düğme beyazlaşıp çarpıya döner. [visible] değilse yerinde küçülüp kaybolur.
+ * Gezinme çubuğunun son hücresindeki artı. Kapalıyken yalnız dokunuşu alır, görüntüsü çubuğundur. Dokununca arkası
+ * bulanıklaşır, seçenekler yukarı doğru saçılır, yerinde beyaz bir çarpı belirir. [visible] değilse yoktur.
  */
 @Composable
 internal fun QuickActions(
-    visible: Boolean, backdrop: Backdrop?, lines: List<SheetLine>,
-    /** Gezinmenin solundaki DJ düğmesi; null ise o sayfada yok. */
-    onDj: (() -> Unit)?,
-    /** DJ çalıyorsa düğme şarkının rengini alır. */
-    djOn: Boolean, accent: () -> Color,
+    visible: Boolean, lines: List<SheetLine>,
 ) {
     var open by remember { mutableStateOf(false) }
     val haptics = rememberHaptics()
@@ -89,8 +87,9 @@ internal fun QuickActions(
         Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.22f)).pointerInput(Unit) { detectTapGestures { open = false } })
     }
     BoxWithConstraints(Modifier.fillMaxSize().navigationBarsPadding().padding(bottom = NavLift), Alignment.BottomEnd) {
-        // Gezinme ortadadır; düğme onun sağ ucundan bir boşluk ötede.
-        val end = ((maxWidth - NavWidth) / 2 - Gap - NavHeight).coerceAtLeast(8.dp)
+        // Beş hücrenin sonuncusunun ortası.
+        val cell = (maxWidth - (MiniMargin + NavEdge) * 2) / NavCells
+        val end = MiniMargin + NavEdge + (cell - NavHeight) / 2
         Column(Modifier.padding(end = end, bottom = NavHeight + 12.dp), Arrangement.spacedBy(8.dp), Alignment.End) {
             lines.forEachIndexed { i, line ->
                 AnimatedVisibility(
@@ -107,32 +106,17 @@ internal fun QuickActions(
                 }
             }
         }
-        AnimatedVisibility(
-            shown && !open && onDj != null, Modifier.align(Alignment.BottomStart).padding(start = end),
-            enter = fadeIn(Motion.defaultEffects()) + scaleIn(Motion.fastSpatial(), 0.4f), exit = fadeOut(Motion.fade()) + scaleOut(Motion.defaultEffects(), 0.4f),
-        ) {
-            val lit by animateFloatAsState(if (djOn) 1f else 0f, Motion.defaultEffects(), label = "dj")
-            val label = stringResource(R.string.dj)
-            val source = remember { MutableInteractionSource() }
-            Box(
-                Modifier.pressScale(source, 0.92f).snowy(15, NavHeight / 2, 7.dp).size(NavHeight).clip(CircleShape).glass(NavHeight / 2, backdrop = backdrop).drawBehind { drawRect(accent(), alpha = lit) }
-                    .clickable(source, null, role = Role.Button) { haptics.click(); snow?.shake(15); onDj?.invoke() }.semantics { contentDescription = label },
-                Alignment.Center,
-            ) { Text(label, Modifier.clearAndSetSemantics { }, Color.White, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.3).sp)) }
-        }
         AnimatedVisibility(shown, Modifier.padding(end = end), enter = fadeIn(Motion.defaultEffects()) + scaleIn(Motion.fastSpatial(), 0.4f), exit = fadeOut(Motion.fade()) + scaleOut(Motion.defaultEffects(), 0.4f)) {
             val ground by animateColorAsState(if (open) Color.White else Color.White.copy(alpha = 0f), Motion.defaultEffects(), label = "zemin")
-            val ink by animateColorAsState(if (open) BrandInk else Color.White, Motion.defaultEffects(), label = "artı")
+            val ink by animateColorAsState(if (open) BrandInk else BrandInk.copy(alpha = 0f), Motion.defaultEffects(), label = "artı")
             val turn by animateFloatAsState(if (open) 45f else 0f, Motion.fastSpatial(), label = "çarpı")
             val label = stringResource(if (open) R.string.dismiss else R.string.quick_actions)
             val source = remember { MutableInteractionSource() }
             Box(
-                Modifier.pressScale(source, 0.92f).snowy(13, NavHeight / 2, 7.dp).size(NavHeight).clip(CircleShape).glass(NavHeight / 2, backdrop = backdrop).drawBehind { drawRect(ground) }
-                    .clickable(source, null, role = Role.Button) { haptics.click(); snow?.shake(13); open = !open }.semantics { contentDescription = label },
+                Modifier.pressScale(source, 0.92f).size(NavHeight).clip(CircleShape).drawBehind { drawRect(ground) }
+                    .clickable(source, null, role = Role.Button) { haptics.click(); snow?.shake(11); open = !open }.semantics { contentDescription = label },
                 Alignment.Center,
             ) { Icon(painterResource(R.drawable.ic_add), null, Modifier.size(28.dp).graphicsLayer { rotationZ = turn }, tint = ink) }
         }
     }
 }
-
-private val Gap = 10.dp

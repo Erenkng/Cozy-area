@@ -1,5 +1,16 @@
 package com.eren.muzik.ui
 
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.material3.Text
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.clickable
+import com.eren.muzik.ui.components.pressScale
+import com.eren.muzik.ui.gesture.rememberHaptics
+import com.eren.muzik.R
 import com.eren.muzik.ui.components.snowy
 import com.eren.muzik.ui.components.LocalSnow
 import androidx.compose.ui.geometry.CornerRadius
@@ -55,8 +66,8 @@ import com.eren.muzik.ui.motion.segment
 import com.eren.muzik.ui.player.PlayerSheetState
 
 /**
- * Alttaki mini oynatıcı ve gezinme. Mini oynatıcı ekranın enince ince bir hap; altında, ortada yüzen cam gezinme durur.
- * Gezinmenin sağındaki ayrık artı düğmesini [com.eren.muzik.ui.home.QuickActions] çizer: açılınca bulanık ekranın üstünde kalmalı.
+ * Alttaki mini oynatıcı ve gezinme: aynı ende iki hap. Gezinme tek parçadır: DJ, üç sekme ve artı. Artının dokunuşunu ve
+ * açılan seçeneklerini [com.eren.muzik.ui.home.QuickActions] taşır: açılınca bulanık ekranın üstünde kalmalı.
  */
 @Composable
 internal fun FloatingBars(
@@ -71,6 +82,12 @@ internal fun FloatingBars(
     /** Çubukların altından geçen sayfa. */
     backdrop: Backdrop?,
     onTab: (Tab) -> Unit,
+    /** DJ sayfasında ve ayarlarda null: hücre yerinde durur, sönüktür. */
+    onDj: (() -> Unit)?,
+    /** DJ çalıyor: çubuğun sol ucundan şarkının renkleri yayılır. */
+    djOn: Boolean,
+    /** DJ sayfası açık. */
+    djHere: Boolean,
     mini: @Composable (Modifier) -> Unit,
 ) {
     val snow = LocalSnow.current
@@ -78,6 +95,8 @@ internal fun FloatingBars(
     val miniGlass = rememberGlass(backdrop = backdrop)
     val navGlass = rememberGlass(backdrop = backdrop)
     val liquid = remember { Liquid() }
+    val djLiquid = remember { Liquid() }
+    val djLight by animateFloatAsState(if (djOn) 1f else 0f, tween(900), label = "dj ışığı")
     val haze = rememberHaze(20.dp, toBottom = true, backdrop)
     val night = MaterialTheme.colorScheme.background
     val inset = WindowInsets.navigationBars
@@ -101,16 +120,20 @@ internal fun FloatingBars(
             // Oynatıcı yükselirken gezinme aşağı çekilir.
             val away = sheet.progress
             val high = NavHeight.toPx()
-            val left = (size.width - NavWidth.toPx()) / 2
+            val left = MiniMargin.toPx()
             val y = size.height - inset.getBottom(this) - NavLift.toPx() - high + away * high
-            navGlass.draw(this, Rect(left, y, left + NavWidth.toPx(), y + high), high / 2, GlassInk, 1f - segment(away, 0f, 0.4f))
+            val nav = Rect(left, y, size.width - left, y + high)
+            val shown = 1f - segment(away, 0f, 0.4f)
+            navGlass.draw(this, nav, high / 2, GlassInk, shown)
+            // DJ çalarken renkler onun köşesinden doğar, sağa doğru eriyip cama döner.
+            if (djLight > 0f && shown > 0f) djLiquid.draw(this, nav, high / 2, colors, clock.value, beat, alpha = 0.95f * djLight * shown, melts = true)
         },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         mini(Modifier.onGloballyPositioned { miniHeight = it.size.height.toFloat() })
         NavigationPill(
-            tab, accent,
-            Modifier.padding(top = 8.dp).navigationBarsPadding().padding(bottom = NavLift).graphicsLayer {
+            tab, accent, onDj, djHere,
+            Modifier.padding(top = 8.dp).navigationBarsPadding().padding(MiniMargin, 0.dp, MiniMargin, NavLift).graphicsLayer {
                 translationY = sheet.progress * size.height
                 alpha = 1f - segment(sheet.progress, 0f, 0.4f)
             }.snowy(11, NavHeight / 2),
@@ -119,20 +142,28 @@ internal fun FloatingBars(
     }
 }
 
-/** Üç sekme, yalnız simge. Seçilenin arkasındaki hap sekmeden sekmeye kayar ve çalan şarkının rengini alır. */
+/** Beş eş hücre: DJ, üç sekme, artı. Seçili sekmenin arkasındaki hap kayar ve çalan şarkının rengini alır. */
 @Composable
-private fun NavigationPill(selected: Tab, accent: () -> Color, modifier: Modifier, onSelect: (Tab) -> Unit) {
+private fun NavigationPill(selected: Tab, accent: () -> Color, onDj: (() -> Unit)?, djHere: Boolean, modifier: Modifier, onSelect: (Tab) -> Unit) {
     val place by animateFloatAsState(Tab.shown.indexOf(selected).coerceAtLeast(0).toFloat(), Motion.defaultSpatial(), label = "seçili sekme")
+    val haptics = rememberHaptics()
     Row(
-        modifier.size(NavWidth, NavHeight).padding(horizontal = NavEdge).drawBehind {
-            val cell = size.width / Tab.shown.size
+        modifier.fillMaxWidth().height(NavHeight).padding(horizontal = NavEdge).drawBehind {
+            val cell = size.width / NavCells
             // Çubuğun yuvarlağıyla eş merkezli: her yandan aynı boşluk.
             val pill = Size(cell, size.height - 2 * NavEdge.toPx())
-            val at = Offset(cell * place, NavEdge.toPx())
-            drawRoundRect(accent(), at, pill, CornerRadius(pill.height / 2))
-            drawRoundRect(Color.White.copy(alpha = 0.10f), at, pill, CornerRadius(pill.height / 2))
+            val at = Offset(cell * (1 + place), NavEdge.toPx())
+            val round = CornerRadius(pill.height / 2)
+            drawRoundRect(accent(), at, pill, round)
+            drawRoundRect(Color.White.copy(alpha = 0.10f), at, pill, round)
         }.selectableGroup(),
     ) {
+        val dj = stringResource(R.string.dj)
+        val source = remember { MutableInteractionSource() }
+        Box(
+            Modifier.weight(1f).fillMaxHeight().pressScale(source, 0.92f).clickable(source, null, onDj != null, role = Role.Button) { haptics.click(); onDj?.invoke() }.semantics { contentDescription = dj },
+            Alignment.Center,
+        ) { Text(dj, Modifier.clearAndSetSemantics { }, Color.White.copy(alpha = if (onDj != null || djHere) 1f else 0.35f), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.3).sp)) }
         Tab.shown.forEach { tab ->
             val on = tab == selected
             val tint by animateColorAsState(if (on) Color.White else Color.White.copy(alpha = 0.78f), Motion.defaultEffects(), label = "sekme rengi")
@@ -142,11 +173,13 @@ private fun NavigationPill(selected: Tab, accent: () -> Color, modifier: Modifie
                 Icon(painterResource(tab.icon), null, Modifier.graphicsLayer { scaleX = scale; scaleY = scale }, tint = tint)
             }
         }
+        // Yalnız görüntüsü; dokunuşu üstündeki hızlı düğmede.
+        Box(Modifier.weight(1f).fillMaxHeight(), Alignment.Center) { Icon(painterResource(R.drawable.ic_add), null, Modifier.size(28.dp), tint = Color.White.copy(alpha = 0.78f)) }
     }
 }
 
-private val NavEdge = 6.dp
-internal val NavWidth = 204.dp
+internal val NavEdge = 6.dp
+internal const val NavCells = 5
 internal val NavHeight = 58.dp
 
 /** Gezinmenin ekranın altındaki çizgiden yüksekliği. */

@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.home
 
+import com.eren.muzik.ui.dj.DjTile
 import com.eren.muzik.ui.components.snowyCard
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.heading
@@ -109,9 +110,10 @@ fun Mix.title(): String = title(LocalResources.current)
 @Composable
 private fun Mix.about(): String = about(LocalResources.current)
 
-/** Sana özel karışımlar: her birinin kendi hareketli kapağı var. */
+/** Sana özel karışımlar: her birinin kendi hareketli kapağı var. [onDj] verilirse rafın başında DJ durur. */
 @Composable
-fun MixShelf(mixes: List<Mix>, onOpen: (String) -> Unit) = LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+fun MixShelf(mixes: List<Mix>, onOpen: (String) -> Unit, onDj: (() -> Unit)? = null) = LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+    if (onDj != null) item("dj") { DjTile(onDj) }
     items(mixes, key = { it.id }) { mix ->
         val face = remember(mix) { mix.songs.takeIf { mix.kind == MixKind.ARTIST }?.firstOrNull { it.artist == mix.name && it.coverKey != null } }
         LiveCard(

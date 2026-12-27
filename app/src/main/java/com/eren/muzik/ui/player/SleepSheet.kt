@@ -1,5 +1,12 @@
 package com.eren.muzik.ui.player
 
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.eren.muzik.ui.components.IconAction
+import com.eren.muzik.core.clockAfter
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.TextButton
@@ -63,10 +70,17 @@ fun SleepSheet(timer: SleepTimer, plan: SleepPlan?, /** Sonunda ses erisin mi? *
             if (plan != null) {
                 val minutes = rememberSleepMinutes(timer, plan)
                 Text(
-                    if (minutes == null) stringResource(R.string.sleep_at_song_end) else stringResource(R.string.sleep_left, minutes),
-                    Modifier.padding(20.dp, 12.dp),
+                    if (minutes != null) stringResource(R.string.sleep_left, minutes)
+                    else (plan as? SleepPlan.AfterSongs)?.let { pluralStringResource(R.plurals.sleep_after, it.left, it.left) } ?: stringResource(R.string.sleep_at_song_end),
+                    Modifier.padding(20.dp, 12.dp, 20.dp, if (minutes == null) 12.dp else 2.dp),
                     style = MaterialTheme.typography.headlineSmall,
                 )
+                timer.remainingMs()?.let { left ->
+                    Text(
+                        stringResource(R.string.sleep_clock, clockAfter(left, System.currentTimeMillis())), Modifier.padding(20.dp, 0.dp, 20.dp, 12.dp), color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
                 Row(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (minutes != null) Button({ timer.extend(15) }) { Text(stringResource(R.string.sleep_extend)) }
                     OutlinedButton({ timer.cancel(); onDismiss() }) { Text(stringResource(R.string.sleep_cancel)) }
@@ -75,7 +89,18 @@ fun SleepSheet(timer: SleepTimer, plan: SleepPlan?, /** Sonunda ses erisin mi? *
             for (minutes in listOf(15, 30, 45, 60)) {
                 Choice(stringResource(R.string.minutes, minutes)) { timer.start(minutes, melts); onDismiss() }
             }
+            // Kendi süresi: beşer dakika.
+            var own by rememberSaveable { mutableIntStateOf(20) }
+            Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(start = 20.dp, end = 12.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
+                Text(stringResource(R.string.minutes, own), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                IconAction(R.drawable.ic_remove, stringResource(R.string.sleep_less), { own = (own - 5).coerceAtLeast(5) })
+                IconAction(R.drawable.ic_add, stringResource(R.string.sleep_more), { own = (own + 5).coerceAtMost(240) })
+                Button({ timer.start(own, melts); onDismiss() }) { Text(stringResource(R.string.sleep_start)) }
+            }
             Choice(stringResource(R.string.end_of_song)) { timer.atEndOfSong(); onDismiss() }
+            Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 20.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+                listOf(2, 3, 5, 10).forEach { count -> FilledTonalButton({ timer.afterSongs(count); onDismiss() }, Modifier.weight(1f), contentPadding = PaddingValues(2.dp)) { Text(pluralStringResource(R.plurals.song_count, count, count), maxLines = 1) } }
+            }
             Column(Modifier.padding(16.dp, 10.dp, 16.dp, 0.dp).clip(RoundedCornerShape(24.dp))) {
                 SwitchItem(stringResource(R.string.sleep_melts), stringResource(R.string.sleep_melts_note), melts, onMelts)
             }

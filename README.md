@@ -1,118 +1,118 @@
 <div align="center">
 
-<img src="docs/readme/logo.webp" width="112" alt="Müzik logosu: yarısı oluklu bir plak">
+<a href="https://github.com/erenkng/cozy-area/releases/latest"><img src="docs/readme/tanitim.webp" width="100%" alt="Müzik: müziğin, kapağının renginde. Üç telefonda çalma listesi, oynatıcı ve ana ekran"></a>
 
-# Müzik
+<br><br>
 
-Telefonundaki müziği çalan Android uygulaması.<br>
-Reklam yok, hesap yok, izleme yok.
+<a href="https://github.com/erenkng/cozy-area/releases/latest"><img src="docs/readme/indir.webp" width="320" alt="Ücretsiz indir, Android 16 ve üstü için"></a>
 
-[**İndir**](https://github.com/erenkng/cozy-area/releases) · [Sorular](#sorular) · [Kendin derle](#nasıl-derlerim)
-
-<img src="docs/readme/ana.webp" width="24%" alt="Ana ekran: kaldığın şarkı, DJ ve sana özel karışımlar"> <img src="docs/readme/oynatici.webp" width="24%" alt="Tam ekran oynatıcı: kapak ekranın kenarlarına kadar"> <img src="docs/readme/sozler.webp" width="24%" alt="Şarkıyla birlikte akan sözler"> <img src="docs/readme/dj.webp" width="24%" alt="DJ ekranı: kapağın renkleriyle aydınlanan zeminde DJ’in sözü">
+**Reklam yok · Hesap yok · İzleme yok · İnternetsiz çalar**
 
 </div>
 
-## Sorular
-
-**Başlarken:** [Bu ne?](#bu-ne) · [Telefonumda çalışır mı?](#telefonumda-çalışır-mı) · [Nasıl kurarım?](#nasıl-kurarım)<br>
-**Dinlerken:** [Uçak modunda çalar mı?](#uçak-modunda-çalar-mı) · [DJ ne yapıyor?](#dj-ne-yapıyor) · [Sözler nereden geliyor?](#sözler-nereden-geliyor) · [Şarkılar neden aynı yükseklikte?](#şarkılar-neden-aynı-yükseklikte-çalıyor) · [Karıştırma nasıl?](#karıştırma-nasıl-çalışıyor)<br>
-**Dosyalar:** [Şarkı indirebilir miyim?](#şarkı-indirebilir-miyim) · [Yanımdakine nasıl gönderirim?](#yanımdakine-nasıl-şarkı-gönderirim) · [Dosyalarımı siler mi?](#dosyalarımı-siler-mi)<br>
-**Cihazlar:** [Tablet ve katlanabilir?](#tablette-ve-katlanabilirde-nasıl-görünür)<br>
-**Gizlilik:** [Dışarı ne gidiyor?](#telefondan-dışarı-ne-gidiyor)<br>
-**Meraklısına:** [Güncelleme](#nasıl-güncellenir) · [Derleme](#nasıl-derlerim) · [Ne denenmedi?](#neler-henüz-denenmedi)
-
----
-
-### Bu ne?
-
-<img align="right" src="docs/readme/kitaplik.webp" width="30%" alt="Kitaplık: beğendiklerin, sanatçılar ve albümler tek listede">
-
-Tek kişinin tek telefonu için yapılmış bir müzik uygulaması. Mağazada yok, olmayacak. Kod burada açık duruyor; işine yararsa sen de kullanabilirsin.
-
-Telefondaki MP3, AAC, Opus ve FLAC dosyalarını bulur, sanatçı ve albüme göre dizer, çalar. Renkleri kendi seçmez, çalan şarkının kapağından alır.
-
-### Telefonumda çalışır mı?
-
-**Android 16** ya da yenisi ve 64 bit ARM işlemci gerekir. Hedef telefon Samsung Galaxy A55. Daha eski Android sürümlerine kurulmaz.
-
-### Nasıl kurarım?
-
-1. [Sürümler](https://github.com/erenkng/cozy-area/releases) sayfasından `muzik-….apk` dosyasını indir.
-2. Dosyayı aç. Android, bu kaynaktan uygulama kurmaya izin isteyecek.
-3. Uygulamayı aç ve müzik iznini ver. Şarkıların kendiliğinden bulunur.
-
-### Uçak modunda çalar mı?
-
-Evet. Telefondaki müzik internet istemez, her yerel ekran açılır ve çalar. İnternet arama, çevrimiçi çalma, indirme, keşif listeleri, söz ve sanatçı bilgisi için kullanılır; hiçbiri çalmayı bekletmez.
-
-<br clear="right">
-
-### DJ ne yapıyor?
-
-<img align="right" src="docs/readme/dj2.webp" width="30%" alt="DJ konuşurken oynatıcı: kapağın yerinde ışık ve büyük yazıyla söylediği söz">
-
-Neyi ne zaman dinlediğine ve neyi atladığına bakar, dörder şarkılık bölümler hazırlar: son günlerde elinden düşmeyenler, aylardır açmadıkların, tek bir sanatçı, bir on yıl ya da hiç duymadığın şarkılar.
-
-- Bölüm başında telefonun kendi Türkçe sesiyle kısa bir söz söyler. Sesi kapatabilirsin.
-- İki şarkıyı üst üste atlarsan havayı kendisi değiştirir.
-- "90'lar", "beğendiklerim" ya da bir sanatçı adı yazıp istekte bulunabilirsin.
-- Dinlediğin şarkının kaç gün sonra yeniden gelebileceğini sen seçersin.
-
-Şarkılar birbirine vuruşu vuruşuna karışarak geçer; tempoları uzaksa yumuşakça. İstersen bunu her listede açabilir ya da kapatabilirsin.
-
-Söylediklerinde yapay zekâ yok: yalnız dinleme geçmişindeki gerçekleri söyler. O geçmiş telefondan çıkmaz.
-
-### Sözler nereden geliyor?
-
-Dosyanın içinde söz varsa oradan, yoksa [LRCLIB](https://lrclib.net)'den. Zamanı bilinen sözler şarkıyla birlikte akar; bir satıra dokununca şarkı oraya gider. Bir kez bulunan söz telefonda kalır, internetsiz okunur.
-
-Başka dildeki sözler telefonda, internetsiz çevrilebilir. Kendi DeepL anahtarını girersen çeviri oradan gelir.
-
-<br clear="right">
-
-### Şarkılar neden aynı yükseklikte çalıyor?
-
-<img align="right" src="docs/readme/ses.webp" width="30%" alt="Ses ayarları: eşit ses, ses zenginleştirme ve ekolayzır">
-
-Eski kayıtlar kısık, yeniler yüksektir. Uygulama her şarkıyı bir kez ölçer ve hepsini aynı yüksekliğe getirir. Albümü sırayla dinlerken şarkıların arasındaki fark korunur.
-
-**Ses zenginleştirme** ayrı bir şey: sıkıştırılmış dosyaların kaybettiği en tiz sesleri, şarkının kendi sesinden yeniden kurar. Kaybolanı geri getirmez, ona yakın bir benzerini üretir. Kayıpsız dosyaya dokunmaz.
-
-İkisi de kapanabilir, dosyaların ikisinde de değişmez.
-
-### Karıştırma nasıl çalışıyor?
-
-- Dokunduğun şarkı çalar, karıştırma açık olsa bile.
-- Listenin dışına çıkmaz ve liste bitmeden aynı şarkıyı tekrar çalmaz.
-- Beş biçimi var: akıllı, tam rastgele, keşfet, sevdiklerin, yeniler.
-
-<br clear="right">
-
-### Şarkı indirebilir miyim?
-
-Evet. Ses, açık kaynaklı [yt-dlp](https://github.com/yt-dlp/yt-dlp) ile telefona iner. Hesap, çerez ya da giriş istemez, kopya korumasını kırmaz. Kendi müzik sunucunu (Navidrome gibi Subsonic uyumlu) ya da web klasörünü de kaynak olarak ekleyebilirsin.
-
-> [!IMPORTANT]
-> Yalnız indirme hakkın olan şeyleri indir: kendi kayıtların, açık lisanslı ya da izin verilmiş müzikler. İndirdiklerinden ve kullandığın sitelerin kurallarına uymaktan sen sorumlusun.
-
-### Yanımdakine nasıl şarkı gönderirim?
-
-İki telefonda da uygulamayı açıp telefonların arkalarını birbirine değdir. NFC ile tanışırlar; olmuyorsa biri kod gösterir, öteki yazar. Dosyalar ikisinin kendi arasında kurduğu Wi-Fi ağından gider; modem ve internet kullanılmaz. Karşı taraf onaylamadan hiçbir şey kaydedilmez.
-
-### Dosyalarımı siler mi?
-
-Kendiliğinden asla. Silmeyi sen istersen Android'in kendi onay penceresi açılır. Düzelttiğin adlar ve kapaklar da dosyaya yazılmaz, uygulamada tutulur.
-
-### Tablette ve katlanabilirde nasıl görünür?
+<br>
 
 <div align="center">
-<img src="docs/readme/katli-ana.webp" width="49%" alt="Açık katlanabilir: solda ana ekran, sağda oynatıcı"> <img src="docs/readme/katli-soz.webp" width="49%" alt="Açık katlanabilir: solda sözler, sağda oynatıcı">
+
+<img src="docs/readme/v1.webp" width="24%" alt="Kapak ne renkse, ekran o renk: tam ekran oynatıcı"> <img src="docs/readme/v2.webp" width="24%" alt="Listeni DJ gibi mixle: iki şarkının dalgaları üst üste"> <img src="docs/readme/v3.webp" width="24%" alt="Plağı parmağınla çevir: dönen plak ve döngü tuşları"> <img src="docs/readme/v4.webp" width="24%" alt="Sözler şarkıyla akar: büyük yazılı sözler">
+
+<img src="docs/readme/v5.webp" width="24%" alt="Yanında bir DJ var: DJ sahnesi ve söylediği söz"> <img src="docs/readme/v6.webp" width="24%" alt="Kitaplığın bir gökyüzü: yıldızların arasından çizilen yol"> <img src="docs/readme/v7.webp" width="24%" alt="Kapağını kendin tasarla: kapak düzenleyici"> <img src="docs/readme/v8.webp" width="24%" alt="Az veri, uzun pil: dört dereceli tasarruf ayarları">
+
 </div>
 
-Dokunulan her şey başparmakların altında: bir köşede sekmeler, ötekinde çalma kadranı. Katlanabilirde hiçbir düğme kıvrımın üstüne gelmez. Yarı açık masaya koyunca üst yarı bakmak, alt yarı dokunmak içindir. Solaklar için kadran yer değiştirir.
+## Bu uygulama hakkında
 
-### Telefondan dışarı ne gidiyor?
+Telefonundaki müziği çalar ve bunu yaparken senin müziğine benzer. Oynatıcı rengini çalan kapaktan alır, sözler şarkıyla akar, DJ neyi sevdiğini bilir. Dinleme geçmişin telefondan çıkmaz.
+
+<table>
+<tr>
+<td width="33%" valign="top">
+
+**Listeni kendin mixle**
+
+Çalma listesinde Mix’i aç. İki şarkının arasına dokun, geçişi dalgaların üstünde kur: on dört efekt, istediğin uzunluk. Dokunmadıklarını uygulama seçer.
+
+</td>
+<td width="33%" valign="top">
+
+**Plağı eline al**
+
+Çalan şarkıyı parmağınla tut, geri çevir, çizik at. Dört vuruştan çeyreğe döngü, kekeleme, yankı ve süzgeç. Her hareketin bir tuşu da var.
+
+</td>
+<td width="33%" valign="top">
+
+**Yanında bir DJ**
+
+Son günlerde dilinden düşmeyenler, aylardır açmadıkların, bir on yıl ya da bir duygu. Arada Türkçe iki laf eder; istersen susturursun.
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+**Akan sözler**
+
+Dosyanın içinden ya da LRCLIB’den gelir, telefonda kalır. Bir satıra dokun, şarkı oraya gitsin. Yabancı sözleri telefonda çevirir.
+
+</td>
+<td valign="top">
+
+**Müziğinin haritası**
+
+Her şarkı bir yıldız: sakinler solda, coşkulular sağda. Parmağınla bir yol çiz, üstündekiler çalma listesi olsun.
+
+</td>
+<td valign="top">
+
+**Bası elinde hisset**
+
+Telefon bas vuruşlarıyla titrer. Kendi titreşim motorunu kendisi ölçer, sesle aynı ana getirir.
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+**Kapağını tasarla**
+
+Resim, yazı, etiket, çıkartma ve hazır desenler. Her katmanın kendi ayarı var.
+
+</td>
+<td valign="top">
+
+**Uykuya dalarken**
+
+Zamanlayıcı biterken müzik kesilmez; ağırlaşır, uzaklaşır ve kaybolur. İstersen üç şarkı sonra durur.
+
+</td>
+<td valign="top">
+
+**Pil ve veri senin**
+
+İkisi için de dört dereceli tasarruf. Son derecede ekran simsiyah olur, internetten yalnız dokunduğun şarkı gelir.
+
+</td>
+</tr>
+</table>
+
+<div align="center">
+<img src="docs/readme/katlanir.webp" width="100%" alt="Açık katlanabilir telefonda ana ekran ve oynatıcı yan yana">
+</div>
+
+### Güzel küçük şeyler
+
+Eşit ses yüksekliği · Ekolayzır ve ses zenginleştirme · Eski MP3 çalar, plak, kaset ve sahne sesleri · Beş çeşit karıştırma · Yan yana iki telefonda birlikte dinleme · Telefonları yaklaştırıp şarkı gönderme · Android Auto · Ana ekran araçları · Kış ve yılbaşı görünümü · Tek dosyalık yedek
+
+## Kurulum
+
+1. [Son sürümden](https://github.com/erenkng/cozy-area/releases/latest) `muzik-….apk` dosyasını indir.
+2. Dosyayı aç, Android’in sorduğu “bu kaynaktan kur” iznini ver.
+3. Müzik iznini ver. Şarkıların kendiliğinden bulunur.
+
+**Android 16** ya da yenisi ve 64 bit ARM işlemci gerekir. Sonraki sürümleri uygulama kendisi bulur, parmak izini ve imzasını denetleyip kurmayı önerir; istemezsen ayarlardan kapatırsın.
+
+## Veri güvenliği
 
 Reklam, analitik ve hata servisi yok. İstatistiklerin ve dinleme geçmişin telefonda kalır. Dışarı, o işe yetecek kadarı gider:
 
@@ -129,11 +129,67 @@ Reklam, analitik ve hata servisi yok. İstatistiklerin ve dinleme geçmişin tel
 
 Sunucular, her internet bağlantısında olduğu gibi IP adresini görür.
 
-### Nasıl güncellenir?
+## Sorular
 
-Uygulama yeni sürümü buradaki sürümler sayfasından kendisi bulur; dosyanın parmak izini ve imzasını denetler. İlk güncellemede senden onay ister. İstemezsen ayarlardan kapat, dosyayı elle kur.
+<details>
+<summary><b>Uçak modunda çalar mı?</b></summary><br>
 
-### Nasıl derlerim?
+Evet. Telefondaki müzik internet istemez, her yerel ekran açılır ve çalar. İnternet arama, çevrimiçi çalma, indirme, keşif listeleri, söz ve sanatçı bilgisi için kullanılır; hiçbiri çalmayı bekletmez.
+
+</details>
+<details>
+<summary><b>Dosyalarımı siler ya da değiştirir mi?</b></summary><br>
+
+Kendiliğinden asla. Silmeyi sen istersen Android’in kendi onay penceresi açılır. Düzelttiğin adlar ve kapaklar dosyaya yazılmaz, uygulamada tutulur.
+
+</details>
+<details>
+<summary><b>Şarkı indirebilir miyim?</b></summary><br>
+
+Evet. Ses, açık kaynaklı [yt-dlp](https://github.com/yt-dlp/yt-dlp) ile telefona iner. Hesap, çerez ya da giriş istemez, kopya korumasını kırmaz. Kendi müzik sunucunu (Navidrome gibi Subsonic uyumlu) ya da web klasörünü de kaynak olarak ekleyebilirsin.
+
+> [!IMPORTANT]
+> Yalnız indirme hakkın olan şeyleri indir: kendi kayıtların, açık lisanslı ya da izin verilmiş müzikler. İndirdiklerinden ve kullandığın sitelerin kurallarına uymaktan sen sorumlusun.
+
+</details>
+<details>
+<summary><b>DJ yapay zekâ mı?</b></summary><br>
+
+Hayır. Yalnız dinleme geçmişindeki gerçekleri söyler ve o geçmiş telefondan çıkmaz. Bölüm başında telefonun Türkçe sesiyle konuşur; sesini kapatabilirsin.
+
+</details>
+<details>
+<summary><b>Karıştırma nasıl çalışıyor?</b></summary><br>
+
+Dokunduğun şarkı çalar, karıştırma açık olsa bile. Listenin dışına çıkmaz ve liste bitmeden aynı şarkıyı tekrar çalmaz.
+
+</details>
+<details>
+<summary><b>Yanımdakine nasıl şarkı gönderirim?</b></summary><br>
+
+İki telefonda da uygulamayı açıp arkalarını birbirine değdir. Olmuyorsa biri kod gösterir, öteki yazar. Dosyalar ikisinin kendi arasında kurduğu Wi-Fi ağından gider; internet kullanılmaz. Karşı taraf onaylamadan hiçbir şey kaydedilmez.
+
+</details>
+<details>
+<summary><b>Neden mağazada yok?</b></summary><br>
+
+Tek kişinin tek telefonu (Samsung Galaxy A55) için yapıldı, mağazaya çıkmayacak. Kod burada açık duruyor; işine yararsa sen de kullan.
+
+</details>
+<details>
+<summary><b>Neler henüz denenmedi?</b></summary><br>
+
+Uygulama bilgisayarda otomatik testlerle deneniyor. Telefonda denenmemiş bölümler var; tam liste [docs/kabul.md](docs/kabul.md) içinde. Bir sorun görürsen [buradan yaz](https://github.com/erenkng/cozy-area/issues).
+
+</details>
+<details>
+<summary><b>Bu görüntüler gerçek mi?</b></summary><br>
+
+Gerçek uygulamanın ekranları, bilgisayarda çekilip telefon çerçevesine yerleştirildi. Şarkılar, sanatçılar ve kapaklar örnek için uydurma. Akan zeminler burada durur, telefonda hareket eder.
+
+</details>
+
+## Geliştiriciler için
 
 Android Studio yeter; JDK ve SDK onunla gelir.
 
@@ -164,15 +220,7 @@ muzik.keystore.password=PAROLAN
 
 </details>
 
-Kararlar [docs/mimari.md](docs/mimari.md), görünüm [docs/tasarim.md](docs/tasarim.md), sıradaki işler [docs/buyuk-guncelleme.md](docs/buyuk-guncelleme.md) içinde.
-
-### Neler henüz denenmedi?
-
-Uygulama bilgisayarda otomatik testlerle deneniyor; telefonda denenmemiş bölümler var: yaklaştırıp paylaşma, otomatik güncelleme, DJ'in sesi ve gerçek bir katlanabilir bunların başında. Tam liste [docs/kabul.md](docs/kabul.md) içinde. Bir sorun görürsen [buradan yaz](https://github.com/erenkng/cozy-area/issues).
-
-### Bu görüntüler gerçek mi?
-
-Gerçek uygulamanın ekranları, bilgisayarda çekildi. Şarkılar, sanatçılar ve kapaklar örnek için uydurma. Arka plandaki renk geçişleri burada sade görünür, telefonda akar.
+Kararlar [docs/mimari.md](docs/mimari.md), görünüm [docs/tasarim.md](docs/tasarim.md), bütün yenilikler [docs/surum-notlari.md](docs/surum-notlari.md) içinde.
 
 ---
 

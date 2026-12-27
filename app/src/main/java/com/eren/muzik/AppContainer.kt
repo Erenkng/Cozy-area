@@ -1,5 +1,9 @@
 package com.eren.muzik
 
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flatMapLatest
+import com.eren.muzik.ui.motion.chargingFlow
+import com.eren.muzik.settings.BatterySaver
 import com.eren.muzik.net.CoverSize
 import com.eren.muzik.net.DataSaver
 import com.eren.muzik.together.TogetherFriends
@@ -189,7 +193,7 @@ class AppContainer(private val context: Context) {
     suspend fun keepFresh() = combine(online, collectionRepo.artists.map { it.isNotEmpty() }) { on, any -> on && any }
         .distinctUntilChanged()
         .collectLatest { ready ->
-            if (!ready || !saving().fillsGaps) return@collectLatest
+            if (!ready || !saving().fillsGaps || !power.value.fillsGaps) return@collectLatest
             // Önce etiket: sanatçısı düzelen şarkının sözü ve fotoğrafı da bulunabilsin.
             settings.onNewIdentity { libraryRepo.forgetTagged() }
             songTagger.complete(if (isMetered()) 15 else 250)
@@ -227,6 +231,14 @@ class AppContainer(private val context: Context) {
     suspend fun saving(): DataSaver = if (isMetered() || settings.dataSaverEverywhere.first()) settings.dataSaver.first() else DataSaver.OFF
 
     private fun isMetered() = context.getSystemService(ConnectivityManager::class.java).isActiveNetworkMetered
+
+    /** Şu an geçerli pil tasarrufu: şarja takılıyken, ayrıca istenmediyse kapalıdır. */
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    val power: StateFlow<BatterySaver> by lazy {
+        combine(settings.batterySaver, settings.batterySaverCharging) { level, always -> level to always }.distinctUntilChanged()
+            .flatMapLatest { (level, always) -> if (level == BatterySaver.OFF || always) flowOf(level) else chargingFlow(context).map { if (it) BatterySaver.OFF else level } }
+            .stateIn(appScope, SharingStarted.Eagerly, BatterySaver.OFF)
+    }
 
     val sleepTimer = SleepTimer(clock)
     val settings = SettingsStore(context.settingsFile)

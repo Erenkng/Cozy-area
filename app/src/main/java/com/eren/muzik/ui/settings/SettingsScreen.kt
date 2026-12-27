@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.settings
 
+import com.eren.muzik.settings.BatterySaver
 import com.eren.muzik.net.DataSaver
 import com.eren.muzik.ui.friends.ProfileCard
 import com.eren.muzik.quick.askForTile
@@ -113,7 +114,7 @@ import kotlinx.coroutines.launch
 enum class SettingsPart(val title: Int, val detail: Int, val icon: Int) {
     LOOK(R.string.settings_look, R.string.part_look, R.drawable.ic_grid),
     WINTER(R.string.settings_winter, R.string.part_winter, R.drawable.ic_snow),
-    PERFORMANCE(R.string.settings_performance, R.string.part_performance, R.drawable.ic_quality),
+    PERFORMANCE(R.string.settings_performance, R.string.part_performance, R.drawable.ic_battery),
     PLAYER(R.string.settings_player, R.string.part_player, R.drawable.ic_play),
     LYRICS(R.string.settings_lyrics, R.string.part_lyrics, R.drawable.ic_lyrics),
     ONLINE(R.string.part_online_title, R.string.part_online, R.drawable.ic_download),
@@ -236,7 +237,14 @@ fun SettingsPartScreen(
             }
         }
         SettingsPart.PERFORMANCE -> {
-            Section(null) {
+            Section(stringResource(R.string.battery_title), R.drawable.ic_battery) {
+                val level by library.batterySaver.collectAsStateWithLifecycle()
+                val now by library.power.collectAsStateWithLifecycle()
+                val charging by library.batterySaverCharging.collectAsStateWithLifecycle()
+                BatteryPicker(level, now, library::setBatterySaver)
+                if (level != BatterySaver.OFF) SwitchItem(stringResource(R.string.battery_always), stringResource(R.string.battery_always_note), charging, library::setBatterySaverCharging)
+            }
+            Section(stringResource(R.string.effects), R.drawable.ic_quality) {
                 val mode by library.effects.collectAsStateWithLifecycle()
                 val frames by library.frames.collectAsStateWithLifecycle()
                 ChoiceItem(
@@ -252,6 +260,8 @@ fun SettingsPartScreen(
                 val step by library.seekStep.collectAsStateWithLifecycle()
                 ChoiceItem(stringResource(R.string.seek_step), SEEK_STEPS, step, { SEEK_LABELS.getValue(it) }, { R.string.seek_step_note }, onChoose = library::setSeekStep)
                 BeatItem(library)
+                val plug by library.plugResumes.collectAsStateWithLifecycle()
+                SwitchItem(stringResource(R.string.plug_resumes), stringResource(R.string.plug_resumes_note), plug, library::setPlugResumes)
                 Item(stringResource(R.string.sound_title), stringResource(R.string.sound_note), onSound)
             }
         }

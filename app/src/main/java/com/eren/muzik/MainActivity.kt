@@ -1,5 +1,8 @@
 package com.eren.muzik
 
+import com.eren.muzik.ui.player.TimeLook
+import com.eren.muzik.ui.player.LocalTimeLook
+import com.eren.muzik.ui.motion.Power
 import com.eren.muzik.quick.QuickAsk
 import com.eren.muzik.ui.FrameWatch
 import android.provider.MediaStore
@@ -69,6 +72,12 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) holdSplash()
         if (savedInstanceState == null) readShared(intent)
         lifecycleScope.launch { container.settings.effects.collect { frames.mode = it } }
+        lifecycleScope.launch {
+            container.power.collect { saver ->
+                Power.saver = saver
+                window.attributes = window.attributes.apply { preferredRefreshRate = saver.frames.toFloat() }
+            }
+        }
         lifecycleScope.launch { frames.report.collect { container.frames.value = it } }
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) { container.keepFresh() }
@@ -108,8 +117,9 @@ class MainActivity : ComponentActivity() {
         val covers = container.coverStore
         setContent {
             MuzikTheme {
-                CompositionLocalProvider(LocalCovers provides CoverFiles(covers::small, covers::large)) {
-                    val library: LibraryViewModel = viewModel()
+                val library: LibraryViewModel = viewModel()
+                val totalTime by library.totalTime.collectAsStateWithLifecycle()
+                CompositionLocalProvider(LocalCovers provides CoverFiles(covers::small, covers::large), LocalTimeLook provides TimeLook(totalTime, library::toggleTotalTime)) {
                     val songs by library.songs.collectAsStateWithLifecycle()
                     val welcomed by container.settings.welcomed.collectAsStateWithLifecycle(null)
                     val newsSeen by container.settings.newsSeen.collectAsStateWithLifecycle(null)

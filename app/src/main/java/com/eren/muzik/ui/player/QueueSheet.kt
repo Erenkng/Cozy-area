@@ -1,5 +1,8 @@
 package com.eren.muzik.ui.player
 
+import androidx.compose.ui.res.pluralStringResource
+import com.eren.muzik.ui.collection.durationText
+import com.eren.muzik.core.clockAfter
 import com.eren.muzik.ui.components.LocalFold
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.ui.graphics.Color
@@ -71,6 +74,8 @@ fun QueueSheet(
     /** Bütün sırayı yeni çalma listesi yapar. */
     onSave: () -> Unit,
     onDismiss: () -> Unit,
+    /** Çalan şarkının kalanı. */
+    leftMs: Long = 0,
 ) {
     val reorder = rememberReorderState(queue.upcoming, key = { it.item.id }, group = { it.item.origin })
     // Satır taşınırken panel ve liste yerinde durur.
@@ -89,6 +94,13 @@ fun QueueSheet(
         }
 
         ShuffleChips(shuffle, onShuffle)
+        if (queue.upcoming.isNotEmpty()) {
+            val whole = leftMs + queue.upcoming.sumOf { it.song.durationMs }
+            Text(
+                listOf(pluralStringResource(R.plurals.queue_left, queue.upcoming.size, queue.upcoming.size), durationText(whole), stringResource(R.string.queue_ends, clockAfter(whole, System.currentTimeMillis()))).joinToString(" · "),
+                Modifier.padding(20.dp, 0.dp, 20.dp, 10.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
+            )
+        }
         FilledTonalButton(onSave, Modifier.fillMaxWidth().padding(16.dp, 0.dp, 16.dp, 6.dp).heightIn(min = 48.dp), shape = CircleShape) {
             Icon(painterResource(R.drawable.ic_playlist_add), null, Modifier.size(20.dp))
             Text(stringResource(R.string.queue_save), Modifier.padding(start = 10.dp))

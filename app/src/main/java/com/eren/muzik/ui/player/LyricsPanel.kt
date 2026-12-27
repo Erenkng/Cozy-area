@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.player
 
+import com.eren.muzik.ui.motion.Power
 import com.eren.muzik.ui.components.WaitingRing
 import com.eren.muzik.translate.TranslationModel
 import androidx.compose.foundation.layout.imePadding
@@ -105,8 +106,9 @@ fun LyricsPanel(view: LyricsView, translation: TranslationView, liveMs: () -> Lo
     val lyrics = saved?.lyrics
     val turkish = saved?.translation?.takeIf { translation.on }
     val screen = LocalView.current
-    DisposableEffect(isPlaying && lyrics != null) {
-        screen.keepScreenOn = isPlaying && lyrics != null
+    val hold = isPlaying && lyrics != null && Power.saver.holdsScreen
+    DisposableEffect(hold) {
+        screen.keepScreenOn = hold
         onDispose { screen.keepScreenOn = false }
     }
     var editing by remember(view.songId) { mutableIntStateOf(-1) }

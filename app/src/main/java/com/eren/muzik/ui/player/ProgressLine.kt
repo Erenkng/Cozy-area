@@ -1,5 +1,10 @@
 package com.eren.muzik.ui.player
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.draw.clip
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.clickable
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import com.eren.muzik.ui.gesture.AxisLock
@@ -150,10 +155,19 @@ fun ProgressLine(
         ) {
             Text(time, Modifier.align(Alignment.CenterStart), style = digits)
             middle()
-            Text("-" + formatTime((durationMs / 1000 - seconds).coerceAtLeast(0) * 1000), Modifier.align(Alignment.CenterEnd), style = digits)
+            val look = LocalTimeLook.current
+            Text(
+                if (look.total) formatTime(durationMs) else "-" + formatTime((durationMs / 1000 - seconds).coerceAtLeast(0) * 1000),
+                Modifier.align(Alignment.CenterEnd).clip(CircleShape).clickable(onClickLabel = stringResource(R.string.time_switch), role = Role.Button, onClick = look.onSwitch), style = digits,
+            )
         }
     }
 }
+
+/** Oynatıcının sağındaki süre: kalan mı, tamamı mı? Dokununca değişir. */
+class TimeLook(val total: Boolean, val onSwitch: () -> Unit)
+
+val LocalTimeLook = staticCompositionLocalOf { TimeLook(false) {} }
 
 fun formatTime(ms: Long): String {
     val seconds = ms / 1000

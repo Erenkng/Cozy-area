@@ -1,5 +1,8 @@
 package com.eren.muzik.ui
 
+import com.eren.muzik.core.songAsText
+import android.content.ClipboardManager
+import android.content.ClipData
 import com.eren.muzik.ui.mix.MixEditScreen
 import com.eren.muzik.ui.deck.DeckScreen
 import com.eren.muzik.ui.sound.BassScreen
@@ -473,6 +476,7 @@ fun AppScreen(
     val pullPlayer by library.pullPlayer.collectAsStateWithLifecycle()
     val swipeRows by library.swipeRows.collectAsStateWithLifecycle()
     val sleepMelts by library.sleepMelts.collectAsStateWithLifecycle()
+    val clipboard = LocalContext.current.getSystemService(ClipboardManager::class.java)
     var barHeight by remember { mutableIntStateOf(0) }
     var held by remember { mutableStateOf<Held?>(null) }
     val depth = remember { Depth() }
@@ -759,6 +763,7 @@ fun AppScreen(
                                                     onDesign = { studio = page.ref.id.toLong() },
                                                     onMixEdit = { from, to -> open(Page.MixEdit(page.ref.id.toLong(), from, to)) },
                                                     onDeck = { open(Page.Deck) },
+                                                    onCopied = { id, title -> tell(resources.getString(R.string.list_copied, title), R.string.open) { open(Page.Collection(CollectionRef(CollectionType.PLAYLIST, id.toString()))) } },
                                                     onSorted = { id, before -> tell(resources.getString(R.string.mix_sorted), R.string.undo) { collections.setMixOrder(id, before) } },
                                                 )
                                             }
@@ -847,7 +852,7 @@ fun AppScreen(
                         val liquidBeat = rememberBeatFlow(player.beatMeter, beatPercent, flows || festive && now.isPlaying, restMs = 24)
                         SideEffect { snow.pulse = { liquidBeat.pulse.floatValue } }
                         FloatingBars(
-                            now.song, tab, accent, liquid, liquidClock, liquidBeat, sheet, backdrop, ::select,
+                            now.song, tab, accent, liquid, liquidClock, liquidBeat, sheet, backdrop, ::select, onDj, djOn, pages.lastOrNull() == Page.Dj.save(),
                             mini = { place ->
                                 AnimatedVisibility(now.song != null, enter = expandVertically(Motion.defaultSpatial()) + fadeIn(Motion.fade())) {
                                     val song = now.song ?: return@AnimatedVisibility
@@ -968,7 +973,7 @@ fun AppScreen(
         val mapText = stringResource(R.string.map_title)
         val togetherText = stringResource(R.string.together_title)
         QuickActions(
-            tablet == null && !selection.active && !sheet.visible, backdrop,
+            tablet == null && !selection.active && !sheet.visible,
             listOf(
                 SheetLine(R.drawable.ic_shuffle, stringResource(R.string.shuffle_everything), onClick = home::shuffleAll),
                 SheetLine(R.drawable.ic_smart, stringResource(R.string.radio_title)) { open(Page.Radio) },
@@ -976,7 +981,6 @@ fun AppScreen(
                 SheetLine(R.drawable.ic_together, togetherText) { open(Page.Together) },
                 SheetLine(R.drawable.ic_share_near, shareText) { open(Page.Share) },
             ),
-            onDj, djOn, accent,
         )
         held?.let { shown ->
             val song = shown.target.song
@@ -1080,6 +1084,11 @@ fun AppScreen(
                     select = { selection.toggle(song.id) },
                     neverPlay = { library.toggleNeverPlay(song.id) },
                     edit = { editing = details },
+                    copyName = {
+                        clipboard.setPrimaryClip(ClipData.newPlainText(null, songAsText(song.title, song.artist)))
+                        haptics.confirm()
+                    },
+                    keepCover = song.coverKey?.takeIf { it.isNotEmpty() }?.let { key -> { library.keepCover(key, song.title) { done -> tell(resources.getString(if (done) R.string.cover_kept else R.string.cover_not_kept)) } } },
                     delete = { details?.let { confirmDelete.launch(IntentSenderRequest.Builder(care.askSong(it.id, it.mediaUri)).build()) } },
                 ),
                 onDismiss = { menu = null },
@@ -1104,6 +1113,7 @@ fun AppScreen(
                     collections.create(name, ids) { id -> tell(resources.getString(R.string.queue_saved, name), R.string.queue_open) { open(Page.Collection(CollectionRef(CollectionType.PLAYLIST, id.toString()))) } }
                 },
                 onDismiss = { queueOpen = false },
+                leftMs = ((now.song?.durationMs ?: 0) - connection.positionMs).coerceAtLeast(0),
             )
         }
     }

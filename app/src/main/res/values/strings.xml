@@ -413,6 +413,45 @@
     <string name="style_rise_about">Bas çekilir, rüzgâr gibi bir ses yükselir, tepede gelen patlar.</string>
     <string name="style_gate_about">Giden vuruşa uyarak açılıp kapanır.</string>
     <string name="style_spin_about">Giden hızla geri sarılır, gelen ardından girer.</string>
+    <string name="plug_resumes">Kulaklık takılınca sürsün</string>
+    <string name="plug_resumes_note">Kulaklık çıktığı için duran müzik, beş dakika içinde geri takarsan kaldığı yerden çalar. Kendin durdurduysan başlamaz.</string>
+    <string name="time_switch">Kalan süre ile toplam süre arasında değiştir</string>
+    <plurals name="sleep_after">
+        <item quantity="one">%1$d şarkı bitince duracak</item>
+        <item quantity="other">%1$d şarkı bitince duracak</item>
+    </plurals>
+    <string name="sleep_clock">Duracağı saat %1$s</string>
+    <string name="sleep_less">Beş dakika azalt</string>
+    <string name="sleep_more">Beş dakika artır</string>
+    <string name="sleep_start">Başlat</string>
+    <plurals name="queue_left">
+        <item quantity="one">Sırada %1$d şarkı</item>
+        <item quantity="other">Sırada %1$d şarkı</item>
+    </plurals>
+    <string name="queue_ends">bitiş %1$s</string>
+    <string name="list_seek">Listede ara</string>
+    <string name="list_seek_none">Bu listede öyle bir şarkı yok.</string>
+    <string name="list_playing">Çalan şarkıya git</string>
+    <string name="list_copy">Kopyasını oluştur</string>
+    <string name="list_copy_name">%1$s, kopya</string>
+    <string name="list_copied">%1$s hazır.</string>
+    <string name="list_share">Şarkı adlarını paylaş</string>
+    <string name="copy_name">Adını kopyala</string>
+    <string name="keep_cover">Kapağı galeriye kaydet</string>
+    <string name="cover_kept">Kapak galeride, Müzik klasöründe.</string>
+    <string name="cover_not_kept">Kapak kaydedilemedi.</string>
+    <string name="fact_last">Son dinleme</string>
+    <string name="fact_added">Eklendi</string>
+    <string name="battery_title">Pil tasarrufu</string>
+    <string name="battery_note">Ekrandaki hareketi ve arkadaki işleri azaltır. Çalan müziğin sesi değişmez.</string>
+    <string name="battery_off_about">Bütün hareketler ve efektler açık.</string>
+    <string name="battery_light_about">Efektler biraz hafif çizilir, zemin müziğin vuruşuyla kabarmaz.</string>
+    <string name="battery_medium_about">Hareketli kapaklar, akan zeminler ve kar durur. Ekran saniyede en çok 60 kare tazelenir.</string>
+    <string name="battery_strong_about">Sayfa geçişleri sadeleşir. Şarkılar birbirine karışmaz, bas titremez, sözler açıkken ekran kendiliğinden kapanabilir.</string>
+    <string name="battery_most_about">Zemin simsiyah olur, siyah nokta bu ekranda ışık harcamaz. Eksik kapak, söz ve sanatçı bilgisi de aranmaz.</string>
+    <string name="battery_charging">Telefon şarjda, tasarruf şimdilik bekliyor</string>
+    <string name="battery_always">Şarjdayken de uygula</string>
+    <string name="battery_always_note">Kapalıyken telefonu şarja takınca hareketler geri gelir.</string>
     <string name="saver_title">Veri tasarrufu</string>
     <string name="saver_note">İnternetten gelen sesi ve kapakları küçültür. Telefondaki müzik etkilenmez.</string>
     <string name="saver_off">Kapalı</string>
@@ -500,6 +539,13 @@
     <string name="ready_line_force">Çizginin gücü</string>
     <string name="ready_speck_force">Parçacığın gücü</string>
     <string name="ready_hue">Renk tonu</string>
+    <string name="news_touches">Uzun pil, küçük dokunuşlar.</string>
+    <string name="news_touches_text">Dört dereceli pil tasarrufu ve her gün işine yarayacak on dört küçük yenilik.</string>
+    <string-array name="news_touches_points">
+        <item>Pil tasarrufu|Ayarlar, Pil ve performans. Şarja takınca kendiliğinden bekler.</item>
+        <item>Kulaklık takılınca sürer|Kulaklık çıkınca duran müzik, geri takınca kaldığı yerden çalar.</item>
+        <item>Listede ara, çalana git|Uzun listelerde iki yeni düğme. Uyku sayacı da artık şarkı sayabiliyor.</item>
+    </string-array>
     <string name="news_list_mix">Listeni kendin mixle.</string>
     <string name="news_list_mix_text">Çalma listesinde Mix’i aç. Her iki şarkının arasında bir bağ belirir; dokun, geçişi dalgaların üstünde kur.</string>
     <string-array name="news_list_mix_points">
@@ -1073,8 +1119,8 @@
     <string name="gift_tomorrow">Yarın kutuda başka bir şarkı var.</string>
     <string name="news_winter">Yılbaşı geldi.</string>
     <string name="news_winter_text">Kar yağar, ışıklar müzikle parlar, ağacın altında her gün bir hediye bekler. Gece yarısı ekrana bak. Kapatmak istersen: Ayarlar, Kış ve yılbaşı.</string>
-    <string name="settings_performance">Performans</string>
-    <string name="part_performance">Görsel efektlerin ağırlığı</string>
+    <string name="settings_performance">Pil ve performans</string>
+    <string name="part_performance">Pil tasarrufu, görsel efektler</string>
     <string name="effects">Görsel efektler</string>
     <string name="effects_auto">Otomatik</string>
     <string name="effects_auto_detail">Akıcılığa ve ısınmaya bakıp kendisi seçer. Önerilen.</string>
@@ -1085,7 +1131,7 @@
     <string name="effects_light">Hafif</string>
     <string name="effects_light_detail">Bütün efektler yerinde kalır, daha az işle çizilir. Isınan ya da takılan telefon için.</string>
     <string name="effects_now">şu an %1$s</string>
-    <string name="effects_note">Hiçbir animasyon kapanmaz. Kaydırma ve sayfa geçişleri her seçimde ekranın hızında kalır; değişen, arkada akan renklerin ne kadar sık ve ne kadar ince çizildiğidir.</string>
+    <string name="effects_note">Bu seçim hiçbir animasyonu kapatmaz. Kaydırma ve sayfa geçişleri her seçimde ekranın hızında kalır; değişen, arkada akan renklerin ne kadar sık ve ne kadar ince çizildiğidir.</string>
     <string name="effects_frames">Son saniyelerde karelerin %%%1$d kadarı zamanında çizildi.</string>
     <string name="snow_winter">Kışın</string>
     <string name="snow_always">Hep</string>

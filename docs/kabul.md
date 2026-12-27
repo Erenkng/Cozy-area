@@ -421,3 +421,14 @@ Gerçek parmak olaylarıyla, önce eski sonra yeni kodda denendi.
 
 - Denenemedi: Deezer ve Apple’ın 1400 piksellik kapağı gerçekten verip vermediği (bu makineden sunucularına çıkılmıyor). Vermezlerse eski boy iner.
 - Denenmedi, yalnız telefonda anlaşılır: plağın parmağı izlemesi ve gecikmesi, geçişlerin kulağa gelişi, sayfadan çıkınca şarkının kesintisiz sürmesi.
+
+## 0.42.0: pil tasarrufu (27.12.2026)
+
+| Ölçüt | Sonuç |
+| --- | --- |
+| Her derece öncekinden az şeyi açık bırakır, kapalı hiçbir şeye dokunmaz | Geçti (birim test) |
+| Tasarruf efektleri ağırlaştırmaz, kapanınca kullanıcının seçimi geri gelir | Geçti (birim test) |
+| Kulaklık geri takılınca müzik yalnız o yüzden durduysa ve beş dakika geçmediyse sürer | Geçti (birim test) |
+| Uyku sayacı kendiliğinden biten şarkıları sayar, süre sayacına karışmaz | Geçti (birim test) |
+
+- Denenmedi, yalnız telefonda anlaşılır: derecelerin pile gerçek etkisi, ekranın 60 kareye inmesi, şarja takınca hareketlerin geri gelmesi, gerçek kulaklıkla çıkarıp takma, sesin yumuşak açılması, kapağın galeride görünmesi.

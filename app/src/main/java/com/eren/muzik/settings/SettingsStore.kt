@@ -152,6 +152,33 @@ class SettingsStore(private val store: DataStore<Preferences>) : DjPrefs {
         store.edit { it[TRANSLATION_METHOD] = TRANSLATION_VERSION }
     }
 
+    /** Kulaklık çıkınca duran müzik, geri takılınca sürsün mü? */
+    val plugResumes: Flow<Boolean> = read(PLUG_RESUMES) { it != false }
+
+    suspend fun setPlugResumes(value: Boolean) {
+        store.edit { it[PLUG_RESUMES] = value }
+    }
+
+    /** Oynatıcının sağındaki süre: kalan yerine şarkının tamamı. */
+    val totalTime: Flow<Boolean> = read(TOTAL_TIME) { it == true }
+
+    suspend fun setTotalTime(value: Boolean) {
+        store.edit { it[TOTAL_TIME] = value }
+    }
+
+    /** Pil tasarrufu; [batterySaverCharging] değilse şarja takılınca durur. */
+    val batterySaver: Flow<BatterySaver> = read(BATTERY_SAVER, BatterySaver::of)
+
+    suspend fun setBatterySaver(value: BatterySaver) {
+        store.edit { it[BATTERY_SAVER] = value.name }
+    }
+
+    val batterySaverCharging: Flow<Boolean> = read(BATTERY_SAVER_ALL) { it == true }
+
+    suspend fun setBatterySaverCharging(value: Boolean) {
+        store.edit { it[BATTERY_SAVER_ALL] = value }
+    }
+
     /** Veri tasarrufu; [dataSaverEverywhere] değilse yalnız mobil veride. */
     val dataSaver: Flow<DataSaver> = read(DATA_SAVER, DataSaver::of)
 
@@ -461,6 +488,10 @@ class SettingsStore(private val store: DataStore<Preferences>) : DjPrefs {
         val COVER_TOUCH = booleanPreferencesKey("cover_touch")
         val MAP_TOUCH = booleanPreferencesKey("map_touch")
         val BASS = stringPreferencesKey("bass")
+        val PLUG_RESUMES = booleanPreferencesKey("plug_resumes")
+        val TOTAL_TIME = booleanPreferencesKey("total_time")
+        val BATTERY_SAVER = stringPreferencesKey("battery_saver")
+        val BATTERY_SAVER_ALL = booleanPreferencesKey("battery_saver_all")
         val DATA_SAVER = stringPreferencesKey("data_saver")
         val DATA_SAVER_ALL = booleanPreferencesKey("data_saver_all")
         val DECK_TOUCH = booleanPreferencesKey("deck_touch")
@@ -492,7 +523,7 @@ class SettingsStore(private val store: DataStore<Preferences>) : DjPrefs {
 
         /** Yedeklenen ayarlar ve türleri. */
         val PORTABLE = mapOf(
-            "song_sort" to String::class, "wifi_quality" to String::class, "mobile_quality" to String::class, "shuffle_mode" to String::class, "swipe_rows" to Boolean::class, "cover_touch" to Boolean::class, "map_touch" to Boolean::class, "bass" to String::class, "sleep_melts" to Boolean::class, "deck_touch" to Boolean::class, "data_saver" to String::class, "data_saver_all" to Boolean::class,
+            "song_sort" to String::class, "wifi_quality" to String::class, "mobile_quality" to String::class, "shuffle_mode" to String::class, "swipe_rows" to Boolean::class, "cover_touch" to Boolean::class, "map_touch" to Boolean::class, "bass" to String::class, "sleep_melts" to Boolean::class, "deck_touch" to Boolean::class, "plug_resumes" to Boolean::class, "total_time" to Boolean::class, "battery_saver" to String::class, "battery_saver_all" to Boolean::class, "data_saver" to String::class, "data_saver_all" to Boolean::class,
             "library_grid" to Boolean::class, "library_by_name" to Boolean::class, "complete_tags" to Boolean::class,
             "beat_percent_2" to Int::class, "translation_first" to Boolean::class, "translate_lyrics" to Boolean::class, "download_quality" to String::class, "download_wifi_only" to Boolean::class,
             "translation_model" to String::class, "left_handed" to Boolean::class, "find_lyrics" to Boolean::class, "lyric_line" to Boolean::class, "auto_update" to Boolean::class, "near_share" to Boolean::class,

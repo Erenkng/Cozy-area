@@ -1,5 +1,7 @@
 package com.eren.muzik.ui.player
 
+import androidx.compose.foundation.background
+import com.eren.muzik.ui.motion.Power
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import com.eren.muzik.ui.motion.coarse
@@ -52,6 +54,7 @@ import androidx.compose.ui.layout.layout
  */
 @Composable
 internal fun LiquidGround(colors: List<State<Color>>, /** Renklerin sahibi: patlama yalnız bu değişince olur. */ song: Any?, clock: State<Float>, beat: BeatFlow, amount: () -> Float) {
+    if (Power.saver.black) return Spacer(Modifier.fillMaxSize().graphicsLayer { alpha = amount() }.background(Color.Black))
     val liquid = remember { Liquid() }
     val mixing = LocalMixing.current
     val shift = remember { LiquidShift(colors.map { it.value }) }
@@ -140,7 +143,7 @@ internal class BeatFlow {
 internal fun rememberBeatFlow(meter: BeatMeter, percent: Int, running: Boolean, restMs: Long = 0): BeatFlow {
     val flow = remember { BeatFlow() }
     val depth = LocalDepth.current
-    val on = running && percent > 0 && Motion.enabled
+    val on = running && percent > 0 && Motion.enabled && Power.saver.beats
     DisposableEffect(on) {
         if (on) meter.use()
         onDispose { if (on) meter.release() }

@@ -1,5 +1,10 @@
 package com.eren.muzik.library
 
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
+import android.os.Environment
+import android.provider.MediaStore
+import android.content.ContentValues
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -21,6 +26,29 @@ class CoverStore(private val context: Context) : CoverMaker {
 
     /** Saklanan büyük kapağın kısa kenarı, piksel; dosya yoksa 0. */
     fun side(key: String): Int = BitmapFactory.Options().apply { inJustDecodeBounds = true }.also { BitmapFactory.decodeFile(large(key).path, it) }.let { minOf(it.outWidth, it.outHeight).coerceAtLeast(0) }
+
+    /** Büyük kapağı galeriye, Resimler/Müzik klasörüne kopyalar. */
+    suspend fun keepInGallery(key: String, name: String): Boolean = withContext(Dispatchers.IO) {
+        val file = large(key)
+        if (!file.isFile) return@withContext false
+        val images = context.contentResolver
+        val row = ContentValues().apply {
+            put(MediaStore.Images.Media.DISPLAY_NAME, name.replace(Regex("[\\\\/:*?\"<>|]"), " ").trim().take(80).ifEmpty { "Kapak" } + ".jpg")
+            put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
+            put(MediaStore.Images.Media.RELATIVE_PATH, "${Environment.DIRECTORY_PICTURES}/Müzik")
+            put(MediaStore.Images.Media.IS_PENDING, 1)
+        }
+        val uri = images.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, row) ?: return@withContext false
+        try {
+            images.openOutputStream(uri)?.use { out -> file.inputStream().use { it.copyTo(out) } } ?: throw IOException()
+            images.update(uri, ContentValues().apply { put(MediaStore.Images.Media.IS_PENDING, 0) }, null, null)
+            true
+        } catch (_: IOException) {
+            // Yarım kalan kayıt galeride boş görünmesin.
+            images.delete(uri, null, null)
+            false
+        }
+    }
 
     /** Ekranda kötü duran kapak: küçük, kare değil ya da çevresi düz renkli çerçeve (YouTube resmi). */
     fun isPoor(key: String): Boolean {

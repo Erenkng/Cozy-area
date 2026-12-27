@@ -1,5 +1,8 @@
 package com.eren.muzik.ui.onboarding
 
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.translate
 import com.eren.muzik.ui.components.paint
@@ -154,6 +157,7 @@ internal fun Art(covers: List<SongListItem>, index: Int, modifier: Modifier, cor
 /** Yeniliğin canlı örneği. */
 @Composable
 internal fun NewsShow(item: News, covers: List<SongListItem>) = when (item) {
+    News.TOUCHES -> BatteryShow()
     News.LIST_MIX -> ListMixShow()
     News.BASS -> BassShow()
     News.MAP -> MapShow()
@@ -241,6 +245,73 @@ private fun SceneShow() = BoxWithConstraints(Modifier.fillMaxSize()) {
             }
         }
         Text(stringResource(scenes[on].label), Modifier.padding(top = 10.dp), Color.White, style = MaterialTheme.typography.titleLarge)
+    }
+}
+
+/** Yan yatmış pil: içi canlı yeşille dolar, yüzeyi dalgalanır, kabarcıklar yükselir; ortasında şimşek. */
+@Composable
+private fun BatteryShow() {
+    val time = clock(8)
+    Canvas(Modifier.fillMaxSize()) {
+        val t = time.value % 8f
+        val fill = (t / 2.4f).coerceAtMost(1f).let { 1 - (1 - it) * (1 - it) * (1 - it) }
+        val line = 5.dp.toPx()
+        val gap = 7.dp.toPx()
+        val tip = 12.dp.toPx()
+        val body = Size(minOf(size.width - 96.dp.toPx(), 256.dp.toPx()), 136.dp.toPx())
+        val at = Offset((size.width - body.width - tip) / 2, size.height * 0.30f - body.height / 2)
+        val round = 38.dp.toPx()
+        val green = Color(0xFF63E08A)
+        val mint = Color(0xFFB9FFCB)
+        drawCircle(Brush.radialGradient(listOf(green.copy(alpha = 0.34f * fill), Color.Transparent), at + Offset(body.width / 2, body.height / 2), body.width * 0.78f), body.width * 0.78f, at + Offset(body.width / 2, body.height / 2))
+        // Çerçeve ve ucu: aynı kalınlık, aynı renk, birbirine değmeden.
+        val shell = Color.White.copy(alpha = 0.92f)
+        drawRoundRect(shell, at + Offset(line / 2, line / 2), Size(body.width - line, body.height - line), CornerRadius(round - line / 2), style = Stroke(line))
+        drawArc(shell, -90f, 180f, true, Offset(at.x + body.width + 5.dp.toPx() - tip, at.y + body.height / 2 - 21.dp.toPx()), Size(tip * 2, 42.dp.toPx()))
+        val inside = line + gap
+        val left = at.x + inside
+        val top = at.y + inside
+        val room = Size(body.width - 2 * inside, body.height - 2 * inside)
+        val hole = Path().apply { addRoundRect(RoundRect(left, top, left + room.width, top + room.height, CornerRadius(round - inside))) }
+        clipPath(hole) {
+            drawRect(Color.White.copy(alpha = 0.07f), Offset(left, top), room)
+            for (layer in 0..1) {
+                val edge = left + room.width * (0.06f + 0.86f * fill) - layer * 9.dp.toPx()
+                val wave = Path().apply {
+                    moveTo(left, top)
+                    var y = 0f
+                    while (y <= room.height) {
+                        lineTo(edge + 8.dp.toPx() * sin(y / room.height * 6.2832f + t * 6.2832f / 8f * (if (layer == 0) 4 else -5) + layer * 1.4f), top + y)
+                        y += 3f
+                    }
+                    lineTo(left, top + room.height)
+                    close()
+                }
+                if (layer == 0) drawPath(wave, green, alpha = 0.45f) else drawPath(wave, Brush.verticalGradient(listOf(mint, green, Color(0xFF2FB56A)), top, top + room.height))
+            }
+            for (i in 0..8) {
+                val rise = (t / 8f * (2 + i % 3) + i * 0.37f) % 1f
+                val x = left + room.width * (0.10f + 0.78f * ((i * 0.618f) % 1f)) * fill
+                drawCircle(Color.White, (2.2f + i % 3).dp.toPx(), Offset(x + 4.dp.toPx() * sin(rise * 9f + i), top + room.height * (1.05f - 1.1f * rise)), alpha = 0.5f * sin(rise * 3.1416f) * fill)
+            }
+        }
+        // Şimşek dolunca yerine oturur.
+        val pop = ((t - 1.7f) / 0.5f).coerceIn(0f, 1f).let { 1 - (1 - it) * (1 - it) }
+        if (pop > 0f) scale(0.6f + 0.4f * pop, at + Offset(body.width / 2, body.height / 2)) {
+            val u = 30.dp.toPx()
+            val c = at + Offset(body.width / 2, body.height / 2)
+            val bolt = Path().apply {
+                moveTo(c.x + 0.22f * u, c.y - 1.15f * u)
+                lineTo(c.x - 0.72f * u, c.y + 0.16f * u)
+                lineTo(c.x - 0.06f * u, c.y + 0.16f * u)
+                lineTo(c.x - 0.22f * u, c.y + 1.15f * u)
+                lineTo(c.x + 0.72f * u, c.y - 0.16f * u)
+                lineTo(c.x + 0.06f * u, c.y - 0.16f * u)
+                close()
+            }
+            drawPath(bolt, Color.White, alpha = pop, style = Stroke(6.dp.toPx(), join = StrokeJoin.Round))
+            drawPath(bolt, Color.White, alpha = pop)
+        }
     }
 }
 

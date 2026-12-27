@@ -1,5 +1,23 @@
 Android 16 ya da yenisi, 64 bit ARM telefon ve tablet için.
 
+- **Ana sayfa (0.42.0):** DJ artık Sana özel’in ilk kartı, kendine özgü dalgalı zeminiyle. Müzik haritası Senin için seçtiklerimiz’in altında.
+- **Tek çubuk (0.42.0):** DJ, sekmeler ve artı düğmesi artık ayrı parçalar değil, mini oynatıcıyla aynı ende tek bir çubuk. DJ çalarken onun köşesinden şarkının renkleri yayılır.
+- **On dört küçük dokunuş (0.42.0):**
+  - Kulaklık çıkınca duran müzik, geri takınca sürer.
+  - Müziği sürdürünce ses yumuşak açılır.
+  - Uyku sayacına kendi süreni yaz.
+  - Uyku sayacı 2, 3, 5 ya da 10 şarkı sonra durabilir.
+  - Uyku panelinde müziğin duracağı saat yazar.
+  - Sırada kaç şarkı, ne kadar süre kaldığı ve biteceği saat yazar.
+  - Listede ara.
+  - Listede çalan şarkıya git.
+  - Listenin kopyasını oluştur.
+  - Listedeki şarkı adlarını yazı olarak paylaş.
+  - Şarkının adını kopyala.
+  - Kapağı galeriye kaydet.
+  - Oynatıcıda kalan süreye dokununca toplam süre görünür.
+  - Şarkı bilgisinde son dinleme ve eklenme günü.
+- **Pil tasarrufu (0.42.0):** Ayarlar, Pil ve performans. Az, Orta, Çok, En çok: derece arttıkça hareketli kapaklar, akan zeminler, geçişler ve arkadaki işler azalır; son derecede zemin simsiyah olur. Şarja takınca kendiliğinden bekler. Çalan müziğin sesi değişmez.
 - **Veri tasarrufu (0.41.0):** Ayarlar, Çevrimiçi. Az, Orta, Çok, En çok: derece arttıkça ses kalitesi, kapak boyu ve arka plandaki indirmeler azalır. Yalnız mobil veride çalışır, istersen Wi-Fi’de de. Telefondaki müzik etkilenmez.
 - **Net kapaklar (0.41.0):** çevrimiçi şarkıların ve rafların kapakları daha büyük iner. 700 pikselden küçük kalmış eski kapaklar Wi-Fi’deyken kendiliğinden yenilenir.
 - **Ana sayfa ve kapaklar (0.41.0):** Sana özel ve Senin için seçtiklerimiz en üstte, Mix yap ve son mixlerin aşağıda. Sana özel listeler ve mix’ler eski hareketli kapaklarına döndü. Hazır desenler artık yalnız kendi kapağını tasarlarken.
