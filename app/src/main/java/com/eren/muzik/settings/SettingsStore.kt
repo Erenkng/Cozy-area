@@ -434,6 +434,13 @@ class SettingsStore(private val store: DataStore<Preferences>) : DjPrefs {
     /** Kitaplıktaki çalma listelerinin dizilişi ve elle dizilen kimlikler. */
     val shelfSort: Flow<ShelfSort> = read(SHELF_SORT) { name -> ShelfSort.entries.find { it.name == name } ?: ShelfSort.RECENT }
     suspend fun setShelfSort(sort: ShelfSort) { store.edit { it[SHELF_SORT] = sort.name } }
+    /** Bütün şarkıların elle dizilmiş sırası; dizilmediyse boş. */
+    val songOwn: Flow<List<Long>> = read(SONG_OWN) { it?.split(',')?.mapNotNull(String::toLongOrNull).orEmpty() }
+
+    suspend fun setSongOwn(ids: List<Long>) {
+        store.edit { it[SONG_OWN] = ids.joinToString(",") }
+    }
+
     val shelfOwn: Flow<List<String>> = read(SHELF_OWN) { it?.split(',').orEmpty() }
     suspend fun setShelfOwn(ids: List<String>) { store.edit { it[SHELF_OWN] = ids.joinToString(",") } }
 
@@ -557,6 +564,7 @@ class SettingsStore(private val store: DataStore<Preferences>) : DjPrefs {
         val LIST_ORDERS = stringPreferencesKey("list_orders")
         val SHELF_SORT = stringPreferencesKey("shelf_sort")
         val SHELF_OWN = stringPreferencesKey("shelf_own")
+        val SONG_OWN = stringPreferencesKey("song_own")
         val NEAR_SHARE = booleanPreferencesKey("near_share")
         val WELCOMED = booleanPreferencesKey("welcomed")
         val NEWS_SEEN = intPreferencesKey("news_seen")

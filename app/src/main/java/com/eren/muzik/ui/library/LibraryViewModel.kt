@@ -73,8 +73,8 @@ class LibraryViewModel(private val app: Application) : AndroidViewModel(app) {
     val benchmark: StateFlow<BenchmarkState> = _benchmark
 
     /** null: veritabanı henüz okunmadı. */
-    val songs: StateFlow<SortedSongs?> = combine(container.libraryRepo.songs(""), container.settings.songSort) { songs, sort ->
-        val sorted = sort.apply(songs)
+    val songs: StateFlow<SortedSongs?> = combine(container.libraryRepo.songs(""), container.settings.songSort, container.settings.songOwn) { songs, sort, own ->
+        val sorted = sort.apply(songs, own)
         SortedSongs(sorted, sort, sort.letters(sorted))
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
@@ -441,7 +441,15 @@ class LibraryViewModel(private val app: Application) : AndroidViewModel(app) {
     }
 
     fun setSort(sort: SongSort) {
-        viewModelScope.launch { container.settings.setSongSort(sort) }
+        viewModelScope.launch {
+            // İlk kez: o an görünen dizilişten başlanır.
+            if (sort == SongSort.OWN && container.settings.songOwn.first().isEmpty()) container.settings.setSongOwn(songs.value?.songs.orEmpty().map { it.id })
+            container.settings.setSongSort(sort)
+        }
+    }
+
+    fun setOwnOrder(ids: List<Long>) {
+        viewModelScope.launch { container.settings.setSongOwn(ids) }
     }
 
     fun setQuery(text: String) {

@@ -32,6 +32,13 @@ class SongSortTest {
     }
 
     @Test
+    fun `ozel sirada dizilen yerinde durur, yeni gelen basta`() {
+        val songs = listOf(song(1, "a", added = 1), song(2, "b", added = 2), song(3, "c", added = 3), song(4, "d", added = 4), song(5, "e", added = 5))
+        assertEquals(listOf("e", "d", "c", "a", "b"), SongSort.OWN.apply(songs, listOf(3, 99, 1, 2)).map { it.title })
+        assertEquals(emptyList<Pair<String, Int>>(), SongSort.OWN.letters(songs))
+    }
+
+    @Test
     fun `harf cubugu her harfin ilk yerini verir`() {
         val songs = SongSort.TITLE.apply(listOf("ışık", "Irmak", "inci", "1 Mayıs", "Ada").mapIndexed { i, t -> song(i.toLong(), t) })
         assertEquals(listOf("#" to 0, "A" to 1, "I" to 2, "İ" to 4), SongSort.TITLE.letters(songs))

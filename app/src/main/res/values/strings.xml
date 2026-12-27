@@ -122,6 +122,8 @@
     <string name="sort_title">Ada göre</string>
     <string name="sort_artist">Sanatçıya göre</string>
     <string name="sort_added">Son eklenen</string>
+    <string name="songs_arrange">Diz</string>
+    <string name="move_top">%1$s en üste</string>
     <string name="sort_played">En çok çalınan</string>
     <!-- Sanatçı sayfası -->
     <string name="artist_most_played">En çok dinlediklerin</string>

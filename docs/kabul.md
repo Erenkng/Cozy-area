@@ -451,6 +451,7 @@ Gerçek parmak olaylarıyla, önce eski sonra yeni kodda denendi.
 | Eskiden öyle girmiş albümler sonraki taramada kalkar | Geçti (birim test) |
 | Birleştirme, listeye toplama ve geri alma | Geçti (ekran denemesi, gerçek veritabanı) |
 | YouTube listesinde dokunulan şarkı indirmeden sıraya girip çalmaya geçer, liste ardından gelir | Geçti (ekran denemesi; ses ve ağ denenemedi) |
+| Bütün şarkılarda özel sıra: dizilen yerinde durur, yeni gelen başta | Geçti (birim test, ekran denemesi) |
 | Bağlanırken basılan "Gönder" bir kez gider | Geçti (birim test; düzeltmeden önce kalıyordu) |
 
 - Denenemedi: telefondaki gerçek dosyaların etiketini okuma.
