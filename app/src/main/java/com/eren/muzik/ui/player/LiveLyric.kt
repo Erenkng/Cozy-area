@@ -128,13 +128,13 @@ private fun SungLine(line: LyricLine, endMs: Long, /** Arka ses. */ small: Boole
     val size = if (small) 15 else if (line.text.length > 46) 19 else 23
     Text(
         line.text,
-        Modifier.fillMaxWidth().drawWithContent { pieces?.let { drawArriving(it, words, endMs, timed, time(), arrive.value) } },
+        Modifier.fillMaxWidth().drawWithContent { pieces?.let { drawArriving(it, words, endMs, timed, time(), arrive.value, if (timed) 1f else if (small) 0.55f else 0.80f) } },
         style = LyricStyle.copy(fontSize = size.sp, lineHeight = (size + if (small) 3 else 6).sp, letterSpacing = (-0.3).sp),
         color = Color.White, maxLines = if (small) 1 else Int.MAX_VALUE, overflow = TextOverflow.Ellipsis, onTextLayout = { layout = it },
     )
 }
 
-private fun DrawScope.drawArriving(pieces: List<WordPiece>, line: LyricLine, endMs: Long, timed: Boolean, time: Long, arrive: Float) {
+private fun DrawScope.drawArriving(pieces: List<WordPiece>, line: LyricLine, endMs: Long, timed: Boolean, time: Long, arrive: Float, /** Zamanı bilinmeyen satır dolmaz; söylenmiş gibi parlak durmasın. */ most: Float) {
     val last = pieces.lastOrNull()?.word ?: return
     // Kapağın üstünde de okunsun diye her sözcüğün altında yumuşak gölge.
     val shade = Shadow(Color.Black.copy(alpha = 0.45f), blurRadius = 14.dp.toPx())
@@ -148,7 +148,7 @@ private fun DrawScope.drawArriving(pieces: List<WordPiece>, line: LyricLine, end
         val sung = if (timed) ((time - word.startMs).toFloat() / span).coerceIn(0f, 1f) else 1f
         val part = ((sung - piece.from) / (piece.to - piece.from)).coerceIn(0f, 1f)
         translate(piece.at.x, piece.at.y + 18.dp.toPx() * (1 - come) - if (timed) 1.dp.toPx() * sung else 0f) {
-            drawText(piece.text, Color.White, alpha = come * if (part >= 1f) 1f else 0.46f, shadow = shade)
+            drawText(piece.text, Color.White, alpha = come * if (part >= 1f) most else 0.46f, shadow = shade)
             if (part > 0f && part < 1f) {
                 val soft = 18.dp.toPx()
                 val width = piece.text.size.width.toFloat()

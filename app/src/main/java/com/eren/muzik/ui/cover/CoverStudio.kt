@@ -35,6 +35,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.ui.unit.sp
@@ -233,7 +235,7 @@ private fun Workshop(studio: Studio, playlistId: Long, viewModel: CollectionView
 
     BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).imePadding()) {
         val wide = maxWidth > maxHeight
-        val side = if (wide) minOf(maxHeight - 150.dp, maxWidth * 0.46f) else minOf(maxWidth - 32.dp, maxHeight * 0.44f)
+        val side = if (wide) minOf(maxHeight - 216.dp - WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(), maxWidth * 0.46f) else minOf(maxWidth - 32.dp, maxHeight * 0.44f)
         val bar = @Composable {
             Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 TextButton({ if (changed()) leaving = true else onClose() }) { Text(stringResource(R.string.cancel), color = Color.White, style = MaterialTheme.typography.titleSmall) }

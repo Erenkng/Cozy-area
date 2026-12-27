@@ -36,7 +36,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.runtime.snapshotFlow
 import com.eren.muzik.ui.components.FairyLights
 import com.eren.muzik.ui.player.MiniMargin
-import com.eren.muzik.ui.dj.djTurn
+import com.eren.muzik.ui.dj.djGlow
 import com.eren.muzik.ui.components.snowy
 import com.eren.muzik.ui.components.rememberSnow
 import com.eren.muzik.ui.components.Snowfall
@@ -681,7 +681,7 @@ fun AppScreen(
         val idle = MaterialTheme.colorScheme.surfaceContainerHighest
         // Renk çizerken okunur; şarkı değişince renkler akarken bütün ekran yeniden kurulmaz.
         val accent = { if (now.song == null) idle else mesh[1].value }
-        Surface(Modifier.fillMaxSize().stirs(snow).sinks(depth).meetingWave(meeting?.invite, discColors(now.song?.coverColor, Brand)[0], discColors(meeting?.peer?.color, Brand)[0]).djTurn(djState.working, djTalks, shown = sheet.expanded || stacks[tab].lastOrNull() == Page.Dj.save(), discColors(now.song?.coverColor, Brand)[0]) { if (it) haptics.confirm() else haptics.click() }) {
+        Surface(Modifier.fillMaxSize().stirs(snow).sinks(depth).meetingWave(meeting?.invite, discColors(now.song?.coverColor, Brand)[0], discColors(meeting?.peer?.color, Brand)[0]).djGlow(djState.working, djTalks, shown = sheet.expanded || stacks[tab].lastOrNull() == Page.Dj.save(), discColors(now.song?.coverColor, Brand)[0], discColors(now.song?.coverColor, Brand)[1]) { if (it) haptics.confirm() else haptics.click() }) {
             val glow = rememberCoverShade(now.song?.coverKey, now.song?.coverColor)
             fun select(next: Tab) {
                 // Açık olan sekmeye yeniden basmak onun başına döndürür.

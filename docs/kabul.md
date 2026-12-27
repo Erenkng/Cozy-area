@@ -373,3 +373,4 @@ Gerçek parmak olaylarıyla, önce eski sonra yeni kodda denendi.
 | Kaydedilen kapak listede görünür ve yeniden açılınca aynı katmanlarla gelir; eski tasarım katmanlara çevrilir | Geçti (birim test, ekran görüntüsü) |
 
 - Denenmedi: gerçek telefonda parmak hissi, galeriden fotoğraf seçme.
+- DJ’in internet araması beş saniyeyi aşmaz, kesilen istek “hazırlanıyor” halinde kalmaz: geçti (birim test). Yeni ışık ekran görüntüsünde görüldü; akıcılığı telefonda denenmedi.

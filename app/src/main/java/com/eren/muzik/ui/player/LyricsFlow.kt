@@ -345,7 +345,7 @@ private fun SubLine(line: LyricLine, endMs: Long, glow: Float, rest: Float, dist
     Text(
         line.text,
         modifier.drawWithContent { if (pieces == null || glow <= 0f) drawContent() else drawWords(pieces, line, endMs, time(), rest, glow * 0.92f) },
-        color = Color.White.copy(alpha = if (line.words.isEmpty()) lerp(rest, 0.86f, glow) else rest),
+        color = Color.White.copy(alpha = if (line.words.isEmpty()) lerp(rest, 0.60f, glow) else rest),
         style = style, onTextLayout = { layout = it },
     )
 }

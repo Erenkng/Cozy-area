@@ -1,5 +1,11 @@
 package com.eren.muzik.dj
 
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.async
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.flowOf
 import com.eren.muzik.player.QueueState
 import kotlinx.coroutines.withTimeoutOrNull
@@ -168,23 +174,25 @@ class Dj(
 
     suspend fun ask(text: String) = turn.withLock {
         if (text.isBlank()) return@withLock
-        val brain = library.brain(settings.djRest.first(), settings.djBlend.first())
-        val asked = DjWish.of(text, brain.artists)
-        _state.update { it.copy(working = true, problem = null) }
-        val found = wanted(asked, brain)
-        if (found == null) {
-            _state.update { it.copy(working = false, problem = if (library.online()) DjProblem.NOT_FOUND else DjProblem.OFFLINE) }
-            return@withLock
+        working {
+            _state.update { it.copy(working = true, problem = null) }
+            val brain = library.brain(settings.djRest.first(), settings.djBlend.first())
+            val asked = DjWish.of(text, brain.artists)
+            val found = within(ASK_MS) { wanted(asked, brain) }
+            if (found == null) {
+                _state.update { it.copy(problem = if (library.online()) DjProblem.NOT_FOUND else DjProblem.OFFLINE) }
+                return@working
+            }
+            wish = asked
+            wishLeft = 2
+            play(plan(found, brain, hour = null, apology = false), first = deck.queue.value.context != DJ)
         }
-        wish = asked
-        wishLeft = 2
-        play(plan(found, brain, hour = null, apology = false), first = deck.queue.value.context != DJ)
     }
 
     private suspend fun begin(first: Boolean) = working {
         _state.update { DjState(working = true) }
         val brain = library.brain(settings.djRest.first(), settings.djBlend.first())
-        val block = choose(brain)
+        val block = choose(brain, WAIT_MS)
         if (block == null) {
             _state.value = DjState(problem = DjProblem.EMPTY)
         } else play(plan(block, brain, hour = Instant.ofEpochMilli(clock.wallMs()).atZone(ZoneId.systemDefault()).hour, apology = false), first)
@@ -202,7 +210,7 @@ class Dj(
         _state.update { it.copy(working = true, problem = null) }
         val brain = library.brain(settings.djRest.first(), settings.djBlend.first())
         planned.clear()
-        val block = choose(brain)
+        val block = choose(brain, WAIT_MS)
         if (block == null) _state.update { it.copy(working = false, problem = DjProblem.EMPTY) } else play(plan(block, brain, null, apology), first = false)
     }
 
@@ -213,9 +221,11 @@ class Dj(
         if (first) deck.start(next.block.songs) else deck.extend(next.block.songs, now = true)
     }
 
-    private suspend fun choose(brain: DjBrain): DjBlock? {
+    /** [patience]: internetten arama hepsi bir arada en çok bu kadar sürer; sonra telefondaki şarkılar çalar. */
+    private suspend fun choose(brain: DjBrain, patience: Long): DjBlock? {
+        val until = clock.elapsedMs() + patience
         wish?.let { asked ->
-            if (wishLeft-- > 0) wanted(asked, brain)?.let { return it }
+            if (wishLeft-- > 0) within(patience) { wanted(asked, brain) }?.let { return it }
             wish = null
         }
         val online = library.online()
@@ -223,7 +233,7 @@ class Dj(
         val memory = settings.djMemory.first()
         val blend = settings.djBlend.first()
         for (kind in brain.order(memory, kinds, taste, online)) {
-            val block = if (kind.online) withTimeoutOrNull(ONLINE_MS) {
+            val block = if (kind.online) within(until - clock.elapsedMs()) {
                 if (blend.parts.isEmpty()) library.discover(kind, brain.artists, brain.knownKeys + usedKeys) else library.feeling(blend, brain.knownKeys + usedKeys)
             } else brain.block(kind, used)
             if (block != null) return block
@@ -232,6 +242,17 @@ class Dj(
         if (used.isEmpty()) return null
         used.clear()
         return DjKind.entries.firstNotNullOfOrNull { brain.block(it, used) }
+    }
+
+    /** Süre dolunca hemen döner: yanıt vermeyen sunucunun bağlantısı kapanana dek beklenmez, arkada kendi biter. */
+    private suspend fun <T : Any> within(ms: Long, search: suspend () -> T?): T? {
+        if (ms <= 0) return null
+        val alone = CoroutineScope(currentCoroutineContext().minusKey(Job) + SupervisorJob())
+        return try {
+            withTimeoutOrNull(ms) { alone.async { search() }.await() }
+        } finally {
+            alone.cancel()
+        }
     }
 
     private suspend fun wanted(asked: DjWish, brain: DjBrain): DjBlock? = when (asked) {
@@ -320,7 +341,7 @@ class Dj(
         val state = deck.queue.value
         if (state.context != DJ || planned.isNotEmpty() || state.items.lastIndex - state.currentIndex > 1) return@withLock false
         val brain = library.brain(settings.djRest.first(), settings.djBlend.first())
-        val next = plan(choose(brain) ?: return@withLock false, brain, hour = null, apology = false)
+        val next = plan(choose(brain, ONLINE_MS) ?: return@withLock false, brain, hour = null, apology = false)
         planned += next
         deck.extend(next.block.songs, now = false)
         true
@@ -349,7 +370,13 @@ class Dj(
         const val DUCK_MS = 380L
         const val SETTLE_MS = 2_500L
 
-        /** Yavaş internet müziği susturmasın; yerel bölüme geçilir. */
+        /** Sıradaki bölüm şarkı çalarken hazırlanır; acelesi yok. */
         const val ONLINE_MS = 12_000L
+
+        /** Kullanıcı ekrana bakıp bekliyor: en çok bu kadar, sonra telefondakiler çalar. */
+        const val WAIT_MS = 5_000L
+
+        /** Yazılan istek yalnız internette bulunabilir. */
+        const val ASK_MS = 10_000L
     }
 }

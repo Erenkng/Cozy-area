@@ -7,7 +7,9 @@ import com.eren.muzik.player.QueueEngine
 import com.eren.muzik.player.QueueSong
 import com.eren.muzik.player.QueueState
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -56,13 +58,13 @@ class DjTest {
         override suspend fun say(text: String) { said += text; delay(3_000) }
     }
 
-    private class Source(private val songs: List<DjSong>, var online: Boolean = false, var slow: Long = 0) : DjSource {
+    private class Source(private val songs: List<DjSong>, var online: Boolean = false, var slow: Long = 0, var stubborn: Boolean = false) : DjSource {
         override suspend fun brain(restDays: Int, blend: DjBlend) = DjBrain(songs, emptyList(), 0, ZoneOffset.UTC, restDays, Random(4), blend, feels)
         var feels = emptyMap<Long, DjFeel>()
         override suspend fun online() = online
         override suspend fun feeling(blend: DjBlend, heard: Set<String>) = DjBlock(DjKind.REQUEST, listOf(701, 702, 703, 704))
-        override suspend fun discover(kind: DjKind, artists: List<String>, heard: Set<String>): DjBlock? { delay(slow); return DjBlock(kind, listOf(901, 902, 903, 904), DjFacts("Duman")) }
-        override suspend fun search(text: String, heard: Set<String>) = if (online && text != "yok") DjBlock(DjKind.REQUEST, listOf(801, 802, 803, 804), DjFacts(text)) else null
+        override suspend fun discover(kind: DjKind, artists: List<String>, heard: Set<String>): DjBlock? { if (stubborn) withContext(NonCancellable) { delay(slow) } else delay(slow); return DjBlock(kind, listOf(901, 902, 903, 904), DjFacts("Duman")) }
+        override suspend fun search(text: String, heard: Set<String>): DjBlock? { delay(slow); return if (online && text != "yok") DjBlock(DjKind.REQUEST, listOf(801, 802, 803, 804), DjFacts(text)) else null }
         override suspend fun about(artist: String) = 1999 to "Ankara"
     }
 
@@ -178,6 +180,40 @@ class DjTest {
         runCurrent()
         advanceTimeBy(30_000)
         assertTrue(set.deck.song <= 40)
+    }
+
+    @Test
+    fun `beklenen bolum bes saniyeyi asmaz, takilan sunucu beklenmez`() = runTest {
+        val set = set()
+        set.prefs.djTaste.value = DjTaste.NEW
+        set.source.online = true
+        // İptale uymayan, uzun süren bir bağlantı gibi.
+        set.source.slow = 600_000
+        set.source.stubborn = true
+        val before = currentTime
+        set.dj.start()
+        assertTrue("${currentTime - before}", currentTime - before <= 5_000)
+        runCurrent()
+        assertFalse(set.dj.state.value.working)
+        assertTrue(set.deck.song <= 40)
+    }
+
+    @Test
+    fun `yarida kesilen ya da yanitsiz istek hazirlaniyor durumunda takilmaz`() = runTest {
+        val set = set()
+        set.dj.start()
+        runCurrent()
+        set.source.online = true
+        set.source.slow = 600_000
+        val left = launch { set.dj.ask("koşu") }
+        advanceTimeBy(1_000)
+        assertTrue(set.dj.state.value.working)
+        left.cancel()
+        runCurrent()
+        assertFalse(set.dj.state.value.working)
+        set.dj.ask("koşu")
+        assertFalse(set.dj.state.value.working)
+        assertEquals(DjProblem.NOT_FOUND, set.dj.state.value.problem)
     }
 
     @Test
