@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.flowOf
 import com.eren.muzik.core.TextKey
+import com.eren.muzik.ui.components.mixIndex
 import com.eren.muzik.ui.components.MixCard
 import com.eren.muzik.radio.PastMix
 import com.eren.muzik.radio.GenreColors
@@ -251,7 +252,7 @@ private fun FromSong(song: PlayableSong, enabled: Boolean, onStart: () -> Unit) 
 
 /** Türün mix kapağı. */
 @Composable
-internal fun GenreMix(name: String, index: Int, working: Boolean, modifier: Modifier, onClick: () -> Unit) = MixCard(name, null, modifier, working, onClick = onClick)
+internal fun GenreMix(name: String, index: Int, working: Boolean, modifier: Modifier, onClick: () -> Unit) = MixCard(name, null, index, modifier, working, onClick = onClick)
 
 private val CardSize = Modifier.size(158.dp, 184.dp)
 
@@ -270,7 +271,7 @@ fun PastMixes(heading: @Composable (Int) -> Unit, viewModel: RadioViewModel = vi
 @Composable
 private fun PastCard(mix: PastMix, working: Boolean, viewModel: RadioViewModel) {
     val song by remember(mix.songId) { mix.songId?.let(viewModel::song) ?: flowOf(null) }.collectAsStateWithLifecycle(null)
-    MixCard(mix.name, song?.artist, CardSize, working, song?.let { found -> { place -> Cover(found.coverKey, found.coverColor, place, shape = CircleShape, crop = true) } }) {
+    MixCard(mix.name, song?.artist, mixIndex(mix.name), CardSize, working, song?.let { found -> { place -> Cover(found.coverKey, found.coverColor, place, shape = CircleShape, crop = true) } }) {
         viewModel.start(if (mix.songId != null && song == null) RadioSeed.Text(mix.name) else mix.seed)
     }
 }
@@ -301,13 +302,13 @@ fun FoundMixes(query: String, best: YouTubeVideo?, artists: List<CatalogList>, o
     Column {
         LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             if (best != null) item("best") {
-                MixCard(best.title, stringResource(R.string.mix_like), CardSize, state.working == best.title, { place -> RemoteImage(best.thumbnail, viewModel::thumbnail, place) }) { start(RadioSeed.Video(best)) }
+                MixCard(best.title, stringResource(R.string.mix_like), mixIndex(best.title), CardSize, state.working == best.title, { place -> RemoteImage(best.thumbnail, viewModel::thumbnail, place) }) { start(RadioSeed.Video(best)) }
             }
             items(artists.take(3), key = { "a${it.id}" }) { artist ->
-                MixCard(stringResource(R.string.mix_for, artist.title), stringResource(R.string.mix_endless), CardSize, state.working == artist.title, { place -> RemoteImage(artist.coverUrl, viewModel::thumbnail, place) }) { start(RadioSeed.Text(artist.title)) }
+                MixCard(stringResource(R.string.mix_for, artist.title), stringResource(R.string.mix_endless), mixIndex(artist.title), CardSize, state.working == artist.title, { place -> RemoteImage(artist.coverUrl, viewModel::thumbnail, place) }) { start(RadioSeed.Text(artist.title)) }
             }
             if (artists.none { TextKey.norm(it.title) == TextKey.norm(query) }) item("text") {
-                MixCard(query, stringResource(R.string.mix_endless), CardSize, state.working == query) { start(RadioSeed.Text(query)) }
+                MixCard(query, stringResource(R.string.mix_endless), mixIndex(query), CardSize, state.working == query) { start(RadioSeed.Text(query)) }
             }
         }
         RadioProgress(state)
@@ -319,7 +320,7 @@ fun FoundMixes(query: String, best: YouTubeVideo?, artists: List<CatalogList>, o
 fun ArtistMix(name: String, picture: (@Composable (Modifier) -> Unit)?, viewModel: RadioViewModel = viewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     Column {
-        MixCard(stringResource(R.string.mix_for, name), stringResource(R.string.mix_endless), Modifier.padding(16.dp, 18.dp, 16.dp, 0.dp).fillMaxWidth().height(116.dp), state.working == name, picture) { viewModel.start(RadioSeed.Text(name)) }
+        MixCard(stringResource(R.string.mix_for, name), stringResource(R.string.mix_endless), mixIndex(name), Modifier.padding(16.dp, 18.dp, 16.dp, 0.dp).fillMaxWidth().height(116.dp), state.working == name, picture) { viewModel.start(RadioSeed.Text(name)) }
         RadioProgress(state)
     }
 }
@@ -342,7 +343,7 @@ internal fun ListRow(list: CatalogList, load: suspend (String) -> File?, onOpen:
 @Composable
 private fun ArtistMixCard(name: String, working: Boolean, viewModel: RadioViewModel, onClick: () -> Unit) {
     val face by remember(name) { viewModel.faceOf(name) }.collectAsStateWithLifecycle(null)
-    MixCard(name, null, CardSize, working, face?.let { song -> { place -> Cover(song.coverKey, song.coverColor, place, shape = CircleShape, crop = true) } }, onClick)
+    MixCard(name, null, mixIndex(name), CardSize, working, face?.let { song -> { place -> Cover(song.coverKey, song.coverColor, place, shape = CircleShape, crop = true) } }, onClick)
 }
 
 @Composable
@@ -367,7 +368,7 @@ fun RadioShelf(onAll: () -> Unit, viewModel: RadioViewModel = viewModel()) {
                 }
             }
             // Yılbaşında kırmızı ve yeşil iki kart önde.
-            if (snow?.shows(WinterItem.MIXES) == true) itemsIndexed(winter, key = { i, _ -> "yılbaşı$i" }) { i, name -> MixCard(name, null, CardSize, state.working == name) { viewModel.start(RadioSeed.Text(name, winterSearches[i])) } }
+            if (snow?.shows(WinterItem.MIXES) == true) itemsIndexed(winter, key = { i, _ -> "yılbaşı$i" }) { i, name -> MixCard(name, null, 9 + i, CardSize, state.working == name) { viewModel.start(RadioSeed.Text(name, winterSearches[i])) } }
             // Önce sevdiğin sanatçılar, arada sana en yakın türler.
             val cards = taste?.let { own -> own.order.take(9).flatMapIndexed { i, genre -> listOfNotNull(own.artists.getOrNull(i)?.takeIf { i < 4 }, genre) } }.orEmpty()
             items(cards, key = { it }) { card ->

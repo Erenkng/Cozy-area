@@ -614,6 +614,7 @@ Eren yirmi seçenekten on ikisini seçti (1, 2, 3, 4, 5, 7, 12, 13, 15, 16, 17, 
 - Mix'i açık liste çalarken `MixMode` ayarına bakılmaz; birlikte dinlerken yine karışmaz.
 - **`MixSorter`** listeyi hıza ve tona göre dizer (en yakın komşu, sonra parça çevirme). `MixOrder` DJ'in en çok altı şarkılık sırası içindir.
 - **`deck/DeckEngine`**: saf Kotlin, ses iş parçacığından çekilir. Şarkının 90 saniyelik bölümü bellektedir, ucuna yaklaşınca sonraki bölüme çapraz geçilir. Kekeleme, geri ve çizik bırakılınca şarkı hiç durmamış gibi sürer.
+- Hazır kapaklar (`ReadyCover.kt`, `CoverRecipe`) kendiliğinden hiçbir yerde kullanılmaz, yalnız kapak düzenleyicisinin deseni ve yenilikler ekranıdır; `ready_covers` ayarı kalktı. Karışımların kapağı yine `LiveCover.kt` içindeki `CoverStyle`.
 - **`SideSpeaker`** oynatıcının yanındaki ikinci ses yolu (plak ve geçiş denemesi). Oynatıcı duraklatılır, ses odağı alınır; başka ses başlarsa susar. Plakta ekolayzır ve ses efektleri yoktur, eşit ses kazancı vardır.
 
 ## 0.40.0: bası hisset, uyku erimesi (27.12.2026)

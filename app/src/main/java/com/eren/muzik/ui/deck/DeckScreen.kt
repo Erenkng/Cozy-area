@@ -218,7 +218,7 @@ private fun Record(now: DeckView, place: State<Double>, touch: Boolean) {
             drawCircle(Brush.sweepGradient(listOf(Color.Transparent, shine, Color.Transparent, Color.Transparent, Color.Transparent, shine, Color.Transparent, Color.Transparent, Color.Transparent)), r, alpha = 0.7f)
         }
         Box(Modifier.fillMaxSize(0.42f).graphicsLayer { rotationZ = ((place.value / DeckEngine.DEGREE) % 360).toFloat() }) {
-            Cover(now.song.coverKey, now.song.coverColor, Modifier.fillMaxSize(), large = true, shape = CircleShape, name = now.song.title)
+            Cover(now.song.coverKey, now.song.coverColor, Modifier.fillMaxSize(), large = true, shape = CircleShape)
         }
         // Dönüşü gösteren çentik.
         Canvas(Modifier.fillMaxSize().graphicsLayer { rotationZ = ((place.value / DeckEngine.DEGREE) % 360).toFloat() }) {

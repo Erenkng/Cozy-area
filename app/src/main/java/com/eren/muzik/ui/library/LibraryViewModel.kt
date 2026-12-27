@@ -159,12 +159,6 @@ class LibraryViewModel(private val app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { container.settings.setNearShare(value) }
     }
 
-    val readyCovers: StateFlow<Boolean> = container.settings.readyCovers.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
-
-    fun setReadyCovers(value: Boolean) {
-        viewModelScope.launch { container.settings.setReadyCovers(value) }
-    }
-
     val sleepMelts: StateFlow<Boolean> = container.settings.sleepMelts.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
 
     fun setSleepMelts(value: Boolean) {

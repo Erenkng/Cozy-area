@@ -9,10 +9,6 @@ import com.eren.muzik.ui.mix.MixBar
 import kotlinx.coroutines.flow.flowOf
 import com.eren.muzik.data.ListMix
 import androidx.compose.foundation.lazy.itemsIndexed
-import com.eren.muzik.ui.components.LocalReadyCovers
-import com.eren.muzik.ui.components.readyListColors
-import com.eren.muzik.ui.components.paint
-import com.eren.muzik.ui.components.CoverRecipe
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.CircleShape
@@ -128,12 +124,7 @@ fun CollectionScreen(
     val covers = LocalCovers.current
     val ownCover by remember(ref) { viewModel.ownCover(ref) }.collectAsStateWithLifecycle(null)
     val keys = remember(list, ownCover) { ownCover?.let(::listOf) ?: all.mapNotNull { it.coverKey }.distinct().take(if (ref.type == CollectionType.ALBUM) 1 else 4) }
-    // Kapağı seçilmemiş listenin sayfası da raftaki hazır kapağını taşır.
-    val albumCover = ref.type == CollectionType.ALBUM && all.any { !it.coverKey.isNullOrEmpty() }
-    val ready = if (!LocalReadyCovers.current || ownCover != null || albumCover || title.isEmpty() || list == null) null
-    else remember(title) { CoverRecipe.of(title) }
-    val found = rememberListColors(remember(keys) { keys.map(covers.small) })
-    val colors = ready?.let { remember(it) { readyListColors(it.paint()) } } ?: found
+    val colors = rememberListColors(remember(keys) { keys.map(covers.small) })
 
     ListTheme(colors) {
         val background = colors.ground
@@ -167,7 +158,7 @@ fun CollectionScreen(
                     colors, enabled = all.isNotEmpty(), onBack,
                     onPlay = { songs.playInOrder(all, from) },
                     onShuffle = { songs.shuffle(all, from) },
-                    cover = ready, extra = download, menu = menu,
+                    extra = download, menu = menu,
                 )
             }
             if (listId != null && !editing && all.size > 1) item("mix") {

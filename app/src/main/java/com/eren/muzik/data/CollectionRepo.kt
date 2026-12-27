@@ -51,8 +51,6 @@ data class ShelfEntry(
     val count: Int,
     val covers: List<Pair<String, Int?>>,
     val usedAt: Long,
-    /** Çalma listesinde: kapağını kullanıcı seçti. */
-    val own: Boolean = false,
 )
 
 data class PlaylistRow(val id: Long, val name: String, val count: Int, @ColumnInfo(name = "cover_key") val coverKey: String?, @ColumnInfo(name = "cover_color") val coverColor: Int?)
@@ -66,8 +64,7 @@ data class PlaylistCover(
     @ColumnInfo(name = "cover_color") val coverColor: Int?,
 )
 
-/** [own]: kapağını kullanıcı seçti. */
-data class Playlist(val id: Long, val name: String, val count: Int, val covers: List<PlaylistCover>, val own: Boolean = false)
+data class Playlist(val id: Long, val name: String, val count: Int, val covers: List<PlaylistCover>)
 
 /** İnen şarkıların klasörü. */
 const val FOLDER = "Music/Muzik"
@@ -93,7 +90,7 @@ class CollectionRepo(
         val byList = covers.groupBy { it.playlistId }
         rows.map { row ->
             val own = row.coverKey?.let { listOf(PlaylistCover(row.id, it, row.coverColor)) }
-            Playlist(row.id, row.name, row.count, own ?: byList[row.id].orEmpty().distinctBy(PlaylistCover::coverKey).take(4), own != null)
+            Playlist(row.id, row.name, row.count, own ?: byList[row.id].orEmpty().distinctBy(PlaylistCover::coverKey).take(4))
         }
     }
 
@@ -105,7 +102,7 @@ class CollectionRepo(
         )
         val all = lists.map { list ->
             val id = list.id.toString()
-            ShelfEntry(CollectionType.PLAYLIST, id, list.name, null, list.count, list.covers.map { it.coverKey to it.coverColor }, used["playlist" to id] ?: 0, list.own)
+            ShelfEntry(CollectionType.PLAYLIST, id, list.name, null, list.count, list.covers.map { it.coverKey to it.coverColor }, used["playlist" to id] ?: 0)
         } + albums.map { row(CollectionType.ALBUM, it) } + artists.map { row(CollectionType.ARTIST, it) }
         all.sortedByDescending { it.usedAt }
     }.flowOn(Dispatchers.Default)

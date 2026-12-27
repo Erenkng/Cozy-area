@@ -153,7 +153,7 @@ private fun facts(grid: BeatGrid?, key: Int?): String? =
 
 @Composable
 private fun SongLine(song: PlayableSong, facts: String?) = Row(Modifier.fillMaxWidth().padding(16.dp, 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-    Cover(song.coverKey, song.coverColor, Modifier.size(44.dp), name = song.title)
+    Cover(song.coverKey, song.coverColor, Modifier.size(44.dp))
     Column(Modifier.weight(1f)) {
         Text(song.title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyLarge)
         Text(song.artist ?: stringResource(R.string.unknown_artist), maxLines = 1, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)

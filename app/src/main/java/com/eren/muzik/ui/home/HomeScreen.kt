@@ -151,13 +151,7 @@ fun HomeScreen(
             if (snow != null && FESTIVE.any(snow::shows)) FestiveHeader(gift.takeIf { snow.shows(WinterItem.GIFT) }, snow.shows(WinterItem.COUNTDOWN)) { opened = it; viewModel.openGift(it) }
         }
         item("update") { UpdateCard() }
-        item("dj") { DjCard(onDj) }
-        if (shelves.recent.isNotEmpty()) item("map") { MapCard(onMap) }
-        item("radio") {
-            ShelfTitle(R.string.radio_title)
-            RadioShelf(onRadio)
-            PastMixes({ ShelfTitle(it) })
-        }
+        // Kullanıcının istediği sıra: önce ona seçilenler, mix yapmak aşağıda.
         val (library, yours) = mixes.partition { it.kind.fromLibrary }
         if (yours.isNotEmpty()) {
             item("mixes") {
@@ -168,6 +162,8 @@ fun HomeScreen(
         if (suggestions.picks.isNotEmpty()) {
             item("picks") { PicksShelf(suggestions.picks, viewModel::thumbnail, onOnline, onOnlineMore) }
         }
+        item("dj") { DjCard(onDj) }
+        if (shelves.recent.isNotEmpty()) item("map") { MapCard(onMap) }
         if (fresh.discoveries.isNotEmpty()) {
             item("discoveries") {
                 ShelfTitle(R.string.discover_new)
@@ -192,6 +188,11 @@ fun HomeScreen(
                 ShelfTitle(R.string.fresh_releases)
                 FreshReleases(fresh.releases, viewModel::thumbnail, onChart)
             }
+        }
+        item("radio") {
+            ShelfTitle(R.string.radio_title)
+            RadioShelf(onRadio)
+            PastMixes({ ShelfTitle(it) })
         }
         if (library.isNotEmpty()) {
             item("library mixes") {
@@ -258,7 +259,7 @@ private fun Tile(song: SongListItem, isCurrent: Boolean, modifier: Modifier, onM
             .heightIn(min = 60.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Cover(song.coverKey, song.coverColor, Modifier.size(60.dp), shape = RectangleShape, name = song.title)
+        Cover(song.coverKey, song.coverColor, Modifier.size(60.dp), shape = RectangleShape)
         Text(
             song.title,
             Modifier.weight(1f).padding(horizontal = 10.dp),
@@ -317,7 +318,7 @@ private fun AlbumCard(album: RecentAlbum, modifier: Modifier, onOpen: () -> Unit
     Column(modifier.pressScale(source).clickable(source, null, role = Role.Button, onClick = onOpen)) {
         Box(Modifier.fillMaxWidth().aspectRatio(1f)) {
             Box(Modifier.fillMaxSize().padding(start = 12.dp, end = 12.dp, bottom = 12.dp).background(behind, MaterialTheme.shapes.medium))
-            Cover(album.coverKey, album.coverColor, Modifier.fillMaxSize().padding(top = 7.dp).snowyCard(album.title, 14.dp, 6.dp), large = true, shape = MaterialTheme.shapes.medium, name = album.title)
+            Cover(album.coverKey, album.coverColor, Modifier.fillMaxSize().padding(top = 7.dp).snowyCard(album.title, 14.dp, 6.dp), large = true, shape = MaterialTheme.shapes.medium)
         }
         Text(album.title, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(
@@ -333,7 +334,7 @@ private fun CoverCard(song: SongListItem, modifier: Modifier, onMenu: () -> Unit
     val touch = MaterialTheme.shapes.medium.copy(bottomStart = CornerSize(0.dp), bottomEnd = CornerSize(0.dp))
     val source = remember { MutableInteractionSource() }
     Column(modifier.pressScale(source).clip(touch).songClicks(source, onMenu, onPlay)) {
-        Cover(song.coverKey, song.coverColor, Modifier.fillMaxWidth().aspectRatio(1f), large = true, shape = MaterialTheme.shapes.medium, name = song.title)
+        Cover(song.coverKey, song.coverColor, Modifier.fillMaxWidth().aspectRatio(1f), large = true, shape = MaterialTheme.shapes.medium)
         Text(
             song.title,
             Modifier.padding(top = 8.dp),

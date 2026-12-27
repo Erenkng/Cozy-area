@@ -1,9 +1,7 @@
 package com.eren.muzik.ui.chart
 
-import com.eren.muzik.ui.components.readyListColors
-import com.eren.muzik.ui.components.paint
-import com.eren.muzik.ui.components.CoverRecipe
 import com.eren.muzik.ui.components.snowyCard
+import com.eren.muzik.ui.components.CoverStyle
 import com.eren.muzik.ui.radio.ArtistMix
 import androidx.compose.foundation.shape.CircleShape
 import com.eren.muzik.ui.components.CoverHero
@@ -97,9 +95,8 @@ fun ChartScreen(
     // Fotoğraf ekranı enine kaplar; katalogdaki en büyüğü istenir.
     val photo by produceState<File?>(null, list?.coverUrl) { value = if (isArtist || isAlbum) (list?.coverUrl ?: loaded.chart?.second?.firstOrNull()?.thumbnail)?.let { viewModel.thumbnail(it.replace("500x500", "1000x1000")) } else null }
     // Bize özel karışımların kapağı sayfanın içinde de hareket eder.
-    // Bu ikisi katalogdan adsız gelir; kapak, ekranda ve ana sayfadaki kartta yazan addan çıkar.
-    val style = list?.takeIf { "/${DeezerCatalog.DISCOVERY}" in id || "/${DeezerCatalog.NEWS}" in id }?.shownTitle()?.let { name -> remember(name) { CoverRecipe.of(name) } }
-    val colors = style?.let { remember(it) { readyListColors(it.paint()) } } ?: rememberListColors(photo?.let(::listOf) ?: files)
+    val style = when { "/${DeezerCatalog.DISCOVERY}" in id -> CoverStyle.CONTOUR; "/${DeezerCatalog.NEWS}" in id -> CoverStyle.GLASS; else -> null }
+    val colors = style?.let { remember(it) { it.listColors() } } ?: rememberListColors(photo?.let(::listOf) ?: files)
     val shelf by produceState<ArtistShelf?>(null, id) { value = if (isArtist) viewModel.artistShelf(id) else null }
     val followed by viewModel.followed.collectAsStateWithLifecycle()
     val isFollowed = list != null && isArtist && TextKey.norm(list.title) in followed

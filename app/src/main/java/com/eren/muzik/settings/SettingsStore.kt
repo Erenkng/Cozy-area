@@ -112,13 +112,6 @@ class SettingsStore(private val store: DataStore<Preferences>) : DjPrefs {
         store.edit { it[MAP_TOUCH] = value }
     }
 
-    /** Kapağı seçilmemiş listelerde hazır kapak. */
-    val readyCovers: Flow<Boolean> = read(READY_COVERS) { it != false }
-
-    suspend fun setReadyCovers(value: Boolean) {
-        store.edit { it[READY_COVERS] = value }
-    }
-
     /** Kapak düzenleyicide katmanı parmakla taşıma. */
     val coverTouch: Flow<Boolean> = read(COVER_TOUCH) { it != false }
 
@@ -455,7 +448,6 @@ class SettingsStore(private val store: DataStore<Preferences>) : DjPrefs {
         val BASS = stringPreferencesKey("bass")
         val DECK_TOUCH = booleanPreferencesKey("deck_touch")
         val SLEEP_MELTS = booleanPreferencesKey("sleep_melts")
-        val READY_COVERS = booleanPreferencesKey("ready_covers")
         val LIBRARY_GRID = booleanPreferencesKey("library_grid")
         val LIBRARY_BY_NAME = booleanPreferencesKey("library_by_name")
         val TRANSLATION_METHOD = intPreferencesKey("translation_method")
@@ -483,7 +475,7 @@ class SettingsStore(private val store: DataStore<Preferences>) : DjPrefs {
 
         /** Yedeklenen ayarlar ve türleri. */
         val PORTABLE = mapOf(
-            "song_sort" to String::class, "wifi_quality" to String::class, "mobile_quality" to String::class, "shuffle_mode" to String::class, "swipe_rows" to Boolean::class, "cover_touch" to Boolean::class, "map_touch" to Boolean::class, "bass" to String::class, "sleep_melts" to Boolean::class, "deck_touch" to Boolean::class, "ready_covers" to Boolean::class,
+            "song_sort" to String::class, "wifi_quality" to String::class, "mobile_quality" to String::class, "shuffle_mode" to String::class, "swipe_rows" to Boolean::class, "cover_touch" to Boolean::class, "map_touch" to Boolean::class, "bass" to String::class, "sleep_melts" to Boolean::class, "deck_touch" to Boolean::class,
             "library_grid" to Boolean::class, "library_by_name" to Boolean::class, "complete_tags" to Boolean::class,
             "beat_percent_2" to Int::class, "translation_first" to Boolean::class, "translate_lyrics" to Boolean::class, "download_quality" to String::class, "download_wifi_only" to Boolean::class,
             "translation_model" to String::class, "left_handed" to Boolean::class, "find_lyrics" to Boolean::class, "lyric_line" to Boolean::class, "auto_update" to Boolean::class, "near_share" to Boolean::class,

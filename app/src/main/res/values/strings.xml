@@ -465,8 +465,6 @@
     <string name="map_unmeasured">%1$d şarkının sesi daha ölçülmedi, yerleri tahmini. Ölçüldükçe harita kendini düzeltir.</string>
     <string name="map_touch">Haritada parmakla gezinme</string>
     <string name="map_touch_note">Sürükleme, iki parmakla yaklaşma ve yol çizme. Kapalıyken boşluğa dokununca oraya gider; yaklaşma ve hazır yollar düğmelerle.</string>
-    <string name="ready_covers">Hazır hareketli kapaklar</string>
-    <string name="ready_covers_note">Kapağını seçmediğin listeler adından çıkan, kendine özgü hareketli bir kapak alır. Kapatınca içindeki şarkıların kapakları görünür.</string>
     <string name="pattern_ready">Hazır</string>
     <string name="ready_shuffle">Hepsini karıştır</string>
     <string name="ready_colors">Renkleri karıştır</string>
@@ -506,12 +504,12 @@
         <item>Hazır yollar|Sakinden coşkuya, uykuya doğru, eskiden yeniye.</item>
         <item>Yıldıza dokun|O şarkı çalar, arkası en yakınındakilerle sürer.</item>
     </string-array>
-    <string name="news_ready">Her adın kendi kapağı.</string>
-    <string name="news_ready_text">Listeler, mix’ler ve kapağı olmayan şarkılar adlarından çıkan, kendine özgü hareketli bir kapak aldı.</string>
+    <string name="news_ready">Kapağına hazır desenler.</string>
+    <string name="news_ready_text">Kapağını tasarlarken hazır desenlerden birini seç, katmanlarını istediğin gibi değiştir.</string>
     <string-array name="news_ready_points">
         <item>15 milyon birleşim|250 zemin, 250 çizgi ve 250 parçacık; renkler ayrıca.</item>
-        <item>Kendin karıştır|Kapağını tasarla, Arka plan, Hazır. Her katman ayrı değişir ya da kapanır.</item>
-        <item>İstemezsen kapat|Ayarlar, Görünüm.</item>
+        <item>Kendin karıştır|Her katman ayrı değişir ya da kapanır.</item>
+        <item>Yeri|Kapağını tasarla, Arka plan, Hazır.</item>
     </string-array>
     <string name="news_cover">Kapağını kendin yap.</string>
     <string name="news_cover_text">Yazı, fotoğraf, etiket, çıkartma ve arka plan: hepsi ayrı katman. Listenin üç noktasında Kapak seç, sonra Kapağını tasarla.</string>

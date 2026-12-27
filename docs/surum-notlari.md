@@ -1,5 +1,6 @@
 Android 16 ya da yenisi, 64 bit ARM telefon ve tablet için.
 
+- **Ana sayfa ve kapaklar (0.41.0):** Sana özel ve Senin için seçtiklerimiz en üstte, Mix yap ve son mixlerin aşağıda. Sana özel listeler ve mix’ler eski hareketli kapaklarına döndü. Hazır desenler artık yalnız kendi kapağını tasarlarken.
 - **Liste mikseri (0.41.0):** çalma listesinde Mix’i aç, şarkılar birbirine karışsın. Satırlarda hız ve ton yazar; iki şarkının arasındaki bağa dokununca geçiş açılır: dalgaları kaydır, on dört efektten birini ve uzunluğunu seç, dinle. Dokunmadıklarını uygulama seçer. Uyumlu sırala, listeyi birbirine yakışan sıraya dizer; geri alınır.
 - **Plak (0.41.0):** çalan şarkıyı elinle çevir: tut, geri çevir, çizik at, dört vuruştan çeyreğe döngüye al, kekelet, yankıla, süz. Her birinin tuşu da var. Çıkınca şarkı plağın kaldığı yerden sürer.
 - **Bası hisset (0.40.0):** telefon bas vuruşlarıyla birlikte titrer. Dört adımda telefonuna göre ayarlanır: motorunu ivme ölçerle kendisi ölçer, elinin hissettiği en hafif titreşimi bulur, sesle aynı ana getirir, gücünü seçersin. Hoparlör, kablolu ve Bluetooth ayrı saklanır. Ses sayfasında, kapalı gelir.
