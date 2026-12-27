@@ -852,7 +852,7 @@ fun AppScreen(
                         val liquidBeat = rememberBeatFlow(player.beatMeter, beatPercent, flows || festive && now.isPlaying, restMs = 24)
                         SideEffect { snow.pulse = { liquidBeat.pulse.floatValue } }
                         FloatingBars(
-                            now.song, tab, accent, liquid, liquidClock, liquidBeat, sheet, backdrop, ::select,
+                            now.song, tab, accent, liquid, liquidClock, liquidBeat, sheet, backdrop, ::select, onDj, djOn || pages.lastOrNull() == Page.Dj.save(),
                             mini = { place ->
                                 AnimatedVisibility(now.song != null, enter = expandVertically(Motion.defaultSpatial()) + fadeIn(Motion.fade())) {
                                     val song = now.song ?: return@AnimatedVisibility
@@ -973,7 +973,7 @@ fun AppScreen(
         val mapText = stringResource(R.string.map_title)
         val togetherText = stringResource(R.string.together_title)
         QuickActions(
-            tablet == null && !selection.active && !sheet.visible, backdrop,
+            tablet == null && !selection.active && !sheet.visible,
             listOf(
                 SheetLine(R.drawable.ic_shuffle, stringResource(R.string.shuffle_everything), onClick = home::shuffleAll),
                 SheetLine(R.drawable.ic_smart, stringResource(R.string.radio_title)) { open(Page.Radio) },
@@ -981,7 +981,6 @@ fun AppScreen(
                 SheetLine(R.drawable.ic_together, togetherText) { open(Page.Together) },
                 SheetLine(R.drawable.ic_share_near, shareText) { open(Page.Share) },
             ),
-            onDj, djOn, accent,
         )
         held?.let { shown ->
             val song = shown.target.song
