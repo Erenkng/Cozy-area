@@ -356,7 +356,8 @@ class PlaybackService : MediaLibraryService() {
     private fun watchMix() {
         val songs = container.songDao
         // Konuk telefon iki şarkıyı üst üste çalamaz; birlikte dinlerken şarkılar art arda gelir.
-        val alone = container.together.state.map { it?.leads != true }.distinctUntilChanged()
+        // Karışımı hazırlamak iki şarkıyı dinleyip hesaplamak demektir; pil tasarrufunun son derecelerinde yapılmaz.
+        val alone = combine(container.together.state, container.power) { it, power -> it?.leads != true && power.mixes }.distinctUntilChanged()
         val modes = combine(container.settings.mixMode, alone) { mode, alone -> if (alone) mode else MixMode.OFF }
         // Mix'i açık bir çalma listesi çalıyorsa ayar ne olursa olsun karışır, elle kurulan geçişler kullanılır.
         val list = queue.state.map { state -> state.context?.takeIf { it.type == CollectionType.PLAYLIST.dbName }?.id?.toLongOrNull() }.distinctUntilChanged()
@@ -429,7 +430,7 @@ class PlaybackService : MediaLibraryService() {
         val tuning = container.settings.bass.stateIn(scope)
         // Ses çıkışı sorgusu ucuz değil; saniyede bir yeter.
         var place = Outlet.PHONE
-        combine(tuning.map { it.on }.distinctUntilChanged(), container.playing) { on, playing -> on && playing }.distinctUntilChanged().collectLatest { on ->
+        combine(tuning.map { it.on }.distinctUntilChanged(), container.playing, container.power) { on, playing, power -> on && playing && power.shakes }.distinctUntilChanged().collectLatest { on ->
             if (!on) return@collectLatest
             coroutineScope {
                 launch { while (true) { place = outlet(this@PlaybackService); delay(1_000) } }

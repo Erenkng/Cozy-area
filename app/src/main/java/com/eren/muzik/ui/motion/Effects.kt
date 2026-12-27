@@ -1,5 +1,7 @@
 package com.eren.muzik.ui.motion
 
+import kotlinx.coroutines.flow.first
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -28,7 +30,12 @@ enum class EffectsLevel(
 
 /** Şu anki ağırlık; ayardan ya da "Otomatik"te telefonun haline göre değişir. */
 object Effects {
-    var level by mutableStateOf(EffectsLevel.FULL)
+    private var own by mutableStateOf(EffectsLevel.FULL)
+
+    /** Pil tasarrufu seçilenden daha hafifini isteyebilir; kapanınca seçim geri gelir. */
+    var level: EffectsLevel
+        get() = EffectsLevel.entries[maxOf(own.ordinal, Power.saver.lightness)]
+        set(value) { own = value }
 
     /** Odak dışı söz satırlarının ve geçişlerin bulanıklığı. */
     val softens get() = level != EffectsLevel.LIGHT
@@ -39,6 +46,8 @@ object Effects {
  * uyanır ki ekran her biri için ayrı ayrı yeniden çizilmesin.
  */
 suspend fun <R> flowFrame(least: Long = 0, onFrame: (Long) -> R): R {
+    // Pil tasarrufunda bütün akışlar oldukları yerde bekler.
+    if (!Power.saver.flows) snapshotFlow { Power.saver.flows }.first { it }
     val gap = maxOf(Effects.level.gap, least)
     delay((gap - System.nanoTime() / 1_000_000 % gap - 2).coerceAtLeast(1))
     return withFrameMillis(onFrame)

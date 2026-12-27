@@ -1,5 +1,6 @@
 package com.eren.muzik
 
+import com.eren.muzik.ui.motion.Power
 import com.eren.muzik.quick.QuickAsk
 import com.eren.muzik.ui.FrameWatch
 import android.provider.MediaStore
@@ -69,6 +70,12 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) holdSplash()
         if (savedInstanceState == null) readShared(intent)
         lifecycleScope.launch { container.settings.effects.collect { frames.mode = it } }
+        lifecycleScope.launch {
+            container.power.collect { saver ->
+                Power.saver = saver
+                window.attributes = window.attributes.apply { preferredRefreshRate = saver.frames.toFloat() }
+            }
+        }
         lifecycleScope.launch { frames.report.collect { container.frames.value = it } }
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) { container.keepFresh() }

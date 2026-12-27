@@ -1,5 +1,6 @@
 Android 16 ya da yenisi, 64 bit ARM telefon ve tablet için.
 
+- **Pil tasarrufu (0.42.0):** Ayarlar, Pil ve performans. Az, Orta, Çok, En çok: derece arttıkça hareketli kapaklar, akan zeminler, geçişler ve arkadaki işler azalır; son derecede zemin simsiyah olur. Şarja takınca kendiliğinden bekler. Çalan müziğin sesi değişmez.
 - **Veri tasarrufu (0.41.0):** Ayarlar, Çevrimiçi. Az, Orta, Çok, En çok: derece arttıkça ses kalitesi, kapak boyu ve arka plandaki indirmeler azalır. Yalnız mobil veride çalışır, istersen Wi-Fi’de de. Telefondaki müzik etkilenmez.
 - **Net kapaklar (0.41.0):** çevrimiçi şarkıların ve rafların kapakları daha büyük iner. 700 pikselden küçük kalmış eski kapaklar Wi-Fi’deyken kendiliğinden yenilenir.
 - **Ana sayfa ve kapaklar (0.41.0):** Sana özel ve Senin için seçtiklerimiz en üstte, Mix yap ve son mixlerin aşağıda. Sana özel listeler ve mix’ler eski hareketli kapaklarına döndü. Hazır desenler artık yalnız kendi kapağını tasarlarken.

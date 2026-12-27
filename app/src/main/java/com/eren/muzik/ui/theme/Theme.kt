@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.theme
 
+import com.eren.muzik.ui.motion.Power
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -71,7 +72,7 @@ val CoverShape = RoundedCornerShape(10.dp)
 fun MuzikTheme(content: @Composable () -> Unit) {
     val base = Typography()
     MaterialTheme(
-        colorScheme = DarkColors,
+        colorScheme = if (Power.saver.black) DarkColors.copy(background = Color.Black, surface = Color.Black) else DarkColors,
         shapes = Shapes(large = RoundedCornerShape(20.dp), medium = RoundedCornerShape(14.dp), small = RoundedCornerShape(10.dp)),
         typography = Typography(
             headlineLarge = base.headlineLarge.copy(fontFamily = Outfit, fontWeight = FontWeight.Bold, fontSize = 30.sp),

@@ -607,6 +607,12 @@ Eren yirmi seçenekten on ikisini seçti (1, 2, 3, 4, 5, 7, 12, 13, 15, 16, 17, 
 - **Sayfalar sekme başına tutulur** (`PageStacks`); aynı sekmeye yeniden basmak yığını boşaltır.
 - **Sayfa geçişi:** yeni sayfa kurulduktan iki kare sonra kayar; kayan sayfa `CompositingStrategy.Offscreen` ile tek resimdir, alttaki sayfanın bulanıklığı bir kez alınan küçük resimdir. Sayfa renkleri (`rememberListColors`) saklanır ve ilk gelişte akmadan yerine oturur. `rememberCoverShade` ve gezinmenin rengi çizerken okunur; şarkı değişince ekran yeniden kurulmaz.
 
+## 0.42.0: pil tasarrufu (27.12.2026)
+
+- **`BatterySaver`** (`settings/`): kapalı ve dört derece; neyin durduğu özelliklerinde yazar. `AppContainer.power` şu an geçerli olanı verir: şarjdayken, "Şarjdayken de uygula" seçilmediyse kapalıdır. Ekranlar `Power.saver`'dan okur.
+- Kendi kendine akan her şey saatini `flowFrame`'den alır; tasarruf onu bekletince hepsi durur. `Effects.level` seçilenle tasarrufun istediğinden hafif olanıdır, kapanınca seçim geri gelir. `Motion.enabled` son iki derecede kapalıdır.
+- Şarkı geçişlerinin hazırlanması ve bas titreşimi servis tarafında kesilir. Ses zinciri (eşit ses, ekolayzır, efektler) hiçbir derecede değişmez.
+
 ## 0.41.0: liste mikseri, plak (27.12.2026)
 
 - **Şema 10**: `playlists.mix` ve `mix_choices` (liste, giden, gelen → efekt, uzunluk, iki yer). Satır yoksa geçişi `Scout` seçer; "NONE" geçiş yok demektir. Yedeğe girer.

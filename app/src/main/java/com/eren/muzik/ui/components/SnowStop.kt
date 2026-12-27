@@ -1,5 +1,7 @@
 package com.eren.muzik.ui.components
 
+import androidx.compose.runtime.LaunchedEffect
+import com.eren.muzik.ui.motion.Power
 import android.animation.ValueAnimator
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -22,7 +24,7 @@ enum class SnowStop(@param:StringRes val text: Int) {
 
     companion object {
         fun of(context: Context): SnowStop? = when {
-            context.getSystemService(PowerManager::class.java).isPowerSaveMode -> SAVER
+            context.getSystemService(PowerManager::class.java).isPowerSaveMode || !Power.saver.flows -> SAVER
             !ValueAnimator.areAnimatorsEnabled() -> STILL
             else -> null
         }
@@ -34,14 +36,16 @@ enum class SnowStop(@param:StringRes val text: Int) {
 fun rememberSnowStop(): State<SnowStop?> {
     val context = LocalContext.current.applicationContext
     val stop = remember { mutableStateOf(SnowStop.of(context)) }
+    val saver = Power.saver
+    LaunchedEffect(saver) { stop.value = SnowStop.of(context) }
     DisposableEffect(context) {
         fun look() { stop.value = SnowStop.of(context) }
-        val saver = object : BroadcastReceiver() { override fun onReceive(from: Context, intent: Intent) = look() }
+        val told = object : BroadcastReceiver() { override fun onReceive(from: Context, intent: Intent) = look() }
         val scale = ValueAnimator.DurationScaleChangeListener { look() }
-        context.registerReceiver(saver, IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED), Context.RECEIVER_NOT_EXPORTED)
+        context.registerReceiver(told, IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED), Context.RECEIVER_NOT_EXPORTED)
         ValueAnimator.registerDurationScaleChangeListener(scale)
         look()
-        onDispose { context.unregisterReceiver(saver); ValueAnimator.unregisterDurationScaleChangeListener(scale) }
+        onDispose { context.unregisterReceiver(told); ValueAnimator.unregisterDurationScaleChangeListener(scale) }
     }
     return stop
 }

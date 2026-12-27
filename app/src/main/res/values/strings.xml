@@ -413,6 +413,16 @@
     <string name="style_rise_about">Bas çekilir, rüzgâr gibi bir ses yükselir, tepede gelen patlar.</string>
     <string name="style_gate_about">Giden vuruşa uyarak açılıp kapanır.</string>
     <string name="style_spin_about">Giden hızla geri sarılır, gelen ardından girer.</string>
+    <string name="battery_title">Pil tasarrufu</string>
+    <string name="battery_note">Ekrandaki hareketi ve arkadaki işleri azaltır. Çalan müziğin sesi değişmez.</string>
+    <string name="battery_off_about">Bütün hareketler ve efektler açık.</string>
+    <string name="battery_light_about">Efektler biraz hafif çizilir, zemin müziğin vuruşuyla kabarmaz.</string>
+    <string name="battery_medium_about">Hareketli kapaklar, akan zeminler ve kar durur. Ekran saniyede en çok 60 kare tazelenir.</string>
+    <string name="battery_strong_about">Sayfa geçişleri sadeleşir. Şarkılar birbirine karışmaz, bas titremez, sözler açıkken ekran kendiliğinden kapanabilir.</string>
+    <string name="battery_most_about">Zemin simsiyah olur, siyah nokta bu ekranda ışık harcamaz. Eksik kapak, söz ve sanatçı bilgisi de aranmaz.</string>
+    <string name="battery_charging">Telefon şarjda, tasarruf şimdilik bekliyor</string>
+    <string name="battery_always">Şarjdayken de uygula</string>
+    <string name="battery_always_note">Kapalıyken telefonu şarja takınca hareketler geri gelir.</string>
     <string name="saver_title">Veri tasarrufu</string>
     <string name="saver_note">İnternetten gelen sesi ve kapakları küçültür. Telefondaki müzik etkilenmez.</string>
     <string name="saver_off">Kapalı</string>
@@ -1073,8 +1083,8 @@
     <string name="gift_tomorrow">Yarın kutuda başka bir şarkı var.</string>
     <string name="news_winter">Yılbaşı geldi.</string>
     <string name="news_winter_text">Kar yağar, ışıklar müzikle parlar, ağacın altında her gün bir hediye bekler. Gece yarısı ekrana bak. Kapatmak istersen: Ayarlar, Kış ve yılbaşı.</string>
-    <string name="settings_performance">Performans</string>
-    <string name="part_performance">Görsel efektlerin ağırlığı</string>
+    <string name="settings_performance">Pil ve performans</string>
+    <string name="part_performance">Pil tasarrufu, görsel efektler</string>
     <string name="effects">Görsel efektler</string>
     <string name="effects_auto">Otomatik</string>
     <string name="effects_auto_detail">Akıcılığa ve ısınmaya bakıp kendisi seçer. Önerilen.</string>

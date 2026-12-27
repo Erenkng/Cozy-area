@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.library
 
+import com.eren.muzik.settings.BatterySaver
 import com.eren.muzik.net.DataSaver
 import com.eren.muzik.player.SceneTuning
 import com.eren.muzik.ui.components.WinterLook
@@ -164,6 +165,18 @@ class LibraryViewModel(private val app: Application) : AndroidViewModel(app) {
 
     fun setSleepMelts(value: Boolean) {
         viewModelScope.launch { container.settings.setSleepMelts(value) }
+    }
+
+    val batterySaver: StateFlow<BatterySaver> = container.settings.batterySaver.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), BatterySaver.OFF)
+    val batterySaverCharging: StateFlow<Boolean> = container.settings.batterySaverCharging.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+    val power: StateFlow<BatterySaver> = container.power
+
+    fun setBatterySaver(value: BatterySaver) {
+        viewModelScope.launch { container.settings.setBatterySaver(value) }
+    }
+
+    fun setBatterySaverCharging(value: Boolean) {
+        viewModelScope.launch { container.settings.setBatterySaverCharging(value) }
     }
 
     val dataSaver: StateFlow<DataSaver> = container.settings.dataSaver.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DataSaver.OFF)

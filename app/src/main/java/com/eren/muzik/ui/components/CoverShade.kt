@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.components
 
+import com.eren.muzik.ui.motion.Power
 import androidx.compose.runtime.State
 import android.graphics.RuntimeShader
 import androidx.compose.animation.animateColorAsState
@@ -35,6 +36,7 @@ fun rememberCoverShade(coverKey: String?, coverColor: Int?): List<State<Color>> 
 /** Ekranın tepesinden inen, çalan kapağın renklerinde ışık. [top] ışığın başladığı yer; null ise çizilmez. */
 @Composable
 fun Modifier.coverGlow(colors: List<State<Color>>, ground: Color, top: () -> Float? = { 0f }): Modifier {
+    if (Power.saver.black) return this
     val shader = remember { RuntimeShader(GLOW) }
     return drawBehind {
         val start = top() ?: return@drawBehind
