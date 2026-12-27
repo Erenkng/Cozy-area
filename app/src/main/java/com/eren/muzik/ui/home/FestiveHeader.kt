@@ -89,9 +89,9 @@ private fun rememberSeconds(): State<ZonedDateTime> = produceState(ZonedDateTime
 
 /** Selamın altında, ağacın solunda: yeni yıla kalan süre ve ağacın dibinde günün hediyesi. */
 @Composable
-internal fun FestiveHeader(gift: Gift?, onOpenGift: (Gift) -> Unit) = Box(Modifier.fillMaxWidth().height(128.dp)) {
-    Countdown(Modifier.align(Alignment.TopStart))
-    if (gift != null) GiftBox(gift, Modifier.align(Alignment.BottomStart).padding(start = 134.dp)) { onOpenGift(gift) }
+internal fun FestiveHeader(gift: Gift?, countdown: Boolean, onOpenGift: (Gift) -> Unit) = Box(Modifier.fillMaxWidth().height(128.dp)) {
+    if (countdown) Countdown(Modifier.align(Alignment.TopStart))
+    if (gift != null) GiftBox(gift, Modifier.align(Alignment.BottomStart).padding(start = if (countdown) 134.dp else 16.dp)) { onOpenGift(gift) }
 }
 
 /** Dokununca birkaç havai fişek kalkar. */

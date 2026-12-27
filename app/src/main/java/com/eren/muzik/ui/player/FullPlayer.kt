@@ -163,6 +163,7 @@ data class PlayerActions(
     /** Çalan şarkıdan mix; şarkı kesilmez. */
     val mix: () -> Unit,
     val openArtist: () -> Unit,
+    val openAlbum: () -> Unit,
     val neverPlay: () -> Unit,
 
     /** Yalnız çevrimiçi şarkıda. */
@@ -422,6 +423,8 @@ fun FullPlayer(
                                 MenuLine(R.drawable.ic_volume, stringResource(R.string.sound_title)) { growing.close(); actions.openSound() },
                                 MenuLine(R.drawable.ic_quality, stringResource(R.string.file_info)) { growing.open(Growing.QUALITY) },
                                 MenuLine(R.drawable.ic_playlist_add, stringResource(R.string.add_to_playlist)) { growing.close(); actions.addToPlaylist() },
+                                MenuLine(R.drawable.ic_headphones, stringResource(R.string.open_artist)) { growing.close(); actions.openArtist() },
+                                MenuLine(R.drawable.ic_library, stringResource(R.string.open_album)) { growing.close(); actions.openAlbum() },
                                 MenuLine(R.drawable.ic_remove, stringResource(if (song.neverPlay) R.string.allow_play else R.string.never_play)) { growing.close(); actions.neverPlay() },
                             ),
                         )
@@ -606,7 +609,7 @@ internal fun SongTitle(song: PlayableSong, now: NowPlaying, index: Int, onArtist
             RunningTitle(shown.title)
             Text(
                 songLine(now, shown),
-                Modifier.clickable(enabled = shown.artistId != null && !shown.online, onClickLabel = stringResource(R.string.open_artist), onClick = onArtist),
+                Modifier.clickable(enabled = shown.artistId != null || shown.online && shown.artist != null, onClickLabel = stringResource(R.string.open_artist), onClick = onArtist),
                 style = MaterialTheme.typography.bodyLarge,
                 color = Color.White.copy(alpha = ReadableColor.SECONDARY_ALPHA),
                 maxLines = 1,
@@ -719,7 +722,7 @@ private fun Pill(@DrawableRes icon: Int, text: String, growing: GrowState) {
     }
 }
 
-/** DJ'in düğmesi: içinde sözlerin zeminindeki sıvı akar, çevresine kapağın rengi vurur. Dokununca DJ havayı değiştirir. */
+/** DJ'in düğmesi: içinde sözlerin zeminindeki sıvı akar. Dokununca DJ havayı değiştirir. */
 @Composable
 private fun DjPill(song: PlayableSong, clock: State<Float>, onClick: () -> Unit) {
     val label = stringResource(R.string.dj_change)
@@ -729,15 +732,7 @@ private fun DjPill(song: PlayableSong, clock: State<Float>, onClick: () -> Unit)
     val liquid = remember { Liquid() }
     val calm = remember { BeatFlow() }
     Row(
-        Modifier.minimumInteractiveComponentSize().drawBehind {
-            val halo = Color(ReadableColor.mix(mesh[0].value.toArgb(), android.graphics.Color.WHITE, 0.35))
-            val reach = 12.dp.toPx()
-            // Yumuşak ışık: iç içe, gittikçe sönen haplar.
-            for (i in 6 downTo 1) {
-                val out = reach * i / 6
-                drawRoundRect(halo, Offset(-out, -out), Size(size.width + 2 * out, size.height + 2 * out), CornerRadius(size.height / 2 + out), alpha = 0.055f)
-            }
-        }.clip(CircleShape).drawBehind { liquid.draw(this, Rect(0f, 0f, size.width, size.height), size.height / 2, colors, clock.value * 2.4f, calm) }.raised(Color.Transparent)
+        Modifier.minimumInteractiveComponentSize().clip(CircleShape).drawBehind { liquid.draw(this, Rect(0f, 0f, size.width, size.height), size.height / 2, colors, clock.value * 2.4f, calm) }.raised(Color.Transparent)
             .clickable(onClickLabel = label, role = Role.Button, onClick = onClick).padding(horizontal = 13.dp, vertical = 5.dp),
         Arrangement.spacedBy(6.dp), Alignment.CenterVertically,
     ) {

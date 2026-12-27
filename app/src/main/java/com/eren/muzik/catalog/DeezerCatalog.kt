@@ -157,7 +157,21 @@ class DeezerCatalog(private val http: Http, private val base: String = "https://
     /** Deezer'ın o günkü öne çıkan listeleri. */
     suspend fun featured(): String = get("chart/0/playlists?limit=8")
 
-    /** Şarkının 1000 piksellik kapağı. */
+    /** Katalog şarkısının sanatçısı ve albümü. */
+    suspend fun placesOf(trackId: String): Places? = places(Json.parse(get("track/$trackId")))
+
+    /** Aranan şarkının sanatçısı ve albümü; adı tutan ilk kayıttan. */
+    suspend fun placesOf(artist: String, title: String): Places? {
+        val wanted = TextKey.norm(artist)
+        val rows = Json.parse(get("search/track?q=${Http.encode("$artist $title")}&limit=10")).objects("data")
+        val row = rows.firstOrNull { row -> TextKey.norm(row.obj("artist")?.text("name").orEmpty()).let { it.isNotEmpty() && (it in wanted || wanted in it) } }
+        return row?.let(::places) ?: artistNumber(artist)?.let { Places("deezer/artist-$it", null) }
+    }
+
+    private fun places(track: JsonObject): Places? =
+        track.obj("artist")?.long("id")?.let { artist -> Places("deezer/artist-$artist", track.obj("album")?.long("id")?.let { "deezer/album-$it" }) }
+
+    /** Katalogdaki en büyük kapağın adresi. */
     suspend fun coverOf(trackId: String): String? = Json.parse(get("track/$trackId")).obj("album")?.text("cover_xl")
 
     private suspend fun get(path: String): String {

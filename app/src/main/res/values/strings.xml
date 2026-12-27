@@ -38,6 +38,9 @@
     <string name="queue_now">Şimdi</string>
     <string name="queue_user">Sıraya eklediklerin</string>
     <string name="queue_context">%1$s listesinden</string>
+    <string name="queue_save">Bu sırayı liste yap</string>
+    <string name="queue_saved">“%1$s” listesi hazır</string>
+    <string name="page_not_found">%1$s için sayfa bulunamadı. İnternet bağlantını kontrol et.</string>
     <string name="queue_topic">%1$s · %2$s</string>
     <string name="queue_end">Sırada başka şarkı yok</string>
     <string name="remove_from_queue">%1$s: sıradan çıkar</string>
@@ -242,7 +245,7 @@
     <string-array name="news_winter_points">
         <item>Kar birikir|Düğmelerin ve kartların üstünde; dokununca silkelenir.</item>
         <item>Günün hediyesi|Ağacın altından her gün unuttuğun bir şarkı.</item>
-        <item>Kapatmak istersen|Ayarlar, Görünüm.</item>
+        <item>Kendine göre ayarla|Ayarlar, Kış ve yılbaşı.</item>
     </string-array>
     <string-array name="news_for_you_points">
         <item>Dinlediğin gibi|Diline ve türüne göre değişir.</item>
@@ -563,8 +566,34 @@
     <string name="happy_new_year">Mutlu yıllar</string>
     <string name="settings_search">Ayarlarda ara</string>
     <string name="settings_nothing">“%1$s” diye bir ayar yok.</string>
-    <string name="snow">Kar yağsın</string>
-    <string name="snow_note">Taneler yavaşça düşer, çubuğun ve kartların üstünde birikir. Dokununca silkelenir. Yılbaşında ağaç, ışıklar, geri sayım ve hediye de gelir.</string>
+    <string name="snow">Kış havası</string>
+    <string name="snow_note">Kar kış aylarında yağar; ağaç, ışıklar ve öteki süsler aralık başında gelir, 7 Ocak’ta kalkar.</string>
+    <string name="settings_winter">Kış ve yılbaşı</string>
+    <string name="part_winter">Kar, ağaç, ışıklar, şeker bastonu</string>
+    <string name="winter_festive">Yılbaşı süsleri</string>
+    <string name="winter_amount">Karın yoğunluğu</string>
+    <string name="winter_speed">Yağma hızı</string>
+    <string name="queue_open">Aç</string>
+    <string name="winter_snow">Yağan kar</string>
+    <string name="winter_snow_note">Taneler sayfaların üstünden süzülür</string>
+    <string name="winter_piles">Karın birikmesi</string>
+    <string name="winter_piles_note">Düğmelerin ve kartların üstünde kalır, dokununca silkelenir</string>
+    <string name="winter_tree">Yılbaşı ağacı</string>
+    <string name="winter_tree_note">Ana sayfada; dokununca kar döker</string>
+    <string name="winter_lights">Işık dizisi</string>
+    <string name="winter_lights_note">Sayfaların tepesinde sarkar, müzikle parlar</string>
+    <string name="winter_countdown">Yeni yıla geri sayım</string>
+    <string name="winter_countdown_note">Ağacın yanında</string>
+    <string name="winter_gift">Günün hediyesi</string>
+    <string name="winter_gift_note">Ağacın altındaki kutu</string>
+    <string name="winter_cane">Şeker bastonu</string>
+    <string name="winter_cane_note">Oynatıcının süre çizgisi kırmızı beyaz çizgili</string>
+    <string name="winter_mixes">Yılbaşı mixleri</string>
+    <string name="winter_mixes_note">Ana sayfada, mixlerin başında</string>
+    <string name="winter_words">DJ’in yılbaşı sözleri</string>
+    <string name="winter_words_note">Yeni yıla yakın günlerde söyler</string>
+    <string name="winter_show">Gece yarısı gösterisi</string>
+    <string name="winter_show_note">Yeni yıla girerken havai fişekler</string>
     <string name="snow_saver">Pil tasarrufu açık, kar durdu</string>
     <string name="snow_still">Telefonun animasyonları kapalı, kar durdu</string>
     <string name="snow_season">Aralıkta başlar</string>
@@ -589,7 +618,7 @@
     <string name="gift_picked">Bugün için bunu seçtik.</string>
     <string name="gift_tomorrow">Yarın kutuda başka bir şarkı var.</string>
     <string name="news_winter">Yılbaşı geldi.</string>
-    <string name="news_winter_text">Kar yağar, ışıklar müzikle parlar, ağacın altında her gün bir hediye bekler. Gece yarısı ekrana bak. Kapatmak istersen: Ayarlar, Görünüm.</string>
+    <string name="news_winter_text">Kar yağar, ışıklar müzikle parlar, ağacın altında her gün bir hediye bekler. Gece yarısı ekrana bak. Kapatmak istersen: Ayarlar, Kış ve yılbaşı.</string>
     <string name="settings_performance">Performans</string>
     <string name="part_performance">Görsel efektlerin ağırlığı</string>
     <string name="effects">Görsel efektler</string>

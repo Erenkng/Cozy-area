@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.radio
 
+import com.eren.muzik.ui.components.WinterItem
 import com.eren.muzik.ui.components.LocalSnow
 import com.eren.muzik.ui.components.snowyCard
 import kotlinx.coroutines.flow.map
@@ -367,7 +368,7 @@ fun RadioShelf(onAll: () -> Unit, viewModel: RadioViewModel = viewModel()) {
                 }
             }
             // Yılbaşında kırmızı ve yeşil iki kart önde.
-            if (snow?.festive == true) itemsIndexed(winter, key = { i, _ -> "yılbaşı$i" }) { i, name -> MixCard(name, null, 9 + i, CardSize, state.working == name) { viewModel.start(RadioSeed.Text(name, winterSearches[i])) } }
+            if (snow?.shows(WinterItem.MIXES) == true) itemsIndexed(winter, key = { i, _ -> "yılbaşı$i" }) { i, name -> MixCard(name, null, 9 + i, CardSize, state.working == name) { viewModel.start(RadioSeed.Text(name, winterSearches[i])) } }
             // Önce sevdiğin sanatçılar, arada sana en yakın türler.
             val cards = taste?.let { own -> own.order.take(9).flatMapIndexed { i, genre -> listOfNotNull(own.artists.getOrNull(i)?.takeIf { i < 4 }, genre) } }.orEmpty()
             items(cards, key = { it }) { card ->

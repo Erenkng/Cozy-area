@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.library
 
+import com.eren.muzik.ui.components.WinterLook
 import com.eren.muzik.ui.FrameReport
 import com.eren.muzik.settings.EffectsMode
 import com.eren.muzik.ui.components.SnowMode
@@ -195,6 +196,8 @@ class LibraryViewModel(private val app: Application) : AndroidViewModel(app) {
     val effects: StateFlow<EffectsMode> = container.settings.effects.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), EffectsMode.AUTO)
     fun setEffects(mode: EffectsMode) { viewModelScope.launch { container.settings.setEffects(mode) } }
     val frames: StateFlow<FrameReport> = container.frames
+    val winter: StateFlow<WinterLook> = container.settings.winter.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), WinterLook())
+    fun setWinter(look: WinterLook) { viewModelScope.launch { container.settings.setWinter(look) } }
     fun setSnow(mode: SnowMode) { viewModelScope.launch { container.settings.setSnow(mode) } }
 
     val lyricLine: StateFlow<Boolean> = container.settings.lyricLine.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)

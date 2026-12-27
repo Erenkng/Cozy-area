@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.home
 
+import com.eren.muzik.ui.components.WinterItem
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import com.eren.muzik.ui.components.SongSheet
@@ -128,7 +129,7 @@ fun HomeScreen(
     // Işık listeyle birlikte yukarı kayar.
     Spacer(Modifier.fillMaxSize().coverGlow(glow, MaterialTheme.colorScheme.background) { if (list.firstVisibleItemIndex > 0) null else -list.firstVisibleItemScrollOffset.toFloat() })
     // Yılbaşı ağacı kartların arkasında durur; listeden biraz yavaş kayar ki uzakta olduğu anlaşılsın.
-    if (festive && snow != null) {
+    if (snow != null && snow.shows(WinterItem.TREE)) {
         val away by remember { derivedStateOf { list.firstVisibleItemIndex > 1 } }
         if (!away) ChristmasTree(snow, Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(end = 2.dp).size(224.dp, 280.dp)) { if (list.firstVisibleItemIndex > 0) -2_000f else -list.firstVisibleItemScrollOffset * 0.86f }
     }
@@ -143,7 +144,7 @@ fun HomeScreen(
                 IconAction(R.drawable.ic_settings, stringResource(R.string.settings), onSettings)
             }
             // Ağacın solunda geri sayım ve hediye.
-            if (festive) FestiveHeader(gift) { opened = it; viewModel.openGift(it) }
+            if (snow != null && FESTIVE.any(snow::shows)) FestiveHeader(gift.takeIf { snow.shows(WinterItem.GIFT) }, snow.shows(WinterItem.COUNTDOWN)) { opened = it; viewModel.openGift(it) }
         }
         item("update") { UpdateCard() }
         item("dj") { DjCard(onDj) }
@@ -355,3 +356,6 @@ private fun Modifier.songClicks(source: MutableInteractionSource, onMenu: () -> 
     val haptics = rememberHaptics()
     return combinedClickable(source, LocalIndication.current, onLongClickLabel = stringResource(R.string.song_menu), onLongClick = { haptics.longPress(); onMenu() }, onClick = onPlay)
 }
+
+/** Selamın altında yer isteyenler; ağaç da oradadır. */
+private val FESTIVE = listOf(WinterItem.TREE, WinterItem.COUNTDOWN, WinterItem.GIFT)

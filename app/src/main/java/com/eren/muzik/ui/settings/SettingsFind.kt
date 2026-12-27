@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.settings
 
+import com.eren.muzik.ui.components.WinterItem
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -20,7 +21,7 @@ internal object SettingsFind {
 
     val all: List<SettingEntry> = listOf(
         SettingEntry(R.string.swipe_rows, R.string.swipe_rows_note, SettingsPart.LOOK), SettingEntry(R.string.swipe_mini, R.string.swipe_mini_note, SettingsPart.LOOK),
-        SettingEntry(R.string.snow, R.string.snow_note, SettingsPart.LOOK), SettingEntry(R.string.show_new_year, R.string.show_new_year_note, SettingsPart.LOOK), SettingEntry(R.string.show_news, R.string.part_look, SettingsPart.LOOK), SettingEntry(R.string.show_welcome, R.string.part_look, SettingsPart.LOOK),
+        SettingEntry(R.string.snow, R.string.snow_note, SettingsPart.WINTER), SettingEntry(R.string.show_new_year, R.string.show_new_year_note, SettingsPart.WINTER), SettingEntry(R.string.show_news, R.string.part_look, SettingsPart.LOOK), SettingEntry(R.string.show_welcome, R.string.part_look, SettingsPart.LOOK),
         SettingEntry(R.string.effects, R.string.effects_note, SettingsPart.PERFORMANCE), SettingEntry(R.string.sound_title, R.string.sound_note, SettingsPart.PLAYER),
         SettingEntry(R.string.lyric_line, R.string.lyric_line_note, SettingsPart.LYRICS), SettingEntry(R.string.find_lyrics, R.string.find_lyrics_note, SettingsPart.LYRICS),
         SettingEntry(R.string.lyrics_files, R.string.lyrics_files_note, SettingsPart.LYRICS), SettingEntry(R.string.main_translator, R.string.part_lyrics, SettingsPart.LYRICS),
@@ -36,7 +37,7 @@ internal object SettingsFind {
         SettingEntry(R.string.dj_voice, R.string.dj_voice_note, null, SettingEntry.Extra.DJ), SettingEntry(R.string.dj_taste, R.string.dj_settings, null, SettingEntry.Extra.DJ),
         SettingEntry(R.string.mix_title, R.string.mix_note, null, SettingEntry.Extra.SOUND), SettingEntry(R.string.speed_title, R.string.speed_note, null, SettingEntry.Extra.SOUND),
         SettingEntry(R.string.level_now, R.string.sound_note, null, SettingEntry.Extra.SOUND),
-    )
+    ) + WinterItem.entries.map { SettingEntry(it.label, it.note, SettingsPart.WINTER) }
 
     /** Yazılan her sözcük geçmeli; adında geçen, yalnız açıklamasında geçenden önce gelir. */
     fun search(query: String, texts: List<SettingText>): List<SettingText> {

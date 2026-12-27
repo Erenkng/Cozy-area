@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.player
 
+import com.eren.muzik.ui.components.WinterItem
 import com.eren.muzik.ui.components.LocalSnow
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.geometry.Size
@@ -68,7 +69,7 @@ fun ProgressLine(
     val thumb by animateFloatAsState(if (dragged != null) 12f else 8f, Motion.fastSpatial(), label = "tutamak")
 
     // Yılbaşında çalınan kısım şeker bastonu gibi çizgilidir.
-    val cane = LocalSnow.current?.festive == true
+    val cane = LocalSnow.current?.shows(WinterItem.CANE) == true
     val stick = remember { Path() }
     val label = stringResource(R.string.seek)
     val time = formatTime(seconds * 1000)

@@ -1,5 +1,7 @@
 package com.eren.muzik.ui.player
 
+import com.eren.muzik.data.OnlineUri
+import com.eren.muzik.catalog.Places
 import com.eren.muzik.dj.DjState
 import kotlinx.coroutines.flow.flowOn
 import com.eren.muzik.radio.Radio
@@ -359,6 +361,14 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     val queueState: StateFlow<QueueState> = connection.queueState
 
     fun song(id: Long): Flow<PlayableSong?> = container.libraryRepo.song(id)
+
+    /** Çevrimiçi şarkının katalogdaki sayfaları; bulunamazsa ya da internet yoksa null. */
+    fun places(song: PlayableSong, onFound: (Places?) -> Unit) {
+        val key = OnlineUri.key(song.mediaUri) ?: return
+        viewModelScope.launch {
+            onFound(try { container.catalogRepo.places(key, song.title, song.artist) } catch (_: IOException) { null })
+        }
+    }
 
     /** Yerler sıradakiler içinde; çalan şarkı sayılmaz. */
     fun moveUpcoming(from: Int, to: Int) {

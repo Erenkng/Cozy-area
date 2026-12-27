@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.settings
 
+import com.eren.muzik.ui.components.WinterItem
 import com.eren.muzik.settings.EffectsMode
 import com.eren.muzik.ui.motion.Effects
 import com.eren.muzik.ui.components.rememberSnowStop
@@ -101,6 +102,7 @@ import kotlinx.coroutines.launch
 /** Ayarların bölümleri; her biri kendi sayfasında. */
 enum class SettingsPart(val title: Int, val detail: Int, val icon: Int) {
     LOOK(R.string.settings_look, R.string.part_look, R.drawable.ic_grid),
+    WINTER(R.string.settings_winter, R.string.part_winter, R.drawable.ic_snow),
     PERFORMANCE(R.string.settings_performance, R.string.part_performance, R.drawable.ic_quality),
     PLAYER(R.string.settings_player, R.string.part_player, R.drawable.ic_play),
     LYRICS(R.string.settings_lyrics, R.string.part_lyrics, R.drawable.ic_lyrics),
@@ -185,13 +187,31 @@ fun SettingsPartScreen(
                     val left by library.leftHanded.collectAsStateWithLifecycle()
                     SwitchItem(stringResource(R.string.left_handed), stringResource(R.string.left_handed_note), left, library::setLeftHanded)
                 }
+                Item(stringResource(R.string.show_news), null, onNews)
+                Item(stringResource(R.string.show_welcome), null, onWelcome)
+            }
+        }
+        SettingsPart.WINTER -> {
+            val look by library.winter.collectAsStateWithLifecycle()
+            @Composable
+            fun Switches(festive: Boolean) = WinterItem.entries.filter { it.festive == festive }.forEach { item ->
+                SwitchItem(stringResource(item.label), stringResource(item.note), look.has(item)) { library.setWinter(look.with(item, it)) }
+            }
+            Section(null) {
                 val snow by library.snow.collectAsStateWithLifecycle()
                 val stop by rememberSnowStop()
                 val month = remember { java.time.LocalDate.now().month }
                 ChoiceItem(stringResource(R.string.snow), SnowMode.entries, snow, { when (it) { SnowMode.WINTER -> R.string.snow_winter; SnowMode.ALWAYS -> R.string.snow_always; SnowMode.NEVER -> R.string.snow_never } }, { R.string.snow_note }, stop?.takeIf { snow.falls(month) }?.let { stringResource(it.text) } ?: if (snow == SnowMode.WINTER && !snow.falls(month)) stringResource(R.string.snow_season) else null, library::setSnow)
+                Switches(festive = false)
+                // Yağan kar ayarın üstünde de görünür; değişiklik hemen izlenir.
+                if (look.has(WinterItem.SNOW)) Column(Modifier.fillMaxWidth().background(Tile).padding(18.dp, 12.dp), Arrangement.spacedBy(12.dp)) {
+                    PercentSlider(stringResource(R.string.winter_amount), look.amount, { library.setWinter(look.copy(amount = it)) })
+                    PercentSlider(stringResource(R.string.winter_speed), look.speed, { library.setWinter(look.copy(speed = it)) })
+                }
+            }
+            Section(stringResource(R.string.winter_festive)) {
+                Switches(festive = true)
                 if (onNewYear != null) Item(stringResource(R.string.show_new_year), stringResource(R.string.show_new_year_note), onNewYear)
-                Item(stringResource(R.string.show_news), null, onNews)
-                Item(stringResource(R.string.show_welcome), null, onWelcome)
             }
         }
         SettingsPart.PERFORMANCE -> {

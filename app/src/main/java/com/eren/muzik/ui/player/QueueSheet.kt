@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.player
 
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.ui.graphics.Color
 import com.eren.muzik.ui.components.SongSheet
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -66,6 +67,8 @@ fun QueueSheet(
     onRemove: (Long) -> Unit,
     /** Sıradakiler içindeki yerler; 0 çalan şarkıdan sonraki ilk şarkı. */
     onMove: (from: Int, to: Int) -> Unit,
+    /** Bütün sırayı yeni çalma listesi yapar. */
+    onSave: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     val reorder = rememberReorderState(queue.upcoming, key = { it.item.id }, group = { it.item.origin })
@@ -85,6 +88,10 @@ fun QueueSheet(
         }
 
         ShuffleChips(shuffle, onShuffle)
+        FilledTonalButton(onSave, Modifier.fillMaxWidth().padding(16.dp, 0.dp, 16.dp, 6.dp).heightIn(min = 48.dp), shape = CircleShape) {
+            Icon(painterResource(R.drawable.ic_playlist_add), null, Modifier.size(20.dp))
+            Text(stringResource(R.string.queue_save), Modifier.padding(start = 10.dp))
+        }
         // Boyu listeden bağımsız: liste sonradan dolunca panel yer değiştirmez.
         LazyColumn(Modifier.fillMaxWidth().fillMaxHeight(0.68f), reorder.list, userScrollEnabled = !still) {
             val current = queue.current
