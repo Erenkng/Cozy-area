@@ -65,6 +65,9 @@ class PlayerSheetState(private val scope: CoroutineScope, private val flingPx: F
         settle(target, -velocityPx / miniTopPx.floatValue)
     }
 
+    /** Hareketi sistem aldı: başladığı yere döner. */
+    internal fun dropDrag() = settle(if (dragStart < 0.5f) 0f else 1f, 0f)
+
     private fun settle(target: Float, velocity: Float) {
         scope.launch { value.animateTo(target, Motion.defaultSpatial(), velocity) }
     }
@@ -85,9 +88,10 @@ fun rememberPlayerSheetState(): PlayerSheetState {
 
 /** Mini oynatıcıda dikey sürükleme. Tam ekranda yön kilitli [playerGestures] kullanılır. */
 @Composable
-fun Modifier.dragsPlayer(state: PlayerSheetState): Modifier = draggable(
+fun Modifier.dragsPlayer(state: PlayerSheetState, enabled: Boolean = true): Modifier = draggable(
     state = rememberDraggableState(state::drag),
     orientation = Orientation.Vertical,
+    enabled = enabled,
     onDragStarted = { state.startDrag() },
     onDragStopped = { velocity -> state.endDrag(velocity) },
 )

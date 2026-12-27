@@ -43,8 +43,8 @@ class ControlsState(private val scope: CoroutineScope) {
     }
 
     internal fun pull(deltaPx: Float) {
-        val to = (place.targetValue + deltaPx / height.coerceAtLeast(1f)).coerceIn(0f, 1f)
-        scope.launch { place.snapTo(to) }
+        // Yer sırası gelince okunur; aynı karede gelen iki hareketin ilki yitmesin.
+        scope.launch { place.snapTo((place.value + deltaPx / height.coerceAtLeast(1f)).coerceIn(0f, 1f)) }
     }
 
     /** Hızla yukarı itildiyse ya da üçte biri açıldıysa kalır. */

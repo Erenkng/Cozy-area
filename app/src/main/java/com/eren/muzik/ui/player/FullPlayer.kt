@@ -192,13 +192,14 @@ fun FullPlayer(
     lyrics: LyricsView,
     translation: TranslationView,
     lyricsOpen: Boolean,
-    /** Canlı kapak ayarı. */
     /** Oynatıcının o anki konumu; [positionMs] saniyede dört kez yenilenir, söz için yetmez. */
     liveMs: () -> Long,
     beat: BeatMeter,
     beatPercent: Int,
-    /** Çekilen denetimler yukarı kaydırınca gelsin mi? */
+    /** Kapak yana, çekilen denetimler yukarı kaydırınca gelsin mi? */
     swipe: Boolean,
+    /** Aşağı çekince kapanma açık mı? */
+    pull: Boolean,
     /** DJ konuşuyorsa söylediği. */
     saying: DjSaying?,
     /** Kapağın altında söylenen satır. */
@@ -270,7 +271,7 @@ fun FullPlayer(
             val side = minOf(width, if (rememberTabletop()) maxHeight / 2 - MeltTop - MeltHeight else (maxHeight - MeltTop) * 0.5f)
             val coverHeight = with(LocalDensity.current) { (MeltTop + side).toPx() }
             Box(
-                Modifier.fillMaxSize().playerGestures(sheet, cover, if (lyricsOpen) 0f else coverHeight) { page ->
+                Modifier.fillMaxSize().playerGestures(sheet, cover, if (lyricsOpen || !swipe) 0f else coverHeight, pull) { page ->
                     items.getOrNull(page)?.let { actions.showItem(it.id) }
                 },
             ) {
@@ -297,7 +298,7 @@ fun FullPlayer(
                     if (awake && (lyricsOpen || reading > 0f)) LiquidGround(rememberMeshColors(song.coverKey, song.coverColor, exact = true, atOnce = true), song.id, clock, rememberBeatFlow(beat, beatPercent, lyricsOpen && playing)) { reading }
                 }
                 Box(Modifier.graphicsLayer { alpha = 1f - maxOf(reading, speaking.value) }) {
-                    CoverArea(song, queue, songOf, side, width, sheet, cover, Modifier, positionMs, haptics, actions) { itemId, shown ->
+                    CoverArea(song, queue, songOf, side, width, sheet, cover, Modifier, positionMs, haptics, actions, skips = !lyricsOpen && saying == null) { itemId, shown ->
                         pageColors[itemId] = Color(ReadableColor.ambient(shown.coverColor ?: fallback))
                         pageCovers[itemId] = shown.coverKey.orEmpty()
                     }
@@ -353,7 +354,7 @@ fun FullPlayer(
                             Row(if (reading) Modifier.padding(end = 10.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.28f)).padding(4.dp) else Modifier, Arrangement.spacedBy(if (reading) 4.dp else 0.dp)) {
                                 if (reading) {
                                     TranslateButton(translation, actions.lyrics.translate)
-                                    lyrics.saved?.let { LyricsMenu(it, translation, beatPercent, actions.lyrics) }
+                                    lyrics.saved?.let { LyricsMenu(it, translation, beatPercent, liveMs, actions.lyrics) }
                                 } else {
                                     IconAction(R.drawable.ic_playlist_add, stringResource(R.string.add_to_playlist), actions.addToPlaylist)
                                     LikeButton(song.id, song.liked, Color.White, onClick = { haptics.confirm(); actions.like() })
@@ -453,6 +454,8 @@ private fun CoverArea(
     positionMs: () -> Long,
     haptics: Haptics,
     actions: PlayerActions,
+    /** Kapak görünmüyorsa (sözler, DJ sahnesi) dokunuş atlamaz. */
+    skips: Boolean,
     onShown: (itemId: Long, song: PlayableSong) -> Unit,
 ) {
     val melt = remember(sheet) { { segment(sheet.progress, 0.72f, 1f) } }
@@ -485,7 +488,7 @@ private fun CoverArea(
                 )
                 clip = true
             }
-            .skipTaps(taps, actions.seekStep) { seconds ->
+            .skipTaps(taps, if (skips) actions.seekStep else 0) { seconds ->
                 haptics.click()
                 actions.seek((positionMs() + seconds * 1_000L).coerceIn(0, duration))
             },

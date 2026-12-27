@@ -580,7 +580,7 @@ internal fun LyricsStage(
                 Arrangement.spacedBy(4.dp),
             ) {
                 TranslateButton(translation, actions.lyrics.translate)
-                LyricsMenu(saved, translation, beatPercent, actions.lyrics)
+                LyricsMenu(saved, translation, beatPercent, liveMs, actions.lyrics)
             }
         }
         LanguageBloom(translation, MaterialTheme.colorScheme.surfaceContainerHighest, actions.lyrics.downloadLanguages, actions.lyrics.dismissLanguages)

@@ -322,3 +322,20 @@ Ekran görüntüsüyle: iki satırlık ad, açık ve masada katlanabilirde şark
 | Çift dokunuş, kış ayarları, sıra adı, çevirideki parantez | Birim test ve ekran görüntüsü |
 
 - Denenmedi: gerçek YouTube’un telefonda verdiği ret; sıkıştırılmış dosyalarla (MP3, AAC, Opus) karışımın telefondaki sesi; gerçek tablet ve katlanabilir; çevrimiçi sanatçı ve albüm sayfasının Türkiye’den açılması.
+
+## 0.35.2: jest denetimi (27.12.2026)
+
+Gerçek parmak olaylarıyla, önce eski sonra yeni kodda denendi.
+
+| Ölçüt | Önce | Sonra |
+| --- | --- | --- |
+| Düğmeyle geçişin ortasında kapağı sola çekince sıradaki çalar | Kaldı | Geçti |
+| Yolda tutulan kapak elde durur, bırakınca çalan şarkının kapağı kalır | Kaldı | Geçti |
+| Sistem hareketi alınca satır sıraya eklemez, sıralama taşımaz | Kaldı | Geçti |
+| Süre çizgisinin üstünden aşağı çekince oynatıcı kapanır, şarkı sarılmaz | Kaldı | Geçti |
+| Parmak sözlerin üstünde 7 saniye dururken liste kaçmaz | Kaldı | Geçti |
+| Menüden seçip hemen dışarı dokununca seçilen iş yapılır | Kaldı | Geçti |
+| Sistem animasyonları kapalıyken atlama süresi görünür | Kaldı | Geçti (birim test) |
+| Satır çekme, kenar, çapraz, sıralama, çizgiye dokunma ve sürükleme | Geçti | Geçti |
+
+- Denenmedi: telefondaki his ve akıcılık; geri jestinin gerçek telefonda araya girmesi.

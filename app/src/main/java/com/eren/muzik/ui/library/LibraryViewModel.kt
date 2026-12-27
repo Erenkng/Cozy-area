@@ -135,6 +135,9 @@ class LibraryViewModel(private val app: Application) : AndroidViewModel(app) {
     val swipeRows: StateFlow<Boolean> = container.settings.swipeRows.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
 
     val swipeMini: StateFlow<Boolean> = container.settings.swipeMini.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+    val pullPlayer: StateFlow<Boolean> = container.settings.pullPlayer.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+
+    fun setPullPlayer(value: Boolean) { viewModelScope.launch { container.settings.setPullPlayer(value) } }
 
     fun setSwipeMini(value: Boolean) {
         viewModelScope.launch { container.settings.setSwipeMini(value) }

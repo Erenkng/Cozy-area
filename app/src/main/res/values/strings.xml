@@ -384,7 +384,10 @@
     <string name="left_handed">Kadran solda</string>
     <string name="left_handed_note">Çalma kadranı sol köşeye, sekmeler sağa geçer.</string>
     <string name="swipe_mini">Oynatıcıda kaydırma</string>
-    <string name="swipe_mini_note">Mini oynatıcıyı sola çekince sonraki, sağa çekince önceki şarkı. Sözlerde denetimler yukarı çekince gelir; dokunmak da yeter.</string>
+    <string name="swipe_mini_note">Mini oynatıcıyı ya da büyük oynatıcıda kapağı sola çekince sonraki, sağa çekince önceki şarkı. Sözlerde denetimler yukarı çekince gelir; dokunmak da yeter.</string>
+    <string name="pull_player">Oynatıcıyı çekerek açma</string>
+    <string name="pull_player_note">Mini oynatıcıyı yukarı çekince açılır, büyük oynatıcıyı aşağı çekince kapanır. Dokunmak ve köşedeki ok da aynı işi yapar.</string>
+    <string name="edit_this_line">Bu satırın çevirisini düzelt</string>
     <string name="swipe_rows">Şarkıyı sağa sola çekme</string>
     <string name="swipe_rows_note">Sağa çekince sıraya ekler, sola çekince beğenir. İkisi üç nokta menüsünde de var.</string>
 

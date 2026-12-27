@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.player
 
+import kotlinx.coroutines.delay
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.draw.drawWithContent
@@ -63,7 +64,7 @@ import kotlin.math.sin
 
 /** Kapağa çift dokunup ileri geri atlama. Ardından aynı yana her dokunuş bir atlama daha ekler; ekranda toplamı yazar. */
 @Stable
-internal class SkipTaps(private val scope: CoroutineScope) {
+internal class SkipTaps(private val scope: CoroutineScope, private val moves: () -> Boolean = { Motion.enabled }) {
     var side by mutableIntStateOf(1)
         private set
     var total by mutableIntStateOf(0)
@@ -94,15 +95,15 @@ internal class SkipTaps(private val scope: CoroutineScope) {
         at = place
         closing?.cancel()
         closing = scope.launch {
-            launch { shown.animateTo(1f, tween(if (Motion.enabled) 110 else 0)) }
-            if (Motion.enabled) {
+            launch { shown.animateTo(1f, tween(if (moves()) 110 else 0)) }
+            if (moves()) {
                 launch { wave.snapTo(0f); wave.animateTo(1f, tween(620, easing = FastOutSlowInEasing)) }
                 launch { arrows.snapTo(0f); arrows.animateTo(1f, tween(760, easing = LinearEasing)) }
             }
-            // Kareyle sayılır: ekran ağırlaşsa da yazı okunacak kadar durur.
+            // Kareyle sayılır: ekran ağırlaşsa da yazı okunacak kadar durur. Sistem animasyonları kapalıyken kare sayılmaz.
             stay.snapTo(0f)
-            stay.animateTo(1f, tween(STAY_MS.toInt(), easing = LinearEasing))
-            shown.animateTo(0f, tween(if (Motion.enabled) 260 else 0))
+            if (moves()) stay.animateTo(1f, tween(STAY_MS.toInt(), easing = LinearEasing)) else delay(STAY_MS)
+            shown.animateTo(0f, tween(if (moves()) 260 else 0))
         }
         return now
     }
@@ -119,11 +120,12 @@ internal fun rememberSkipTaps(): SkipTaps {
     return remember { SkipTaps(scope) }
 }
 
-/** Dokunuşu almaz, yalnız sayar: kapağı kaydırma ve oynatıcıyı çekme sürer. [onSkip] atlanacak saniye, geriye eksi. */
+/** Dokunuşu almaz, yalnız sayar: kapağı kaydırma ve oynatıcıyı çekme sürer. [seconds] 0 ise kapalı. [onSkip] atlanacak saniye, geriye eksi. */
 @Composable
 internal fun Modifier.skipTaps(taps: SkipTaps, seconds: Int, onSkip: (Int) -> Unit): Modifier {
     val skip by rememberUpdatedState(onSkip)
     val step by rememberUpdatedState(seconds)
+    if (seconds <= 0) return this
     return pointerInput(taps) {
         awaitEachGesture {
             awaitFirstDown(requireUnconsumed = false)

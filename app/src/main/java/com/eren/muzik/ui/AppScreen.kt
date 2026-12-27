@@ -429,6 +429,7 @@ fun AppScreen(
     }
     val pending by youTube.pending.collectAsStateWithLifecycle()
     val swipeMini by library.swipeMini.collectAsStateWithLifecycle()
+    val pullPlayer by library.pullPlayer.collectAsStateWithLifecycle()
     val swipeRows by library.swipeRows.collectAsStateWithLifecycle()
     var barHeight by remember { mutableIntStateOf(0) }
     var held by remember { mutableStateOf<Held?>(null) }
@@ -786,7 +787,7 @@ fun AppScreen(
                                         modifier = place.onGloballyPositioned {
                                             sheet.miniTopPx.floatValue = it.positionInRoot().y.coerceAtLeast(1f)
                                             sheet.miniHeightPx.floatValue = it.size.height.toFloat()
-                                        }.snowy(12, MiniHeight / 2, 8.dp, aside = MiniMargin).dragsPlayer(sheet),
+                                        }.snowy(12, MiniHeight / 2, 8.dp, aside = MiniMargin).dragsPlayer(sheet, pullPlayer),
                                     )
                                 }
                             },
@@ -819,7 +820,7 @@ fun AppScreen(
                     FullPlayer(
                         song, now, queueState, player::song, listName, { position }, sheet, haptics,
                         rememberSleepMinutes(player.sleepTimer, sleepPlan), sleepPlan != null,
-                        lyrics, translation, lyricsOpen, { connection.positionMs }, player.beatMeter, beatPercent, swipeMini, saying, showLyricLine,
+                        lyrics, translation, lyricsOpen, { connection.positionMs }, player.beatMeter, beatPercent, swipeMini, pullPlayer, saying, showLyricLine,
                         playerActions(song),
                     )
                 }

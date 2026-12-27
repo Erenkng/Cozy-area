@@ -1,5 +1,8 @@
 package com.eren.muzik.ui.song
 
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
@@ -65,7 +68,11 @@ fun HeldSong(held: Held, lines: List<SheetLine>, onAll: () -> Unit, onDismiss: (
     SinkBehind()
     val rise = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
+    // Kapanırken gelen ikinci dokunuş seçileni iptal etmesin, bir işi iki kez de yapmasın.
+    var closing by remember { mutableStateOf(false) }
     fun close(then: () -> Unit = {}) {
+        if (closing) return
+        closing = true
         scope.launch {
             rise.animateTo(0f, Motion.defaultEffects())
             onDismiss()
