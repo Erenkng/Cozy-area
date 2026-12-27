@@ -134,7 +134,7 @@ half4 main(float2 at) {
     float rise = 0.12 + 0.05 * sin(x * 5.0 + time * 0.9) + 0.035 * sin(x * 9.0 - time * 1.3);
     float dawn = exp(-high / rise) * 0.55;
     half3 paint = mix(a.rgb, mix(c.rgb, half3(1.0), 0.18), half(0.5 + 0.5 * sin(g * 2.0 + time * 0.7 + 1.5 * sin(x * 3.0 + time * 0.5))));
-    half3 light = paint * half((halo * 0.75 + dawn) * hold) + mix(paint, half3(1.0), 0.55) * half(line * 0.75 * hold);
+    half3 light = paint * half((halo * 0.62 + dawn) * hold) + mix(paint, half3(1.0), 0.32) * half(line * 0.70 * hold);
     float star = spark(at + float2(0.0, time * 26.0 * dp), 46.0 * dp, 1.5 * dp, time * 1.5);
     light += half3(half(star * clamp(dawn * 1.6 + halo * 0.5, 0.0, 1.0) * 0.55 * hold));
 

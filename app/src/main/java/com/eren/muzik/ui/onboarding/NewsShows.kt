@@ -246,7 +246,7 @@ private fun CoverShow() = BoxWithConstraints(Modifier.fillMaxSize(), Alignment.T
             Layer(0, LayerKind.GROUND, CoverPattern.GLOW.name, color = 0xFF16275C.toInt(), second = 0xFFFF6F91.toInt()),
             Layer(1, LayerKind.STICKER, Sticker.MOON.name, color = 0xFFFFE066.toInt(), x = 0.76f, y = 0.24f, size = 0.34f, turn = -12f),
             Layer(2, LayerKind.TEXT, Face.BOLD.name, name, x = 0.4f, y = 0.56f, size = 0.44f),
-            Layer(3, LayerKind.STICKER, Sticker.HEADPHONES.name, x = 0.24f, y = 0.24f, size = 0.26f, turn = 10f, extra = false),
+            Layer(3, LayerKind.STICKER, Sticker.HEADPHONES.name, x = 0.22f, y = 0.19f, size = 0.17f, turn = -10f),
             Layer(4, LayerKind.LABEL, LabelStyle.FILLED.name, label, 0xFFFF6F91.toInt(), x = 0.33f, y = 0.82f, size = 0.24f),
         )
     }
