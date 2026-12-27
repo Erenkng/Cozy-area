@@ -1,5 +1,7 @@
 package com.eren.muzik.ui
 
+import com.eren.muzik.ui.mix.MixEditScreen
+import com.eren.muzik.ui.deck.DeckScreen
 import com.eren.muzik.ui.sound.BassScreen
 import com.eren.muzik.ui.map.MapScreen
 import androidx.compose.animation.slideOutVertically
@@ -755,6 +757,9 @@ fun AppScreen(
                                                         tell(resources.getString(R.string.removed_from_playlist, title)) { collections.restore(id, before) }
                                                     },
                                                     onDesign = { studio = page.ref.id.toLong() },
+                                                    onMixEdit = { from, to -> open(Page.MixEdit(page.ref.id.toLong(), from, to)) },
+                                                    onDeck = { open(Page.Deck) },
+                                                    onSorted = { id, before -> tell(resources.getString(R.string.mix_sorted), R.string.undo) { collections.setMixOrder(id, before) } },
                                                 )
                                             }
                                             is Page.YouTubeList -> PlaylistImportScreen(
@@ -766,6 +771,8 @@ fun AppScreen(
                                             Page.Sources -> SourcesScreen(::goBack)
                                             Page.Sound -> SoundScreen(::goBack, onBass = { open(Page.Bass) })
                                             Page.Bass -> BassScreen(::goBack)
+                                            Page.Deck -> DeckScreen(::goBack)
+                                            is Page.MixEdit -> MixEditScreen(page.list, page.from, page.to, ::goBack)
                                             Page.Radio -> RadioScreen(now.song, ::goBack, onList = { open(Page.YouTubeList(it)) })
                                             Page.Dj -> DjScreen(::goBack)
                                             Page.Map -> MapScreen(songs, ::goBack, onKept = { title, id -> tell(resources.getString(R.string.map_kept, title), R.string.open) { open(Page.Collection(CollectionRef(CollectionType.PLAYLIST, id.toString()))) } })

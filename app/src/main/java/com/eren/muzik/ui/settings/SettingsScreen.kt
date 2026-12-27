@@ -196,6 +196,8 @@ fun SettingsPartScreen(
                 SwitchItem(stringResource(R.string.ready_covers), stringResource(R.string.ready_covers_note), readyCovers, library::setReadyCovers)
                 val mapTouch by library.mapTouch.collectAsStateWithLifecycle()
                 SwitchItem(stringResource(R.string.map_touch), stringResource(R.string.map_touch_note), mapTouch, library::setMapTouch)
+                val deckTouch by library.deckTouch.collectAsStateWithLifecycle()
+                SwitchItem(stringResource(R.string.deck_touch), stringResource(R.string.deck_touch_note), deckTouch, library::setDeckTouch)
                 val coverTouch by library.coverTouch.collectAsStateWithLifecycle()
                 SwitchItem(stringResource(R.string.cover_touch), stringResource(R.string.cover_touch_note), coverTouch, library::setCoverTouch)
                 val swipeMini by library.swipeMini.collectAsStateWithLifecycle()

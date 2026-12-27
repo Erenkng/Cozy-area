@@ -127,6 +127,8 @@ fun SongRow(
     onPlay: () -> Unit,
     modifier: Modifier = Modifier,
     playlist: Long? = null,
+    /** Menü düğmesinin solunda küçük bilgi: mix açıkken hız ve ton. */
+    badge: String? = null,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val haptics = rememberHaptics()
@@ -197,6 +199,7 @@ fun SongRow(
                     )
                 }
             }
+            if (badge != null) Text(badge, color = colors.onSurfaceVariant, maxLines = 1, style = MaterialTheme.typography.labelMedium)
             if (trailing != null) {
                 trailing()
             } else if (!selection.active) {

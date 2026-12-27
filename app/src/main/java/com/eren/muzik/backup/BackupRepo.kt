@@ -1,5 +1,6 @@
 package com.eren.muzik.backup
 
+import com.eren.muzik.data.db.MixChoiceEntity
 import com.eren.muzik.core.TextKey
 import com.eren.muzik.data.CollectionRepo
 import com.eren.muzik.data.LibraryRepo
@@ -37,11 +38,16 @@ class BackupRepo(
         return Backup(
             now(),
             songs.map { BackupSong(it.title, it.titleRaw, it.artist, it.album, it.durationMs, it.key, it.liked, it.neverPlay, it.playCount, it.lastPlayedAt, it.userEdited) },
-            care.playlists().map { list -> BackupList(list.name, list.createdAt, byList[list.id].orEmpty().mapNotNull { places[it.songId] }) },
+            care.playlists().map { list -> BackupList(list.name, list.createdAt, byList[list.id].orEmpty().mapNotNull { places[it.songId] }, list.mix, choices(list.id, places)) },
             events.mapNotNull { event -> places[event.songId]?.let { BackupPlay(it, event.startedAt, event.listenedMs, event.endReason) } },
             follows.observe().first().map { BackupFollow(it.name, it.number, it.followedAt) },
             settings.export(),
         )
+    }
+
+    private suspend fun choices(list: Long, places: Map<Long, Int>) = collections.mix(list).first().choices.mapNotNull { (pair, choice) ->
+        val row = MixChoiceEntity.of(list, pair.first, pair.second, choice)
+        BackupMix(places[pair.first] ?: return@mapNotNull null, places[pair.second] ?: return@mapNotNull null, row.style, row.length, row.leave, row.enter)
     }
 
     /** Var olan hiçbir şeyi silmez: beğeniler ve listeler eklenir, aynı adlı liste eksikleriyle tamamlanır. */
@@ -59,7 +65,14 @@ class BackupRepo(
         val existing = collections.playlists.first().associate { it.name to it.id }
         backup.lists.forEach { list ->
             val songs = list.songs.mapNotNull { ids[it] }
-            collections.add(existing[list.name] ?: collections.create(list.name), songs)
+            val id = existing[list.name] ?: collections.create(list.name)
+            collections.add(id, songs)
+            if (list.mix) collections.setMix(id, true)
+            val made = collections.mix(id).first().choices
+            list.choices.forEach { one ->
+                val pair = (ids[one.from] ?: return@forEach) to (ids[one.to] ?: return@forEach)
+                if (pair !in made) MixChoiceEntity(id, pair.first, pair.second, one.style, one.length, one.leave, one.enter).choice()?.let { collections.setMixChoice(id, pair.first, pair.second, it) }
+            }
         }
         care.addEvents(backup.plays.mapNotNull { play -> ids[play.song]?.let { PlayEventEntity(songId = it, startedAt = play.startedAt, listenedMs = play.listenedMs, endReason = play.reason) } })
         val followed = follows.observe().first().mapTo(HashSet()) { it.nameKey }

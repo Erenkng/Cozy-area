@@ -66,7 +66,8 @@ CREATE TABLE playlists (
   updated_at INTEGER NOT NULL,
   cover_key TEXT,                          -- tasarlanan kapak; NULL: şarkıların kapaklarından
   cover_color INTEGER,
-  cover_design TEXT                        -- yeniden düzenlemek için seçimler
+  cover_design TEXT,                       -- yeniden düzenlemek için seçimler
+  mix INTEGER NOT NULL DEFAULT 0           -- 1: bu listede şarkılar birbirine karışır
 );
 
 CREATE TABLE playlist_songs (
@@ -77,6 +78,19 @@ CREATE TABLE playlist_songs (
   PRIMARY KEY (playlist_id, song_id)
 );
 CREATE INDEX index_playlist_songs_song_id ON playlist_songs(song_id);
+
+CREATE TABLE mix_choices (                 -- listede art arda gelen iki şarkının elle kurulan geçişi; satır yoksa uygulama seçer
+  playlist_id INTEGER NOT NULL REFERENCES playlists(id) ON DELETE CASCADE,
+  from_song INTEGER NOT NULL REFERENCES songs(id) ON DELETE CASCADE,
+  to_song INTEGER NOT NULL REFERENCES songs(id) ON DELETE CASCADE,
+  style TEXT NOT NULL,                     -- MixStyle adı; 'NONE': geçiş yok
+  length INTEGER NOT NULL,                 -- üst üste binende vuruş, sade geçişte saniye
+  leave_s REAL NOT NULL,                   -- gidende sahnenin bırakıldığı saniye
+  enter_s REAL NOT NULL,                   -- gelende sahnenin alındığı saniye
+  PRIMARY KEY (playlist_id, from_song, to_song)
+);
+CREATE INDEX index_mix_choices_from_song ON mix_choices(from_song);
+CREATE INDEX index_mix_choices_to_song ON mix_choices(to_song);
 
 CREATE TABLE queue_items (
   id INTEGER PRIMARY KEY AUTOINCREMENT,

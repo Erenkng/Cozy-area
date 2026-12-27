@@ -1,5 +1,8 @@
 package com.eren.muzik.data
 
+import com.eren.muzik.mix.MixSong
+import com.eren.muzik.data.db.MixChoiceEntity
+import com.eren.muzik.mix.MixChoice
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import androidx.room.ColumnInfo
@@ -70,6 +73,9 @@ data class Playlist(val id: Long, val name: String, val count: Int, val covers: 
 const val FOLDER = "Music/Muzik"
 
 private const val DAY_MS = 24 * 60 * 60 * 1000L
+
+/** [choices] art arda gelen iki şarkının kimlikleriyle. */
+data class ListMix(val on: Boolean = false, val choices: Map<Pair<Long, Long>, MixChoice> = emptyMap())
 
 class CollectionRepo(
     private val dao: CollectionDao,
@@ -165,6 +171,19 @@ class CollectionRepo(
 
     /** Hepsi null ise kapak yeniden şarkılardan oluşur. */
     suspend fun setCover(id: Long, key: String?, color: Int?, design: String?) = dao.setPlaylistCover(id, key, color, design)
+
+    /** Çalma listesinin mix'i: açık mı ve elle kurulan geçişler. */
+    fun mix(id: Long): Flow<ListMix> = combine(dao.mixes(id), dao.mixChoices(id)) { on, rows ->
+        ListMix(on, rows.mapNotNull { row -> row.choice()?.let { (row.fromSong to row.toSong) to it } }.toMap())
+    }.distinctUntilChanged()
+
+    fun mixSongs(id: Long): Flow<Map<Long, MixSong>> = dao.mixSongs(id).map { rows -> rows.associateBy { it.id } }.distinctUntilChanged()
+
+    suspend fun setMix(id: Long, on: Boolean) = dao.setMix(id, on)
+
+    /** [choice] null ise geçişi yine uygulama seçer. */
+    suspend fun setMixChoice(id: Long, from: Long, to: Long, choice: MixChoice?) =
+        if (choice == null) dao.dropMixChoice(id, from, to) else dao.saveMixChoice(MixChoiceEntity.of(id, from, to, choice))
 
     /** Yalnız liste silinir; şarkılar ve dosyaları kalır. */
     suspend fun delete(id: Long) = dao.delete(id)

@@ -399,6 +399,9 @@ class AppContainer(private val context: Context) {
     /** Çaların o anki yeri; oynatma servisi verir. Birlikte dinlemede ekranın tahmini yetmez. */
     @Volatile var playhead: () -> Head? = { null }
 
+    /** Çalan şarkının eşit ses kazancı, desibel. */
+    @Volatile var levelGain: () -> Double = { 0.0 }
+
     /** Birlikte dinlerken konuk telefonun çaları. */
     var guest: GuestPlayer? = null
         private set

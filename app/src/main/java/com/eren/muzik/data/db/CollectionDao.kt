@@ -1,5 +1,7 @@
 package com.eren.muzik.data.db
 
+import com.eren.muzik.mix.MixSong
+import androidx.room.Upsert
 import com.eren.muzik.data.ListAdded
 import androidx.room.Dao
 import androidx.room.Insert
@@ -125,6 +127,28 @@ abstract class CollectionDao {
 
     @Query("UPDATE playlists SET cover_key = :key, cover_color = :color, cover_design = :design WHERE id = :id")
     abstract suspend fun setPlaylistCover(id: Long, key: String?, color: Int?, design: String?)
+
+    @Query("SELECT COALESCE((SELECT mix FROM playlists WHERE id = :id), 0)")
+    abstract fun mixes(id: Long): Flow<Boolean>
+
+    /** Listedeki şarkıların hızı ve tonu; ölçüldükçe dolar. */
+    @Query(
+        """SELECT ps.song_id AS id, CASE WHEN sh.method >= ${SongShapeEntity.METHOD} AND sh.tail_trust >= 0.6 THEN 60.0 / sh.tail_period_s END AS bpm, sh.music_key AS `key`
+        FROM playlist_songs ps LEFT JOIN song_shapes sh ON sh.song_id = ps.song_id WHERE ps.playlist_id = :id""",
+    )
+    abstract fun mixSongs(id: Long): Flow<List<MixSong>>
+
+    @Query("UPDATE playlists SET mix = :on WHERE id = :id")
+    abstract suspend fun setMix(id: Long, on: Boolean)
+
+    @Query("SELECT * FROM mix_choices WHERE playlist_id = :id")
+    abstract fun mixChoices(id: Long): Flow<List<MixChoiceEntity>>
+
+    @Upsert
+    abstract suspend fun saveMixChoice(choice: MixChoiceEntity)
+
+    @Query("DELETE FROM mix_choices WHERE playlist_id = :id AND from_song = :from AND to_song = :to")
+    abstract suspend fun dropMixChoice(id: Long, from: Long, to: Long)
 
     @Query("SELECT name FROM playlists WHERE id = :id")
     abstract fun playlistName(id: Long): Flow<String?>

@@ -148,6 +148,7 @@ internal fun Art(covers: List<SongListItem>, index: Int, modifier: Modifier, cor
 /** Yeniliğin canlı örneği. */
 @Composable
 internal fun NewsShow(item: News, covers: List<SongListItem>) = when (item) {
+    News.LIST_MIX -> ListMixShow()
     News.BASS -> BassShow()
     News.MAP -> MapShow()
     News.READY -> ForYouShow()
@@ -234,6 +235,36 @@ private fun SceneShow() = BoxWithConstraints(Modifier.fillMaxSize()) {
             }
         }
         Text(stringResource(scenes[on].label), Modifier.padding(top = 10.dp), Color.White, style = MaterialTheme.typography.titleLarge)
+    }
+}
+
+/** İki dalga ortada buluşur; aralarından çizgi geçer. */
+@Composable
+private fun ListMixShow() {
+    val time = clock(6)
+    Canvas(Modifier.fillMaxSize()) {
+        val slide = (time.value % 6f / 1.6f).coerceAtMost(1f).let { 1 - (1 - it) * (1 - it) }
+        val top = size.height * 0.20f
+        val tall = 88.dp.toPx()
+        val gap = 6.dp.toPx()
+        val middle = size.width / 2
+        for ((row, color) in listOf(Color(0xFFFF9F6B), Color(0xFF7FD6FF)).withIndex()) {
+            val y = top + row * (tall + 14.dp.toPx())
+            val shift = (1 - slide) * (if (row == 0) -90 else 90).dp.toPx()
+            drawRoundRect(Color.White, Offset(20.dp.toPx(), y - tall / 2), Size(size.width - 40.dp.toPx(), tall), CornerRadius(18.dp.toPx()), alpha = 0.07f)
+            var i = -60
+            while (i < 60) {
+                val x = middle + i * gap + shift
+                val beat = kotlin.math.exp(-(i.mod(8)) * 0.42f)
+                val high = tall * 0.8f * (0.22f + 0.6f * beat + 0.16f * sin(i * 1.7f))
+                val on = if (row == 0) i <= 8 else i >= -8
+                if (x > 26.dp.toPx() && x < size.width - 26.dp.toPx()) drawRoundRect(color, Offset(x, y - high / 2), Size(gap * 0.6f, high), CornerRadius(gap), alpha = if (on) 1f else 0.18f)
+                i++
+            }
+        }
+        val run = ((time.value % 6f - 2f) / 3.6f).coerceIn(0f, 1f)
+        drawLine(Color.White, Offset(middle, top - tall * 0.62f), Offset(middle, top + tall * 1.8f), 2.dp.toPx(), alpha = 0.9f)
+        if (run > 0) (26.dp.toPx() + (size.width - 52.dp.toPx()) * run).let { drawLine(Color(0xFFFFE27A), Offset(it, top - tall / 2), Offset(it, top + tall * 1.66f), 2.dp.toPx()) }
     }
 }
 

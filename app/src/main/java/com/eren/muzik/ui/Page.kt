@@ -44,6 +44,16 @@ sealed interface Page {
         override fun save() = "radio"
     }
 
+    /** Çalma listesinde iki şarkının arası. */
+    data class MixEdit(val list: Long, val from: Long, val to: Long) : Page {
+        override fun save() = "x:$list,$from,$to"
+    }
+
+    /** Elle çevrilen plak. */
+    data object Deck : Page {
+        override fun save() = "deck"
+    }
+
     /** Bası hissetmenin ayarı. */
     data object Bass : Page {
         override fun save() = "bass"
@@ -109,6 +119,7 @@ sealed interface Page {
             text.startsWith("l:") -> Chart(text.drop(2))
             text.startsWith("m:") -> Mix(text.drop(2))
             text.startsWith("t:") -> Transfer(text.drop(2))
+            text.startsWith("x:") -> text.drop(2).split(',').mapNotNull(String::toLongOrNull).let { if (it.size == 3) MixEdit(it[0], it[1], it[2]) else Settings }
             text == "n:" -> Share
             text.startsWith("s:") -> SettingsPart.entries.find { it.name == text.drop(2) }?.let(::Setting) ?: Settings
             text == "dj" -> Dj
@@ -117,6 +128,7 @@ sealed interface Page {
             text == "profile" -> Profile
             text == "sound" -> Sound
             text == "bass" -> Bass
+            text == "deck" -> Deck
             text == "radio" -> Radio
             text == "sources" -> Sources
             text == "twins" -> Twins

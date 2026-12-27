@@ -171,6 +171,12 @@ class LibraryViewModel(private val app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { container.settings.setSleepMelts(value) }
     }
 
+    val deckTouch: StateFlow<Boolean> = container.settings.deckTouch.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+
+    fun setDeckTouch(value: Boolean) {
+        viewModelScope.launch { container.settings.setDeckTouch(value) }
+    }
+
     val mapTouch: StateFlow<Boolean> = container.settings.mapTouch.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
 
     fun setMapTouch(value: Boolean) {
