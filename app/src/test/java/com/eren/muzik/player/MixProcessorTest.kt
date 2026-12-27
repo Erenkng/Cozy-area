@@ -2,6 +2,7 @@ package com.eren.muzik.player
 
 import androidx.media3.common.C
 import androidx.media3.common.audio.AudioProcessor
+import com.eren.muzik.mix.Mixing
 import com.eren.muzik.mix.ReadyMix
 import com.eren.muzik.mix.Mix
 import com.eren.muzik.mix.MixDirector
@@ -126,6 +127,56 @@ class MixProcessorTest {
         assertEquals(listOf<String?>("b"), told)
         deck.processor.seek()
         assertEquals("sarınca kesilir", listOf("b", null), told)
+    }
+
+    @Test
+    fun `yarida kalan cozulmeden atlanir, konum yerinde kalir`() {
+        var at = 0L
+        val processor = MixProcessor({ at }).apply {
+            configure(AudioProcessor.AudioFormat(48_000, 2, C.ENCODING_PCM_16BIT))
+            flush(AudioProcessor.StreamMetadata.DEFAULT)
+            ready = ReadyMix("a", "b", mix)
+        }
+        val deck = Deck(processor)
+        val half = mix.from.toInt() + mix.length / 2
+        processor.begin("a", 96_000 * 48L)
+        deck.play("a", a, to = half - 1_152, again = false)
+        assertNull("yarıdan önce atlanmaz", processor.leap("a"))
+        deck.play("a", a, from = half - 1_152, to = half + 1_152, again = false)
+        assertTrue("gidenin kalanı bütünüyle", processor.leap("a")!! > 3_600_000_000L)
+        // Konum, çıkışta bekleyen duyulunca şarkının sonuna 0,3 saniye kala varır.
+        assertEquals(96_000.0 - (mix.from + mix.length / 2) / 48.0 - 300, processor.aheadMs.toDouble(), 30.0)
+        assertEquals(processor.aheadMs * 48.0, processor.dropped.toDouble(), 48.0)
+        assertNull("başka şarkıda atlanmaz", processor.leap("c"))
+        processor.begin("b", 0)
+        // Gelen kısa yerden başlıyorsa atlamaya değmez.
+        assertEquals((mix.join * 1_000 / 48 - 1_000_000).takeIf { it > 1_000_000 }, processor.leap("b"))
+        processor.seek()
+        assertEquals(0L to null, processor.aheadMs to processor.leap("a"))
+    }
+
+    @Test
+    fun `atlanan sure cikisa soylenmez, konuma eklenir`() {
+        val processor = MixProcessor()
+        val bounds = SongBounds(LevelProcessor(), processor)
+        assertEquals("atlama yoksa zaman olduğu gibi", listOf(0L, 100_000L, 100_000L), listOf(0L, 100_000L, 100_000L).map { bounds.smooth(it, 100_000) })
+        bounds.leapt()
+        assertEquals(200_000L, bounds.smooth(60_200_000, 100_000))
+        assertEquals("aynı tampon iki kez sayılmaz", 200_000L, bounds.smooth(60_200_000, 100_000))
+        assertEquals(300_000L, bounds.smooth(60_300_000, 100_000))
+        assertEquals(60L * 48_000, processor.leapt)
+        bounds.seek()
+        assertEquals(5_000_000L, bounds.smooth(5_000_000, 100_000))
+        assertEquals(0L, processor.leapt)
+    }
+
+    @Test
+    fun `karisimin yarisinda ekrandaki sure ileri ziplamaz`() {
+        val mixing = Mixing(1, 2, fromMs = 100_000, lengthMs = 8_000, joinMs = 45_000)
+        assertEquals(103_000L, mixing.heard(1, 103_000, 0))
+        assertEquals(103_500L, mixing.heard(1, 143_500, 40_000))
+        assertEquals("gelen duyulana dek yarıda bekler", 104_000L, mixing.heard(1, 150_000, 40_000))
+        assertEquals(41_500L, mixing.heard(2, 41_500, 40_000))
     }
 
     @Test

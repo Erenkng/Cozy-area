@@ -120,8 +120,9 @@ class PlaybackService : MediaLibraryService() {
                 out += SongRenderer(context, codecAdapterFactory, mediaCodecSelector, enableDecoderFallback, eventHandler, eventListener, audioSink, bounds)
             }
         }
-        // Ses küçüktür: yarım saniyelik parça gelince başlar, takılırsa biraz daha biriktirir.
-        val loads = DefaultLoadControl.Builder().setBufferDurationsMs(DefaultLoadControl.DEFAULT_MIN_BUFFER_MS, DefaultLoadControl.DEFAULT_MAX_BUFFER_MS, 500, 1_500).build()
+        // Ses küçüktür: yarım saniyelik parça gelince başlar, takılırsa biraz daha biriktirir. Karışım bir anda bir dakikadan
+        // çok ileri gidebilir; o kadarı önceden yüklü olmalı, yoksa ses susar.
+        val loads = DefaultLoadControl.Builder().setBufferDurationsMs(AHEAD_MS, AHEAD_MS, 500, 1_500).setTargetBufferBytes(AHEAD_BYTES).build()
         player = ExoPlayer.Builder(this, renderers, sources)
             .setLoadControl(loads)
             .setAudioAttributes(music, /* handleAudioFocus= */ true)
@@ -144,6 +145,7 @@ class PlaybackService : MediaLibraryService() {
 
         scope.launch { container.settings.sound.collect { equalizer.tuning = it } }
         scope.launch { container.settings.treble.collect { treble.enabled = it } }
+        container.mixAheadMs = { mix.aheadMs }
         watchLoudness()
         watchMix()
         watchMixing()
@@ -300,7 +302,10 @@ class PlaybackService : MediaLibraryService() {
         }
         scope.launch {
             combine(container.settings.levelTarget, queue.state) { target, state -> if (target == LevelTarget.OFF) emptyList() else state.items.drop(state.currentIndex.coerceAtLeast(0)).take(3).map { it.songId } }
-                .distinctUntilChanged().collectLatest { container.soundScan.measure(it) }
+                .distinctUntilChanged().collectLatest { songs ->
+                    container.mixing.first { it == null }
+                    container.soundScan.measure(songs)
+                }
         }
     }
 
@@ -340,6 +345,8 @@ class PlaybackService : MediaLibraryService() {
             combine(pairs, levelGains) { pair, gains -> pair?.let { Triple(it, gains[it.from] ?: 0.0, gains[it.to] ?: 0.0) } }.distinctUntilChanged().collectLatest { wanted ->
                 mix.ready = null
                 val (pair, from, to) = wanted ?: return@collectLatest
+                // Süren karışım bitsin: hazırlık telefonun bütün gücünü ister.
+                container.mixing.first { it == null }
                 player.preloadConfiguration = ExoPlayer.PreloadConfiguration(PRELOAD_US)
                 // Art arda atlanırken boşuna hazırlanmasın.
                 delay(2_500)
@@ -606,6 +613,8 @@ class PlaybackService : MediaLibraryService() {
         /** Kazancı hazır tutulan öğe sayısı. */
         const val NEAR = 60
         const val PRELOAD_US = 10_000_000L
+        const val AHEAD_MS = 180_000
+        const val AHEAD_BYTES = 40 * 1024 * 1024
         const val WHOLE_US = 15 * 60_000_000L
         const val ONLINE_WAIT_MS = 10_000L
         const val MAX_FAILURES = 5

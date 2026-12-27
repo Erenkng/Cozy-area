@@ -8,6 +8,9 @@ class ReadyMix(val from: String, val to: String, val mix: Mix)
  * bakılarak bulunur. [from] ve [to] sıra öğeleri; [fromMs] gidende başladığı, [joinMs] gelende bittiği yer.
  */
 data class Mixing(val from: Long, val to: Long, val fromMs: Long, val lengthMs: Long, val joinMs: Long) {
+    /** Oynatıcının [rawMs] dediği konumdan duyulan yer. Giden, karışımın yarısında [aheadMs] ileri alınır ve orada biter. */
+    fun heard(itemId: Long?, rawMs: Long, aheadMs: Long): Long = if (itemId != from || rawMs < fromMs) rawMs else (rawMs - aheadMs).coerceIn(fromMs, fromMs + lengthMs / 2)
+
     /** Karışımın neresindeyiz, 0-1. Dışındaysak ya da başka şarkı çalıyorsa null. */
     fun progress(itemId: Long?, positionMs: Long): Float? {
         val passed = when (itemId) {
