@@ -1,5 +1,6 @@
 package com.eren.muzik.ui
 
+import com.eren.muzik.ui.dj.DjSheet
 import androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions
 import com.eren.muzik.share.WifiDirectLink
 import com.eren.muzik.share.ShareProblem
@@ -308,6 +309,7 @@ fun AppScreen(
     var queueOpen by rememberSaveable { mutableStateOf(false) }
     var sleepOpen by rememberSaveable { mutableStateOf(false) }
     var sceneOpen by rememberSaveable { mutableStateOf(false) }
+    var djOpen by rememberSaveable { mutableStateOf(false) }
     // Sekmenin üstüne açılan sayfalar, en üstteki sonda; metin olarak ki ekran yeniden kurulunca kaybolmasın.
     // Her sekme kendi sayfalarını tutar: başka sekmeye gidip dönünce açık sayfa yerindedir.
     val stacks = rememberSaveable(saver = PageStacks.Saver) { PageStacks() }
@@ -581,6 +583,7 @@ fun AppScreen(
         dj = if (playContext == DJ) player::changeDj else null,
         openSound = { open(Page.Sound); sheet.collapse() },
         openScene = { sceneOpen = true },
+        openDj = { djOpen = true },
         addToPlaylist = { addingToPlaylist = listOf(song.id) },
         mix = { haptics.click(); youTube.mix(song.id, song.title) },
         seekStep = seekStep,
@@ -653,6 +656,10 @@ fun AppScreen(
         }
     }
     val djState by player.dj.collectAsStateWithLifecycle()
+    // DJ her sayfada bir dokunuş uzakta; ayarlarda ve kendi sayfasında düğmesi durmaz.
+    val inSettings = Page.Settings.save() in pages || pages.lastOrNull()?.startsWith("s:") == true
+    val onDj: (() -> Unit)? = if (inSettings || pages.lastOrNull() == Page.Dj.save()) null else ({ djOpen = true })
+    val djOn = playContext == DJ && now.isPlaying
     val djTalks by player.djTalking.collectAsStateWithLifecycle()
     CompositionLocalProvider(LocalSnow provides snow, LocalFireworks provides sky, LocalMaking provides making, LocalSongColor provides now.song?.coverColor, LocalFold provides fold, LocalDepth provides depth, LocalMixing provides mixingLook, LocalTabletShape provides tablet) { SongAccent(now.song?.coverColor) {
         // Telefonlar değince açık paneller kapanır; dalga onların altında kalmasın.
@@ -663,14 +670,15 @@ fun AppScreen(
             addingToPlaylist = null
             sleepOpen = false
             sceneOpen = false
+            djOpen = false
             queueOpen = false
         }
+        val mesh = rememberMeshColors(now.song?.coverKey, now.song?.coverColor)
+        val idle = MaterialTheme.colorScheme.surfaceContainerHighest
+        // Renk çizerken okunur; şarkı değişince renkler akarken bütün ekran yeniden kurulmaz.
+        val accent = { if (now.song == null) idle else mesh[1].value }
         Surface(Modifier.fillMaxSize().stirs(snow).sinks(depth).meetingWave(meeting?.invite, discColors(now.song?.coverColor, Brand)[0], discColors(meeting?.peer?.color, Brand)[0]).djTurn(djState.working, djTalks, shown = sheet.expanded || stacks[tab].lastOrNull() == Page.Dj.save(), discColors(now.song?.coverColor, Brand)[0]) { if (it) haptics.confirm() else haptics.click() }) {
-            val mesh = rememberMeshColors(now.song?.coverKey, now.song?.coverColor)
             val glow = rememberCoverShade(now.song?.coverKey, now.song?.coverColor)
-            val idle = MaterialTheme.colorScheme.surfaceContainerHighest
-            // Renk çizerken okunur; şarkı değişince renkler akarken bütün ekran yeniden kurulmaz.
-            val accent = { if (now.song == null) idle else mesh[1].value }
             fun select(next: Tab) {
                 // Açık olan sekmeye yeniden basmak onun başına döndürür.
                 if (next == tab) stacks[tab] = listOf()
@@ -925,7 +933,7 @@ fun AppScreen(
             val page = remember { movableContentOf { mainNow() } }
             if (tablet == null) Box(Modifier.fillMaxSize().closing(unfold, leftHanded)) { page() } else TabletFrame(
                 tablet, leftHanded, unfold, { fold.side = it },
-                tabs = { wide -> CompositionLocalProvider(LocalTabletShape provides tablet) { ThumbTabs(tab, accent(), if (lyricsOpen) ({ lyricsOpen = false }) else if (pages.isNotEmpty()) ::goBack else null, wide, Page.Settings.save() in stacks[tab], ::settings, ::select) } },
+                tabs = { wide -> CompositionLocalProvider(LocalTabletShape provides tablet) { ThumbTabs(tab, accent(), if (lyricsOpen) ({ lyricsOpen = false }) else if (pages.isNotEmpty()) ::goBack else null, wide, Page.Settings.save() in stacks[tab], ::settings, onDj, djOn, ::select) } },
                 player = { place ->
                     val song = now.song
                     val deck: (@Composable (Modifier) -> Unit)? = if (tablet == TabletShape.TABLETOP && pages.lastOrNull() == Page.Dj.save() && !lyricsOpen) ({ DjDeck(it) }) else null
@@ -947,11 +955,11 @@ fun AppScreen(
             tablet == null && !selection.active && !sheet.visible, backdrop,
             listOf(
                 SheetLine(R.drawable.ic_shuffle, stringResource(R.string.shuffle_everything), onClick = home::shuffleAll),
-                SheetLine(R.drawable.ic_headphones, stringResource(R.string.dj_start)) { home.startDj(); open(Page.Dj) },
                 SheetLine(R.drawable.ic_smart, stringResource(R.string.radio_title)) { open(Page.Radio) },
                 SheetLine(R.drawable.ic_together, togetherText) { open(Page.Together) },
                 SheetLine(R.drawable.ic_share_near, shareText) { open(Page.Share) },
             ),
+            onDj, djOn, accent,
         )
         held?.let { shown ->
             val song = shown.target.song
@@ -1054,6 +1062,7 @@ fun AppScreen(
             )
         }
         editing?.let { song -> EditSongSheet(song, onSave = { title, artist, album -> care.edit(song.id, title, artist, album) }, onDismiss = { editing = null }) }
+        if (djOpen) DjSheet(onStage = { djOpen = false; sheet.collapse(); open(Page.Dj) }, onDismiss = { djOpen = false })
         if (sceneOpen) SceneSheet(scene, library::setScene) { sceneOpen = false }
         if (sleepOpen) SleepSheet(player.sleepTimer, sleepPlan, onDismiss = { sleepOpen = false })
         if (queueOpen) {

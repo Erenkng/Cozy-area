@@ -604,6 +604,11 @@ Eren yirmi seçenekten on ikisini seçti (1, 2, 3, 4, 5, 7, 12, 13, 15, 16, 17, 
 - **Sayfalar sekme başına tutulur** (`PageStacks`); aynı sekmeye yeniden basmak yığını boşaltır.
 - **Sayfa geçişi:** yeni sayfa kurulduktan iki kare sonra kayar; kayan sayfa `CompositingStrategy.Offscreen` ile tek resimdir, alttaki sayfanın bulanıklığı bir kez alınan küçük resimdir. Sayfa renkleri (`rememberListColors`) saklanır ve ilk gelişte akmadan yerine oturur. `rememberCoverShade` ve gezinmenin rengi çizerken okunur; şarkı değişince ekran yeniden kurulmaz.
 
+## 0.36.1: DJ her sayfada (27.12.2026)
+
+- Gezinmenin solunda DJ düğmesi (`QuickActions`), büyük ekranda köşe sekmelerinde; ayarlarda ve DJ'in kendi sayfasında yok. `DjSheet` bulunulan sayfanın üstünde açılır, denetimleri DJ sayfasınınkidir (`DjControls`). Oynatıcıdaki DJ hapı DJ çalmazken de durur ve paneli açar.
+- Artı düğmesinden "DJ'i başlat" kalktı: yanındaki düğme aynı işi yapıyor.
+
 ## 0.36.0: birlikte dinle, hızlı düğmeler (27.12.2026)
 
 **Birlikte dinle** (`together/`). Yan yana iki telefon aynı şarkıyı aynı anda çalar. Buluşma, ağ ve kimlik kanıtı paylaşmanınkidir (`ShareMeeting`, `WifiDirectLink`, `ShareTalk`); kabul edilince söz `ListenRoom`'a geçer.

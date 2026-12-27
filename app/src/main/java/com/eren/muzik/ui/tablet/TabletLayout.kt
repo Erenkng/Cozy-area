@@ -269,17 +269,18 @@ private fun topInset(): Dp = WindowInsets.statusBars.asPaddingValues().calculate
 
 /** Alt köşede sekmeler; açık sayfa varsa en uçta geri. Alt alta 76 x 68 ve sonda Ayarlar; [wide] ise yan yana, Ayarlar sığmaz. */
 @Composable
-internal fun ThumbTabs(selected: Tab, accent: Color, onBack: (() -> Unit)?, wide: Boolean, inSettings: Boolean, onSettings: () -> Unit, onSelect: (Tab) -> Unit) {
+internal fun ThumbTabs(selected: Tab, accent: Color, onBack: (() -> Unit)?, wide: Boolean, inSettings: Boolean, onSettings: () -> Unit, /** DJ paneli; ayarlarda null. */ onDj: (() -> Unit)?, djOn: Boolean, onSelect: (Tab) -> Unit) {
     val panel = Modifier.padding(bottom = Gap + bottomInset()).clip(RoundedCornerShape(PanelCorner)).background(MaterialTheme.colorScheme.surfaceContainerLow).padding(6.dp)
-    // Masada yarım ekran kalır: beş düğme sığsın.
-    val high = if (LocalTabletShape.current == TabletShape.TABLETOP) 56.dp else 68.dp
+    // Masada yarım ekran kalır: altı düğme sığsın. Yan yanayken de sayfanın enine.
+    val high = if (LocalTabletShape.current == TabletShape.TABLETOP) 52.dp else 68.dp
+    val across = if (wide) 66.dp else 76.dp
     val back = @Composable { IconAction(R.drawable.ic_back, stringResource(R.string.back), { onBack?.invoke() }, size = high, iconSize = 28.dp) }
     val button = @Composable { icon: Int, label: Int, isOn: Boolean, onClick: () -> Unit ->
         val ground by animateColorAsState(if (isOn) accent else Color.Transparent, Motion.defaultEffects(), label = "sekme zemini")
         val tint = if (isOn) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
         Column(
             // Panelin köşesi 36 - boşluk 6.
-            Modifier.size(76.dp, high).clip(RoundedCornerShape(PanelCorner - 6.dp)).background(ground).selectable(isOn, role = Role.Tab, onClick = onClick),
+            Modifier.size(across, high).clip(RoundedCornerShape(PanelCorner - 6.dp)).background(ground).selectable(isOn, role = Role.Tab, onClick = onClick),
             Arrangement.spacedBy(4.dp, Alignment.CenterVertically), Alignment.CenterHorizontally,
         ) {
             Icon(painterResource(icon), null, Modifier.size(26.dp), tint = tint)
@@ -288,12 +289,15 @@ internal fun ThumbTabs(selected: Tab, accent: Color, onBack: (() -> Unit)?, wide
     }
     // Ayarlar açıkken altındaki sekme değil o yanar.
     val tabs = @Composable { Tab.shown.forEach { tab -> button(tab.icon, tab.label, tab == selected && (wide || !inSettings)) { onSelect(tab) } } }
+    val dj = @Composable { onDj?.let { button(R.drawable.ic_headphones, R.string.dj, djOn, it) } }
     if (wide) Row(panel, verticalAlignment = Alignment.CenterVertically) {
         AnimatedVisibility(onBack != null, enter = expandHorizontally(Motion.defaultSpatial()) + fadeIn(Motion.fade()), exit = shrinkHorizontally(Motion.defaultSpatial()) + fadeOut(Motion.fade())) { back() }
         tabs()
+        dj()
     } else Column(panel, horizontalAlignment = Alignment.CenterHorizontally) {
         AnimatedVisibility(onBack != null, enter = expandVertically(Motion.defaultSpatial()) + fadeIn(Motion.fade()), exit = shrinkVertically(Motion.defaultSpatial()) + fadeOut(Motion.fade())) { back() }
         tabs()
+        dj()
         button(R.drawable.ic_settings, R.string.settings, inSettings, onSettings)
     }
 }
@@ -373,7 +377,7 @@ internal fun TabletPlayer(
             val words = @Composable { wide: Modifier ->
                 Row(wide, verticalAlignment = Alignment.CenterVertically) {
                     SongTitle(song, now, queue.currentIndex, actions.openArtist, Modifier.weight(1f))
-                    if (!beside) actions.dj?.let { DjPill(song, clock, it) }
+                    if (!beside) DjPill(song, clock, fresh = actions.dj != null, actions.dj ?: actions.openDj)
                     if (!beside) IconAction(R.drawable.ic_more, stringResource(R.string.more), { menu = true }, size = 56.dp)
                 }
             }
@@ -426,7 +430,7 @@ internal fun TabletPlayer(
                 Arrangement.spacedBy(18.dp),
             ) {
                 FlowRow(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp)) {
-                    actions.dj?.let { DjPill(song, clock, it) }
+                    DjPill(song, clock, fresh = actions.dj != null, actions.dj ?: actions.openDj)
                     infos.forEach { it(Modifier) }
                 }
                 words(Modifier.fillMaxWidth())

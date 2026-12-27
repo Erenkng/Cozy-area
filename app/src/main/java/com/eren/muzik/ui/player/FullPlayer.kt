@@ -161,6 +161,8 @@ data class PlayerActions(
     val seekStep: Int,
     /** Ses efektleri paneli. */
     val openScene: () -> Unit,
+    /** DJ paneli; çalan DJ'in değilse de. */
+    val openDj: () -> Unit,
     val openArtist: () -> Unit,
     val openAlbum: () -> Unit,
     val neverPlay: () -> Unit,
@@ -385,8 +387,8 @@ fun FullPlayer(
                                 AnimatedContent(mixing.on to LocalMaking.current, contentAlignment = Alignment.Center, transitionSpec = { (fadeIn(Motion.defaultEffects()) + scaleIn(Motion.defaultSpatial(), 0.85f)) togetherWith fadeOut(Motion.fade()) using SizeTransform(clip = false) }, label = "hap") { (mixes, making) ->
                                     if (mixes) MixingPill(mixing, Modifier.minimumInteractiveComponentSize())
                                     else if (making != null) GlowPill(stringResource(R.string.mix_making), mixIndex(making), Modifier.minimumInteractiveComponentSize())
-                                    else if (actions.dj == null) QualityChip(song, now.quality, growing) else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        DjPill(song, clock, actions.dj)
+                                    else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        DjPill(song, clock, fresh = actions.dj != null, actions.dj ?: actions.openDj)
                                         QualityChip(song, now.quality, growing)
                                     }
                                 }
@@ -420,6 +422,7 @@ fun FullPlayer(
                                 // Sözler açıkken kalbin yerinde çeviri durur; beğenme buradan.
                                 MenuLine(if (song.liked) R.drawable.ic_heart_filled else R.drawable.ic_heart, stringResource(if (song.liked) R.string.unlike else R.string.like)) { growing.close(); haptics.confirm(); actions.like() },
                                 MenuLine(R.drawable.ic_smart, stringResource(R.string.radio_from_song)) { growing.close(); actions.mix() },
+                                MenuLine(R.drawable.ic_headphones, stringResource(R.string.dj)) { growing.close(); actions.openDj() },
                                 MenuLine(R.drawable.ic_effect, stringResource(R.string.scene_title)) { growing.close(); actions.openScene() },
                                 MenuLine(R.drawable.ic_volume, stringResource(R.string.sound_title)) { growing.close(); actions.openSound() },
                                 MenuLine(R.drawable.ic_quality, stringResource(R.string.file_info)) { growing.open(Growing.QUALITY) },
@@ -717,8 +720,8 @@ private fun Pill(@DrawableRes icon: Int, text: String, growing: GrowState) {
 
 /** DJ'in düğmesi: içinde sözlerin zeminindeki sıvı akar. Dokununca DJ havayı değiştirir. */
 @Composable
-internal fun DjPill(song: PlayableSong, clock: State<Float>, onClick: () -> Unit) {
-    val label = stringResource(R.string.dj_change)
+internal fun DjPill(song: PlayableSong, clock: State<Float>, /** DJ çalıyor; dokununca hava değişir. Çalmıyorsa paneli açılır. */ fresh: Boolean, onClick: () -> Unit) {
+    val label = stringResource(if (fresh) R.string.dj_change else R.string.dj_start)
     val mesh = rememberMeshColors(song.coverKey, song.coverColor, exact = true)
     // Beyaz yazı her kapakta okunsun diye renkler canlı ama koyuca.
     val colors = remember(mesh) { mesh.map { color -> derivedStateOf { Color(ReadableColor.vivid(color.value.toArgb())) } } }
@@ -729,7 +732,7 @@ internal fun DjPill(song: PlayableSong, clock: State<Float>, onClick: () -> Unit
             .clickable(onClickLabel = label, role = Role.Button, onClick = onClick).padding(horizontal = 13.dp, vertical = 5.dp),
         Arrangement.spacedBy(6.dp), Alignment.CenterVertically,
     ) {
-        Icon(painterResource(R.drawable.ic_refresh), label, Modifier.size(16.dp), tint = Color.White)
+        Icon(painterResource(if (fresh) R.drawable.ic_refresh else R.drawable.ic_headphones), label, Modifier.size(16.dp), tint = Color.White)
         Text(stringResource(R.string.dj), style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.ExtraBold), color = Color.White)
     }
 }

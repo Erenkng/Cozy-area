@@ -483,6 +483,7 @@
     <string name="light_linking">Telefonlar bağlanıyor</string>
     <string name="light_linked">Bağlandı</string>
     <string name="light_listening">Birlikte dinliyorsunuz</string>
+    <string name="dj_stage">DJ sahnesini aç</string>
     <string name="scene_title">Ses efekti</string>
     <string name="scene_about">Eski MP3 çalar, plak, kaset, radyo, sahne, uzaktan</string>
     <string name="scene_amount">Ne kadar duyulsun</string>

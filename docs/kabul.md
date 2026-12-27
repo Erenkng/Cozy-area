@@ -357,3 +357,9 @@ Gerçek parmak olaylarıyla, önce eski sonra yeni kodda denendi.
 
 - Denenmedi: Bluetooth ile yakınlık ve çağrı iki gerçek telefonda; kameranın ışığının A55’te deliğe oturması; efektlerin kulağa gelişi.
 - Denenmedi: iki gerçek telefonda Wi-Fi Direct, kulağa gelen eşlik, Bluetooth kulaklık, ekran kapalıyken konuğun sürmesi, çevrimiçi şarkı; hızlı ayarlar düğmeleri ve kısayollar telefonda.
+
+## 0.36.1: DJ her sayfada (27.12.2026)
+
+| Ölçüt | Sonuç |
+| --- | --- |
+| DJ düğmesi ana, arama, kitaplık ve liste sayfalarında, oynatıcıda ve büyük ekranda var; ayarlarda yok | Ekran görüntüsü |
