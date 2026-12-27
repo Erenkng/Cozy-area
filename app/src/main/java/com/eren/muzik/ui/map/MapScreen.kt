@@ -129,7 +129,11 @@ private class Camera {
 
     /** Üstte başlık, altta panel ve oynatıcı var; haritanın ortası boşta kalan yerin ortasıdır. */
     var low by mutableFloatStateOf(0f)
-    val middle: Offset get() = Offset(size.width / 2, (size.height - low) / 2)
+    var top by mutableFloatStateOf(0f)
+    val middle: Offset get() = Offset(size.width / 2, top + free / 2)
+
+    /** Başlıkla panelin arası. */
+    val free: Float get() = (size.height - low - top).coerceAtLeast(1f)
 
     fun toScreen(sx: Float, sy: Float) = Offset(middle.x + (sx - x) * scale, middle.y - (sy - y) * scale)
     fun toWorld(at: Offset) = Spot(x + (at.x - middle.x) / scale, y - (at.y - middle.y) / scale)
@@ -212,7 +216,7 @@ private fun Sky(scene: MapScene, touch: Boolean, songs: SongActions, onKept: (St
             val high = max(stars.maxOf { it.y } - stars.minOf { it.y }, 4f)
             // Sonuç paneli altta yer kaplar; yol onun üstünde kalan yere sığar.
             val panel = with(density) { 150.dp.toPx() }
-            val scale = min(camera.size.width / (wide + 5), (camera.size.height - camera.low - panel) / (high + 7)).coerceIn(range)
+            val scale = min(camera.size.width / (wide + 5), (camera.free - panel).coerceAtLeast(camera.free * 0.4f) / (high + 6)).coerceIn(range)
             fly((stars.maxOf { it.x } + stars.minOf { it.x }) / 2, (stars.maxOf { it.y } + stars.minOf { it.y }) / 2 - panel / 2 / scale, scale)
         }
     }
@@ -238,6 +242,7 @@ private fun Sky(scene: MapScene, touch: Boolean, songs: SongActions, onKept: (St
             val first = camera.size == Size.Zero
             camera.size = Size(it.width.toFloat(), it.height.toFloat())
             camera.low = with(density) { (bottom + 60.dp).toPx() }
+            camera.top = with(density) { 76.dp.toPx() }
             if (first) camera.scale = fit(camera, map.radius)
         }.semantics { contentDescription = name }.pointerInput(touch, drawing, map) {
             var tappedAt = 0L
@@ -367,7 +372,7 @@ private val ReadyRoute.icon
         ReadyRoute.LOVED -> R.drawable.ic_heart
     }
 
-private fun fit(camera: Camera, radius: Float) = min(camera.size.width, camera.size.height - camera.low) / (2 * radius + 2)
+private fun fit(camera: Camera, radius: Float) = min(camera.size.width, camera.free) / (2 * radius + 2)
 
 /** Çizilen ve seçilen yolun sonucu. */
 @Composable
