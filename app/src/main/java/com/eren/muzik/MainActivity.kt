@@ -198,6 +198,7 @@ class MainActivity : ComponentActivity() {
         super.onStart()
         frames.start()
         container.screenOpen = true
+        container.resumeUpdate()
         container.playerConnection.connect()
     }
 

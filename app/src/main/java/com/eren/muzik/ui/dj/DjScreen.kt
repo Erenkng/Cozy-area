@@ -19,7 +19,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.unit.sp
 import com.eren.muzik.ui.player.LocalMixing
-import com.eren.muzik.ui.player.MixingLine
+import com.eren.muzik.ui.player.MixingPill
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -186,7 +186,6 @@ fun DjScreen(onBack: () -> Unit, viewModel: DjViewModel = viewModel()) {
     val songs by viewModel.songs.collectAsStateWithLifecycle()
     val haptics = rememberHaptics()
     val mixing = LocalMixing.current
-    val mixed = animateFloatAsState(if (mixing.on && active) 1f else 0f, Motion.colorFlow(), label = "karışım")
     var asking by rememberSaveable { mutableStateOf(false) }
     // Ayarlardaki aramadan gelindiyse paneli açık gelir.
     var settings by rememberSaveable { mutableStateOf(SettingsFind.wanted != null) }
@@ -206,7 +205,7 @@ fun DjScreen(onBack: () -> Unit, viewModel: DjViewModel = viewModel()) {
             AnimatedContent(
                 Triple(active, state.title, state.line), transitionSpec = { (fadeIn(Motion.colorFlow()) + slideInVertically(Motion.slowSpatial()) { it / 4 }) togetherWith fadeOut(Motion.fade()) }, label = "söz",
                 // Konuşma sesle duyuluyorsa ekran okuyucu üstüne konuşmasın; sessizken okusun.
-                modifier = Modifier.padding(24.dp, 20.dp).graphicsLayer { alpha = 1f - mixed.value }.semantics { if (!talking) liveRegion = LiveRegionMode.Polite },
+                modifier = Modifier.padding(24.dp, 20.dp).semantics { if (!talking) liveRegion = LiveRegionMode.Polite },
             ) { (playing, title, line) ->
                 Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
                     if (playing && title != null) Text(title, color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.titleMedium)
@@ -215,7 +214,6 @@ fun DjScreen(onBack: () -> Unit, viewModel: DjViewModel = viewModel()) {
                     if (!playing) Text(stringResource(R.string.dj_intro), color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.bodyLarge)
                 }
             }
-            if (active) MixingLine(mixing, 40.sp, Modifier.padding(24.dp, 20.dp))
             }
             state.problem?.let { problem ->
                 Text(
@@ -229,15 +227,19 @@ fun DjScreen(onBack: () -> Unit, viewModel: DjViewModel = viewModel()) {
                     Modifier.padding(24.dp, 8.dp, 24.dp, 0.dp), color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center,
                 )
             }
-            if (active) Row(Modifier.padding(16.dp, 14.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
-                songs.forEachIndexed { i, song -> key(song.id) { SetCover(song, song.id == now.song?.id, Modifier.dealt(i)) { haptics.click(); viewModel.play(song.id) } } }
+            if (active) Box(contentAlignment = Alignment.TopCenter) {
+                Row(Modifier.padding(16.dp, 14.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+                    songs.forEachIndexed { i, song -> key(song.id) { SetCover(song, song.id == now.song?.id, Modifier.dealt(i)) { haptics.click(); viewModel.play(song.id) } } }
+                }
+                // Kapakların üst kenarına ilişir, düzeni itmez.
+                androidx.compose.animation.AnimatedVisibility(mixing.on, enter = fadeIn(Motion.defaultEffects()), exit = fadeOut(Motion.fade())) { MixingPill(mixing) }
             }
             Column(Modifier.fillMaxWidth().padding(16.dp, 6.dp, 16.dp, 16.dp), Arrangement.spacedBy(16.dp)) {
                 // Yandaki düğmelerin ortası çalma düğmesininkiyle aynı hizada; yazıları altta.
                 if (active) Row(Modifier.fillMaxWidth(), Arrangement.SpaceEvenly) {
                     var changing by remember { mutableStateOf(false) }
                     StageButton(R.drawable.ic_remove, R.string.dj_less, !state.working) { haptics.click(); changing = false; viewModel.less() }
-                    PlayButton(now.isPlaying, Color.White, BrandInk, 88.dp, { haptics.click(); viewModel.toggle() }, connecting = state.working)
+                    PlayButton(now.isPlaying, Color.Transparent, Color.White, 88.dp, { haptics.click(); viewModel.toggle() }, connecting = state.working)
                     StageButton(R.drawable.ic_refresh, R.string.dj_change, !state.working, turning = changing && state.working) { haptics.click(); changing = true; viewModel.change() }
                 } else Button(
                     { haptics.click(); viewModel.start() }, Modifier.fillMaxWidth().snowyCard("başlat", 34.dp, 9.dp).heightIn(min = 68.dp), !state.working, CircleShape, ButtonDefaults.buttonColors(Color.White, BrandInk, Color.White.copy(alpha = 0.5f), BrandInk),

@@ -200,6 +200,12 @@ class AppContainer(private val context: Context) {
     /** Uygulama her öne geldiğinde; kütüphane boşken de. */
     suspend fun findUpdate() = online.distinctUntilChanged().collectLatest { on -> if (on) updater.checkQuietly(isMetered()) }
 
+    /** "İndir ve kur": sayfa değişse de sürer. */
+    fun getUpdate() { appScope.launch { updater.get { screenOpen } } }
+
+    /** Kurulum izni verilip ya da indirme sürerken çıkılıp dönülünce. */
+    fun resumeUpdate() { appScope.launch { updater.resume(screenOpen) } }
+
     private fun isMetered() = context.getSystemService(ConnectivityManager::class.java).isActiveNetworkMetered
 
     val sleepTimer = SleepTimer(clock)

@@ -45,7 +45,7 @@ import kotlin.math.exp
 
 /**
  * DJ'in kendisi bir nesne değil, ışıktır: ekranın üstü kapağın renkleriyle aydınlanır, aşağı doğru geceye karışır.
- * Konuşurken her sözcük ufku dalga gibi yükseltir; müzik çalarken vuruşla kabarır. [mood] değişince renkler hızla akıp
+ * Konuşurken salon hafifçe kararır, tepeden dört spot iner ve her sözcükte parlar; müzik çalarken ışık vuruşla kabarır. [mood] değişince renkler hızla akıp
  * yeni düzene girer. [word] söylenen sözcük sayısı. [edge] ışığın indiği yer; 2 ise bütün alan aydınlıktır.
  */
 @Composable
@@ -99,6 +99,7 @@ internal fun DjHorizon(coverKey: String?, coverColor: Int?, playing: Boolean, ta
             shader.setFloatUniform("size", size.width, size.height)
             shader.setFloatUniform("time", time + spin.value)
             shader.setFloatUniform("talk", push())
+            shader.setFloatUniform("voice", voice)
             shader.setFloatUniform("beat", beat.pulse.floatValue)
             shader.setFloatUniform("edge", edge)
             shader.setFloatUniform("kick", kick.value)
@@ -159,6 +160,7 @@ private const val HORIZON = SHADE + SPARK + """
 uniform float2 size;
 uniform float time;
 uniform float talk;
+uniform float voice;
 uniform float beat;
 uniform float edge;
 uniform float kick;
@@ -189,38 +191,46 @@ half4 main(float2 at) {
     glow *= 1.0 + 0.05 * talk + 0.035 * beat;
     // Ufuk çizgisi ağır ağır salınır; söz ve vuruş onu yukarıdan aşağı doğru genişletir.
     float line = edge + 0.030 * sin(x * 3.0 + time * 0.7) + 0.020 * sin(x * 5.0 - time * 0.4) + 0.020 * beat;
-    float lift = 0.07 * talk + talk * 0.09 * (sin(x * 4.2 + time * 4.6) + 0.6 * sin(x * 7.4 - time * 6.1 + 1.0));
-    float m = smoothstep(line + 0.24, line - 0.36, y - lift);
+    float m = smoothstep(line + 0.24, line - 0.36, y - 0.03 * voice);
+    // Konuşma başlayınca salonun ışığı kısılır; spotlar ve yazı öne çıkar.
+    glow *= 1.0 - 0.42 * voice;
     float3 color = mix(night, glow, m * m);
 
-    // Havası değişince yukarıdan ışık demetleri iner.
-    float2 top = float2(x - 0.5, y + 0.16);
-    float fan = atan(top.x, top.y);
-    float beams = pow(0.5 + 0.5 * sin(fan * 15.0 + time * 0.8 + 1.6 * sin(fan * 6.0 - time * 0.5)), 4.0) * exp(-length(top) * 1.5);
-    color = mix(color, mix(c0, float3(1.0), 0.55), beams * kick * 0.55 * m);
-
-    // Sesin telleri: söz ufukta ipek gibi titreşir. Ortası geniş salınır, uçları sabit durur.
-    float calm = pow(max(sin(x * 3.14159), 0.0), 1.4);
-    float sum = 0.0;
-    float3 thread = float3(0.0);
-    for (int i = 0; i < 5; i++) {
-        float n = float(i) - 2.0;
-        float sway = sin(x * (7.0 + n * 1.3) + time * (4.2 + n * 0.7) + n * 1.9) + 0.5 * sin(x * (15.0 - n * 2.1) - time * (6.4 - n) + n);
-        float place = edge - 0.055 + n * 0.006 + calm * (talk * 0.052 * sway + 0.004 * beat * sway);
-        float away = abs(y - place) * size.y / dp;
-        float one = exp(-away * 0.95) + 0.30 * exp(-away * 0.13);
-        thread += mix(mix(c0, c1, 0.5 + 0.25 * n), float3(1.0), 0.45) * one;
-        sum += one;
+    // Spotlar: tepedeki dört lamba ağır ağır salınır. Demet aşağı doğru genişler ve söner, indiği yerde ışık birikir.
+    float show = clamp(0.62 * voice + 0.38 * talk + 0.8 * kick, 0.0, 1.0);
+    float tall = size.y / size.x;
+    float2 q = float2(x, y * tall);
+    float floorAt = min(edge, 1.0) * tall;
+    float lit = 0.0;
+    for (int i = 0; i < 4; i++) {
+        float n = float(i);
+        float2 lamp = float2(0.11 + 0.26 * n, -0.10);
+        float angle = (0.5 - lamp.x) * 0.75 + (0.26 + 0.22 * kick) * sin(time * (0.42 + 0.09 * n) + n * 2.1);
+        float2 way = float2(sin(angle), cos(angle));
+        float2 v = q - lamp;
+        float along = max(dot(v, way), 0.0);
+        float side = abs(v.x * way.y - v.y * way.x);
+        float wide = 0.022 + along * 0.15;
+        float r = side / wide;
+        // Kenarı belli ama yumuşak bir koni ve ortasında sıcak bir çekirdek.
+        float cone = smoothstep(1.25, 0.35, r) * 0.55 + exp(-r * r * 5.0) * 0.55;
+        float haze = 0.86 + 0.14 * sin(along * 9.0 - time * 1.1 + n * 1.7 + 4.0 * r);
+        float beam = cone * haze * exp(-along * 1.25 / max(floorAt, 0.4));
+        float landX = lamp.x + way.x / way.y * (floorAt - lamp.y);
+        float2 pool = float2((x - landX) / 0.17, (q.y - floorAt + 0.05) / 0.05);
+        beam += 0.42 * exp(-dot(pool, pool));
+        // Lambalar sırayla öne çıkar; hepsi birden aynı parlaklıkta durmaz.
+        beam *= show * (0.72 + 0.28 * sin(time * 0.9 + n * 1.6));
+        float3 tint = mix(i == 0 ? c0 : (i == 1 ? c1 : (i == 2 ? c2 : c0)), float3(1.0, 0.96, 0.88), 0.42);
+        color += tint * beam * 0.34;
+        lit += beam;
     }
-    float voice = smoothstep(0.02, 0.35, talk) * calm * step(edge, 1.0);
-    color = mix(color, thread / max(sum, 0.001), clamp(sum * 0.62, 0.0, 0.92) * voice);
 
     half3 shown = fromEye(color);
-    // Tellerden yükselen toz.
-    float2 rise = float2(at.x, at.y + time * 16.0 * dp);
-    float dust = exp(-pow((y - edge + 0.16) * 6.0, 2.0)) * voice + 0.7 * kick * m;
-    float shine = spark(rise, 40.0 * dp, 2.0 * dp, time * 1.7) + 0.7 * spark(rise + 57.0, 24.0 * dp, 1.0 * dp, time * 2.3);
-    shown += half3(half(shine * clamp(dust, 0.0, 1.0) * 0.85));
+    // Işığın içinde yüzen toz.
+    float2 drift = float2(at.x + 6.0 * dp * sin(time * 0.6 + y * 9.0), at.y + time * 9.0 * dp);
+    float shine = spark(drift, 34.0 * dp, 1.6 * dp, time * 1.7) + 0.7 * spark(drift + 57.0, 21.0 * dp, 1.0 * dp, time * 2.3);
+    shown += half3(half(shine * clamp(lit * 0.75, 0.0, 0.8)));
     return half4(shown + half3(grain(at)), 1.0);
 }
 """

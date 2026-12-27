@@ -131,6 +131,26 @@ class Updater(
     /** İlkini uygulama kendisi kurduysa sonrakiler sorulmadan kurulabilir. */
     private val silent: Boolean get() = mayInstall && packages.getInstallSourceInfo(context.packageName).installingPackageName == context.packageName
 
+    /** "İndir ve kur" denildi: iner inmez kurulur. İzin yoksa ya da uygulamadan çıkıldıysa dönünce sürer. */
+    private var wanted = false
+
+    /** Kullanıcı istedi. İndirme sürüyorsa onu bekler. */
+    suspend fun get(open: () -> Boolean) {
+        wanted = true
+        if (_state.value !is UpdateState.Ready) check()
+        resume(open())
+        // İnmediyse istek düşer; saatler sonra kendiliğinden inen sürüm habersiz kurulmasın.
+        if (_state.value is UpdateState.Offline || _state.value is UpdateState.Failed || _state.value is UpdateState.Latest) wanted = false
+    }
+
+    /** Uygulama öne gelince: istenmiş, inmiş ve izni olan sürüm kurulur. */
+    suspend fun resume(open: Boolean) {
+        if (!wanted || !open || _state.value !is UpdateState.Ready || !mayInstall) return
+        // Android'in sorusunda vazgeçilirse yeniden sorulmaz; düğme durur.
+        wanted = false
+        install()
+    }
+
     /** Arka planda: telefonda çalan ve ekranda açık bir şey yoksa sormadan. */
     suspend fun installQuietly(free: () -> Boolean) {
         if (automatic() && silent && free()) install()

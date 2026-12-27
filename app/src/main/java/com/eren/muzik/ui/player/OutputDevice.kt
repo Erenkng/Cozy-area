@@ -1,5 +1,11 @@
 package com.eren.muzik.ui.player
 
+import android.os.Looper
+import android.os.Handler
+import android.os.Build
+import android.media.RouteDiscoveryPreference
+import android.media.MediaRoute2Info
+import android.media.AudioDeviceCallback
 import android.annotation.SuppressLint
 import android.Manifest
 import android.bluetooth.BluetoothDevice
@@ -43,8 +49,25 @@ fun rememberOutput(refresh: Any?): Output {
                 ticks++
             }
         }
-        router.registerControllerCallback(ContextCompat.getMainExecutor(context), callback)
-        onDispose { router.unregisterControllerCallback(callback) }
+        val main = ContextCompat.getMainExecutor(context)
+        router.registerControllerCallback(main, callback)
+        // Yönlendirici, dinlediği yollar yoksa sistemden haber almaz: boş da olsa bir dinleyici gerekir.
+        val routes = object : MediaRouter2.RouteCallback() {
+            override fun onRoutesUpdated(routes: List<MediaRoute2Info>) { ticks++ }
+        }
+        router.registerRouteCallback(main, routes, RouteDiscoveryPreference.Builder(emptyList(), false).build())
+        // Asıl haber: takılan ve çıkan ses aygıtı. Oynatıcı açıkken de ad hemen değişir.
+        val audio = context.getSystemService(AudioManager::class.java)
+        val devices = object : AudioDeviceCallback() {
+            override fun onAudioDevicesAdded(added: Array<out AudioDeviceInfo>) { ticks++ }
+            override fun onAudioDevicesRemoved(removed: Array<out AudioDeviceInfo>) { ticks++ }
+        }
+        audio.registerAudioDeviceCallback(devices, Handler(Looper.getMainLooper()))
+        onDispose {
+            audio.unregisterAudioDeviceCallback(devices)
+            router.unregisterRouteCallback(routes)
+            router.unregisterControllerCallback(callback)
+        }
     }
     // Sistem şarj değişimini kulaklık bildirdikçe yayınlar. Bluetooth ayrı bir süreç olduğu için alıcı dışa açık olmalı;
     // yayın korumalıdır, başka uygulama gönderemez.
@@ -63,6 +86,11 @@ fun rememberOutput(refresh: Any?): Output {
     }
     LaunchedEffect(ticks, refresh) {
         output = readOutput(context, router, heard)
+        // Aygıt eklendiği haber verildiğinde ses daha ona geçmemiş olabilir.
+        for (wait in listOf(250L, 700L, 1_500L)) {
+            delay(wait)
+            output = readOutput(context, router, heard)
+        }
         // Yeni bağlanan kulaklık şarjını birkaç saniye sonra bildirir.
         repeat(3) {
             if (!output.bluetooth || output.battery != null) return@LaunchedEffect
@@ -84,9 +112,11 @@ fun openOutputSwitcher(context: Context) {
 private fun readOutput(context: Context, router: MediaRouter2, heard: Pair<String, Int>?): Output {
     val music = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).build()
     val device = context.getSystemService(AudioManager::class.java).getAudioDevicesForAttributes(music).firstOrNull()
-    val name = router.systemController.selectedRoutes.firstOrNull()?.name?.toString()
     val type = device?.type
     val bluetooth = type in BLUETOOTH
+    // Aygıtın kendi adı yönlendiricininkinden önce gelir; telefonun hoparlöründe bu ad telefonun modelidir, kullanılmaz.
+    val own = device?.takeIf { type !in PHONE }?.productName?.toString()?.trim()?.takeIf { it.isNotEmpty() && it != Build.MODEL }
+    val name = own ?: router.systemController.selectedRoutes.firstOrNull()?.name?.toString()
     val kind = when {
         type == null || type in PHONE -> OutputKind.PHONE
         type in WIRED -> OutputKind.WIRED

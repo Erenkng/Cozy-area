@@ -1,0 +1,33 @@
+package com.eren.muzik.ui.onboarding
+
+import androidx.annotation.ArrayRes
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
+import com.eren.muzik.R
+
+/** Güncellemeyle gelen özellik. [since] geldiği sürüm kodu; o sürümden önce son kez bakan görür. [icons] [points] ile aynı sırada. */
+enum class News(
+    val since: Int, val color: Long, @param:DrawableRes val icon: Int, @param:StringRes val title: Int, @param:StringRes val text: Int, @param:ArrayRes val points: Int, val icons: List<Int>,
+) {
+    MIXER(48, 0xFFFF8A5C, R.drawable.ic_shuffle, R.string.news_mixer, R.string.news_mixer_text, R.array.news_mixer_points, listOf(R.drawable.ic_lyrics, R.drawable.ic_quality, R.drawable.ic_smart)),
+    SEARCH(48, 0xFF7FB2FF, R.drawable.ic_search, R.string.news_search, R.string.news_search_text, R.array.news_search_points, listOf(R.drawable.ic_check, R.drawable.ic_shuffle, R.drawable.ic_note)),
+    LIBRARY(48, 0xFF7BE0A4, R.drawable.ic_library, R.string.news_library, R.string.news_library_text, R.array.news_library_points, listOf(R.drawable.ic_download, R.drawable.ic_search, R.drawable.ic_sort)),
+    SMOOTH(48, 0xFFB79BFF, R.drawable.ic_smart, R.string.news_smooth, R.string.news_smooth_text, R.array.news_smooth_points, listOf(R.drawable.ic_refresh, R.drawable.ic_palette, R.drawable.ic_settings)),
+    SMALL(48, 0xFF8BE8C4, R.drawable.ic_check, R.string.news_small, R.string.news_small_text, R.array.news_small_points, listOf(R.drawable.ic_headphones, R.drawable.ic_download, R.drawable.ic_shuffle)),
+    WINTER(47, 0xFFFF9AA8, R.drawable.ic_home, R.string.news_winter, R.string.news_winter_text, R.array.news_winter_points, listOf(R.drawable.ic_smart, R.drawable.ic_add, R.drawable.ic_settings)),
+    FOR_YOU(46, 0xFFFFC36B, R.drawable.ic_heart_filled, R.string.news_for_you, R.string.news_for_you_text, R.array.news_for_you_points, listOf(R.drawable.ic_home, R.drawable.ic_refresh, R.drawable.ic_palette)),
+    PC(44, 0xFF9CC4FF, R.drawable.ic_computer, R.string.news_pc, R.string.news_pc_text, R.array.news_pc_points, listOf(R.drawable.ic_heart, R.drawable.ic_play, R.drawable.ic_settings)),
+    TOUCH(42, 0xFFFFA0D0, R.drawable.ic_share_near, R.string.news_touch, R.string.news_touch_text, R.array.news_touch_points, listOf(R.drawable.ic_share_near, R.drawable.ic_note, R.drawable.ic_settings)),
+    CAR(42, 0xFFA8E08A, R.drawable.ic_forward, R.string.news_car, R.string.news_car_text, R.array.news_car_points, listOf(R.drawable.ic_play, R.drawable.ic_volume, R.drawable.ic_settings)),
+    RADIO(40, 0xFFFFB37A, R.drawable.ic_shuffle, R.string.news_radio, R.string.news_radio_text, R.array.news_radio_points, listOf(R.drawable.ic_note, R.drawable.ic_repeat, R.drawable.ic_search)),
+    GLASS(38, 0xFFA9D8FF, R.drawable.ic_grid, R.string.news_glass, R.string.news_glass_text, R.array.news_glass_points, listOf(R.drawable.ic_grid, R.drawable.ic_more, R.drawable.ic_close)),
+    DJ(37, 0xFFE7A0FF, R.drawable.ic_volume, R.string.news_dj, R.string.news_dj_text, R.array.news_dj_points, listOf(R.drawable.ic_heart, R.drawable.ic_refresh, R.drawable.ic_search)),
+    LYRIC(37, 0xFFFFE08A, R.drawable.ic_lyrics, R.string.news_lyric, R.string.news_lyric_text, R.array.news_lyric_points, listOf(R.drawable.ic_lyrics, R.drawable.ic_play, R.drawable.ic_translate));
+
+    companion object {
+        val latest = entries.maxOf { it.since }
+
+        /** [seen] son gösterilen sürüm; hiç gösterilmediyse 0. Yeniler önce. */
+        fun after(seen: Int): List<News> = entries.filter { it.since > seen }.sortedByDescending { it.since }
+    }
+}

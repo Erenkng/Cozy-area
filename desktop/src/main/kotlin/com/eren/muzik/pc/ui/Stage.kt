@@ -58,7 +58,7 @@ import com.eren.muzik.ui.player.BeatFlow
 import com.eren.muzik.ui.player.FlowingLyrics
 import com.eren.muzik.ui.player.LiquidGround
 import com.eren.muzik.ui.player.LocalMixing
-import com.eren.muzik.ui.player.MixingLine
+import com.eren.muzik.ui.player.MixingPill
 import com.eren.muzik.ui.player.rememberMeshColors
 import com.eren.muzik.ui.theme.LyricStyle
 import kotlinx.coroutines.delay
@@ -96,8 +96,8 @@ internal fun Stage(song: PlayableSong, clock: State<Float>, beat: BeatFlow, word
         BoxWithConstraints(Modifier.fillMaxSize().padding(start = 60.dp, end = 60.dp, top = 40.dp)) {
             // Yazı pencereyle büyür: 1280 dp'de telefondakinin iki katı.
             val grow = (maxWidth / 640.dp).coerceIn(1.15f, 3f)
-            Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - maxOf(speaking.value, mixed.value) }) { Words(song, words, on, grow) }
-            if (mixed.value > 0f) MixingLine(mixing, (38 * grow).sp, Modifier.align(Alignment.CenterStart).graphicsLayer { alpha = mixed.value })
+            Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - speaking.value }) { Words(song, words, on, grow) }
+            if (mixed.value > 0f) MixingPill(mixing, Modifier.align(Alignment.TopEnd).graphicsLayer { alpha = mixed.value })
             if (speaking.value > 0f) dj.line?.let {
                 SpokenLine(it, word, talking, LyricStyle.copy(fontSize = (30 * grow).sp, lineHeight = (37 * grow).sp), Modifier.align(Alignment.CenterStart).graphicsLayer { alpha = speaking.value })
             }

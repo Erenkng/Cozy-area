@@ -1,0 +1,637 @@
+package com.eren.muzik.ui.onboarding
+
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringArrayResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
+import com.eren.muzik.R
+import com.eren.muzik.data.LyricLine
+import com.eren.muzik.data.LyricWord
+import com.eren.muzik.data.Lyrics
+import com.eren.muzik.data.LyricsState
+import com.eren.muzik.data.SongListItem
+import com.eren.muzik.data.SongLyrics
+import com.eren.muzik.radio.GenreColors
+import com.eren.muzik.ui.components.ChristmasTree
+import com.eren.muzik.ui.components.Cover
+import com.eren.muzik.ui.components.CoverStyle
+import com.eren.muzik.ui.components.Fireworks
+import com.eren.muzik.ui.components.FireworksLayer
+import com.eren.muzik.ui.components.LiveCover
+import com.eren.muzik.ui.components.Snowfall
+import com.eren.muzik.ui.components.feeds
+import com.eren.muzik.ui.components.glass
+import com.eren.muzik.ui.components.rememberBackdrop
+import com.eren.muzik.ui.components.rememberSnow
+import com.eren.muzik.ui.dj.DjHorizon
+import com.eren.muzik.ui.dj.SpokenLine
+import com.eren.muzik.ui.dj.stageStyle
+import com.eren.muzik.ui.motion.Motion
+import com.eren.muzik.ui.motion.lerp
+import com.eren.muzik.ui.motion.segment
+import com.eren.muzik.ui.player.BeatFlow
+import com.eren.muzik.ui.player.LiveLyric
+import com.eren.muzik.ui.player.LyricsView
+import com.eren.muzik.ui.player.MixingLook
+import com.eren.muzik.ui.player.MixingPill
+import com.eren.muzik.ui.player.TranslationView
+import com.eren.muzik.ui.radio.GenreMix
+import com.eren.muzik.ui.share.DiscLook
+import com.eren.muzik.ui.share.MeetingDiscs
+import com.eren.muzik.ui.share.meetingAura
+import com.eren.muzik.ui.theme.BrandInk
+import java.util.Locale
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.sin
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+/** Saniye; sistem animasyonları kapalıysa durur. */
+@Composable
+internal fun clock(period: Int): State<Float> =
+    if (Motion.enabled) rememberInfiniteTransition("saat").animateFloat(0f, period.toFloat(), infiniteRepeatable(tween(period * 1_000, easing = LinearEasing), RepeatMode.Restart), label = "saat")
+    else remember { mutableFloatStateOf(period * 0.35f) }
+
+private val COLORS = listOf(0xFFFF8A1F, 0xFF1F7FB5, 0xFFD6246E, 0xFF2F9E7A, 0xFF7A5BD0, 0xFFE0B021).map { it.toInt() }
+
+@Composable
+internal fun Art(covers: List<SongListItem>, index: Int, modifier: Modifier, corner: Int = 24) {
+    val song = covers.getOrNull(index)
+    Cover(song?.coverKey, song?.coverColor ?: COLORS[index % COLORS.size], modifier, large = true, shape = RoundedCornerShape(corner.dp))
+}
+
+/** Yeniliğin canlı örneği. */
+@Composable
+internal fun NewsShow(item: News, covers: List<SongListItem>) = when (item) {
+    News.MIXER -> MixerShow(covers)
+    News.SEARCH -> SearchShow(covers)
+    News.LIBRARY -> LibraryShow(covers)
+    News.SMOOTH -> SmoothShow()
+    News.SMALL -> SmallShow()
+    News.WINTER -> WinterShow()
+    News.FOR_YOU -> ForYouShow()
+    News.PC -> PcShow(covers)
+    News.TOUCH -> TouchShow(covers)
+    News.CAR -> CarShow(covers)
+    News.RADIO -> RadioShow()
+    News.GLASS -> GlassShow(covers)
+    News.DJ -> DjShow()
+    News.LYRIC -> LyricShow(covers)
+}
+
+private fun ease(x: Float) = x * x * (3 - 2 * x)
+
+/** Karışımın çizelgesi: dört katın her birinde giden yukarı, gelen aşağı. Çizgi ilerledikçe kapaklar el değiştirir. */
+@Composable
+private fun MixerShow(covers: List<SongListItem>) = BoxWithConstraints(Modifier.fillMaxSize()) {
+    val time = clock(9)
+    val from = Color(covers.getOrNull(0)?.coverColor ?: COLORS[0])
+    val to = Color(covers.getOrNull(1)?.coverColor ?: COLORS[1])
+    val look = remember(from, to) { MixingLook().apply { on = true; colors(from, to) } }
+    LaunchedEffect(time) { snapshotFlow { time.value }.collect { look.part = segment(it, 0.8f, 7.8f) } }
+    val side = minOf(maxWidth * 0.36f, maxHeight * 0.18f)
+    val tall = maxHeight
+    Column(Modifier.fillMaxWidth().padding(24.dp, tall * 0.13f, 24.dp, 0.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.size(side * 2.1f, side), Alignment.Center) {
+            listOf(0, 1).forEach { i ->
+                Art(covers, i, Modifier.size(side).zIndex(if (i == 0) 0.5f else time.value / 9f).graphicsLayer {
+                    val near = ease(if (i == 0) 1f - look.part else look.part)
+                    translationX = (if (i == 0) -1 else 1) * size.width * 0.5f
+                    scaleX = 0.72f + 0.28f * near
+                    scaleY = scaleX
+                    alpha = 0.4f + 0.6f * near
+                    rotationZ = (if (i == 0) -1 else 1) * 6f * (1f - near)
+                }.shadow(18.dp, RoundedCornerShape(26.dp)), 26)
+            }
+        }
+        MixingPill(look, Modifier.padding(top = 18.dp, bottom = 16.dp))
+        val names = stringArrayResource(R.array.news_lanes)
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            names.forEachIndexed { lane, name ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(name, Modifier.width(56.dp), Color.White.copy(alpha = 0.7f), style = MaterialTheme.typography.labelMedium, maxLines = 1)
+                    Canvas(Modifier.weight(1f).height(tall * 0.043f)) { lane(lane, look) }
+                }
+            }
+        }
+    }
+}
+
+/** Motorun sırası: önce davul, ortada bas bir anda, sonra ezgi; iki ses hiç buluşmaz. */
+private fun DrawScope.lane(lane: Int, look: MixingLook) {
+    val (out, into) = when (lane) {
+        0 -> (0.34f to 0.52f) to (0.12f to 0.32f)
+        1 -> (0.49f to 0.51f) to (0.49f to 0.51f)
+        2 -> (0.42f to 0.66f) to (0.46f to 0.72f)
+        else -> (0.30f to 0.36f) to (0.74f to 0.80f)
+    }
+    val bars = 40
+    val step = size.width / bars
+    val middle = size.height / 2
+    for (i in 0 until bars) {
+        val x = (i + 0.5f) / bars
+        val shape = 0.35f + 0.65f * when (lane) {
+            0 -> if (i % 4 == 0) 1f else 0.25f + 0.2f * (i % 2)
+            1 -> 0.7f + 0.3f * sin(i * 0.8f)
+            2 -> abs(sin(i * 0.55f)) * 0.7f + 0.2f
+            else -> abs(sin(i * 0.9f) * sin(i * 0.31f + 1f))
+        }
+        val lit = if (x <= look.part) 1f else 0.34f
+        fun bar(level: Float, color: Color, up: Boolean) {
+            if (level <= 0.02f) return
+            val high = (middle - 1.dp.toPx()) * shape * level
+            drawRoundRect(color, Offset(i * step + step * 0.2f, if (up) middle - high - 0.5.dp.toPx() else middle + 0.5.dp.toPx()), Size(step * 0.6f, high), CornerRadius(step * 0.3f), alpha = lit)
+        }
+        bar(1f - segment(x, out.first, out.second), look.from, true)
+        bar(segment(x, into.first, into.second), look.to, false)
+    }
+    drawLine(Color.White, Offset(size.width * look.part, -2.dp.toPx()), Offset(size.width * look.part, size.height + 2.dp.toPx()), 1.6.dp.toPx())
+}
+
+/** Kitaplıktaki bir şarkı eksik harfle yazılır; aslı alt sıradan en başa çıkar. */
+@Composable
+private fun SearchShow(covers: List<SongListItem>) = BoxWithConstraints(Modifier.fillMaxSize()) {
+    val time = clock(8)
+    val song = covers.firstOrNull()
+    val title = song?.title ?: stringResource(R.string.news_search_song)
+    val artist = song?.artist ?: stringResource(R.string.news_search_artist)
+    val typed = remember(title, artist) {
+        val name = title.substringBefore('(').substringBefore(" - ").trim()
+        // Ortadan bir harf düşer: arama yine bulur.
+        val slip = if (name.length > 5) name.removeRange(name.length / 2, name.length / 2 + 1) else name
+        "${artist.substringBefore(' ').substringBefore(',')} $slip".lowercase(Locale.getDefault()).take(26)
+    }
+    val row = 72.dp
+    Column(Modifier.fillMaxWidth().padding(24.dp, maxHeight * 0.14f, 24.dp, 0.dp), Arrangement.spacedBy(18.dp)) {
+        Row(Modifier.fillMaxWidth().background(Color.White.copy(alpha = 0.13f), CircleShape).padding(18.dp, 15.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+            Icon(painterResource(R.drawable.ic_search), null, Modifier.size(22.dp), Color.White)
+            val shown by remember(typed) { derivedStateOf { (segment(time.value, 0.4f, 2.4f) * typed.length).toInt() } }
+            Text(typed.take(shown), color = Color.White, style = MaterialTheme.typography.titleMedium, maxLines = 1)
+            Box(Modifier.size(2.dp, 20.dp).graphicsLayer { alpha = if (time.value % 1f < 0.55f) 1f else 0f }.background(Color.White))
+        }
+        Box(Modifier.fillMaxWidth()) {
+            // Sıra: aslı (0) üçüncüden birinciye çıkar, ötekiler bir iner.
+            listOf(1, 2, 0).forEachIndexed { place, i ->
+                Row(
+                    Modifier.fillMaxWidth().height(row).zIndex(if (i == 0) 1f else 0f).graphicsLayer {
+                        val climb = ease(segment(time.value, 3.1f, 3.9f))
+                        translationY = (if (i == 0) 2f * (1f - climb) else place + climb) * (row + 8.dp).toPx()
+                        val come = segment(time.value, 2.4f + place * 0.12f, 2.9f + place * 0.12f)
+                        alpha = come * (if (i == 0) 1f else 1f - 0.45f * climb) * (1f - segment(time.value, 7.6f, 8f))
+                        scaleX = if (i == 0) 1f + 0.03f * climb else 1f
+                        scaleY = scaleX
+                    }.background(if (i == 0) Color(0xFF3B3B44) else Color(0xFF232329), RoundedCornerShape(22.dp)).padding(10.dp),
+                    Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
+                ) {
+                    Art(covers, i, Modifier.size(52.dp), 14)
+                    if (i == 0) Column(Modifier.weight(1f)) {
+                        Text(title, color = Color.White, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(artist, color = Color.White.copy(alpha = 0.7f), style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    } else Column(Modifier.weight(1f), Arrangement.spacedBy(7.dp)) {
+                        Box(Modifier.size((150 - i * 26).dp, 9.dp).background(Color.White.copy(alpha = 0.32f), CircleShape))
+                        Box(Modifier.size(74.dp, 7.dp).background(Color.White.copy(alpha = 0.18f), CircleShape))
+                    }
+                    if (i == 0) Icon(painterResource(R.drawable.ic_check), null, Modifier.size(22.dp).graphicsLayer { alpha = segment(time.value, 3.8f, 4.2f); scaleX = 0.5f + 0.5f * alpha; scaleY = scaleX }, Color(0xFF7BE0A4))
+                }
+            }
+        }
+    }
+}
+
+/** Dört kutu; inen kapaklar birer birer İndirilenler'e düşer. */
+@Composable
+private fun LibraryShow(covers: List<SongListItem>) = BoxWithConstraints(Modifier.fillMaxSize()) {
+    val time = clock(8)
+    val top = maxHeight * 0.14f
+    val gap = 12.dp
+    val wide = (maxWidth - 48.dp - gap) / 2
+    val high = minOf(maxHeight * 0.145f, 112.dp)
+    val fallen by remember { derivedStateOf { ((time.value + 0.5f) / 2f).toInt().coerceIn(0, 4) } }
+    Column(Modifier.padding(24.dp, top, 24.dp, 0.dp), Arrangement.spacedBy(gap)) {
+        Row(Modifier.fillMaxWidth().height(52.dp).background(Color.White.copy(alpha = 0.13f), CircleShape).padding(horizontal = 18.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+            Icon(painterResource(R.drawable.ic_search), null, Modifier.size(20.dp), Color.White)
+            Text(stringResource(R.string.library_find), color = Color.White.copy(alpha = 0.75f), style = MaterialTheme.typography.bodyLarge)
+        }
+        BOXES.chunked(2).forEach { pair ->
+            Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+                pair.forEach { (icon, name, color) ->
+                    val saved = icon == R.drawable.ic_download
+                    Column(
+                        Modifier.size(wide, high).graphicsLayer {
+                            // Kapak düşünce kutu hafifçe zıplar.
+                            val since = (time.value + 0.5f) % 2f
+                            val hop = if (saved && fallen > 0 && since < 0.5f) sin(since * 2 * PI.toFloat()) * 0.045f else 0f
+                            scaleX = 1f + hop
+                            scaleY = 1f + hop
+                        }.background(Color(color), RoundedCornerShape(26.dp)).padding(14.dp),
+                        Arrangement.SpaceBetween,
+                    ) {
+                        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
+                            Icon(painterResource(icon), null, Modifier.size(24.dp), Color.White)
+                            if (saved) Text("${12 + fallen}", color = Color.White, style = MaterialTheme.typography.titleMedium)
+                        }
+                        Text(stringResource(name), color = Color.White, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
+        }
+    }
+    val side = 92.dp
+    repeat(4) { i ->
+        Art(covers, i, Modifier.size(side).graphicsLayer {
+            val way = segment(time.value, i * 2f + 0.4f, i * 2f + 1.5f).let { it * it }
+            val x = (24.dp + wide + gap + wide / 2 - side / 2).toPx()
+            translationX = x - (1f - way) * 70.dp.toPx() * (if (i % 2 == 0) 1 else -1)
+            translationY = lerp(-side.toPx(), (top + 52.dp + gap + high / 2 - side / 2).toPx(), way)
+            rotationZ = (1f - way) * (if (i % 2 == 0) -24f else 24f)
+            scaleX = 1f - 0.72f * segment(way, 0.55f, 1f)
+            scaleY = scaleX
+            alpha = if (way <= 0f) 0f else 1f - segment(way, 0.9f, 1f)
+        }, 22)
+    }
+}
+
+private val BOXES = listOf(
+    Triple(R.drawable.ic_heart_filled, R.string.liked_songs, 0xFFB03A5B), Triple(R.drawable.ic_download, R.string.tab_downloads, 0xFF2E7D5B),
+    Triple(R.drawable.ic_note, R.string.library_all, 0xFF3E5BB5), Triple(R.drawable.ic_add, R.string.smart_month_short, 0xFFB5593E),
+)
+
+/** Akan zemin ve altında karelerin süresi: dalgalı çubuklar hizaya girer. */
+@Composable
+private fun SmoothShow() = BoxWithConstraints(Modifier.fillMaxSize()) {
+    val time = clock(12)
+    val names = listOf(R.string.effects_full, R.string.effects_balanced, R.string.effects_light)
+    val on by remember { derivedStateOf { (time.value / 4f).toInt().coerceIn(0, 2) } }
+    val tall = maxHeight
+    Column(Modifier.fillMaxWidth().padding(24.dp, tall * 0.13f, 24.dp, 0.dp), Arrangement.spacedBy(18.dp), Alignment.CenterHorizontally) {
+        Canvas(Modifier.fillMaxWidth().height(tall * 0.24f).clip(RoundedCornerShape(34.dp))) {
+            drawRect(Color(0xFF15233F))
+            val turn = time.value / 12f * 2 * PI.toFloat()
+            listOf(0xFF2FC4B2, 0xFF6A5BFF, 0xFFFF7A9A, 0xFFFFC36B).forEachIndexed { i, color ->
+                val at = Offset(size.width * (0.5f + 0.38f * cos(turn * (1 + i % 2) + i * 1.7f)), size.height * (0.5f + 0.42f * sin(turn * (1 + (i + 1) % 2) + i * 2.3f)))
+                val reach = size.width * 0.46f
+                drawCircle(Brush.radialGradient(listOf(Color(color).copy(alpha = 0.85f), Color.Transparent), at, reach), reach, at)
+            }
+        }
+        Row(Modifier.background(Color.White.copy(alpha = 0.1f), CircleShape).padding(5.dp)) {
+            names.forEachIndexed { i, name ->
+                val lit by animateFloatAsState(if (i == on) 1f else 0f, Motion.defaultEffects(), label = "seçim")
+                Text(
+                    stringResource(name), Modifier.drawBehind { drawRoundRect(Color.White, cornerRadius = CornerRadius(size.height / 2), alpha = lit) }.padding(18.dp, 9.dp),
+                    androidx.compose.ui.graphics.lerp(Color.White, BrandInk, lit), style = MaterialTheme.typography.labelLarge, maxLines = 1,
+                )
+            }
+        }
+        Canvas(Modifier.fillMaxWidth().height(tall * 0.07f)) {
+            val bars = 44
+            val step = size.width / bars
+            val calm = ease(segment(time.value % 4f, 0.5f, 2.2f))
+            for (i in 0 until bars) {
+                val rough = abs(sin(i * 12.9898f + on * 7f) * 43.7f % 1f)
+                val high = size.height * lerp(0.35f + 0.65f * rough, 0.42f, calm)
+                val late = rough > 0.6f
+                drawRoundRect(androidx.compose.ui.graphics.lerp(if (late) Color(0xFFFF8A7A) else Color(0xFF8BE8C4), Color(0xFF8BE8C4), calm), Offset(i * step + step * 0.2f, size.height - high), Size(step * 0.6f, high), CornerRadius(step * 0.3f))
+            }
+        }
+    }
+}
+
+/** Üç küçük kart: kulaklığın adı, karışım hapı, inip kurulan sürüm. */
+@Composable
+private fun SmallShow() = BoxWithConstraints(Modifier.fillMaxSize()) {
+    val time = clock(8)
+    val look = remember { MixingLook().apply { on = true; colors(Color(COLORS[2]), Color(COLORS[1])) } }
+    LaunchedEffect(time) { snapshotFlow { time.value }.collect { look.part = segment(it, 0.5f, 7.5f) } }
+    val plugged by remember { derivedStateOf { time.value in 1.6f..7.4f } }
+    val installs by remember { derivedStateOf { time.value > 5f } }
+    val card = Modifier.fillMaxWidth().height(minOf(maxHeight * 0.115f, 92.dp)).background(Color.White.copy(alpha = 0.1f), RoundedCornerShape(28.dp)).padding(horizontal = 20.dp)
+    Column(Modifier.padding(24.dp, maxHeight * 0.15f, 24.dp, 0.dp), Arrangement.spacedBy(14.dp)) {
+        AnimatedContent(plugged, card, transitionSpec = { (slideInVertically(Motion.defaultSpatial()) { it / 2 } + fadeIn(Motion.defaultEffects())) togetherWith (slideOutVertically(Motion.defaultSpatial()) { -it / 2 } + fadeOut(Motion.fade())) }, contentAlignment = Alignment.CenterStart, label = "çıkış") { on ->
+            Row(Modifier.fillMaxSize(), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+                Icon(painterResource(if (on) R.drawable.ic_headphones else R.drawable.ic_speaker), null, Modifier.size(28.dp), if (on) Color(0xFF8BE8C4) else Color.White)
+                Text(stringResource(if (on) R.string.news_small_headphones else R.string.news_small_speaker), color = Color.White, style = MaterialTheme.typography.titleMedium, maxLines = 1)
+            }
+        }
+        Box(card, Alignment.Center) { MixingPill(look) }
+        Row(card, Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+            Icon(painterResource(if (installs) R.drawable.ic_check else R.drawable.ic_download), null, Modifier.size(28.dp), if (installs) Color(0xFF8BE8C4) else Color.White)
+            Column(Modifier.weight(1f), Arrangement.spacedBy(9.dp)) {
+                Text(stringResource(if (installs) R.string.update_installing else R.string.update_get), color = Color.White, style = MaterialTheme.typography.titleMedium, maxLines = 1)
+                Canvas(Modifier.fillMaxWidth().height(6.dp)) {
+                    drawRoundRect(Color.White.copy(alpha = 0.2f), cornerRadius = CornerRadius(size.height))
+                    drawRoundRect(Color(0xFF8BE8C4), size = Size(size.width * segment(time.value, 1f, 5f), size.height), cornerRadius = CornerRadius(size.height))
+                }
+            }
+        }
+    }
+}
+
+/** Karın altında ağaç, arkasında havai fişekler. */
+@Composable
+private fun WinterShow() = BoxWithConstraints(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color(0xFF3A1030), 0.6f to MaterialTheme.colorScheme.background))) {
+    val snow = rememberSnow(true)
+    val sky = remember { Fireworks() }
+    SideEffect { snow.festive = true }
+    LaunchedEffect(Unit) { while (Motion.enabled) { delay(1_300); sky.launch(1) } }
+    FireworksLayer(sky, Modifier.fillMaxSize())
+    ChristmasTree(snow, Modifier.align(Alignment.TopCenter).padding(top = maxHeight * 0.08f).size(maxHeight * 0.40f, maxHeight * 0.5f))
+    Snowfall(snow, Modifier.fillMaxSize())
+}
+
+/** Hareketli kapaklar iki sütunda, ters yönlere süzülür. */
+@Composable
+private fun ForYouShow() = BoxWithConstraints(Modifier.fillMaxSize()) {
+    val names = listOf(
+        R.string.mix_daily to CoverStyle.SUNRISE, R.string.mix_energy to CoverStyle.RAYS, R.string.discovery to CoverStyle.CONTOUR, R.string.mix_repeat to CoverStyle.RINGS, R.string.mix_chill to CoverStyle.SILK, R.string.mix_long to CoverStyle.ROAD,
+    )
+    val time = clock(36)
+    val tile = maxWidth * 0.46f
+    val ground = MaterialTheme.colorScheme.background
+    Row(
+        Modifier.fillMaxWidth().height(maxHeight * 0.6f).clipToBounds().drawWithContent { drawContent(); drawRect(Brush.verticalGradient(0.55f to Color.Transparent, 1f to ground)) }.padding(horizontal = maxWidth * 0.025f),
+        Arrangement.spacedBy(maxWidth * 0.03f),
+    ) {
+        repeat(2) { column ->
+            // Üç kapak bir tur; ikinci üç birincinin aynısıdır, başa dönüş görünmez.
+            Column(Modifier.wrapContentHeight(Alignment.Top, unbounded = true).graphicsLayer { val way = time.value / 36f; translationY = -(if (column == 0) way else 1f - way) * 3 * (tile + 12.dp).toPx() }, Arrangement.spacedBy(12.dp)) {
+                repeat(6) { i -> names[(i % 3) * 2 + column].let { (name, style) -> LiveCover(stringResource(name), style, Modifier.size(tile)) } }
+            }
+        }
+    }
+}
+
+/** Bilgisayar penceresi ve önünde kumanda olan telefon; şarkı ikisinde birlikte değişir. */
+@Composable
+private fun PcShow(covers: List<SongListItem>) {
+    var now by remember { mutableIntStateOf(0) }
+    LaunchedEffect(Unit) {
+        while (Motion.enabled) {
+            delay(2_600)
+            now = (now + 1) % 4
+        }
+    }
+    val ground = Color(0xFF1C1C20)
+    BoxWithConstraints(Modifier.fillMaxWidth().fillMaxHeight(0.52f).statusBarsPadding().padding(24.dp, 12.dp), Alignment.Center) {
+        // Tablette de telefondaki boyunda: enine yayılırsa yazının üstüne iner.
+        Box(Modifier.width(minOf(maxWidth, maxHeight * 1.2f, 460.dp)), Alignment.Center) {
+        Row(Modifier.padding(bottom = 44.dp).fillMaxWidth().aspectRatio(1.5f).clip(RoundedCornerShape(22.dp)).background(ground).border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(22.dp)).padding(12.dp), Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.width(26.dp).fillMaxHeight(), Arrangement.spacedBy(9.dp), Alignment.CenterHorizontally) { repeat(5) { Box(Modifier.size(if (it == 1) 24.dp else 14.dp).background(Color.White.copy(alpha = if (it == 1) 1f else 0.28f), RoundedCornerShape(7.dp))) } }
+            Column(Modifier.weight(1f).fillMaxHeight(), Arrangement.spacedBy(9.dp)) {
+                repeat(4) { i ->
+                    val on by animateFloatAsState(if (i == now) 1f else 0f, Motion.defaultEffects(), label = "satır")
+                    Row(Modifier.fillMaxWidth().weight(1f).background(Color.White.copy(alpha = 0.12f * on), RoundedCornerShape(12.dp)).padding(5.dp), Arrangement.spacedBy(9.dp), Alignment.CenterVertically) {
+                        Art(covers, i, Modifier.fillMaxHeight().aspectRatio(1f), 8)
+                        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Box(Modifier.size((54 + i * 13 % 34).dp, 7.dp).background(Color.White.copy(alpha = 0.45f + 0.55f * on), CircleShape))
+                            Box(Modifier.size(38.dp, 5.dp).background(Color.White.copy(alpha = 0.25f), CircleShape))
+                        }
+                    }
+                }
+            }
+            AnimatedContent(now, Modifier.fillMaxHeight(0.62f).aspectRatio(1f), transitionSpec = { fadeIn(Motion.fade()) togetherWith fadeOut(Motion.fade()) }, label = "kapak") { Art(covers, it, Modifier.fillMaxSize(), 14) }
+        }
+        Column(
+            Modifier.align(Alignment.BottomEnd).size(104.dp, 196.dp).clip(RoundedCornerShape(22.dp)).background(BrandInk).border(1.5.dp, Color.White.copy(alpha = 0.4f), RoundedCornerShape(22.dp)).padding(11.dp),
+            Arrangement.spacedBy(11.dp), Alignment.CenterHorizontally,
+        ) {
+            AnimatedContent(now, Modifier.fillMaxWidth().aspectRatio(1f), transitionSpec = { fadeIn(Motion.fade()) togetherWith fadeOut(Motion.fade()) }, label = "kapak") { Art(covers, it, Modifier.fillMaxSize(), 13) }
+            Box(Modifier.fillMaxWidth().height(5.dp).background(Color.White.copy(alpha = 0.25f), CircleShape)) { Box(Modifier.fillMaxWidth(0.4f).fillMaxHeight().background(Color.White, CircleShape)) }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(painterResource(R.drawable.ic_previous), null, Modifier.size(20.dp), Color.White)
+                Box(Modifier.size(30.dp).background(Color.White, CircleShape), Alignment.Center) { Icon(painterResource(R.drawable.ic_pause), null, Modifier.size(16.dp), BrandInk) }
+                Icon(painterResource(R.drawable.ic_next), null, Modifier.size(20.dp), Color.White)
+            }
+        }
+        }
+    }
+}
+
+@Composable
+private fun DjShow() {
+    val lines = stringArrayResource(R.array.news_dj_lines)
+    var line by remember { mutableIntStateOf(0) }
+    var word by remember { mutableIntStateOf(0) }
+    var talking by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            word = 0
+            delay(700)
+            talking = true
+            lines[line].split(' ').forEach { part ->
+                word++
+                delay(130L + part.length * 45)
+            }
+            delay(500)
+            talking = false
+            delay(1_900)
+            line = (line + 1) % lines.size
+        }
+    }
+    DjHorizon(null, COLORS[line * 2 % COLORS.size], playing = true, talking, working = false, word, lines[line], remember { BeatFlow() }, Modifier.fillMaxSize(), edge = 0.56f)
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        SpokenLine(lines[line], word, talking, stageStyle(lines[line]), Modifier.padding(28.dp, maxHeight * 0.15f, 28.dp, 0.dp))
+    }
+}
+
+/** Buluşma ekranının kendisi, baştan sona döner. */
+@Composable
+private fun TouchShow(covers: List<SongListItem>) = BoxWithConstraints(Modifier.fillMaxSize()) {
+    var turn by remember { mutableIntStateOf(0) }
+    var linked by remember { mutableStateOf(false) }
+    var leaving by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(4_600)
+            linked = true
+            delay(5_200)
+            leaving = true
+            delay(1_700)
+            linked = false
+            leaving = false
+            turn++
+        }
+    }
+    val mine = Color(covers.getOrNull(0)?.coverColor ?: COLORS[0])
+    val theirs = Color(covers.getOrNull(1)?.coverColor ?: COLORS[3])
+    val ground = MaterialTheme.colorScheme.background
+    Box(Modifier.fillMaxSize().meetingAura(mine, theirs, ground, cheer = turn.takeIf { linked }) { 1f })
+    key(turn) { MeetingDiscs(DiscLook(mine, theirs, ground, linked, flow = 0, progress = 0f, cheer = null, leaving), Modifier.fillMaxWidth().height(maxHeight * 0.58f)) }
+}
+
+/** Araç ekranı: sekmeler ve altında kayan kartlar. */
+@Composable
+private fun CarShow(covers: List<SongListItem>) = BoxWithConstraints(Modifier.fillMaxSize()) {
+    val names = stringArrayResource(R.array.radio_genres)
+    val time = clock(30)
+    val frame = RoundedCornerShape(30.dp)
+    Column(
+        Modifier.padding(20.dp, maxHeight * 0.13f, 20.dp, 0.dp).fillMaxWidth().aspectRatio(1.42f).clip(frame).background(Color.Black).border(6.dp, Color(0xFF2A2A2F), frame).padding(20.dp),
+        Arrangement.spacedBy(14.dp),
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            listOf(R.string.tab_home, R.string.radio_name, R.string.section_playlists, R.string.tab_library).forEachIndexed { i, name ->
+                Text(stringResource(name), color = Color.White.copy(alpha = if (i == 0) 1f else 0.5f), style = MaterialTheme.typography.labelLarge, maxLines = 1)
+            }
+        }
+        listOf(0, 1).forEach { row ->
+            Row(
+                Modifier.wrapContentWidth(Alignment.Start, unbounded = true).graphicsLayer { translationX = -(if (row == 0) time.value / 30f else 1f - time.value / 30f) * 6 * 88.dp.toPx() }, Arrangement.spacedBy(12.dp),
+            ) {
+                // Altı kart bir tur; ikinci altı birincinin aynısıdır.
+                repeat(12) { i -> if (row == 0) Art(covers, i % 6, Modifier.size(76.dp), 18) else CarTile(names[i % 6], i % 6) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CarTile(name: String, index: Int) = Column(Modifier.width(76.dp), Arrangement.spacedBy(5.dp)) {
+    val (ground, one, two) = GenreColors.of(index)
+    Canvas(Modifier.size(56.dp).clip(RoundedCornerShape(14.dp)).background(Color(ground))) {
+        drawCircle(Color(one), size.width * 0.29f, Offset(size.width * 0.38f, size.height * 0.56f), blendMode = BlendMode.Screen)
+        drawCircle(Color(two), size.width * 0.29f, Offset(size.width * 0.64f, size.height * 0.44f), blendMode = BlendMode.Screen)
+    }
+    Text(name, color = Color.White, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+}
+
+/** Türlerin kartları iki sıra halinde ters yönlere kayar. */
+@Composable
+private fun RadioShow() = BoxWithConstraints(Modifier.fillMaxSize()) {
+    val names = stringArrayResource(R.array.radio_genres)
+    val time = clock(40)
+    val step = 160.dp
+    val ground = MaterialTheme.colorScheme.background
+    Column(
+        Modifier.fillMaxWidth().padding(top = maxHeight * 0.13f).drawWithContent {
+            drawContent()
+            drawRect(Brush.verticalGradient(0.62f to Color.Transparent, 1f to ground.copy(alpha = 0.7f)))
+        }.wrapContentWidth(Alignment.Start, unbounded = true),
+        Arrangement.spacedBy(12.dp),
+    ) {
+        repeat(3) { row ->
+            val way = if (row % 2 == 0) time.value / 40f else 1f - time.value / 40f
+            // Altı kart bir tur; ikinci altı birincinin aynısıdır, başa dönüş görünmez.
+            Row(Modifier.graphicsLayer { translationX = -way * 6 * step.toPx() }, Arrangement.spacedBy(12.dp)) {
+                repeat(12) { i -> ((row * 4 + i % 6) % names.size).let { at -> GenreMix(names[at], at, working = false, Modifier.width(148.dp)) {} } }
+            }
+        }
+    }
+}
+
+/** Altından kapaklar geçerken iki cam parça: mini oynatıcı ve küçülmüş gezinme. */
+@Composable
+private fun GlassShow(covers: List<SongListItem>) = BoxWithConstraints(Modifier.fillMaxSize()) {
+    val time = clock(26)
+    val tile = (maxWidth - 48.dp) / 2
+    val under = rememberBackdrop()
+    val ground = MaterialTheme.colorScheme.background
+    Box(Modifier.fillMaxWidth().height(maxHeight * 0.56f).clipToBounds()) {
+        Box(Modifier.fillMaxSize().feeds(under).drawWithContent {
+            drawContent()
+            drawRect(Brush.verticalGradient(0.62f to Color.Transparent, 1f to ground))
+        }) { Column(Modifier.wrapContentHeight(Alignment.Top, unbounded = true).padding(horizontal = 16.dp).graphicsLayer { translationY = -(tile + 16.dp).toPx() * 3 * time.value / 26f }, Arrangement.spacedBy(16.dp)) {
+            // Dördüncü satır birincinin aynısıdır; başa dönüş görünmez.
+            repeat(8) { row -> Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) { repeat(2) { Art(covers, (row * 2 + it) % 6, Modifier.size(tile), 28) } } }
+        } }
+        Row(Modifier.align(Alignment.Center).padding(horizontal = 20.dp).fillMaxWidth().glass(33.dp, backdrop = under).padding(9.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+            Art(covers, 0, Modifier.size(48.dp), 24)
+            Column(Modifier.weight(1f)) {
+                Text(covers.firstOrNull()?.title ?: stringResource(R.string.welcome_swipe_song), color = Color.White, style = MaterialTheme.typography.titleMedium, maxLines = 1)
+                Text(covers.firstOrNull()?.artist ?: stringResource(R.string.app_name), color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.bodySmall, maxLines = 1)
+            }
+            Icon(painterResource(R.drawable.ic_play), null, Modifier.size(28.dp), tint = Color.White)
+            Icon(painterResource(R.drawable.ic_next), null, Modifier.padding(end = 10.dp).size(26.dp), tint = Color.White)
+        }
+    }
+}
+
+/** Oynatıcıdaki gerçek söz satırı, uydurma bir sözle. */
+@Composable
+private fun LyricShow(covers: List<SongListItem>) = BoxWithConstraints(Modifier.fillMaxSize()) {
+    val text = stringArrayResource(R.array.news_lyric_lines)
+    val loop = text.size * LINE_MS
+    val view = remember(text.toList()) {
+        val lines = text.mapIndexed { i, line ->
+            val start = i * LINE_MS
+            var at = start + 250
+            LyricLine(start, line, line.split(' ').let { words -> words.mapIndexed { k, word -> LyricWord(at, if (k == words.lastIndex) word else "$word ").also { at += 190L + word.length * 45 } } })
+        }
+        LyricsView(1, SongLyrics(LyricsState.FOUND, Lyrics(lines, null), 0, false))
+    }
+    val time = clock((loop / 1_000).toInt())
+    val side = minOf(maxWidth, maxHeight * 0.44f)
+    val ground = MaterialTheme.colorScheme.background
+    Art(covers, 0, Modifier.align(Alignment.TopCenter).size(side).drawWithContent { drawContent(); drawRect(Brush.verticalGradient(0.45f to Color.Transparent, 1f to ground)) }, 0)
+    LiveLyric(view, TranslationView(), { (time.value * 1_000).toLong() }, isPlaying = true, onOpen = {}, Modifier.padding(start = 8.dp, top = side - 40.dp).height(96.dp))
+}
+
+private const val LINE_MS = 3_000L
