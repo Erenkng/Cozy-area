@@ -1,5 +1,6 @@
 package com.eren.muzik.pc
 
+import com.eren.muzik.mix.MixOrder
 import com.eren.muzik.catalog.genreTaste
 import com.eren.muzik.catalog.Suggester
 import kotlinx.coroutines.sync.withLock
@@ -204,7 +205,8 @@ class PcContainer(val dir: File, val tools: Tools, ui: kotlinx.coroutines.Corout
             override fun extend(songs: List<Long>, now: Boolean) = player.extendDj(songs, now)
         },
         speaker, { block, cue -> lines.of(block, cue) to lines.title(block) }, player.playing, clock,
-        mixed = { player.engine.mixing.first { it == null } }, settled = {},
+        mixed = { player.engine.mixing.first { it == null } },
+        order = { ids -> MixOrder.arrange(ids, songDao.shapes(ids).first().mapNotNull { one -> one.shape()?.let { one.songId to it } }.toMap()) }, settled = {},
     )
     val radio = Radio(
         RadioLibrary(library, { youTube }, { locator }, onlineSongs, { online.value }, scope),

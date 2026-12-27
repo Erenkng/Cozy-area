@@ -1,5 +1,6 @@
 package com.eren.muzik
 
+import com.eren.muzik.mix.MixOrder
 import com.eren.muzik.ui.FrameReport
 import kotlinx.coroutines.flow.StateFlow
 import com.eren.muzik.radio.GenreTaste
@@ -328,6 +329,7 @@ class AppContainer(private val context: Context) {
             },
             djVoice, { block, cue -> djLines.of(block, cue) to djLines.title(block) }, playing, clock,
             mixed = { mixing.first { it == null } },
+            order = { ids -> MixOrder.arrange(ids, songDao.shapes(ids).first().mapNotNull { one -> one.shape()?.let { one.songId to it } }.toMap()) },
             // Uygulama kapalıyken açılan bağlantı işi bitince bırakılır.
             settled = { if (!screenOpen) playerConnection.release() },
         )

@@ -94,6 +94,8 @@ class Dj(
     private val clock: Clock,
     /** Şarkılar karışıyorsa bitmesini bekler; DJ geçişin üstüne konuşmaz. */
     private val mixed: suspend () -> Unit = {},
+    /** Bölümün şarkılarını birbirine iyi karışacak sıraya dizer; ilki yerinde kalır. */
+    private val order: suspend (List<Long>) -> List<Long> = { it },
     private val settled: () -> Unit,
 ) {
     private class Planned(val block: DjBlock, val line: String, val title: String)
@@ -219,7 +221,8 @@ class Dj(
         is DjWish.Search -> library.search(asked.text, usedKeys)
     }
 
-    private suspend fun plan(block: DjBlock, brain: DjBrain, hour: Int?, apology: Boolean): Planned {
+    private suspend fun plan(chosen: DjBlock, brain: DjBrain, hour: Int?, apology: Boolean): Planned {
+        val block = chosen.copy(songs = order(chosen.songs))
         used += block.songs
         usedKeys += brain.keysOf(block.songs)
         kinds += block.kind

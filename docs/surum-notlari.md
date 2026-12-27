@@ -1,5 +1,10 @@
 **Telefon:** Android 16 ya da yenisi, 64 bit ARM (`.apk`). **Bilgisayar:** Windows 10 ya da 11, 64 bit (`.msi`).
 
+- **Yeni karıştırma motoru:** iki şarkıyı da dinleyip geçişi ona göre yapar. İki kişi aynı anda söylemez, davullar tam üst üste oturur, hız eşitlenirken ton kaymaz, ses yüksekliği oynamaz. Hızları uymayan şarkılar davulsuz bir köprüyle bağlanır. DJ, bölümün şarkılarını birbirine uyacak sıraya dizer.
+- **Arama baştan yazıldı:** aradığın şarkının aslı ve en çok dinleneni başta; karaoke ve taklitler arkada. Yazım hatasını ve “lana dealer” gibi kısa yazımı anlar.
+- **Düzenli kitaplık:** üstte arama, dört sabit kutu, altında listelerin ve albümlerin.
+- **İndirilenler:** indirdiğin her şarkı kendiliğinden burada; listeye eklemen gerekmez.
+- **Performans ayarı:** Otomatik, Tam, Dengeli, Hafif. Hiçbir animasyon kapanmaz, daha az işle çizilir. Akan zeminler her seçimde eskisinden hafif.
 - **Yeni yıla geri sayım:** ana sayfada, ağacın yanında. Dokununca havai fişek kalkar; gece yarısı bütün ekranda gösteri başlar. Önceden görmek için: Ayarlar, Görünüm, Yılbaşı gösterisini oynat.
 - **Günün hediyesi:** ağacın altındaki kutudan her gün kitaplığından unuttuğun ya da hiç açmadığın bir şarkı çıkar.
 - **Işıklar müzikle parlar:** ağaçta, aramada, kitaplıkta, ayarlarda, DJ’de ve oynatıcıda.

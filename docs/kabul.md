@@ -294,3 +294,18 @@ Ekran görüntüsüyle: iki satırlık ad, açık ve masada katlanabilirde şark
 | Pil tasarrufu açılınca nedeni ana sayfada ve ayarda yazar, kapanınca kar kendiliğinden başlar | Geçti (ekran görüntüsü) |
 
 - Denenmedi: havai fişeğin ve müzikle parlayan ışıkların telefondaki akıcılığı; gerçek gece yarısı geçişi.
+
+## 0.35.0: karıştırma motoru, arama, kitaplık, performans (27.12.2026)
+
+| Ölçüt | Sonuç |
+| --- | --- |
+| İki ses birlikte duyulmaz | Gerçek 32 şarkının 45 geçişinde birlikte duyulan süre ortalaması 0,24 saniyeden 0,05 saniyeye indi (sesi motorun kendi kulağı ölçtü) |
+| Hız değişince ton değişmez | Geçti (birim test); önceki motorda en kötü onda birlik dilimde 130 sent kayıyordu |
+| Yükseklik oynamaz | 127 geçişte bir saniyedeki en büyük sıçrama 7,7'den 6,3 dB'ye, en kötü onda bir 14,1'den 11,5'e |
+| Oynayan davul üst üste binmez | Hızı uyan 67 ikiliden 9'unda davul 43-77 ms oynuyor; hepsi başka geçişe döndü |
+| Karışımın iki ucu şarkının kendisi, çıtırtı yok | Geçti (birim test ve 127 gerçek geçişin taranması) |
+| "lana del rey dealer" ve yanlış, ters, kısa yazımları aslını verir | Geçti (birim test) |
+| Yalnız sanatçı adı en çok dinlenenleri, kısaltılmış ad şarkıyı verir | Geçti (gerçek katalogda 20'şer arama: 18'den 20'ye) |
+| Performans seçimi takılınca hafifler, gidip gelmez | Geçti (birim test) |
+
+- Denenmedi: geçişlerin kulağa gelişi telefonda ve kendi şarkılarınla; hazırlık süresi telefonda (bilgisayarda 1-3 saniye); performans ayarının telefondaki etkisi; Türkiye'den katalog araması.

@@ -1,8 +1,6 @@
 package com.eren.muzik.mix
 
 import kotlin.math.abs
-import kotlin.math.ceil
-import kotlin.math.floor
 import kotlin.math.sqrt
 
 /** Geçişin efekti. */
@@ -53,10 +51,7 @@ enum class MixStyle {
     val cuts get() = this in CUTS
 
     companion object {
-        /** Hepsi sırayla; [ANYWHERE] ölçü başı kesin değilken de güzel duranlar. */
-        internal val CUTS = listOf(ROLL, RISE, GATE, REVERB, SPIN, ECHO, BRAKE)
-        internal val ANYWHERE = listOf(REVERB, ECHO, SPIN, BRAKE)
-        internal val BLENDS = listOf(WASH, LOOP, BLEND, SINK, JET)
+        private val CUTS = setOf(ROLL, RISE, GATE, REVERB, SPIN, ECHO, BRAKE)
 
         /** Bu kadar farklı sıra yeter: her küme eşit dolaşılır. */
         const val TURNS = 280
@@ -68,7 +63,12 @@ enum class MixStyle {
  * [cue]'dan başlar, bitince [join] noktasındadır ve oradan kendi hızında sürer. [beats] sıfırsa iki şarkı da kendi
  * hızındadır: ya [fade] saniyelik sade geçiş ya da ortasında kesilen bir efekt ([MixStyle.cuts]).
  */
-data class MixPlan(val from: Double, val cue: Double, val beats: Int, val periodA: Double, val periodB: Double, val fade: Double = FADE, val style: MixStyle = if (beats > 0) MixStyle.BLEND else MixStyle.FADE) {
+data class MixPlan(val from: Double, val cue: Double, val beats: Int, val periodA: Double, val periodB: Double, val fade: Double = FADE, val style: MixStyle = if (beats > 0) MixStyle.BLEND else MixStyle.FADE,
+    /** Basın el değiştirdiği vuruş; bir ölçü başıdır. */
+    val swap: Double = beats / 2.0,
+    /** Tonlar çatışıyor ya da ikisinde de söyleyen var: ezgiler üst üste binmez, ölçü başında yer değiştirir. */
+    val clash: Boolean = false,
+) {
     val length: Double get() = if (beats == 0) fade else beats * (periodA + periodB) / 2
     val join: Double get() = if (beats == 0) cue + (if (style.cuts) fade / 2 else fade) else cue + beats * periodB
 
@@ -86,77 +86,6 @@ data class MixPlan(val from: Double, val cue: Double, val beats: Int, val period
     companion object {
         /** Sade geçişin süresi. */
         const val FADE = 8.0
-
-        /** Vuruşlara bu ihtimalden az inanılıyorsa üst üste bindirilmez. Elle işaretli parçalarda bunun üstünde vuruşların %95'i doğruydu. */
-        private const val TRUST = 0.8
-
-        /** Ölçü başına bundan az inanılıyorsa uzun karışım yapılmaz. */
-        private const val BAR = 0.8
-
-        /** Bundan çok hız farkı kulağa batar. */
-        private const val MOST_STRETCH = 0.08
-
-        /** Şarkıların kesilebilecek en uzun sessiz başı ve sonu. */
-        private const val MOST_CUT = 15.0
-
-        /** Karıştırılamıyorsa null: şarkılar kısa ya da sonları uygun değil. [turn] aynı koşuldaki geçişlerin hep aynı efekti almamasını sağlar; aynı ikili hep aynı geçişi yapar. */
-        fun of(a: SongShape, b: SongShape, turn: Int = 0): MixPlan? {
-            if (a.end - a.start < 40 || b.end - b.start < 40) return null
-            val blend = beats(a, b, turn)
-            // Tonları çatışan iki şarkı uzun uzun üst üste binmesin; arada bir döngüyle geçilir.
-            if (blend != null && (fits(a.key, b.key) || turn % 2 == 0)) return blend
-            return cut(a, b, turn / 2) ?: blend ?: fade(a, b)
-        }
-
-        /** Gidenin bittiği yer: dolu bölümden sonra karışımın yarısı kadar daha sürer. */
-        private fun last(a: SongShape, length: Double) = minOf(a.end, maxOf(a.bodyEnd + length / 2, a.end - MOST_CUT))
-
-        /** Gelen, dolu bölümü karışımın sonuna doğru başlayacak yerden girer. */
-        private fun entry(b: SongShape, length: Double) = (b.bodyStart - length * 0.75).coerceIn(b.start, b.start + MOST_CUT)
-
-        private fun fade(a: SongShape, b: SongShape) = MixPlan(last(a, FADE) - FADE, entry(b, FADE), 0, 0.0, 0.0)
-
-        /** Hızları uymuyor ama gidenin ölçüleri belli: ölçü başında bir efektle kesilir, gelen dolu yerinden girer. */
-        private fun cut(a: SongShape, b: SongShape, turn: Int): MixPlan? {
-            val tail = a.tail?.takeIf { it.trust >= TRUST } ?: return null
-            // Dolu bölümü geç başlayan şarkı sessiz girişiyle patlayamaz.
-            if (b.bodyStart - b.start > MOST_CUT) return null
-            val head = b.head?.takeIf { it.trust >= TRUST && it.bar >= BAR }
-            val barB = head?.let { 4 * it.period }
-            val cue = if (head == null || barB == null) b.bodyStart else (head.first + floor((b.bodyStart + barB / 2 - head.first) / barB) * barB).coerceAtLeast(b.start)
-            val barA = 4 * tail.period
-            var cut = tail.first + floor((minOf(a.end, a.bodyEnd + 0.5) - tail.first) / barA) * barA
-            // Gelenin başı oynatıcıdan geçerken yeri aranır; ona pay kalmalı.
-            if (cue + (a.end - cut) < 1) cut -= barA
-            if (cut < a.end - MOST_CUT || cut - barA < a.start + 20) return null
-            // Döngü, yükseliş ve kesikler ancak ölçü başı kesinse güzel durur; ötekiler her yerde.
-            val styles = if (tail.bar >= BAR) MixStyle.CUTS else MixStyle.ANYWHERE
-            return MixPlan(cut - barA, cue, 0, tail.period, 0.0, fade = 2 * barA, style = styles[turn.mod(styles.size)])
-        }
-
-        private fun beats(a: SongShape, b: SongShape, turn: Int): MixPlan? {
-            val tail = a.tail?.takeIf { it.trust >= TRUST } ?: return null
-            val head = b.head?.takeIf { it.trust >= TRUST } ?: return null
-            // 75 ile 150 aynı nabızdır: gelen iki kat hızlı ya da yavaş sayılabilir.
-            val period = listOf(head.period, head.period * 2, head.period / 2).minBy { abs(it / tail.period - 1) }
-            if (abs(period / tail.period - 1) > MOST_STRETCH) return null
-            // Tonlar çatışıyorsa üst üste kaldıkları süre kısalır.
-            val mean = (tail.period + period) / 2
-            var count = if (fits(a.key, b.key)) 32 else 16
-            if (count * mean > (if (count == 32) 17 else 9)) count /= 2
-            if (count * mean < 3.5) count *= 2
-            val sure = tail.bar >= BAR && head.bar >= BAR
-            if (!sure) count = minOf(count, 16)
-            val length = count * mean
-            val barA = 4 * tail.period
-            val from = tail.first + floor((last(a, length) - length - tail.first) / barA) * barA
-            if (from < a.start + 20) return null
-            val barB = 4 * period
-            // Ölçü başının hemen öncesine düşen giriş bir ölçü beklemesin.
-            val cue = head.first + ceil((entry(b, length) - 0.1 - head.first) / barB) * barB
-            if (cue < 0 || cue + count * period > b.end - 20) return null
-            return MixPlan(from, cue, count, tail.period, period, style = if (sure) MixStyle.BLENDS[turn.mod(MixStyle.BLENDS.size)] else MixStyle.SOFT)
-        }
 
         /** Aynı ton, göreli minör ya da beşli çemberinde komşu. */
         internal fun fits(a: Int?, b: Int?): Boolean {

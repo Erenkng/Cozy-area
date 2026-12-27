@@ -514,9 +514,7 @@ Biten şarkı sıradakine karışır (`mix/`, `player/MixProcessor`). Ayar: Kapa
 
 - **Tek oynatıcı.** İkinci bir ExoPlayer yok; bildirim, sıra, sayaçlar ve kulaklık düğmeleri tek şarkı görür. Karışım önceden hazırlanır (`MixDirector`, `MixRender`), oynatıcının ses zincirinde gidenin örneklerinin yerine verilir. Hazır değilse ya da bir şey tutmazsa şarkılar her zamanki gibi art arda çalar.
 - **Ölçüm** (`RhythmMeter`): eşit sesle aynı okumada, saniyede yüz tayf. Baştaki ve sondaki 50 saniyenin temposu ve vuruşları sabit aralıklı ızgarayla, ölçü başı bas vuruşlarından, ton Krumhansl profilleriyle bulunur. Şarkının ses başlangıcı, sonu ve dolu bölümü de. Sonuç `song_shapes` tablosunda (şema 8).
-- **Plan** (`MixPlan`): 16 vuruş; tonlar çatışıyorsa ya da tempo çok yavaşsa 8. İki şarkı da ölçü başında başlar. Tempo farkı en çok %8; 75 ile 150 aynı nabız sayılır. Uygun değilse 5 saniyelik sade geçiş. Şarkıların sessiz ya da kısılan başından ve sonundan en çok 15 saniye kesilir.
-- **Hız:** başta giden, sonda gelen kendi hızındadır; aralık karışım boyunca birinden ötekine geçer. Hızı en çok değişen hep o an kısık olandır, bu yüzden plak gibi (perdeyle birlikte) hızlandırmak duyulmaz ve ses bozulmaz.
-- **Bas** ortada bir vuruşta el değiştirir. Tepeler taşarsa çevresi 5 milisaniyede yumuşakça kısılır.
+- **Plan ve karışımın sesi** 0.35.0’da baştan yazıldı; aşağıdaki "0.35.0" bölümüne bak.
 - **Yer:** karışımı hazırlayan çözücü ile oynatıcınınki aynı örnekten başlamayabilir. İki tarafta da yer, karışımdan önceki 85 milisaniyelik ses karşılaştırılarak örneği örneğine bulunur; benzemiyorsa karıştırılmaz.
 - **Süre:** gidenin atılan sonu ve gelenin karışımda çalınmış başı konuma eklenir (`MixChain`), ekrandaki süre ve sözler doğru kalır. Karışım sürerken "sonraki" denirse gelen başa dönmez.
 - **Biçim:** geçiş açıkken bütün ses 48 kHz iki kanala getirilir (`Resampler`), yoksa Android şarkı arasında çıkışı yeniden kurar. 48 kHz üstü dosya düşürülmez, geçişe de girmez. Bu sırada ses kuyruğu bir saniyedir; ekolayzır bir saniye geç duyulur.
@@ -544,8 +542,7 @@ Eren beş seçenekten "Plak"ı seçti. `ui/tablet/Unfold.kt`: düzen değişince
 
 ## 0.27.0'da değişenler (25.12.2026)
 
-- **DJ geçişi varsayılan olarak her listede açık** (`MixMode.ALWAYS`); sırayla çalan albüm hariç. Uygun tonda 32, değilse 16 vuruş (en çok 17 saniye). Giden ikinci yarıda incelir, gelen başta boğuk açılır.
-- **Yankılı kesim** (`MixPlan.echo`): tempolar uymuyor ama gidenin ölçüleri belliyse giden ölçü başında yarım vuruşluk yankıyla susar, gelen dolu bölümünün ölçü başından tam sesle girer. İkisi de olmuyorsa 8 saniyelik sade geçiş.
+- **DJ geçişi varsayılan olarak her listede açık** (`MixMode.ALWAYS`); sırayla çalan albüm hariç.
 - **Çevrimiçi şarkı da ölçülür ve karışır**, ancak tamamı dinlenirken önbelleğe indiyse (`SavedAudio`, `PlaybackSources`). Çözücü ağa çıkmaz. Çalan şarkıda 12 saniye kalınınca sıradaki baştan sona önden iner; bu, zaten çalacak şarkının verisidir, atlanırsa boşa gitmiş olur. Çalan şarkı ileri sarıldıysa önbelleği delik kalır ve o geçiş yapılmaz.
 - **Çeviri yalnız istenen şarkıda** (`TranslationTurn`). Ayar yalnız eski çevirilerin görünmesini belirler; telefonun yaptığı çeviri de kendiliğinden DeepL ile yenilenmez.
 - **Liste taşıma:** Spotify'ın herkese açık liste sayfası en çok 100 şarkı verir. Sayfanın içindeki geçici erişim anahtarıyla kalanını istemek bilerek yapılmadı. Bunun yerine masaüstü uygulamasından kopyalanan şarkı bağlantıları okunur: her biri için herkese açık 4 KB'lık gömme sayfası, dörder dörder; en çok 3000. Birden çok liste bağlantısı tek listede toplanır.
@@ -606,6 +603,35 @@ Eren yirmi seçenekten on ikisini seçti (1, 2, 3, 4, 5, 7, 12, 13, 15, 16, 17, 
 - Ayarlardaki dil adları ve sayımı arka planda hazırlanır.
 - **Sayfalar sekme başına tutulur** (`PageStacks`); aynı sekmeye yeniden basmak yığını boşaltır.
 - **Sayfa geçişi:** yeni sayfa kurulduktan iki kare sonra kayar; kayan sayfa `CompositingStrategy.Offscreen` ile tek resimdir, alttaki sayfanın bulanıklığı bir kez alınan küçük resimdir. Sayfa renkleri (`rememberListColors`) saklanır ve ilk gelişte akmadan yerine oturur. `rememberCoverShade` ve gezinmenin rengi çizerken okunur; şarkı değişince ekran yeniden kurulmaz.
+
+## 0.35.0: karıştırma motoru, arama, kitaplık, performans (27.12.2026)
+
+### Karıştırma motoru (`mix/`)
+
+- **Dinler, sonra seçer** (`Ear`, `Scout`): gidenin son 48 saniyesi ile gelenin başı açılıp dinlenir. Saniyede on kez: biri söylüyor mu, ne kadar yüksek, davul ne kadar baskın, yeni bölüm nerede başlıyor. Olabilecek bütün yerler denenir, her birine bedel yazılır: iki ses üst üste, söz ortasında kesme, bölüm başına denk gelmeme, şarkıdan atılan süre, gelendeki boşluk. En ucuzu yapılır. Efekti de bu bilgi seçer, zar değil; gösterişli olanlar yalnız iki şarkı da coşkuluyken ve seyrek.
+- **Ses var mı** (`Singer`): insan sesi titrer ve kayar; uzun pencerede dağınık, kısa pencerede ezgi gibi görünür. Dört bantta bu iki pay ölçülür. 56 şarkıda, duymadığı şarkılarda AUC 0,82; "%87 var" dediğinde %94 var.
+- **Ton değişmez** (`Stretch`): hız farkı (en çok %10) tonu kaydırmadan kapanır. Ezgi evre korunarak, davul kısa parçalarla gerilir. Hız bire eşitken çıkan örnekler girenin aynısıdır; giden baştan sona, gelen sondan başa işlenir ki iki uç da canlı sese dikişsiz bağlansın. Tayf farkı Rubber Band ile aynı düzeyde (3,84 ve 4,00 dB).
+- **İki kat** (`Layers`): davul ve ezgi ortanca süzgeciyle ayrılır, toplamları şarkının kendisidir. `Blend` önce gelenin davulunu, sonra ezgisini sokar; bas ölçü başında bir anda el değiştirir. Ton çatışıyorsa ya da ikisi de söylüyorsa ezgiler takas edilir, hiç üst üste binmez.
+- **Davullar ses üstünde oturur** (`Align`): iki şarkının yükselişleri tek vuruşa katlanıp birkaç milisaniyelik kayma düzeltilir. Karışım boyunca 24 milisaniyeden çok oynayan (insan çalan) davul üst üste bindirilmez.
+- **Hızlar uymuyorsa** (`Blend.bridge`): iki ritim çakışmaz; gidenin davulu çekilir, ezgiler davulsuz köprüde yer değiştirir, gelenin davulu sonra girer. Ölçüsü belli şarkı ölçü başında yankıyla kesilir.
+- **Yükseklik** karışım boyunca gidenden gelene düz geçer; en çok 6 dB kısılır, 2,5 dB (köprüde 5) yükseltilir.
+- **DJ'in sırası** (`MixOrder`): dört şarkılık bölümün ilk şarkısı yerinde kalır, ötekiler tempo ve tona göre dizilir.
+- Tam ayrıştırma modeli kullanılmadı: otuz saniyelik parça bilgisayarda bile on üç saniye sürüyor.
+
+### Arama
+
+- `SearchRank` kataloğun sırasına bağlı değildir: sözcüklerin ada ve sanatçıya tutması (harf farkı hoş görülür), Deezer'ın dinlenme puanı, asıl kayıt olması. Karaoke, taklit, canlı ve remiks istenmedikçe aşağıda. Kitaplığın araması aynı ölçüyü kullanır (`LibraryFind`).
+- `CatalogRepo.closer`: aranan bir sanatçıysa en çok dinlenenleri, "sezen firuze" gibi kısaltılmışsa o sanatçının o adlı şarkısı ayrıca sorulur.
+
+### Kitaplık
+
+- Süzgeçsiz sayfa (`LibraryHome`): arama, dört sabit kutu, son dinlenen beş liste, albümler, kendini güncelleyen listeler. Süzgeç seçilince eski raf.
+- **İndirilenler** akıllı listedir (`SmartList.DOWNLOADED`): uygulamanın klasöründeki ya da indirme kaydı olan yerel şarkılar, yenisi üstte. İndirme sırası ayrı süzgeçtir.
+
+### Performans
+
+- `Effects`: Tam, Dengeli, Hafif. Kaydırma ve geçişler hep ekranın hızında; değişen yalnız kendi kendine akan zeminlerin kare aralığı (16, 25, 40 ms), çözünürlüğü ve tane sayısı. Bütün akışlar `flowFrame` ile aynı anda uyanır. Önceden her zemin ekranın her karesinde (120) çiziliyordu.
+- "Otomatik"te `FrameWatch` geciken kareleri sayar, `EffectsJudge` karar verir: iki kötü pencerede bir basamak hafifler, ısınmada ve pil tasarrufunda hemen Hafif; geri çıkmayı en çok iki kez dener.
 
 ## 0.34.0: yılbaşı (26.12.2026)
 
