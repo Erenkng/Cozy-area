@@ -57,9 +57,41 @@ class SoundSceneTest {
         assertTrue(flow.idle(SceneTuning()))
         assertTrue(flow.idle(SceneTuning(SoundScene.VINYL, 0)))
         assertFalse(flow.idle(SceneTuning(SoundScene.VINYL, 40)))
-        for (scene in SoundScene.entries) assertEquals(SceneTuning(scene, 35), SceneTuning.restore(SceneTuning(scene, 35).save()))
+        for (scene in SoundScene.entries.drop(1)) assertEquals(SceneTuning(scene, 35), SceneTuning.restore(SceneTuning(scene, 35).save()))
         assertEquals(SceneTuning(), SceneTuning.restore("YOK;12"))
         assertEquals(SceneTuning(), SceneTuning.restore(null))
+    }
+
+    @Test
+    fun `en cok iki efekt birlesir, ucuncusu ilkinin yerine gecer`() {
+        var now = SceneTuning().tap(SoundScene.FAR)
+        assertEquals(SceneTuning(SoundScene.FAR), now)
+        now = now.with(SoundScene.FAR, 40).tap(SoundScene.TAPE)
+        // Önce teyp çalar, sesi uzaktan gelir; seçilme sırası önemsiz.
+        assertEquals(listOf(SoundScene.TAPE to 70, SoundScene.FAR to 40), now.heard)
+        assertEquals(now, SceneTuning.restore(now.save()))
+        assertEquals(listOf(SoundScene.TAPE, SoundScene.STAGE), now.tap(SoundScene.STAGE).heard.map { it.first })
+        assertEquals(SceneTuning(SoundScene.TAPE), now.tap(SoundScene.FAR))
+        assertEquals(SceneTuning(SoundScene.FAR, 40), now.tap(SoundScene.TAPE))
+        assertFalse(now.tap(SoundScene.OFF).on)
+        assertEquals(SceneTuning(SoundScene.TAPE, 10), SceneTuning.restore("TAPE;10;TAPE;20"))
+        assertEquals(SceneTuning(SoundScene.FAR, 20), SceneTuning.restore("OFF;10;FAR;20"))
+    }
+
+    @Test
+    fun `iki efekt birlikte de tasmaz, cok kisilmaz ve ikisi de duyulur`() {
+        val left = music(4.0, 1, 5_500.0)
+        val right = music(4.0, 2, 5_500.0)
+        val scenes = SoundScene.entries.drop(1)
+        for (i in scenes.indices) for (k in i + 1 until scenes.size) {
+            val (a, b) = SceneFlow(rate, 2).also { it.idle(SceneTuning(scenes[i], 100, scenes[k], 100)) }.play(left, right)
+            assertTrue("${scenes[i]} ${scenes[k]}", (a + b).all { it.isFinite() && abs(it) <= 32_768 })
+            val change = db(sqrt((rms(a, rate) * rms(a, rate) + rms(b, rate) * rms(b, rate)) / 2), 5_500.0)
+            assertTrue("${scenes[i]} ${scenes[k]}: $change dB", change in -8.0..5.0)
+        }
+        val tone = tone(5_000.0)
+        fun left(tuning: SceneTuning) = rms(SceneFlow(rate, 2).also { it.idle(tuning) }.play(tone, tone).first, rate / 2)
+        assertTrue(left(SceneTuning(SoundScene.TAPE, 100, SoundScene.FAR, 100)) < left(SceneTuning(SoundScene.TAPE, 100)) / 10)
     }
 
     @Test

@@ -606,8 +606,11 @@ Eren yirmi seçenekten on ikisini seçti (1, 2, 3, 4, 5, 7, 12, 13, 15, 16, 17, 
 
 ## 0.36.1: DJ her sayfada (27.12.2026)
 
-- Gezinmenin solunda DJ düğmesi (`QuickActions`), büyük ekranda köşe sekmelerinde; ayarlarda ve DJ'in kendi sayfasında yok. `DjSheet` bulunulan sayfanın üstünde açılır, denetimleri DJ sayfasınınkidir (`DjControls`). Oynatıcıdaki DJ hapı DJ çalmazken de durur ve paneli açar.
+- Gezinmenin solunda DJ düğmesi (`QuickActions`), büyük ekranda köşe sekmelerinde; ayarlarda ve DJ'in kendi sayfasında yok. `DjSheet` bulunulan sayfanın üstünde açılır, denetimleri DJ sayfasınınkidir (`DjControls`). Telefonun oynatıcısındaki DJ hapı DJ çalmazken de durur ve paneli açar; büyük ekranda sekmelerde zaten vardır.
 - Artı düğmesinden "DJ'i başlat" kalktı: yanındaki düğme aynı işi yapıyor.
+
+- **İki ses efekti** (`SceneTuning.second`): art arda çalışır, önce çalan alet (plak, kaset…), sonra bulunulan yer (sahne, uzaktan…). Üçüncü seçilince ilki yerini verir.
+- **Veda** (`ShareMeeting.leaving`): birlikte dinleme bitirilirken gelen iletiler okunup atılır; okuma bırakılınca bağlantı vedadan önce kapanıyordu.
 
 ## 0.36.0: birlikte dinle, hızlı düğmeler (27.12.2026)
 

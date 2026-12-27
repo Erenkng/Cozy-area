@@ -377,7 +377,7 @@ internal fun TabletPlayer(
             val words = @Composable { wide: Modifier ->
                 Row(wide, verticalAlignment = Alignment.CenterVertically) {
                     SongTitle(song, now, queue.currentIndex, actions.openArtist, Modifier.weight(1f))
-                    if (!beside) DjPill(song, clock, fresh = actions.dj != null, actions.dj ?: actions.openDj)
+                    if (!beside) actions.dj?.let { DjPill(song, clock, fresh = true, it) }
                     if (!beside) IconAction(R.drawable.ic_more, stringResource(R.string.more), { menu = true }, size = 56.dp)
                 }
             }
@@ -430,7 +430,7 @@ internal fun TabletPlayer(
                 Arrangement.spacedBy(18.dp),
             ) {
                 FlowRow(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp)) {
-                    DjPill(song, clock, fresh = actions.dj != null, actions.dj ?: actions.openDj)
+                    actions.dj?.let { DjPill(song, clock, fresh = true, it) }
                     infos.forEach { it(Modifier) }
                 }
                 words(Modifier.fillMaxWidth())

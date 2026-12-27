@@ -136,6 +136,7 @@ class ShareMeeting(
 
     /** Başka buluşma sürüyorsa false. Henüz bağlanmamış buluşma, telefonlar yeniden dokununca baştan başlar. */
     fun meet(invite: Invite, host: Boolean, peer: Peer): Boolean {
+        if (leaving) return false
         val now = _state.value
         if (now != null && (now.linked || now.step !is ShareStep.Choosing && now.step !is ShareStep.Failed)) return false
         clear()
@@ -254,6 +255,7 @@ class ShareMeeting(
         _state.value = null
         if (!listening || talk == null) return clear()
         room?.close()
+        leaving = true
         scope.launch {
             // Karşıdaki bağlantı koptu sanmasın.
             withTimeoutOrNull(LEAVE_MS) {
@@ -263,9 +265,13 @@ class ShareMeeting(
                     // Zaten gitmiş.
                 }
             }
+            leaving = false
             if (this@ShareMeeting.talk === talk) clear()
         }
     }
+
+    /** Veda yolda; o arada gelenler okunup atılır. Okuma bırakılsa bağlantı vedadan önce kapanırdı. */
+    private var leaving = false
 
     private val _left = MutableSharedFlow<Peer>(extraBufferCapacity = 1)
 
@@ -290,6 +296,11 @@ class ShareMeeting(
     private suspend fun listen(talk: ShareTalk) {
         while (true) {
             val message = io { talk.read() }
+            if (leaving) {
+                if (message is ShareMessage.Chunk) io { talk.readChunk(message) }
+                if (message == ShareMessage.Leave) return
+                continue
+            }
             val step = _state.value?.step ?: return
             if (step is ShareStep.Listening && message !is ShareMessage.Me) {
                 if (message != ShareMessage.Leave) {

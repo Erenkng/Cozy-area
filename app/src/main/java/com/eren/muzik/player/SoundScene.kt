@@ -28,16 +28,36 @@ enum class SoundScene {
     ORBIT,
 }
 
-/** [amount] 0-100. */
-data class SceneTuning(val scene: SoundScene = SoundScene.OFF, val amount: Int = 70) {
-    val on: Boolean get() = scene != SoundScene.OFF && amount > 0
+/** En çok iki efekt birden. [amount] 0-100. [scene] boşsa [second] de boştur; ikisi hiç aynı olmaz. */
+data class SceneTuning(val scene: SoundScene = SoundScene.OFF, val amount: Int = USUAL, val second: SoundScene = SoundScene.OFF, val secondAmount: Int = USUAL) {
+    /** Duyulanlar, sesin geçtiği sırayla: önce çalan alet, sonra bulunulan yer. */
+    val heard: List<Pair<SoundScene, Int>> get() = listOf(scene to amount, second to secondAmount).filter { (scene, amount) -> scene != SoundScene.OFF && amount > 0 }.sortedBy { it.first }
+    val on: Boolean get() = heard.isNotEmpty()
 
-    fun save(): String = "${scene.name};$amount"
+    fun has(one: SoundScene) = one != SoundScene.OFF && (one == scene || one == second)
+
+    /** Dokunulan efekt: seçiliyse kalkar, değilse eklenir; ikisi doluysa önce seçilen yerini verir. */
+    fun tap(one: SoundScene): SceneTuning = when {
+        one == SoundScene.OFF -> SceneTuning()
+        one == scene -> SceneTuning(second, secondAmount)
+        one == second -> SceneTuning(scene, amount)
+        scene == SoundScene.OFF -> SceneTuning(one)
+        second == SoundScene.OFF -> copy(second = one, secondAmount = USUAL)
+        else -> SceneTuning(second, secondAmount, one)
+    }
+
+    fun with(one: SoundScene, amount: Int): SceneTuning = if (one == scene) copy(amount = amount) else if (one == second) copy(secondAmount = amount) else this
+
+    fun save(): String = "${scene.name};$amount" + if (second == SoundScene.OFF) "" else ";${second.name};$secondAmount"
 
     companion object {
+        const val USUAL = 70
+
         fun restore(text: String?): SceneTuning {
-            val (name, amount) = text?.split(';')?.takeIf { it.size == 2 } ?: return SceneTuning()
-            return SceneTuning(SoundScene.entries.find { it.name == name } ?: return SceneTuning(), amount.toIntOrNull()?.coerceIn(0, 100) ?: 70)
+            val parts = text?.split(';')?.takeIf { it.size == 2 || it.size == 4 } ?: return SceneTuning()
+            val all = parts.chunked(2).mapNotNull { (name, amount) -> SoundScene.entries.find { it.name == name && it != SoundScene.OFF }?.let { it to (amount.toIntOrNull()?.coerceIn(0, 100) ?: USUAL) } }.distinctBy { it.first }
+            val (scene, amount) = all.firstOrNull() ?: return SceneTuning()
+            return all.getOrNull(1)?.let { SceneTuning(scene, amount, it.first, it.second) } ?: SceneTuning(scene, amount)
         }
     }
 }
@@ -325,11 +345,30 @@ internal class SceneVoice(private val recipe: SceneRecipe, private val rate: Int
     }
 }
 
+/** Art arda çalışan sahneler; birinin çıkışı ötekine girer. */
+private class SceneRack(tuning: SceneTuning, rate: Int) {
+    private val voices = tuning.heard.mapIndexed { i, (scene, amount) -> SceneVoice(SceneRecipe.of(scene).at(amount / 100.0), rate, seed = i + 1) }.toTypedArray()
+    var left = 0.0
+        private set
+    var right = 0.0
+        private set
+
+    fun pass(l: Double, r: Double) {
+        left = l
+        right = r
+        for (voice in voices) {
+            voice.pass(left, right)
+            left = voice.left
+            right = voice.right
+        }
+    }
+}
+
 /** Sahnelerin çalan sese uygulanması. Değişince eskisi ile yenisi bir süre birlikte hesaplanır, geçiş duyulmaz. */
 class SceneFlow(private val rate: Int, private val channels: Int) {
     private var applied: SceneTuning? = null
-    private var voice: SceneVoice? = null
-    private var old: SceneVoice? = null
+    private var voice: SceneRack? = null
+    private var old: SceneRack? = null
     private var fade = 1.0
     private val step = 1.0 / (rate * FADE_SECONDS)
 
@@ -340,7 +379,7 @@ class SceneFlow(private val rate: Int, private val channels: Int) {
         if (!same && fade >= 1) {
             old = voice
             fade = if (applied == null) 1.0 else 0.0
-            voice = if (wanted.on) SceneVoice(SceneRecipe.of(wanted.scene).at(wanted.amount / 100.0), rate) else null
+            voice = if (wanted.on) SceneRack(wanted, rate) else null
             applied = wanted
         }
         return voice == null && fade >= 1

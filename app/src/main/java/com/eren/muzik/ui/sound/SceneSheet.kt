@@ -1,6 +1,5 @@
 package com.eren.muzik.ui.sound
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
@@ -13,13 +12,14 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -85,18 +85,18 @@ internal fun SceneSheet(tuning: SceneTuning, onChange: (SceneTuning) -> Unit, on
     }
 }
 
-/** Dokuz kare ve seçilenin ne kadar duyulacağı. */
+/** Dokuz kare; en çok ikisi birleşir. Altında her birinin ne kadar duyulacağı. */
 @Composable
 internal fun SceneChoice(tuning: SceneTuning, onChange: (SceneTuning) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
     val haptics = rememberHaptics()
     SoundScene.entries.chunked(3).forEach { row ->
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             row.forEach { scene ->
-                val on = scene == tuning.scene
+                val on = if (scene == SoundScene.OFF) tuning.scene == SoundScene.OFF else tuning.has(scene)
                 val lit by animateFloatAsState(if (on) 1f else 0f, Motion.defaultEffects(), label = "efekt")
                 Column(
                     Modifier.weight(1f).clip(RoundedCornerShape(22.dp)).drawBehind { drawRect(lerp(Color.White.copy(alpha = 0.10f), Color.White, lit)) }
-                        .selectable(on, role = Role.RadioButton) { haptics.click(); onChange(tuning.copy(scene = scene)) }.height(108.dp).padding(6.dp, 10.dp),
+                        .toggleable(on, role = Role.Checkbox) { haptics.click(); onChange(tuning.tap(scene)) }.height(108.dp).padding(6.dp, 10.dp),
                     Arrangement.spacedBy(8.dp, Alignment.CenterVertically), Alignment.CenterHorizontally,
                 ) {
                     val ink = lerp(Color.White, BrandInk, lit)
@@ -106,9 +106,19 @@ internal fun SceneChoice(tuning: SceneTuning, onChange: (SceneTuning) -> Unit) =
             }
         }
     }
-    Text(stringResource(tuning.scene.note), Modifier.padding(6.dp, 2.dp), MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
-    AnimatedVisibility(tuning.scene != SoundScene.OFF) {
-        PercentSlider(stringResource(R.string.scene_amount), tuning.amount, { onChange(tuning.copy(amount = it)) }, Modifier.padding(horizontal = 6.dp))
+    Text(
+        when {
+            tuning.scene == SoundScene.OFF -> stringResource(R.string.scene_off_note)
+            tuning.second == SoundScene.OFF -> stringResource(tuning.scene.note) + "\n" + stringResource(R.string.scene_add)
+            else -> stringResource(R.string.scene_both, stringResource(tuning.scene.label), stringResource(tuning.second.label))
+        },
+        Modifier.padding(6.dp, 2.dp), MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium,
+    )
+    listOf(tuning.scene to tuning.amount, tuning.second to tuning.secondAmount).forEach { (scene, amount) ->
+        // Kaydırıcı efektiyle birlikte yer değiştirir.
+        if (scene != SoundScene.OFF) key(scene) {
+            PercentSlider(stringResource(scene.label), amount, { onChange(tuning.with(scene, it)) }, Modifier.padding(horizontal = 6.dp))
+        }
     }
 }
 
