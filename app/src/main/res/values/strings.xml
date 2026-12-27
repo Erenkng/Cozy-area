@@ -198,7 +198,7 @@
     <string name="news_mood">DJ’in duygusu senden.</string>
     <string name="news_mood_text">Nasıl hissettiğini seç, DJ ona göre çalsın. Hüzünlü bir gece mi, neşeli bir sabah mı?</string>
     <string-array name="news_mood_points">
-        <item>Dokuz duygu|Enerjikten sakine, nostaljikten geceye.</item>
+        <item>On iki duygu|Enerjikten melankoliğe, huzurludan karanlığa.</item>
         <item>Harmanla|Üçe kadar seç, ikisinin payını kaydırarak ayarla.</item>
         <item>Konusu sırada yazar|DJ’in o an ne çaldığını sırada da görürsün.</item>
     </string-array>
@@ -1859,6 +1859,9 @@
     <string name="mood_calm">Sakin</string>
     <string name="mood_focus">Odak</string>
     <string name="mood_sad">Hüzünlü</string>
+    <string name="mood_melancholic">Melankolik</string>
+    <string name="mood_peaceful">Huzurlu</string>
+    <string name="mood_dark">Karanlık</string>
     <string name="mood_night">Gece</string>
     <string name="mood_nostalgic">Nostaljik</string>
     <string name="mood_apply">Bu duyguyla çal</string>

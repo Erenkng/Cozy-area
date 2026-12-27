@@ -1,7 +1,7 @@
 Android 16 ya da yenisi, 64 bit ARM telefon ve tablet için.
 
 - **Yeni karıştırma motoru:** iki şarkıyı da dinleyip geçişi ona göre yapar. İki kişi aynı anda söylemez, davullar tam üst üste oturur, hız eşitlenirken ton kaymaz, ses yüksekliği oynamaz. Hızları uymayan şarkılar davulsuz bir köprüyle bağlanır. DJ, bölümün şarkılarını birbirine uyacak sıraya dizer.
-- **DJ’in duygusu senden:** enerjik, sakin, hüzünlü, gece… En çok üçünü seç, harmanla; ikisinin payını kaydırıcıyla ayarla. Sırada DJ’in o an çaldığı konu yazar.
+- **DJ’in duygusu senden:** enerjik, sakin, melankolik, karanlık… on iki duygu. En çok üçünü seç, harmanla; ikisinin payını kaydırıcıyla ayarla. Sırada DJ’in o an çaldığı konu yazar.
 - **DJ sahnesi:** konuşurken ses dalgası yerine tepeden inen spotlar.
 - **Çeviri de ışıkla ilerler,** asıl sözle aynı anda. Parantez içindeki arka sesler satırın altında, küçük.
 - **Yeni yenilik ekranı:** her özellik canlı görseli ve ayrıntılarıyla.

@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.dj
 
+import kotlinx.coroutines.flow.first
 import androidx.compose.foundation.layout.height
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.semantics.stateDescription
@@ -152,7 +153,12 @@ class DjViewModel(app: Application) : AndroidViewModel(app) {
     val canTalk: StateFlow<Boolean> = flow { emit(container.djVoice.ready()) }.shared(true)
 
     val blend: StateFlow<DjBlend> = container.settings.djBlend.shared(DjBlend())
-    fun feel(blend: DjBlend) = run { dj.feel(blend) }
+
+    /** "Bu duyguyla çal": DJ kapalıysa başlar. */
+    fun feel(blend: DjBlend) = run {
+        dj.feel(blend)
+        if (blend.parts.isNotEmpty() && !dj.active.first()) dj.start()
+    }
 
     fun start() = run { dj.start() }
     fun change() = run { dj.change() }
@@ -285,8 +291,9 @@ fun DjScreen(onBack: () -> Unit, viewModel: DjViewModel = viewModel()) {
 private fun Moods(chosen: DjBlend, enabled: Boolean, onFeel: (DjBlend) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
     var draft by remember(chosen) { mutableStateOf(chosen) }
     val haptics = rememberHaptics()
-    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
-        DjMood.entries.forEach { mood ->
+    // İki sıra birlikte kayar; on iki duygu tek sırada uzak kalıyordu.
+    Column(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) { DjMood.entries.chunked(DjMood.entries.size / 2).forEach { part -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        part.forEach { mood ->
             val on = mood in draft.parts
             val lit by animateFloatAsState(if (on) 1f else 0f, Motion.defaultEffects(), label = "duygu")
             Row(
@@ -300,7 +307,7 @@ private fun Moods(chosen: DjBlend, enabled: Boolean, onFeel: (DjBlend) -> Unit) 
                 Text(stringResource(mood.label), color = lerp(Color.White, BrandInk, lit), style = MaterialTheme.typography.labelLarge)
             }
         }
-    }
+    } } }
     AnimatedVisibility(draft.parts.size == 2) {
         val (first, second) = if (draft.parts.size == 2) draft.moods else listOf(DjMood.CALM, DjMood.SAD)
         val share = draft.parts[first] ?: 50

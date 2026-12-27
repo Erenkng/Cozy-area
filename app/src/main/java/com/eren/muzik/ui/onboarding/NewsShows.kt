@@ -222,7 +222,7 @@ private fun DrawScope.lane(lane: Int, look: MixingLook) {
 @Composable
 private fun MoodShow() = BoxWithConstraints(Modifier.fillMaxSize()) {
     val time = clock(12)
-    val moods = listOf(DjMood.SAD, DjMood.NIGHT, DjMood.ENERGETIC, DjMood.CALM, DjMood.HAPPY, DjMood.ROMANTIC)
+    val moods = listOf(DjMood.MELANCHOLIC, DjMood.NIGHT, DjMood.ENERGETIC, DjMood.CALM, DjMood.HAPPY, DjMood.ROMANTIC)
     val on by remember { derivedStateOf { (time.value / 2f).toInt().coerceIn(0, 5) } }
     val tall = maxHeight
     Column(Modifier.fillMaxWidth().padding(24.dp, tall * 0.13f, 24.dp, 0.dp), Arrangement.spacedBy(20.dp), Alignment.CenterHorizontally) {
