@@ -1,8 +1,13 @@
 package com.eren.muzik.ui.collection
 
+import com.eren.muzik.ui.cover.Artwork
+import com.eren.muzik.ui.cover.DARK_INK
+import com.eren.muzik.ui.cover.FULL
+import com.eren.muzik.ui.cover.ImageShape
+import com.eren.muzik.ui.cover.Layer
+import com.eren.muzik.ui.cover.LayerKind
+import com.eren.muzik.library.Cover
 import kotlinx.coroutines.flow.combine
-import com.eren.muzik.ui.cover.CoverPattern
-import com.eren.muzik.ui.cover.CoverDesign
 import com.eren.muzik.data.ShelfSort
 import com.eren.muzik.data.ShelfEntry
 import com.eren.muzik.data.ListOrder
@@ -67,18 +72,11 @@ class CollectionViewModel(app: Application) : AndroidViewModel(app) {
     /** Kapak olarak listedeki bir şarkınınki. */
     fun useSongCover(playlistId: Long, song: SongListItem) = launch { repo.setCover(playlistId, song.coverKey, song.coverColor, null) }
 
-    /** Kapak olarak galeriden bir resim; tasarım sayfası da aynı resimle açılır. */
+    /** Kapak olarak galeriden bir resim; düzenleyici de aynı resimle açılır. */
     fun usePhoto(playlistId: Long, uri: Uri, onDone: () -> Unit) = launch {
-        val cover = withContext(Dispatchers.IO) {
-            try {
-                getApplication<Application>().contentResolver.openInputStream(uri)?.use { it.readBytes() }?.let { covers.makeFrom(it, square = true) }
-            } catch (_: IOException) {
-                null
-            } catch (_: SecurityException) {
-                null
-            }
-        }
-        if (cover != null) repo.setCover(playlistId, cover.key, cover.color, CoverDesign(CoverPattern.PHOTO, 0xFF1D1D1F.toInt(), 0xFFF6F1E7.toInt(), text = false, photo = cover.key).save())
+        val cover = keep(uri, square = true)
+        val picture = Layer(0, LayerKind.IMAGE, ImageShape.PLAIN.name, cover?.key.orEmpty(), size = FULL)
+        if (cover != null) repo.setCover(playlistId, cover.key, cover.color, Artwork.plain(cover.color ?: DARK_INK, "").add(picture).save())
         onDone()
     }
 
@@ -102,10 +100,12 @@ class CollectionViewModel(app: Application) : AndroidViewModel(app) {
 
     suspend fun design(playlistId: Long): String? = repo.design(playlistId)
 
-    /** Galeriden seçilen resmi saklar; açılamazsa null. */
-    suspend fun keepPhoto(uri: Uri): String? = withContext(Dispatchers.IO) {
+    /** Galeriden seçilen resmi oranını bozmadan saklar; açılamazsa null. */
+    suspend fun keepPhoto(uri: Uri): String? = keep(uri, square = false)?.key
+
+    private suspend fun keep(uri: Uri, square: Boolean): Cover? = withContext(Dispatchers.IO) {
         try {
-            getApplication<Application>().contentResolver.openInputStream(uri)?.use { it.readBytes() }?.let { covers.makeFrom(it, square = true)?.key }
+            getApplication<Application>().contentResolver.openInputStream(uri)?.use { it.readBytes() }?.let { covers.makeFrom(it, square) }
         } catch (_: IOException) {
             null
         } catch (_: SecurityException) {

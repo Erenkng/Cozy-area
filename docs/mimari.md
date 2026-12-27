@@ -604,6 +604,15 @@ Eren yirmi seçenekten on ikisini seçti (1, 2, 3, 4, 5, 7, 12, 13, 15, 16, 17, 
 - **Sayfalar sekme başına tutulur** (`PageStacks`); aynı sekmeye yeniden basmak yığını boşaltır.
 - **Sayfa geçişi:** yeni sayfa kurulduktan iki kare sonra kayar; kayan sayfa `CompositingStrategy.Offscreen` ile tek resimdir, alttaki sayfanın bulanıklığı bir kez alınan küçük resimdir. Sayfa renkleri (`rememberListColors`) saklanır ve ilk gelişte akmadan yerine oturur. `rememberCoverShade` ve gezinmenin rengi çizerken okunur; şarkı değişince ekran yeniden kurulmaz.
 
+## 0.37.0: kapak düzenleyici (27.12.2026)
+
+- **`ui/cover/`**: `Artwork` katmanların listesi ve kaydı, `ArtHistory` geri alma, `ArtworkDraw` çizim, `CoverStudio` ekran. Eski tek sayfalık tasarımın yerine geçti. `Page` değil, bütün ekranı kaplayan bir örtüdür: gezinme ve oynatıcı altında kalır.
+- Kayıt yine `playlists.cover_design` sütununda, şema değişmedi. "2" ile başlayan kayıt satır satır katmandır; "1|" ile başlayan eski kayıt açılırken katmanlara çevrilir. Kaydedilen resim önizlemeyle aynı çizimden, 1080 pikselde çıkar.
+- İlk katman hep zemindir; gizlenir ama silinmez, yeri değişmez. En çok 20 katman.
+- **DJ’in beklemesi:** kullanıcı bekliyorsa internet aramasının tamamı 5, yazılan istekte 10, arkada hazırlanan bölümde 12 saniyeyle sınırlı (`Dj.within`). Süre dolunca yanıt vermeyen bağlantı beklenmez. İstek yarıda kesilince de `working` kapanır.
+- **`djGlow`** `djTurn`’ün yerini aldı: sayfayı döndüren efekt kalktı, yalnız üstüne ışık eklenir (`BlendMode.Screen`).
+- Parmakla taşıma, büyütme ve çevirmenin hepsi kaydırıcılarla da yapılır; ayarlardan kapanır (`cover_touch`).
+
 ## 0.36.1: DJ her sayfada (27.12.2026)
 
 - Gezinmenin solunda DJ düğmesi (`QuickActions`), büyük ekranda köşe sekmelerinde; ayarlarda ve DJ'in kendi sayfasında yok. `DjSheet` bulunulan sayfanın üstünde açılır, denetimleri DJ sayfasınınkidir (`DjControls`). Telefonun oynatıcısındaki DJ hapı DJ çalmazken de durur ve paneli açar; büyük ekranda sekmelerde zaten vardır.
@@ -735,7 +744,7 @@ Eren yirmi seçenekten on ikisini seçti (1, 2, 3, 4, 5, 7, 12, 13, 15, 16, 17, 
   - Ses üreten son parça (vocoder) resmi, tam duyarlıklı dosyadır. Sekiz bitlik kopyası anlaşılmaz ses çıkarıyor (yazıya geri çevirerek ölçüldü); ötekilerin sekiz bitliği sorunsuz.
   - Model "s" seslerini ünlülerden 6 dB yüksek üretir. `soften` sesi 4,2 kHz'ten ikiye ayırıp üst yarıyı yalnız taştığı anda kısar; ölçümde -8 dB'ye indi, ünlülerin parlaklığı değişmedi.
 - **DJ'in huyu** (`dj/DjMind`): günün saatini, araya giren günleri, art arda geçilenleri ve havayı kaç kez değiştirdiğini bilir; söz kümesini buna göre seçer. Söylediği her şey yine bilinen bir gerçektir.
-- **DJ'in ekran oyunu** (`ui/dj/DjTurn`): hava değişirken ve söze girerken ekranın kendisi plak gibi döner. Tek `RenderEffect`; oyun yokken efekt kaldırılır, bedeli yoktur.
+- **DJ'in ekran oyunu** (`ui/dj/DjGlow`): hava değişirken ve söze girerken kenarlarda ışık dolaşır, yenisi bulununca ortadan dalga yayılır. Yalnız ışık ekler; oyun yokken çizilmez.
 - **Kar** (`ui/components/Snow`): bütün uygulamada, DJ'den bağımsız. Taneler `snowy` verilen sabit çubukların ve `snowyCard` verilen kartların, kapakların, ayar kutularının üstünde birikir, dokununca silkelenir. Duran örtü saniyede altı kez çizilir; ekranda görünmeyen ya da oynatıcının altında kalan öğe sayılmaz. Mini oynatıcı yukarı çekilince üstündeki kar çekiş hızıyla savrulur, hava direnciyle yavaşlayıp oynatıcının içine düşer. Ayar: Kışın, Hep, Hiç. Pil tasarrufunda ve animasyonlar kapalıyken yağmaz, sözler açıkken durur.
 - **Yılbaşı** (`ui/components/Festive`): ana sayfada az çokgenli ağaç, Ara ve Kitaplık'ta ışık dizisi; aralık başından 7 ocağa kadar. Ağaç kare başına tek çağrıda çizilen birkaç yüz üçgendir, listede yukarı kayınca çizilmez. Fiziği `Hanging` hesaplar: toplar ve ampuller sarkaç, ışık dizisi aralıkları sabit noktalardan bir ip, gövde kökünden esneyen tek sarkaç. Onları kaymanın hızındaki değişim ve parmak savurur (`Modifier.stirs`, dokunuşu almaz). Adım 1/120 saniyedir; dururken saniyede yirmi kare çizilir.
 - **Sözlerin zemininde şarkı geçişi** (`LiquidShift`): yeni renkler bir noktadan patlar, girdapla eskisini yutar. 2,9 saniye; şarkılar karışıyorsa 5,6 saniye. Gölgelendiricide eksi sayının `pow`'u alınmaz: sonuç tanımsızdır, ekran beyazlar.

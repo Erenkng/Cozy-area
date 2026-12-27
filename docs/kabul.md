@@ -363,3 +363,14 @@ Gerçek parmak olaylarıyla, önce eski sonra yeni kodda denendi.
 | Ölçüt | Sonuç |
 | --- | --- |
 | DJ düğmesi ana, arama, kitaplık ve liste sayfalarında, oynatıcıda ve büyük ekranda var; ayarlarda yok | Ekran görüntüsü |
+
+## 0.37.0: kapak düzenleyici (27.12.2026)
+
+| Ölçüt | Sonuç |
+| --- | --- |
+| Metin, etiket, görüntü, çıkartma ve arka plan eklenir; katman gizlenir, silinir, kopyalanır, sıralanır | Geçti (birim test, ekran görüntüsü) |
+| Sürükleme ve iki parmakla büyütme çalışır; bir sürükleme tek adımda geri alınır | Geçti (birim test, benzetilmiş dokunuş) |
+| Kaydedilen kapak listede görünür ve yeniden açılınca aynı katmanlarla gelir; eski tasarım katmanlara çevrilir | Geçti (birim test, ekran görüntüsü) |
+
+- Denenmedi: gerçek telefonda parmak hissi, galeriden fotoğraf seçme.
+- DJ’in internet araması beş saniyeyi aşmaz, kesilen istek “hazırlanıyor” halinde kalmaz: geçti (birim test). Yeni ışık ekran görüntüsünde görüldü; akıcılığı telefonda denenmedi.

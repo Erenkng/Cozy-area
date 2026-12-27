@@ -55,15 +55,13 @@ internal fun DjHorizon(coverKey: String?, coverColor: Int?, playing: Boolean, ta
     val said = remember { FloatArray(WORDS) { -10f } }
     val voice by animateFloatAsState(if (talking) 1f else 0f, tween(if (talking) 260 else 800), label = "ses")
     val alive by animateFloatAsState(if (running) 1f else 0f, tween(800), label = "canlı")
-    val busy by animateFloatAsState(if (working) 1f else 0f, tween(500), label = "hazırlanıyor")
     val spin = remember { Animatable(0f) }
     val kick = remember { Animatable(0f) }
     LaunchedEffect(running) {
         if (!Motion.enabled) return@LaunchedEffect
         var last = withFrameMillis { it }
         while (running || alive > 0.01f || voice > 0.01f) flowFrame { at ->
-            // Hazırlanırken hızlı akar: beklendiği anlaşılır.
-            time += (at - last).coerceIn(0, 50) / 1000f * (0.35f + 0.65f * alive + 2.5f * busy)
+            time += (at - last).coerceIn(0, 50) / 1000f * (0.35f + 0.65f * alive)
             last = at
         }
     }
