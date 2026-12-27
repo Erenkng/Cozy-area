@@ -976,6 +976,7 @@ fun AppScreen(
         LaunchedEffect(spotifyAnswer) { if (spotifyAnswer != null && pages.lastOrNull() != Page.Spotify.save()) open(Page.Spotify) }
         val shareText = stringResource(R.string.share_title)
         val mapText = stringResource(R.string.map_title)
+        val transferText = stringResource(R.string.transfer_title)
         val togetherText = stringResource(R.string.together_title)
         QuickActions(
             tablet == null && !selection.active && !sheet.visible,
@@ -983,6 +984,7 @@ fun AppScreen(
                 SheetLine(R.drawable.ic_shuffle, stringResource(R.string.shuffle_everything), onClick = home::shuffleAll),
                 SheetLine(R.drawable.ic_smart, stringResource(R.string.radio_title)) { open(Page.Radio) },
                 SheetLine(R.drawable.ic_map, mapText) { open(Page.Map) },
+                SheetLine(R.drawable.ic_playlist_add, transferText) { open(Page.Transfer("")) },
                 SheetLine(R.drawable.ic_together, togetherText) { open(Page.Together) },
                 SheetLine(R.drawable.ic_share_near, shareText) { open(Page.Share) },
             ),

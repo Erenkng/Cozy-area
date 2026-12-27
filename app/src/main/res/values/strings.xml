@@ -544,7 +544,7 @@
     <string-array name="news_spotify_points">
         <item>Sınırsız uzunluk|Bağlantı yapıştırınca gelen 100 şarkı sınırı burada yok.</item>
         <item>Şifresiz|İzni Spotify’ın kendi sayfasında verirsin. Uygulama yalnız okur.</item>
-        <item>Yeniden getir|Aynı adlı listenin eksikleri tamamlanır. Kitaplık, artı, Listeni getir.</item>
+        <item>Yeniden getir|Aynı adlı listenin eksikleri tamamlanır. Alttaki artı, Listeni getir.</item>
     </string-array>
     <string name="news_touches">Uzun pil, küçük dokunuşlar.</string>
     <string name="news_touches_text">Dört dereceli pil tasarrufu ve her gün işine yarayacak on dört küçük yenilik.</string>

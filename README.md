@@ -112,7 +112,7 @@ Eşit ses yüksekliği · Ekolayzır ve ses zenginleştirme · Eski MP3 çalar, 
 
 ### Spotify’dan mı geliyorsun?
 
-**Spotify Premium’un varsa hesabını bağla.** Kitaplık → **+** → **Listeni getir** → **Spotify Premium’un var mı?** Beğendiklerin ve bütün listelerin tek seferde gelir. Bir kez, birkaç dakikalık bir kurulumu var; uygulama adım adım gösterir. Şifreni uygulamaya yazmazsın, izni Spotify’ın kendi sayfasında verirsin ve uygulama yalnız listelerini okur.
+**Spotify Premium’un varsa hesabını bağla.** Alttaki **+** → **Listeni getir** → **Spotify Premium’un var mı?** Beğendiklerin ve bütün listelerin tek seferde gelir. Bir kez, birkaç dakikalık bir kurulumu var; uygulama adım adım gösterir. Şifreni uygulamaya yazmazsın, izni Spotify’ın kendi sayfasında verirsin ve uygulama yalnız listelerini okur.
 
 Premium’un yoksa listenin bağlantısını aynı sayfaya yapıştır; bağlantı başına en çok 100 şarkı gelir. Apple Music, Deezer ve YouTube listeleri de olur.
 

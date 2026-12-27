@@ -255,13 +255,13 @@ private fun ListsShow() {
     val time = clock(8)
     Canvas(Modifier.fillMaxSize()) {
         val t = time.value % 8f
-        val high = 62.dp.toPx()
+        val high = 58.dp.toPx()
         val gap = 12.dp.toPx()
         val wide = minOf(size.width - 72.dp.toPx(), 320.dp.toPx())
         val left = (size.width - wide) / 2
-        val top = size.height * 0.31f - (4 * high + 3 * gap) / 2
+        val top = size.height * 0.29f - (3 * high + 2 * gap) / 2
         val out = ((t - 7.2f) / 0.8f).coerceIn(0f, 1f)
-        repeat(4) { i ->
+        repeat(3) { i ->
             val come = ((t - 0.25f - i * 0.55f) / 0.75f).coerceIn(0f, 1f).let { 1 - (1 - it) * (1 - it) * (1 - it) }
             if (come == 0f) return@repeat
             val x = left + (1 - come) * size.width * 0.9f - out * out * size.width
