@@ -3,7 +3,6 @@ package com.eren.muzik.ui.player
 import com.eren.muzik.ui.components.snowy
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.SizeTransform
-import com.eren.muzik.ui.components.mixIndex
 import com.eren.muzik.ui.components.GlowPill
 import com.eren.muzik.ui.components.LocalMaking
 import androidx.compose.ui.layout.layout
@@ -386,7 +385,7 @@ fun FullPlayer(
                                 // Şarkılar karışırken ya da mix hazırlanırken burada yalnız o yazar; yan yana sığmazlar.
                                 AnimatedContent(mixing.on to LocalMaking.current, contentAlignment = Alignment.Center, transitionSpec = { (fadeIn(Motion.defaultEffects()) + scaleIn(Motion.defaultSpatial(), 0.85f)) togetherWith fadeOut(Motion.fade()) using SizeTransform(clip = false) }, label = "hap") { (mixes, making) ->
                                     if (mixes) MixingPill(mixing, Modifier.minimumInteractiveComponentSize())
-                                    else if (making != null) GlowPill(stringResource(R.string.mix_making), mixIndex(making), Modifier.minimumInteractiveComponentSize())
+                                    else if (making != null) GlowPill(stringResource(R.string.mix_making), making, Modifier.minimumInteractiveComponentSize())
                                     else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                         DjPill(song, clock, fresh = actions.dj != null, actions.dj ?: actions.openDj)
                                         QualityChip(song, now.quality, growing)
@@ -541,13 +540,13 @@ internal fun MixingCovers(
             }
         }
         DisposableEffect(item?.id) { onDispose { item?.let { cover.mix.landed -= it.id } } }
-        MeltingCover(shown?.coverKey, shown?.coverColor, side, melt, narrow = narrow) { if (item != null && shown != null) cover.mix.landed[item.id] = Unit }
+        MeltingCover(shown?.coverKey, shown?.coverColor, side, melt, narrow = narrow, name = shown?.title) { if (item != null && shown != null) cover.mix.landed[item.id] = Unit }
     }
     val coming = queue.items.getOrNull(cover.mix.page)
     if (coming != null) {
         val shown by remember(coming.songId) { songOf(coming.songId) }.collectAsStateWithLifecycle(known[coming.songId])
         LaunchedEffect(coming.id, shown) { shown?.let { onShown(coming.id, it) } }
-        if (shown != null) MeltingCover(shown?.coverKey, shown?.coverColor, side, melt, Modifier.mixes(coming = true) { cover.mix.amount }.then(modifier), narrow = narrow) { cover.mix.ready = true }
+        if (shown != null) MeltingCover(shown?.coverKey, shown?.coverColor, side, melt, Modifier.mixes(coming = true) { cover.mix.amount }.then(modifier), narrow = narrow, name = shown?.title) { cover.mix.ready = true }
     }
     }
 }

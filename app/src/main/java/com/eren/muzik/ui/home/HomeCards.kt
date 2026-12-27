@@ -1,15 +1,16 @@
 package com.eren.muzik.ui.home
 
+import com.eren.muzik.ui.components.readyListColors
+import com.eren.muzik.ui.components.paint
+import com.eren.muzik.ui.components.CoverRecipe
 import com.eren.muzik.ui.components.snowyCard
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.combinedClickable
-import com.eren.muzik.ui.components.cover
 import com.eren.muzik.ui.components.ListColors
 import com.eren.muzik.ui.components.LiveCover
-import com.eren.muzik.ui.components.CoverStyle
 import com.eren.muzik.youtube.YouTubeVideo
 import com.eren.muzik.stream.toVideo
 import com.eren.muzik.data.CatalogTrack
@@ -115,26 +116,26 @@ fun MixShelf(mixes: List<Mix>, onOpen: (String) -> Unit) = LazyRow(contentPaddin
     items(mixes, key = { it.id }) { mix ->
         val face = remember(mix) { mix.songs.takeIf { mix.kind == MixKind.ARTIST }?.firstOrNull { it.artist == mix.name && it.coverKey != null } }
         LiveCard(
-            mix.title(), if (mix.kind == MixKind.ARTIST) pluralStringResource(R.plurals.song_count, mix.songs.size, mix.songs.size) else mix.about(), mix.kind.cover, mixColors(mix),
+            mix.title(), if (mix.kind == MixKind.ARTIST) pluralStringResource(R.plurals.song_count, mix.songs.size, mix.songs.size) else mix.about(), mixPaint(mix),
             face?.let { song -> { place -> Cover(song.coverKey, song.coverColor, place, shape = CircleShape) } },
         ) { onOpen(mix.id) }
     }
 }
 
-/** Sanatçı karışımı onun kapaklarının renklerinde akar, ötekilerin renkleri kendinindir. */
+/** Sanatçı karışımı onun kapaklarının renklerinde akar, ötekilerin renkleri adından çıkar. */
 @Composable
-private fun mixColors(mix: Mix?): List<Color> {
-    if (mix == null || mix.kind != MixKind.ARTIST) return (mix?.kind?.cover ?: CoverStyle.ARTIST).colors
+private fun mixPaint(mix: Mix?): List<Color> {
+    if (mix == null || mix.kind != MixKind.ARTIST) return mix?.title().orEmpty().let { name -> remember(name) { CoverRecipe.of(name).paint() } }
     val covers = LocalCovers.current
     val list = rememberListColors(remember(mix) { mix.songs.filter { it.artist == mix.name }.mapNotNull { it.coverKey }.distinct().take(1).map(covers.small) })
     return remember(list) { listOf(list.ground, list.mesh[0], list.mesh[1], list.mesh[2]) }
 }
 
 @Composable
-private fun LiveCard(name: String, about: String, style: CoverStyle, colors: List<Color>, picture: (@Composable (Modifier) -> Unit)?, onOpen: () -> Unit) {
+private fun LiveCard(name: String, about: String, paint: List<Color>?, picture: (@Composable (Modifier) -> Unit)?, onOpen: () -> Unit) {
     val source = remember { MutableInteractionSource() }
     Column(Modifier.width(212.dp).pressScale(source).clickable(source, null, role = Role.Button, onClick = onOpen), Arrangement.spacedBy(9.dp)) {
-        LiveCover(name, style, Modifier.fillMaxWidth().snowyCard(name, 26.dp, 9.dp).aspectRatio(1f), colors, picture = picture)
+        LiveCover(name, Modifier.fillMaxWidth().snowyCard(name, 26.dp, 9.dp).aspectRatio(1f), paint, picture = picture)
         Text(about, Modifier.padding(horizontal = 2.dp), MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
@@ -147,14 +148,14 @@ fun DiscoveryShelf(discoveries: List<Discovery>, load: suspend (String) -> File?
         if (artist == null) {
             LiveCard(
                 stringResource(if (item.news) R.string.news_mix_title else R.string.discovery), stringResource(if (item.news) R.string.news_mix_about else R.string.discovery_about),
-                if (item.news) CoverStyle.GLASS else CoverStyle.CONTOUR, (if (item.news) CoverStyle.GLASS else CoverStyle.CONTOUR).colors, null,
+                null, null,
             ) { onOpen(item.id) }
         } else {
             val files by produceState(emptyList<File>(), item) { value = item.covers.take(1).mapNotNull { load(it) } }
             val list = rememberListColors(files)
             val url = item.covers.firstOrNull()
             LiveCard(
-                stringResource(R.string.artist_radio, artist), stringResource(R.string.artist_radio_about), CoverStyle.ARTIST, remember(list) { listOf(list.ground, list.mesh[0], list.mesh[1], list.mesh[2]) },
+                stringResource(R.string.artist_radio, artist), stringResource(R.string.artist_radio_about), remember(list) { listOf(list.ground, list.mesh[0], list.mesh[1], list.mesh[2]) },
                 { place -> RemoteImage(url, load, place) },
             ) { onOpen(item.id) }
         }
@@ -314,9 +315,8 @@ fun NewArtists(artists: List<CatalogList>, load: suspend (String) -> File?, onOp
 fun MixScreen(id: String, viewModel: HomeViewModel, songs: SongActions, onBack: () -> Unit, onKeep: (String, List<Long>) -> Unit) {
     val mixes by viewModel.mixes.collectAsStateWithLifecycle()
     val mix = mixes.find { it.id == id }
-    val style = mix?.kind?.cover ?: CoverStyle.ARTIST
-    val own = mixColors(mix)
-    val colors = remember(own) { if (style == CoverStyle.ARTIST) ListColors(listOf(own[1], own[2], own[3], own[0]), own[0]) else style.listColors() }
+    val own = mixPaint(mix)
+    val colors = remember(own) { readyListColors(own) }
     val list = mix?.songs.orEmpty()
     val title = mix?.title().orEmpty()
     ListTheme(colors) {
@@ -327,7 +327,7 @@ fun MixScreen(id: String, viewModel: HomeViewModel, songs: SongActions, onBack: 
                     title,
                     line = pluralStringResource(R.plurals.song_count, list.size, list.size) + " · " + durationText(list.sumOf { it.durationMs }),
                     detail = mix?.about(), colors, list.isNotEmpty(), onBack,
-                    onPlay = { songs.playInOrder(list, from) }, onShuffle = { songs.shuffle(list, from) }, cover = style, coverColors = own,
+                    onPlay = { songs.playInOrder(list, from) }, onShuffle = { songs.shuffle(list, from) }, cover = remember(title) { CoverRecipe.of(title) }, coverPaint = own,
                     extra = { RoundAction(R.drawable.ic_playlist_add, stringResource(R.string.mix_keep), list.isNotEmpty()) { onKeep(title, list.map { it.id }) } },
                 ) {}
             }

@@ -1,5 +1,7 @@
 package com.eren.muzik.ui.collection
 
+import com.eren.muzik.ui.components.LocalReadyCovers
+import com.eren.muzik.ui.components.ReadyArt
 import com.eren.muzik.ui.theme.Brand
 import com.eren.muzik.ui.theme.BrandInk
 import androidx.compose.foundation.background
@@ -21,9 +23,13 @@ import com.eren.muzik.R
 import com.eren.muzik.ui.components.Cover
 import com.eren.muzik.ui.theme.CoverShape
 
-/** Dört farklı kapak varsa ikişerli kare, yoksa ilk kapak. */
+/**
+ * Çalma listesinin kapağı: kendi seçtiği ([own]), yoksa adından çıkan hazır kapak. Hazır kapaklar kapalıysa dört farklı
+ * şarkı kapağından ikişerli kare. [large] kare hareket eder.
+ */
 @Composable
-fun Collage(covers: List<Pair<String, Int?>>, modifier: Modifier = Modifier, large: Boolean = false, shape: Shape = CoverShape) {
+fun Collage(name: String, own: Boolean, covers: List<Pair<String, Int?>>, modifier: Modifier = Modifier, large: Boolean = false, shape: Shape = CoverShape) {
+    if (!own && LocalReadyCovers.current) return ReadyArt(name, modifier, shape, moving = large)
     if (covers.size < 4) {
         Cover(covers.firstOrNull()?.first, covers.firstOrNull()?.second, modifier, large, shape)
         return
@@ -35,13 +41,4 @@ fun Collage(covers: List<Pair<String, Int?>>, modifier: Modifier = Modifier, lar
             }
         }
     }
-}
-
-/** "Beğendiklerim"in kapağı: kalp. */
-@Composable
-fun LikedCover(modifier: Modifier = Modifier, shape: Shape = CoverShape) {
-    Box(
-        modifier.clip(shape).background(Brand),
-        contentAlignment = Alignment.Center,
-    ) { Icon(painterResource(R.drawable.ic_heart_filled), null, Modifier.fillMaxSize(0.46f), tint = BrandInk) }
 }

@@ -99,7 +99,7 @@ fun NewPlaylistRow(onClick: () -> Unit) = CollectionItemRow(
 
 @Composable
 fun PlaylistItem(playlist: Playlist, onClick: () -> Unit, modifier: Modifier = Modifier) = CollectionItemRow(
-    cover = { Collage(playlist.covers.map { it.coverKey to it.coverColor }, Modifier.size(56.dp)) },
+    cover = { Collage(playlist.name, playlist.own, playlist.covers.map { it.coverKey to it.coverColor }, Modifier.size(56.dp)) },
     title = playlist.name,
     subtitle = pluralStringResource(R.plurals.song_count, playlist.count, playlist.count),
     onClick = onClick,

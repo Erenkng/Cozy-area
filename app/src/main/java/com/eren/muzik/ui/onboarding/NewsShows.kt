@@ -98,7 +98,6 @@ import com.eren.muzik.dj.DjMood
 import com.eren.muzik.radio.GenreColors
 import com.eren.muzik.ui.components.ChristmasTree
 import com.eren.muzik.ui.components.Cover
-import com.eren.muzik.ui.components.CoverStyle
 import com.eren.muzik.ui.components.Fireworks
 import com.eren.muzik.ui.components.FireworksLayer
 import com.eren.muzik.ui.components.LiveCover
@@ -149,6 +148,7 @@ internal fun Art(covers: List<SongListItem>, index: Int, modifier: Modifier, cor
 /** Yeniliğin canlı örneği. */
 @Composable
 internal fun NewsShow(item: News, covers: List<SongListItem>) = when (item) {
+    News.READY -> ForYouShow()
     News.COVER -> CoverShow()
     News.TOGETHER -> TogetherShow(covers)
     News.SCENE -> SceneShow()
@@ -559,7 +559,7 @@ private fun WinterShow() = BoxWithConstraints(Modifier.fillMaxSize().background(
 @Composable
 private fun ForYouShow() = BoxWithConstraints(Modifier.fillMaxSize()) {
     val names = listOf(
-        R.string.mix_daily to CoverStyle.SUNRISE, R.string.mix_energy to CoverStyle.RAYS, R.string.discovery to CoverStyle.CONTOUR, R.string.mix_repeat to CoverStyle.RINGS, R.string.mix_chill to CoverStyle.SILK, R.string.mix_long to CoverStyle.ROAD,
+        R.string.mix_daily, R.string.mix_energy, R.string.discovery, R.string.mix_repeat, R.string.mix_chill, R.string.mix_long,
     )
     val time = clock(36)
     val tile = maxWidth * 0.46f
@@ -571,7 +571,7 @@ private fun ForYouShow() = BoxWithConstraints(Modifier.fillMaxSize()) {
         repeat(2) { column ->
             // Üç kapak bir tur; ikinci üç birincinin aynısıdır, başa dönüş görünmez.
             Column(Modifier.wrapContentHeight(Alignment.Top, unbounded = true).graphicsLayer { val way = time.value / 36f; translationY = -(if (column == 0) way else 1f - way) * 3 * (tile + 12.dp).toPx() }, Arrangement.spacedBy(12.dp)) {
-                repeat(6) { i -> names[(i % 3) * 2 + column].let { (name, style) -> LiveCover(stringResource(name), style, Modifier.size(tile)) } }
+                repeat(6) { i -> LiveCover(stringResource(names[(i % 3) * 2 + column]), Modifier.size(tile)) }
             }
         }
     }

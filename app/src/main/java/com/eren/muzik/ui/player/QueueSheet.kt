@@ -139,7 +139,7 @@ private fun Entry(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box {
-            Cover(entry.song.coverKey, entry.song.coverColor, Modifier.size(44.dp))
+            Cover(entry.song.coverKey, entry.song.coverColor, Modifier.size(44.dp), name = entry.song.title)
             if (isCurrent) PlayingBars(isPlaying, colors.primary, Modifier.matchParentSize().clip(CoverShape))
         }
         Column(Modifier.weight(1f)) {

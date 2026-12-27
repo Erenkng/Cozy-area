@@ -1,5 +1,8 @@
 package com.eren.muzik.ui.cover
 
+import com.eren.muzik.ui.components.drawReady
+import com.eren.muzik.ui.components.paint
+import com.eren.muzik.ui.components.CoverRecipe
 import android.graphics.BlurMaskFilter
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -195,6 +198,7 @@ private fun DrawScope.drawGround(layer: Layer, covers: List<ImageBitmap>, unit: 
     drawRect(ground)
     when (CoverPattern.entries.find { it.name == layer.style } ?: CoverPattern.PLAIN) {
         CoverPattern.PLAIN -> Unit
+        CoverPattern.READY -> (CoverRecipe.restore(layer.text) ?: CoverRecipe.of(layer.text)).let { drawReady(it, it.paint()) }
         CoverPattern.BLEND -> {
             // Açı neyse geçiş köşeden köşeye uzanır.
             val angle = (layer.turn + 90f) * PI.toFloat() / 180f

@@ -121,7 +121,7 @@ internal fun ShelfSortSheet(lists: List<ShelfEntry>, sort: ShelfSort, onSort: (S
             items(order.entries, key = { it.id.toLong() }) { one ->
                 ReorderRow(order, one.id.toLong(), Color.Transparent) {
                     Row(Modifier.fillMaxWidth().padding(10.dp, 5.dp, 0.dp, 5.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-                        Collage(one.covers, Modifier.size(44.dp), false, RoundedCornerShape(9.dp))
+                        Collage(one.title, one.own, one.covers, Modifier.size(44.dp), false, RoundedCornerShape(9.dp))
                         Text(one.title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         DragHandle(order, one.id.toLong(), one.title) { _, _ -> onOwn(order.entries.map { it.id }) }
                     }
