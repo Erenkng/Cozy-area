@@ -72,11 +72,6 @@ sealed interface Page {
         override fun save() = "t:$text"
     }
 
-    /** Çalma listesinin kapağını tasarlama. */
-    data class CoverDesign(val playlistId: Long) : Page {
-        override fun save() = "k:$playlistId"
-    }
-
     data object Summary : Page {
         override fun save() = "summary"
     }
@@ -103,7 +98,6 @@ sealed interface Page {
             text.startsWith("y:") -> YouTubeList(text.drop(2))
             text.startsWith("l:") -> Chart(text.drop(2))
             text.startsWith("m:") -> Mix(text.drop(2))
-            text.startsWith("k:") -> CoverDesign(text.drop(2).toLong())
             text.startsWith("t:") -> Transfer(text.drop(2))
             text == "n:" -> Share
             text.startsWith("s:") -> SettingsPart.entries.find { it.name == text.drop(2) }?.let(::Setting) ?: Settings

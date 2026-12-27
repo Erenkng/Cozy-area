@@ -159,6 +159,12 @@ class LibraryViewModel(private val app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { container.settings.setNearShare(value) }
     }
 
+    val coverTouch: StateFlow<Boolean> = container.settings.coverTouch.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+
+    fun setCoverTouch(value: Boolean) {
+        viewModelScope.launch { container.settings.setCoverTouch(value) }
+    }
+
     fun setSwipeRows(value: Boolean) {
         viewModelScope.launch { container.settings.setSwipeRows(value) }
     }

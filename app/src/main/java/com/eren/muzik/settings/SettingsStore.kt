@@ -83,6 +83,13 @@ class SettingsStore(private val store: DataStore<Preferences>) : DjPrefs {
     }
 
     /** Şarkı satırını sağa ya da sola çekince iş yapılsın mı? */
+    /** Kapak düzenleyicide katmanı parmakla taşıma. */
+    val coverTouch: Flow<Boolean> = read(COVER_TOUCH) { it != false }
+
+    suspend fun setCoverTouch(value: Boolean) {
+        store.edit { it[COVER_TOUCH] = value }
+    }
+
     val swipeRows: Flow<Boolean> = read(SWIPE_ROWS) { it != false }
 
     suspend fun setSwipeRows(value: Boolean) {
@@ -407,6 +414,7 @@ class SettingsStore(private val store: DataStore<Preferences>) : DjPrefs {
         val MOBILE_QUALITY = stringPreferencesKey("mobile_quality")
         val SHUFFLE_MODE = stringPreferencesKey("shuffle_mode")
         val SWIPE_ROWS = booleanPreferencesKey("swipe_rows")
+        val COVER_TOUCH = booleanPreferencesKey("cover_touch")
         val LIBRARY_GRID = booleanPreferencesKey("library_grid")
         val LIBRARY_BY_NAME = booleanPreferencesKey("library_by_name")
         val TRANSLATION_METHOD = intPreferencesKey("translation_method")
@@ -434,7 +442,7 @@ class SettingsStore(private val store: DataStore<Preferences>) : DjPrefs {
 
         /** Yedeklenen ayarlar ve türleri. */
         val PORTABLE = mapOf(
-            "song_sort" to String::class, "wifi_quality" to String::class, "mobile_quality" to String::class, "shuffle_mode" to String::class, "swipe_rows" to Boolean::class,
+            "song_sort" to String::class, "wifi_quality" to String::class, "mobile_quality" to String::class, "shuffle_mode" to String::class, "swipe_rows" to Boolean::class, "cover_touch" to Boolean::class,
             "library_grid" to Boolean::class, "library_by_name" to Boolean::class, "complete_tags" to Boolean::class,
             "beat_percent_2" to Int::class, "translation_first" to Boolean::class, "translate_lyrics" to Boolean::class, "download_quality" to String::class, "download_wifi_only" to Boolean::class,
             "translation_model" to String::class, "left_handed" to Boolean::class, "find_lyrics" to Boolean::class, "lyric_line" to Boolean::class, "auto_update" to Boolean::class, "near_share" to Boolean::class,

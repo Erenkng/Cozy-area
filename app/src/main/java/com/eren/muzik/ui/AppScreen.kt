@@ -1,5 +1,7 @@
 package com.eren.muzik.ui
 
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.slideInVertically
 import com.eren.muzik.ui.dj.DjSheet
 import androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions
 import com.eren.muzik.share.WifiDirectLink
@@ -111,7 +113,7 @@ import com.eren.muzik.ui.share.meetingWave
 import com.eren.muzik.ui.share.MeetingScreen
 import com.eren.muzik.ui.share.ShareScreen
 import com.eren.muzik.ui.share.ShareViewModel
-import com.eren.muzik.ui.cover.CoverDesignScreen
+import com.eren.muzik.ui.cover.CoverStudio
 import com.eren.muzik.ui.components.rememberCoverShade
 import com.eren.muzik.ui.tablet.rememberTabletShape
 import com.eren.muzik.ui.tablet.ThumbTabs
@@ -309,6 +311,8 @@ fun AppScreen(
     var queueOpen by rememberSaveable { mutableStateOf(false) }
     var sleepOpen by rememberSaveable { mutableStateOf(false) }
     var sceneOpen by rememberSaveable { mutableStateOf(false) }
+    /** Kapağı düzenlenen çalma listesi. */
+    var studio by rememberSaveable { mutableStateOf<Long?>(null) }
     var djOpen by rememberSaveable { mutableStateOf(false) }
     // Sekmenin üstüne açılan sayfalar, en üstteki sonda; metin olarak ki ekran yeniden kurulunca kaybolmasın.
     // Her sekme kendi sayfalarını tutar: başka sekmeye gidip dönünce açık sayfa yerindedir.
@@ -747,7 +751,7 @@ fun AppScreen(
                                                     onRemoved = { id, before, title ->
                                                         tell(resources.getString(R.string.removed_from_playlist, title)) { collections.restore(id, before) }
                                                     },
-                                                    onDesign = { open(Page.CoverDesign(page.ref.id.toLong())) },
+                                                    onDesign = { studio = page.ref.id.toLong() },
                                                 )
                                             }
                                             is Page.YouTubeList -> PlaylistImportScreen(
@@ -756,7 +760,6 @@ fun AppScreen(
                                                 onShuffle = { youTube.shuffle(it, page.id) },
                                                 onDownload = { download(it); goBack() },
                                             )
-                                            is Page.CoverDesign -> CoverDesignScreen(page.playlistId, collections, ::goBack)
                                             Page.Sources -> SourcesScreen(::goBack)
                                             Page.Sound -> SoundScreen(::goBack)
                                             Page.Radio -> RadioScreen(now.song, ::goBack, onList = { open(Page.YouTubeList(it)) })
@@ -980,6 +983,13 @@ fun AppScreen(
         party?.let { NewYearShow(it) { party = null } }
         CameraLight(rememberFriendLight(friends, allMeeting, quiet || listening, together) { open(Page.Together) })
     } }
+    // Kapak düzenleyici her şeyin üstünde, bütün ekranda.
+    val coverTouch by library.coverTouch.collectAsStateWithLifecycle()
+    var lastStudio by remember { mutableStateOf(studio) }
+    LaunchedEffect(studio) { if (studio != null) lastStudio = studio }
+    AnimatedVisibility(studio != null, enter = slideInVertically(Motion.defaultSpatial()) { it / 6 } + fadeIn(Motion.fade()), exit = slideOutVertically(Motion.defaultSpatial()) { it / 6 } + fadeOut(Motion.fade())) {
+        (studio ?: lastStudio)?.let { CoverStudio(it, collections, coverTouch) { studio = null } }
+    }
     // Bitince son hali solarak kaybolur.
     var lastMeeting by remember { mutableStateOf(meeting) }
     LaunchedEffect(meeting) { if (meeting != null) lastMeeting = meeting }

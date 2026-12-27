@@ -523,14 +523,102 @@
     <string name="lyrics_timing">Sözün zamanı</string>
 
     <!-- Kapak tasarlama -->
+    <string name="pattern_blend">Geçiş</string>
+    <string name="pattern_glow">Işık</string>
+    <string name="studio_title">Kapak resmi oluştur</string>
+    <string name="studio_ground">Arka plan</string>
+    <string name="studio_image">Görüntü</string>
+    <string name="studio_text">Metin</string>
+    <string name="studio_label">Etiketler</string>
+    <string name="studio_sticker">Çıkartmalar</string>
+    <string name="studio_save">Kaydet</string>
+    <string name="studio_undo">Geri al</string>
+    <string name="studio_redo">Yinele</string>
+    <string name="studio_start">Düzenlemek için kapaktaki bir katmana dokun ya da alttan yenisini ekle.</string>
+    <string name="studio_drag">Seçili katmanı parmağınla taşı; iki parmakla büyüt, çevir.</string>
+    <string name="studio_canvas">Kapağın önizlemesi</string>
+    <string name="studio_layers">Katmanlar</string>
+    <string name="studio_hide">Katmanı gizle</string>
+    <string name="studio_show">Katmanı göster</string>
+    <string name="studio_up">Öne al</string>
+    <string name="studio_down">Arkaya al</string>
+    <string name="studio_copy">Kopyala</string>
+    <string name="studio_delete">Katmanı sil</string>
+    <string name="studio_full">En çok %1$d katman olur. Yenisi için birini sil.</string>
+    <string name="studio_words">Yazı</string>
+    <string name="studio_look">Biçim</string>
+    <string name="studio_pattern">Desen</string>
+    <string name="studio_color">Renk</string>
+    <string name="studio_pattern_color">Desenin rengi</string>
+    <string name="studio_color_at">%1$s %2$d</string>
+    <string name="studio_strength">Desenin gücü</string>
+    <string name="studio_angle">Yönü</string>
+    <string name="studio_size">Boyu</string>
+    <string name="studio_turn">Dönüşü</string>
+    <string name="studio_alpha">Görünürlüğü</string>
+    <string name="studio_x">Sağa sola</string>
+    <string name="studio_y">Yukarı aşağı</string>
+    <string name="studio_shadow">Gölge</string>
+    <string name="studio_rim">Beyaz kenar</string>
+    <string name="studio_center">Ortala</string>
+    <string name="studio_fill">Kapağı doldur</string>
+    <string name="studio_change_photo">Başka fotoğraf seç</string>
+    <string name="studio_photo_failed">Fotoğraf açılamadı.</string>
+    <string name="studio_own_label">Kendi etiketini yaz</string>
+    <string name="studio_degrees">%1$d°</string>
+    <string name="studio_leave_title">Değişiklikler silinsin mi?</string>
+    <string name="studio_leave_text">Kapağı kaydetmeden çıkıyorsun.</string>
+    <string name="studio_leave">Sil ve çık</string>
+    <string name="studio_stay">Düzenlemeye dön</string>
+    <string name="face_bold">Kalın</string>
+    <string name="face_thin">İnce</string>
+    <string name="face_serif">Kitap</string>
+    <string name="face_hand">El yazısı</string>
+    <string name="face_mono">Daktilo</string>
+    <string name="shape_plain">Köşeli</string>
+    <string name="shape_round">Yumuşak</string>
+    <string name="shape_circle">Daire</string>
+    <string name="label_filled">Dolu</string>
+    <string name="label_outline">Çerçeve</string>
+    <string name="label_ticket">Bilet</string>
+    <string-array name="studio_labels">
+        <item>Mix</item>
+        <item>Uyku</item>
+        <item>Yolculuk</item>
+        <item>Spor</item>
+        <item>Parti</item>
+        <item>Odak</item>
+        <item>Gece</item>
+        <item>Yaz</item>
+        <item>Kış</item>
+        <item>Nostalji</item>
+        <item>Favorilerim</item>
+    </string-array>
+    <string name="cover_touch">Kapağı parmakla düzenleme</string>
+    <string name="cover_touch_note">Kapak tasarlarken katmanı sürükler, iki parmakla büyütür ve çevirir. Kapalıyken aynısı kaydırıcılarla yapılır.</string>
+    <string name="sticker_heart">Kalp</string>
+    <string name="sticker_star">Yıldız</string>
+    <string name="sticker_spark">Parıltı</string>
+    <string name="sticker_bolt">Şimşek</string>
+    <string name="sticker_flame">Alev</string>
+    <string name="sticker_notes">Notalar</string>
+    <string name="sticker_headphones">Kulaklık</string>
+    <string name="sticker_record">Plak</string>
+    <string name="sticker_cassette">Kaset</string>
+    <string name="sticker_mic">Mikrofon</string>
+    <string name="sticker_bars">Ses çubukları</string>
+    <string name="sticker_play">Çal</string>
+    <string name="sticker_moon">Ay</string>
+    <string name="sticker_sun">Güneş</string>
+    <string name="sticker_cloud">Bulut</string>
+    <string name="sticker_snow">Kar tanesi</string>
+    <string name="sticker_drop">Damla</string>
+    <string name="sticker_flower">Çiçek</string>
+    <string name="sticker_crown">Taç</string>
+    <string name="sticker_planet">Gezegen</string>
+    <string name="sticker_smile">Gülen yüz</string>
+    <string name="sticker_waves">Dalgalar</string>
     <string name="design_cover">Kapağını tasarla</string>
-    <string name="design_pattern">Desen</string>
-    <string name="design_ground">Zemin</string>
-    <string name="design_accent">Desenin rengi</string>
-    <string name="design_text">Listenin adı yazsın</string>
-    <string name="design_photo">Fotoğraf seç</string>
-    <string name="design_save">Kapağı kaydet</string>
-    <string name="design_reset">Şarkıların kapaklarına dön</string>
     <string name="pattern_plain">Düz</string>
     <string name="pattern_record">Plak</string>
     <string name="pattern_arcs">Yaylar</string>
@@ -539,7 +627,6 @@
     <string name="pattern_dots">Noktalar</string>
     <string name="pattern_wave">Dalga</string>
     <string name="pattern_covers">Kapaklar</string>
-    <string name="pattern_photo">Fotoğraf</string>
 
     <!-- Ana ekran widget'ları -->
     <string name="widget_player">Şimdi çalan</string>
