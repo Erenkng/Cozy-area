@@ -1,5 +1,6 @@
 package com.eren.muzik.ui
 
+import com.eren.muzik.ui.care.AlbumTidyScreen
 import com.eren.muzik.ui.transfer.SpotifyScreen
 import com.eren.muzik.core.songAsText
 import android.content.ClipboardManager
@@ -741,6 +742,7 @@ fun AppScreen(
                                                     onSettings = { open(Page.Settings) },
                                                     onTransfer = { open(Page.Transfer("")) },
                                                     onShare = { open(Page.Share) },
+                                                    onTidy = { open(Page.Albums) },
                                                     downloads = youTube,
                                                 )
                                                 Tab.DOWNLOADS -> Unit
@@ -783,6 +785,7 @@ fun AppScreen(
                                             Page.Dj -> DjScreen(::goBack)
                                             Page.Map -> MapScreen(songs, ::goBack, onKept = { title, id -> tell(resources.getString(R.string.map_kept, title), R.string.open) { open(Page.Collection(CollectionRef(CollectionType.PLAYLIST, id.toString()))) } })
                                             Page.Twins -> TwinsScreen(care, ::goBack)
+                                            Page.Albums -> AlbumTidyScreen(care, ::goBack)
                                             Page.Share -> ShareScreen(share, ::goBack)
                                             Page.Together -> TogetherScreen(share, friends, now.song, ::goBack) { open(Page.Profile) }
                                             Page.Profile -> ProfileScreen(::goBack, onTogether = { open(Page.Together) })
@@ -819,6 +822,7 @@ fun AppScreen(
                                                 onShare = { open(Page.Share) },
                                                 onSound = { open(Page.Sound) },
                                                 onTwins = { open(Page.Twins) },
+                                                onAlbums = { open(Page.Albums) },
                                                 onSources = { open(Page.Sources) },
                                                 care = care,
                                                 onBack = ::goBack,

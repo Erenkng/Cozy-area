@@ -64,6 +64,11 @@ sealed interface Page {
     }
 
     /** Aynı şarkının kopyaları. */
+    /** Albümleri toplu düzenleme. */
+    data object Albums : Page {
+        override fun save() = "albums"
+    }
+
     data object Twins : Page {
         override fun save() = "twins"
     }
@@ -137,6 +142,7 @@ sealed interface Page {
             text == "radio" -> Radio
             text == "sources" -> Sources
             text == "twins" -> Twins
+            text == "albums" -> Albums
             text == "summary" -> Summary
             text == "spotify" -> Spotify
             text == "key" -> ApiKey

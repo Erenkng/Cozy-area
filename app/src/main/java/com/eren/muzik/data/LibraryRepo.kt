@@ -89,6 +89,20 @@ class LibraryRepo(private val dao: SongDao) : LibraryStore {
 
     override suspend fun setCovers(covers: List<CoverResult>) = dao.setCovers(covers)
 
+    override suspend fun folderAlbums() = dao.folderAlbums()
+
+    override suspend fun dropAlbums(ids: List<Long>) {
+        dao.setAlbum(ids, null, null)
+    }
+
+    /** Albümlerin şarkıları, albüm albüm ve parça sırasıyla. */
+    suspend fun albumSongs(albums: List<Long>): List<AlbumMark> = albums.chunked(500).flatMap { dao.albumSongs(it) }
+
+    /** Seçilen albümler tek albüm olur; bütün şarkılar aynı sanatçınınsa albüm de onundur. Tarama bunu geri almaz. */
+    suspend fun mergeAlbums(songs: List<AlbumMark>, name: String) = dao.setAlbum(songs.map { it.id }, name, songs.map { it.artistId }.distinct().singleOrNull())
+
+    suspend fun undoAlbums(songs: List<AlbumMark>) = dao.restoreAlbums(songs)
+
     private companion object {
         const val SHELF_SIZE = 20
         const val FORGOTTEN_MS = 30L * 24 * 60 * 60 * 1000

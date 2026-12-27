@@ -116,6 +116,10 @@ Eşit ses yüksekliği · Ekolayzır ve ses zenginleştirme · Eski MP3 çalar, 
 
 Premium’un yoksa listenin bağlantısını aynı sayfaya yapıştır; bağlantı başına en çok 100 şarkı gelir. Apple Music, Deezer ve YouTube listeleri de olur.
 
+### Müziğin telefonda dağınık mı duruyor?
+
+Farklı klasörlere inmiş, etiketi eksik MP3’ler çoğu uygulamada alakasız albümlere dönüşür. Müzik klasör adını albüm sanmaz. Kalan dağınıklığı **Kitaplık → Albümler → Düzenle** sayfasında toplarsın: albümleri işaretle, tek albüm yap, bir listede topla ya da kaldır. Dosyaların yeri değişmez.
+
 **Android 16** ya da yenisi ve 64 bit ARM işlemci gerekir. Sonraki sürümleri uygulama kendisi bulur, parmak izini ve imzasını denetleyip kurmayı önerir; istemezsen ayarlardan kapatırsın.
 
 ## Veri güvenliği

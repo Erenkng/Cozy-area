@@ -544,7 +544,7 @@
     <string-array name="news_spotify_points">
         <item>Sınırsız uzunluk|Bağlantı yapıştırınca gelen 100 şarkı sınırı burada yok.</item>
         <item>Şifresiz|İzni Spotify’ın kendi sayfasında verirsin. Uygulama yalnız okur.</item>
-        <item>Yeniden getir|Aynı adlı listenin eksikleri tamamlanır. Alttaki artı, Listeni getir.</item>
+        <item>Albümler toplandı|Klasör adından doğan sahte albümler kalkar. Ötekileri Albümler, Düzenle’den birleştir.</item>
     </string-array>
     <string name="news_touches">Uzun pil, küçük dokunuşlar.</string>
     <string name="news_touches_text">Dört dereceli pil tasarrufu ve her gün işine yarayacak on dört küçük yenilik.</string>
@@ -2460,6 +2460,23 @@
     <string name="backup_failed">Dosya açılamadı</string>
     <string name="backup_restored">%1$d şarkının izi ve %2$d liste geri geldi.</string>
     <string name="backup_missing">%1$d şarkı bu telefonda yok.</string>
+    <string name="albums_tidy">Albümleri düzenle</string>
+    <string name="albums_tidy_short">Düzenle</string>
+    <string name="albums_tidy_note">Dağınık albümleri birleştir, listeye topla ya da kaldır</string>
+    <string name="albums_tidy_about">Albümleri işaretle, sonra ne olacağını seç. Şarkılar ve dosyaları yerinde kalır, yalnız bu uygulamadaki düzen değişir.</string>
+    <string name="albums_all">Hepsi</string>
+    <string name="albums_same">Aynı adlılar</string>
+    <string name="albums_single">Tek şarkılıklar</string>
+    <string name="albums_none">Burada albüm yok.</string>
+    <string name="albums_merge">Tek albüm yap</string>
+    <string name="albums_merge_name">Albümün adı</string>
+    <string name="albums_list">Listeye topla</string>
+    <string name="albums_list_name">Listenin adı</string>
+    <string name="albums_clear">Albümden çıkar</string>
+    <plurals name="albums_done">
+        <item quantity="one">%1$d albüm düzenlendi</item>
+        <item quantity="other">%1$d albüm düzenlendi</item>
+    </plurals>
     <string name="twins_title">Kopya şarkılar</string>
     <string name="twins_note">Aynı şarkının fazladan dosyalarını bul</string>
     <string name="twins_about">En iyi kalitedeki kalır. Listelerin ve dinleme geçmişin ona geçer. Silmeden önce Android sana sorar.</string>

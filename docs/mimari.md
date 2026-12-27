@@ -614,6 +614,12 @@ Eren yirmi seçenekten on ikisini seçti (1, 2, 3, 4, 5, 7, 12, 13, 15, 16, 17, 
 - Liste içeriği `/v1/playlists/{id}/items` adresinden; şarkı `item` altında, eskisi `track`. İkisi de okunur.
 - **`TransferWork`** eşleştirme ve kaydı iki aktarma yolunun da ortak parçası yaptı; **`SpotifyImport`** seçilen listeleri sırayla getirir, sayfa kapansa da sürer, aynı adlı listenin eksiklerini tamamlar.
 
+## 0.43.0: klasör adından doğan albümler (27.12.2026)
+
+- Albüm etiketi olmayan dosyada MediaStore albüm yerine klasörün adını verir; albüm sanatçıyla birlikte tutulduğundan karışık bir klasör her sanatçı için ayrı "albüm" oluyordu. **`FolderAlbums`**: klasörde en az iki sanatçı varsa, parça numarası ve albüm sanatçısı yoksa ve dosyanın kendi albüm etiketi boşsa albüm boş kalır. Dosya okunamazsa albüme dokunulmaz. Eski kayıtlar da her taramada denetlenir; elle düzenlenen şarkı hariç.
+- **`AlbumTidyScreen`**: seçilen albümler birleşir, tek listeye toplanır ya da kalkar. Birleştirme kullanıcının seçimidir (`user_edited`), tarama ve etiket tamamlama geri almaz. Son iş geri alınabilir. Dosyalar taşınmaz, etiketleri değişmez.
+- **`ShareMeeting.greeted`**: bağlantı kurulurken basılan "Gönder" hem bağlanan işten hem düğmeden gidiyordu.
+
 ## 0.42.0: pil tasarrufu (27.12.2026)
 
 - **`BatterySaver`** (`settings/`): kapalı ve dört derece; neyin durduğu özelliklerinde yazar. `AppContainer.power` şu an geçerli olanı verir: şarjdayken, "Şarjdayken de uygula" seçilmediyse kapalıdır. Ekranlar `Power.saver`'dan okur.

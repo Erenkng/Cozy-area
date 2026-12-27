@@ -1,5 +1,6 @@
 package com.eren.muzik.share
 
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -146,6 +147,23 @@ class ShareMeetingTest {
         to.reach<ShareStep.Incoming>()
         to.answer(true)
         assertEquals(1, to.reach<ShareStep.Finished>().saved)
+    }
+
+    @Test
+    fun `tam baglanirken gonderilen teklif bir kez gider`() = runBlocking {
+        lateinit var from: ShareMeeting
+        // Adı sorulduğu an: bağlantı kuruldu, ilk iletiler daha gidiyor.
+        from = ShareMeeting(scope, link, Library(songs), folder.newFolder(), me = { from.send(listOf(ShareChoice("Yol", listOf(1)))); Peer("Ben", null) })
+        assertTrue(from.meet(invite, false, Peer("Karşı", null)))
+        val to = phone(Library(emptyMap()), host = true)
+        to.receive()
+        from.pick()
+        to.connect()
+        from.connect()
+        withTimeout(10_000) { to.state.first { it?.step is ShareStep.Finished || it?.step is ShareStep.Failed } }
+        assertEquals(1, (to.state.value!!.step as ShareStep.Finished).saved)
+        delay(300)
+        assertTrue("ikinci teklif gelmemeli", to.state.value!!.step is ShareStep.Finished)
     }
 
     @Test

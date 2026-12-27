@@ -442,3 +442,14 @@ Gerçek parmak olaylarıyla, önce eski sonra yeni kodda denendi.
 | Süresi dolan giriş yenilenir, biten izin unutulur, hata metninde anahtar görünmez | Geçti (birim test) |
 
 - Denenemedi: gerçek Spotify. Bu makineden sunucularına ve belgelerine çıkılmıyor; biçimler arama sonuçlarındaki resmi sayfalardan alındı. En olası sorun, Spotify'ın kayıt formunun `muzik-spotify://callback` adresini kabul etmemesi.
+
+## 0.43.0: dağınık albümler ve paylaşma düzeltmesi (27.12.2026)
+
+| Ölçüt | Sonuç |
+| --- | --- |
+| Karışık klasörün adı albüm olmaz; etiketli dosya ve tek sanatçılı klasör albümünü korur | Geçti (birim test) |
+| Eskiden öyle girmiş albümler sonraki taramada kalkar | Geçti (birim test) |
+| Birleştirme, listeye toplama ve geri alma | Geçti (ekran denemesi, gerçek veritabanı) |
+| Bağlanırken basılan "Gönder" bir kez gider | Geçti (birim test; düzeltmeden önce kalıyordu) |
+
+- Denenemedi: telefondaki gerçek dosyaların etiketini okuma.

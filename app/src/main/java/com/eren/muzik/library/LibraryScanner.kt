@@ -46,9 +46,13 @@ class LibraryScanner(
         // Taşınan dosya MediaStore'dan yeni adresle gelir; eski satıra bağlanır ki beğeni ve listeler kalsın.
         val orphans = gone.groupByTo(HashMap()) { it.sizeBytes to it.durationMs }
 
+        val suspects = FolderAlbums.suspects(files)
+        val changedUris = changed.mapTo(HashSet()) { it.uri }
+        val wrong = changed.filter { it.uri in suspects && !source.hasAlbum(it.uri) }.mapTo(HashSet()) { it.uri }
+
         val drafts = changed.map { file ->
             val existing = known[file.uri]?.id ?: orphans[file.sizeBytes to file.durationMs]?.removeFirstOrNull()?.id
-            file.toDraft(existing)
+            file.toDraft(existing).let { if (file.uri in wrong) it.copy(album = null) else it }
         }
         // İlk parça küçük: liste hemen dolmaya başlasın.
         var done = 0
@@ -57,6 +61,10 @@ class LibraryScanner(
             done += part.size
             emit(ScanProgress.Songs(done, drafts.size))
         }
+
+        // Eskiden klasör adıyla girmiş olanlar da toplanır.
+        val old = store.folderAlbums().filter { it.mediaUri in suspects && it.mediaUri !in changedUris && !source.hasAlbum(it.mediaUri) }
+        if (old.isNotEmpty()) store.dropAlbums(old.map { it.id })
 
         val reused = drafts.mapNotNullTo(HashSet()) { it.existingId }
         val nowMissing = gone.filter { !it.missing && it.id !in reused }
