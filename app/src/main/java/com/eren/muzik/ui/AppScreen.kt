@@ -1,5 +1,6 @@
 package com.eren.muzik.ui
 
+import com.eren.muzik.ui.transfer.SpotifyScreen
 import com.eren.muzik.core.songAsText
 import android.content.ClipboardManager
 import android.content.ClipData
@@ -785,9 +786,11 @@ fun AppScreen(
                                             Page.Share -> ShareScreen(share, ::goBack)
                                             Page.Together -> TogetherScreen(share, friends, now.song, ::goBack) { open(Page.Profile) }
                                             Page.Profile -> ProfileScreen(::goBack, onTogether = { open(Page.Together) })
+                                            Page.Spotify -> SpotifyScreen(::goBack)
                                             is Page.Transfer -> TransferScreen(
                                                 page.text, ::goBack,
                                                 onYouTube = { goBack(); openLink(it) },
+                                                onSpotify = { open(Page.Spotify) },
                                                 onDone = { id -> goBack(); open(Page.Collection(CollectionRef(CollectionType.PLAYLIST, id.toString()))) },
                                             )
                                             is Page.Chart -> ChartScreen(
@@ -969,6 +972,8 @@ fun AppScreen(
             }
             FlyingRecord(unfold, now.song)
         }
+        val spotifyAnswer by library.spotifyAnswer.collectAsStateWithLifecycle()
+        LaunchedEffect(spotifyAnswer) { if (spotifyAnswer != null && pages.lastOrNull() != Page.Spotify.save()) open(Page.Spotify) }
         val shareText = stringResource(R.string.share_title)
         val mapText = stringResource(R.string.map_title)
         val togetherText = stringResource(R.string.together_title)

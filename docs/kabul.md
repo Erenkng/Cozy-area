@@ -432,3 +432,13 @@ Gerçek parmak olaylarıyla, önce eski sonra yeni kodda denendi.
 | Uyku sayacı kendiliğinden biten şarkıları sayar, süre sayacına karışmaz | Geçti (birim test) |
 
 - Denenmedi, yalnız telefonda anlaşılır: derecelerin pile gerçek etkisi, ekranın 60 kareye inmesi, şarja takınca hareketlerin geri gelmesi, gerçek kulaklıkla çıkarıp takma, sesin yumuşak açılması, kapağın galeride görünmesi.
+
+## 0.43.0: Spotify hesabı (27.12.2026)
+
+| Ölçüt | Sonuç |
+| --- | --- |
+| İzin isteği ve dönen kod doğru biçimde; başkasının gönderdiği adres sayılmaz | Geçti (birim test, sahte sunucu) |
+| Listeler ve şarkılar sayfa sayfa, yeni ve eski biçimde okunur; izin başka siteye gitmez | Geçti (birim test, sahte sunucu) |
+| Süresi dolan giriş yenilenir, biten izin unutulur, hata metninde anahtar görünmez | Geçti (birim test) |
+
+- Denenemedi: gerçek Spotify. Bu makineden sunucularına ve belgelerine çıkılmıyor; biçimler arama sonuçlarındaki resmi sayfalardan alındı. En olası sorun, Spotify'ın kayıt formunun `muzik-spotify://callback` adresini kabul etmemesi.

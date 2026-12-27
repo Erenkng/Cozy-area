@@ -25,6 +25,9 @@ class Http(private val allowPlain: Boolean = false) {
     suspend fun post(url: String, json: String, headers: Map<String, String> = emptyMap(), limit: Int = 4_000_000): HttpResponse =
         runInterruptible(Dispatchers.IO) { request(url, headers, limit, json) }
 
+    /** Alanları `ad=değer&…` biçiminde gönderir. */
+    suspend fun postForm(url: String, form: String): HttpResponse = runInterruptible(Dispatchers.IO) { request(url, emptyMap(), 200_000, form, "application/x-www-form-urlencoded") }
+
     /** Büyük dosyayı [to] içine indirir; tam [size] bayt değilse IOException; [size] 0 ise sunucunun söylediği boya bakılır. Parmak izini döndürür. */
     suspend fun download(url: String, to: File, size: Long, algorithm: String = "SHA-256", headers: Map<String, String> = emptyMap(), onProgress: (Long) -> Unit): String = runInterruptible(Dispatchers.IO) {
         require(url.startsWith("https://") || allowPlain || isHome(URI(url).host)) { "Yalnız https" }
@@ -66,7 +69,7 @@ class Http(private val allowPlain: Boolean = false) {
         }
     }
 
-    private fun request(url: String, headers: Map<String, String>, limit: Int, json: String?): HttpResponse {
+    private fun request(url: String, headers: Map<String, String>, limit: Int, json: String?, type: String = "application/json"): HttpResponse {
         require(url.startsWith("https://") || allowPlain || isHome(URI(url).host)) { "Yalnız https" }
         val connection = URI(url).toURL().openConnection() as HttpURLConnection
         try {
@@ -78,7 +81,7 @@ class Http(private val allowPlain: Boolean = false) {
                 val body = json.encodeToByteArray()
                 connection.requestMethod = "POST"
                 connection.doOutput = true
-                connection.setRequestProperty("Content-Type", "application/json")
+                connection.setRequestProperty("Content-Type", type)
                 connection.setFixedLengthStreamingMode(body.size)
                 connection.outputStream.use { it.write(body) }
             }

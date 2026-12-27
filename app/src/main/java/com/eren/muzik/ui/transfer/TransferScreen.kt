@@ -1,5 +1,11 @@
 package com.eren.muzik.ui.transfer
 
+import androidx.compose.ui.res.painterResource
+import androidx.compose.material3.Icon
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.OpenDocument
@@ -60,7 +66,7 @@ import androidx.compose.ui.text.style.TextOverflow
  * gösterilir; kullanıcı onaylayınca kitaplıkta aynı sırayla yeni liste açılır.
  */
 @Composable
-fun TransferScreen(shared: String, onBack: () -> Unit, /** Karşılamada null: YouTube listesi uygulamanın içinde açılır. */ onYouTube: ((String) -> Unit)?, onDone: (Long) -> Unit, viewModel: TransferViewModel = viewModel()) {
+fun TransferScreen(shared: String, onBack: () -> Unit, /** Karşılamada null: YouTube listesi uygulamanın içinde açılır. */ onYouTube: ((String) -> Unit)?, /** Hesapla getirme; karşılamada null. */ onSpotify: (() -> Unit)? = null, onDone: (Long) -> Unit, viewModel: TransferViewModel = viewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var text by rememberSaveable { mutableStateOf(shared) }
     fun go() {
@@ -84,6 +90,7 @@ fun TransferScreen(shared: String, onBack: () -> Unit, /** Karşılamada null: Y
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 20.dp)) {
             item("title") { Text(stringResource(R.string.transfer_title), Modifier.padding(16.dp, 4.dp, 16.dp, 12.dp), style = MaterialTheme.typography.headlineLarge) }
             if (ready == null) {
+                if (onSpotify != null) item("spotify") { SpotifyCard(onSpotify) }
                 item("form") { Form(state, text, { text = it }, ::go, viewModel) }
             } else {
                 item("head") {
@@ -120,6 +127,19 @@ fun TransferScreen(shared: String, onBack: () -> Unit, /** Karşılamada null: Y
             ) { Text(stringResource(R.string.transfer_save), style = MaterialTheme.typography.titleMedium) }
         }
     }
+}
+
+/** Bağlantı yapıştırmadan önce: Premium'u olan hesabını bağlasın, bütün listeleri gelsin. */
+@Composable
+private fun SpotifyCard(onOpen: () -> Unit) = Row(
+    Modifier.padding(16.dp, 0.dp, 16.dp, 20.dp).fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Color.White.copy(alpha = 0.08f)).clickable(role = Role.Button, onClick = onOpen).padding(18.dp, 16.dp),
+    Arrangement.spacedBy(14.dp), Alignment.CenterVertically,
+) {
+    Column(Modifier.weight(1f), Arrangement.spacedBy(3.dp)) {
+        Text(stringResource(R.string.spotify_card), style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.spotify_card_note), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+    }
+    Icon(painterResource(R.drawable.ic_forward), null, Modifier.size(20.dp))
 }
 
 @Composable

@@ -92,6 +92,11 @@ sealed interface Page {
         override fun save() = "t:$text"
     }
 
+    /** Spotify hesabından listeler. */
+    data object Spotify : Page {
+        override fun save() = "spotify"
+    }
+
     data object Summary : Page {
         override fun save() = "summary"
     }
@@ -133,6 +138,7 @@ sealed interface Page {
             text == "sources" -> Sources
             text == "twins" -> Twins
             text == "summary" -> Summary
+            text == "spotify" -> Spotify
             text == "key" -> ApiKey
             text == "deepl" -> DeepL
             text == "engine" -> EngineTest

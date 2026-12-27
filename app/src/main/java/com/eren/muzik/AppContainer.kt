@@ -1,5 +1,8 @@
 package com.eren.muzik
 
+import com.eren.muzik.stream.TransferWork
+import com.eren.muzik.stream.SpotifyImport
+import com.eren.muzik.transfer.SpotifyAccount
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flatMapLatest
 import com.eren.muzik.ui.motion.chargingFlow
@@ -320,6 +323,12 @@ class AppContainer(private val context: Context) {
     val deepL by lazy { DeepL(http, { deepLKeys.get() }, clock::wallMs) }
     val followedArtists by lazy { database.followedArtistDao() }
     val playlistReader by lazy { PlaylistReader(http, deezer) }
+    val transferWork by lazy { TransferWork(libraryRepo, catalogRepo, onlineSongs, collectionRepo) }
+    val spotify by lazy { SpotifyAccount(http, KeystoreApiKeyStore(context, "spotify-kimlik"), KeystoreApiKeyStore(context, "spotify-izin"), KeystoreApiKeyStore(context, "spotify-bekleyen"), clock::wallMs) }
+    val spotifyImport by lazy { SpotifyImport(spotify, { transferWork }, collectionRepo, appScope) }
+
+    /** Tarayıcıdan dönen Spotify izni; sonucu Spotify sayfası gösterir. */
+    val spotifyAnswer = MutableStateFlow<String?>(null)
     val onlineSongs by lazy { OnlineSongs(libraryRepo, coverStore, thumbnails, http, deezer, clock, ::saving) { songTagger.coverUrl(it) } }
 
     val ytDlpRunner: YtDlpRunner by lazy { AndroidYtDlpRunner(context, appScope) }

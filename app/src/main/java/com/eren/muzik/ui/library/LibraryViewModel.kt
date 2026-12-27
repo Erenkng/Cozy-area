@@ -167,6 +167,9 @@ class LibraryViewModel(private val app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { container.settings.setSleepMelts(value) }
     }
 
+    /** Tarayıcıdan dönen Spotify izni bekliyor: sayfası açılsın. */
+    val spotifyAnswer: StateFlow<String?> = container.spotifyAnswer
+
     val plugResumes: StateFlow<Boolean> = container.settings.plugResumes.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
     val totalTime: StateFlow<Boolean> = container.settings.totalTime.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 

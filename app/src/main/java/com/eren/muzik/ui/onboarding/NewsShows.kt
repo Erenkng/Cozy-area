@@ -157,6 +157,7 @@ internal fun Art(covers: List<SongListItem>, index: Int, modifier: Modifier, cor
 /** Yeniliğin canlı örneği. */
 @Composable
 internal fun NewsShow(item: News, covers: List<SongListItem>) = when (item) {
+    News.SPOTIFY -> ListsShow()
     News.TOUCHES -> BatteryShow()
     News.LIST_MIX -> ListMixShow()
     News.BASS -> BassShow()
@@ -245,6 +246,40 @@ private fun SceneShow() = BoxWithConstraints(Modifier.fillMaxSize()) {
             }
         }
         Text(stringResource(scenes[on].label), Modifier.padding(top = 10.dp), Color.White, style = MaterialTheme.typography.titleLarge)
+    }
+}
+
+/** Listeler sağdan birer birer gelir, yerine oturunca onaylanır. */
+@Composable
+private fun ListsShow() {
+    val time = clock(8)
+    Canvas(Modifier.fillMaxSize()) {
+        val t = time.value % 8f
+        val high = 62.dp.toPx()
+        val gap = 12.dp.toPx()
+        val wide = minOf(size.width - 72.dp.toPx(), 320.dp.toPx())
+        val left = (size.width - wide) / 2
+        val top = size.height * 0.31f - (4 * high + 3 * gap) / 2
+        val out = ((t - 7.2f) / 0.8f).coerceIn(0f, 1f)
+        repeat(4) { i ->
+            val come = ((t - 0.25f - i * 0.55f) / 0.75f).coerceIn(0f, 1f).let { 1 - (1 - it) * (1 - it) * (1 - it) }
+            if (come == 0f) return@repeat
+            val x = left + (1 - come) * size.width * 0.9f - out * out * size.width
+            val y = top + i * (high + gap)
+            val color = Color(COLORS[(i * 2 + 1) % COLORS.size])
+            drawRoundRect(Color.White, Offset(x, y), Size(wide, high), CornerRadius(18.dp.toPx()), alpha = 0.09f)
+            val cover = high - 16.dp.toPx()
+            drawRoundRect(Brush.linearGradient(listOf(color, color.copy(alpha = 0.45f)), Offset(x, y), Offset(x + high, y + high)), Offset(x + 8.dp.toPx(), y + 8.dp.toPx()), Size(cover, cover), CornerRadius(11.dp.toPx()))
+            drawRoundRect(Color.White, Offset(x + high + 6.dp.toPx(), y + high * 0.30f), Size(wide * (0.34f + 0.08f * (i % 3)), 9.dp.toPx()), CornerRadius(5.dp.toPx()), alpha = 0.85f)
+            drawRoundRect(Color.White, Offset(x + high + 6.dp.toPx(), y + high * 0.58f), Size(wide * (0.22f + 0.05f * ((i + 1) % 3)), 7.dp.toPx()), CornerRadius(4.dp.toPx()), alpha = 0.32f)
+            val done = ((t - 1.3f - i * 0.55f) / 0.4f).coerceIn(0f, 1f)
+            val at = Offset(x + wide - 28.dp.toPx(), y + high / 2)
+            drawCircle(Color(0xFF7BE0A4), 13.dp.toPx() * done, at, alpha = done)
+            if (done > 0.4f) drawPath(
+                Path().apply { moveTo(at.x - 5.5.dp.toPx(), at.y + 0.3.dp.toPx()); lineTo(at.x - 1.5.dp.toPx(), at.y + 4.2.dp.toPx()); lineTo(at.x + 6.dp.toPx(), at.y - 4.2.dp.toPx()) },
+                Color(0xFF0E2418), style = Stroke(2.6.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round, join = StrokeJoin.Round),
+            )
+        }
     }
 }
 

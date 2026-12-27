@@ -110,6 +110,12 @@ Eşit ses yüksekliği · Ekolayzır ve ses zenginleştirme · Eski MP3 çalar, 
 2. Dosyayı aç, Android’in sorduğu “bu kaynaktan kur” iznini ver.
 3. Müzik iznini ver. Şarkıların kendiliğinden bulunur.
 
+### Spotify’dan mı geliyorsun?
+
+**Spotify Premium’un varsa hesabını bağla.** Kitaplık → **+** → **Listeni getir** → **Spotify Premium’un var mı?** Beğendiklerin ve bütün listelerin tek seferde gelir. Bir kez, birkaç dakikalık bir kurulumu var; uygulama adım adım gösterir. Şifreni uygulamaya yazmazsın, izni Spotify’ın kendi sayfasında verirsin ve uygulama yalnız listelerini okur.
+
+Premium’un yoksa listenin bağlantısını aynı sayfaya yapıştır; bağlantı başına en çok 100 şarkı gelir. Apple Music, Deezer ve YouTube listeleri de olur.
+
 **Android 16** ya da yenisi ve 64 bit ARM işlemci gerekir. Sonraki sürümleri uygulama kendisi bulur, parmak izini ve imzasını denetleyip kurmayı önerir; istemezsen ayarlardan kapatırsın.
 
 ## Veri güvenliği
@@ -125,6 +131,7 @@ Reklam, analitik ve hata servisi yok. İstatistiklerin ve dinleme geçmişin tel
 | Çevrimiçi çalma, indirme | YouTube, Internet Archive ya da eklediğin kaynak | Seçilen şarkı |
 | Çeviri dilini telefona indirme | Google | Dilin adı |
 | DeepL ile çeviri (istersen) | DeepL | Şarkının sözü |
+| Spotify hesabını bağlarsan | Spotify | Verdiğin okuma izni ve seçtiğin listelerin adresi |
 | Güncelleme denetimi | GitHub | Kişisel hiçbir şey |
 
 Sunucular, her internet bağlantısında olduğu gibi IP adresini görür.

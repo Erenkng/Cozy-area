@@ -539,6 +539,13 @@
     <string name="ready_line_force">Çizginin gücü</string>
     <string name="ready_speck_force">Parçacığın gücü</string>
     <string name="ready_hue">Renk tonu</string>
+    <string name="news_spotify">Spotify listelerin artık burada.</string>
+    <string name="news_spotify_text">Spotify Premium’un varsa hesabını bağla; beğendiklerin ve bütün listelerin tek seferde gelsin.</string>
+    <string-array name="news_spotify_points">
+        <item>Sınırsız uzunluk|Bağlantı yapıştırınca gelen 100 şarkı sınırı burada yok.</item>
+        <item>Şifresiz|İzni Spotify’ın kendi sayfasında verirsin. Uygulama yalnız okur.</item>
+        <item>Yeniden getir|Aynı adlı listenin eksikleri tamamlanır. Kitaplık, artı, Listeni getir.</item>
+    </string-array>
     <string name="news_touches">Uzun pil, küçük dokunuşlar.</string>
     <string name="news_touches_text">Dört dereceli pil tasarrufu ve her gün işine yarayacak on dört küçük yenilik.</string>
     <string-array name="news_touches_points">
@@ -2553,6 +2560,42 @@
     <string name="update_offline">Bakılamadı. İnternet bağlantını kontrol et.</string>
     <string name="update_failed">İnen dosya doğrulanamadı, kurulmadı.</string>
     <string name="update_allow">Android önce Müzik’in uygulama kurmasına izin vermeni istiyor. Açılan sayfada izni aç ve geri dön; kurulum kendiliğinden başlar.</string>
+    <string name="spotify_title">Spotify’dan getir</string>
+    <string name="spotify_card">Spotify Premium’un var mı?</string>
+    <string name="spotify_card_note">Hesabını bağla, beğendiklerin ve bütün listelerin tek seferde gelsin. 100 şarkı sınırı yok.</string>
+    <string name="spotify_liked">Beğenilen Şarkılar</string>
+    <string name="spotify_intro">Spotify Premium’un varsa hesabını bir kez bağla. Şifreni buraya yazmazsın; Spotify’ın kendi sayfasında izin verirsin. Uygulama yalnız listelerini okur, Spotify’da hiçbir şeyi değiştirmez.</string>
+    <string name="spotify_step_1">Spotify’ın geliştirici sayfasını aç, kendi hesabınla gir ve “Create app”e dokun. Ücretsizdir.</string>
+    <string name="spotify_step_2">Ad ve açıklamaya istediğini yaz. “Redirect URIs” kutusuna %1$s yapıştırıp “Add” de. “Web API”yi işaretle, kaydet.</string>
+    <string name="spotify_step_3">Açılan sayfadaki “Client ID”yi kopyala, buraya yapıştır. “Client secret” gerekmez, onu kimseye verme.</string>
+    <string name="spotify_copy">Adresi kopyala</string>
+    <string name="spotify_field">Client ID</string>
+    <string name="spotify_connect">Spotify’a bağlan</string>
+    <string name="spotify_busy">Bağlanıyor</string>
+    <string name="spotify_privacy">Bağlantı bu telefonda şifreli saklanır, yedeğe girmez. Spotify izni altı ayda bir yeniden ister. Spotify şarkıların sesini vermez: telefonunda olanlar eşleşir, ötekiler internetten çalar.</string>
+    <string name="spotify_choose">Hangi listeler gelsin? Aynı adlı listen varsa eksikleri tamamlanır.</string>
+    <string name="spotify_all">Hepsini seç</string>
+    <string name="spotify_none">Seçimi kaldır</string>
+    <string name="spotify_fetch_none">Liste seç</string>
+    <plurals name="spotify_fetch">
+        <item quantity="one">%1$d listeyi getir</item>
+        <item quantity="other">%1$d listeyi getir</item>
+    </plurals>
+    <string name="spotify_again">Yeniden dene</string>
+    <string name="spotify_forget">Spotify bağlantısını kaldır</string>
+    <string name="spotify_at">Liste %1$d / %2$d</string>
+    <string name="spotify_stay">Bu sayfadan çıkabilirsin ama uygulama açık kalsın. Bin şarkı birkaç dakika sürer.</string>
+    <string name="spotify_stop">Durdur</string>
+    <plurals name="spotify_done">
+        <item quantity="one">%1$d liste geldi</item>
+        <item quantity="other">%1$d liste geldi</item>
+    </plurals>
+    <string name="spotify_refused">Spotify şunların şarkılarını vermedi: %1$s. Başkasının listesiyse bağlantısını “Listeni getir” sayfasına yapıştır.</string>
+    <string name="spotify_bad_id">Spotify bu Client ID’yi kabul etmedi. Kimliği ve 2. adımdaki dönüş adresini denetle.</string>
+    <string name="spotify_refused_all">İzin verilmedi. İstersen yeniden dene.</string>
+    <string name="spotify_expired">İznin süresi doldu. Yeniden bağlan; Client ID duruyor.</string>
+    <string name="spotify_forbidden">Spotify izin vermedi. Kaydı açan hesabın Premium olduğundan ve aynı hesapla girdiğinden emin ol.</string>
+    <string name="spotify_wait">Spotify şu an çok istek aldı. Birkaç dakika sonra yeniden dene.</string>
     <string name="transfer_title">Listeni getir</string>
     <string name="transfer_short">Listeni getir</string>
     <string name="transfer_about">Başka bir uygulamadaki listenin paylaşım bağlantısını yapıştır. Liste herkese açık olmalı.</string>
