@@ -329,9 +329,10 @@ Gerçek parmak olaylarıyla, önce eski sonra yeni kodda denendi.
 
 | Ölçüt | Önce | Sonra |
 | --- | --- | --- |
-| Düğmeyle geçişin ortasında kapağı sola çekince sıradaki çalar | Kaldı | Geçti |
-| Yolda tutulan kapak elde durur, bırakınca çalan şarkının kapağı kalır | Kaldı | Geçti |
-| Sistem hareketi alınca satır sıraya eklemez, sıralama taşımaz | Kaldı | Geçti |
+| Düğmeyle geçişin ortasında kapağı sola çekince sıradaki çalar | Kaldı (bir şarkı atlıyordu) | Geçti |
+| Yolda tutulan kapak elde durur, bırakınca çalan şarkının kapağı kalır | Geçti | Geçti |
+| Sistem hareketi alınca satır sıraya eklemez, sıralama taşımaz, şarkı değişmez | Kaldı | Geçti |
+| Menü kartında çift dokunuş işi bir kez yapar | Kaldı | Geçti |
 | Süre çizgisinin üstünden aşağı çekince oynatıcı kapanır, şarkı sarılmaz | Kaldı | Geçti |
 | Parmak sözlerin üstünde 7 saniye dururken liste kaçmaz | Kaldı | Geçti |
 | Menüden seçip hemen dışarı dokununca seçilen iş yapılır | Kaldı | Geçti |

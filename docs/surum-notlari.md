@@ -1,6 +1,6 @@
 Android 16 ya da yenisi, 64 bit ARM telefon ve tablet için.
 
-- **Düzeltme (0.35.2):** bütün dokunma ve kaydırma hareketleri denetlendi. Düğmeyle geçişin hemen ardından kapağı çekmek, yolda tutulan kapak, süre çizgisinin üstünden aşağı çekmek, sözleri uzun süre tutmak ve menüden seçip hemen dışarı dokunmak artık doğru çalışır.
+- **Düzeltme (0.35.2):** bütün dokunma ve kaydırma hareketleri denetlendi. Düğmeyle geçişin hemen ardından kapağı çekmek, süre çizgisinin üstünden aşağı çekmek, sözleri uzun süre tutmak ve menüde çift dokunmak ya da seçip hemen dışarı dokunmak artık doğru çalışır.
 - **Hareketleri kapatma:** çift dokunup atlama, kapağı kaydırma ve oynatıcıyı çekme ayarlardan kapanır.
 - **Bu satırın çevirisini düzelt:** basılı tutmadan, söz ayarlarından da.
 - **Düzeltme (0.35.1):** şarkılar karışırken sesin bir an donması giderildi.
