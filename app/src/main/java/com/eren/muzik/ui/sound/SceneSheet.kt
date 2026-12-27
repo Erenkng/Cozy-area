@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -96,7 +96,7 @@ internal fun SceneChoice(tuning: SceneTuning, onChange: (SceneTuning) -> Unit) =
                 val lit by animateFloatAsState(if (on) 1f else 0f, Motion.defaultEffects(), label = "efekt")
                 Column(
                     Modifier.weight(1f).clip(RoundedCornerShape(22.dp)).drawBehind { drawRect(lerp(Color.White.copy(alpha = 0.10f), Color.White, lit)) }
-                        .selectable(on, role = Role.RadioButton) { haptics.click(); onChange(tuning.copy(scene = scene)) }.heightIn(min = 96.dp).padding(8.dp, 12.dp),
+                        .selectable(on, role = Role.RadioButton) { haptics.click(); onChange(tuning.copy(scene = scene)) }.height(108.dp).padding(6.dp, 10.dp),
                     Arrangement.spacedBy(8.dp, Alignment.CenterVertically), Alignment.CenterHorizontally,
                 ) {
                     val ink = lerp(Color.White, BrandInk, lit)
