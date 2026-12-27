@@ -13,7 +13,11 @@ import kotlin.math.roundToInt
 class SceneProcessor : BaseAudioProcessor() {
     @Volatile var tuning = SceneTuning()
 
+    /** Uykuya dalarken 0'dan 1'e çıkar. */
+    @Volatile var melt = 0f
+
     private var flow: SceneFlow? = null
+    private var dusk: SleepMelt? = null
     private var frame = DoubleArray(2)
 
     override fun onConfigure(inputAudioFormat: AudioProcessor.AudioFormat): AudioProcessor.AudioFormat =
@@ -25,14 +29,17 @@ class SceneProcessor : BaseAudioProcessor() {
         val out = replaceOutputBuffer(size)
         val channels = inputAudioFormat.channelCount
         val flow = flow ?: SceneFlow(inputAudioFormat.sampleRate, channels).also { flow = it }
-        if (flow.idle(tuning)) {
+        val dusk = (dusk ?: if (melt > 0f) SleepMelt(inputAudioFormat.sampleRate, channels).also { dusk = it } else null)?.also { it.depth = melt }
+        val still = flow.idle(tuning)
+        if (still && dusk?.idle != false) {
             out.put(inputBuffer)
             out.flip()
             return
         }
         while (inputBuffer.remaining() >= 2 * channels) {
             for (channel in 0 until channels) frame[channel] = inputBuffer.short.toDouble()
-            flow.pass(frame)
+            if (!still) flow.pass(frame)
+            dusk?.takeUnless { it.idle }?.pass(frame)
             for (channel in 0 until channels) out.putShort(frame[channel].roundToInt().coerceIn(-32_768, 32_767).toShort())
         }
         inputBuffer.position(inputBuffer.limit())
@@ -41,9 +48,11 @@ class SceneProcessor : BaseAudioProcessor() {
 
     override fun onFlush(streamMetadata: AudioProcessor.StreamMetadata) {
         flow = null
+        dusk = null
     }
 
     override fun onReset() {
         flow = null
+        dusk = null
     }
 }

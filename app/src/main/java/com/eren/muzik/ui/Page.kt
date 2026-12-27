@@ -44,6 +44,11 @@ sealed interface Page {
         override fun save() = "radio"
     }
 
+    /** Bası hissetmenin ayarı. */
+    data object Bass : Page {
+        override fun save() = "bass"
+    }
+
     data object Sound : Page {
         override fun save() = "sound"
     }
@@ -111,6 +116,7 @@ sealed interface Page {
             text == "together" -> Together
             text == "profile" -> Profile
             text == "sound" -> Sound
+            text == "bass" -> Bass
             text == "radio" -> Radio
             text == "sources" -> Sources
             text == "twins" -> Twins

@@ -51,6 +51,7 @@ com.eren.muzik
 ├─ catalog/    DeezerCatalog, AppleCharts, CatalogRepo (hazır listeler ve arama)
 ├─ stream/     AudioResolver, OnlineDataSource, PlaybackSources, OnlineSongs, VideoLocator, VideoMatcher, YouTubeSearch (çevrimiçi çalma)
 ├─ radio/      Radio, RadioPick, RadioLibrary (YouTube ile bitmeyen mix)
+├─ haptics/    BassHaptics, MotorProbe, KickLoop (bası titreşimle hissettirme)
 ├─ map/        SongMap, MapRoute (müzik haritasının hesabı)
 ├─ car/        CarLibrary, CarArt, CarId (Android Auto ekranı)
 ├─ net/        Http (yalnız GET, günlüksüz), Json
@@ -604,6 +605,13 @@ Eren yirmi seçenekten on ikisini seçti (1, 2, 3, 4, 5, 7, 12, 13, 15, 16, 17, 
 - Ayarlardaki dil adları ve sayımı arka planda hazırlanır.
 - **Sayfalar sekme başına tutulur** (`PageStacks`); aynı sekmeye yeniden basmak yığını boşaltır.
 - **Sayfa geçişi:** yeni sayfa kurulduktan iki kare sonra kayar; kayan sayfa `CompositingStrategy.Offscreen` ile tek resimdir, alttaki sayfanın bulanıklığı bir kez alınan küçük resimdir. Sayfa renkleri (`rememberListColors`) saklanır ve ilk gelişte akmadan yerine oturur. `rememberCoverShade` ve gezinmenin rengi çizerken okunur; şarkı değişince ekran yeniden kurulmaz.
+
+## 0.40.0: bası hisset, uyku erimesi (27.12.2026)
+
+- **`haptics/`**: `BassHaptics` vuruşu `BeatMeter`'dan alır. Ses hoparlöre gitmeden ölçüldüğü için vuruşun duyulacağı an önceden bellidir; titreşim motorun gecikmesi kadar erken verilir. 45 ms'den çok gecikmiş vuruş hiç titretilmez.
+- **Ayar** (`BassScreen`): `MotorProbe` telefonun kendi titremesini ivme ölçerle dinler (izin gerekmez), `FeelSearch` elin sınırını altı soruda bulur, `KickLoop` davulu müzikle aynı çıkış saatinden zamanlar ki burada bulunan kayma müzikte de geçerli olsun. Kayma çıkış türüne göre ayrı saklanır (`Outlet`).
+- Yeni izin: `VIBRATE` (sorulmaz). Titreşim `USAGE_MEDIA` ile verilir.
+- **`SleepMelt`** ses zincirinin sonunda, ses efektlerinden sonra. Süreyi değiştirmez; yalnız perde yüzde sekiz iner, tizler kapanır, yankı artar. Derinlik sıfırken örnekler aynen geçer. Yankıya bas girmez, tarak süzgeçlerde birikip gürlüyordu.
 
 ## 0.39.0: müzik haritası (27.12.2026)
 

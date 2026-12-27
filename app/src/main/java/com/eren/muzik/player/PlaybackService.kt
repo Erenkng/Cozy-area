@@ -1,5 +1,12 @@
 package com.eren.muzik.player
 
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.coroutineScope
+import com.eren.muzik.haptics.outlet
+import com.eren.muzik.haptics.PhoneShaker
+import com.eren.muzik.haptics.Outlet
+import com.eren.muzik.haptics.BassHaptics
 import com.eren.muzik.mix.MixMode
 import com.eren.muzik.together.Head
 import com.eren.muzik.radio.RadioSeed
@@ -157,6 +164,7 @@ class PlaybackService : MediaLibraryService() {
         findAhead()
         watchLiked()
         watchSleepTimer()
+        watchBass()
         watchDj()
         watchOnlineSong()
         watchWidget()
@@ -402,17 +410,48 @@ class PlaybackService : MediaLibraryService() {
             .collectLatest { (song, playing) -> container.showWidget(song, playing) }
     }
 
+    /** Bas vuruşları titreşir; yalnız çalarken ve ayarı açıkken. */
+    private fun watchBass() = scope.launch {
+        val shaker = PhoneShaker(this@PlaybackService)
+        if (!shaker.works) return@launch
+        val tuning = container.settings.bass.stateIn(scope)
+        // Ses çıkışı sorgusu ucuz değil; saniyede bir yeter.
+        var place = Outlet.PHONE
+        combine(tuning.map { it.on }.distinctUntilChanged(), container.playing) { on, playing -> on && playing }.distinctUntilChanged().collectLatest { on ->
+            if (!on) return@collectLatest
+            coroutineScope {
+                launch { while (true) { place = outlet(this@PlaybackService); delay(1_000) } }
+                withContext(Dispatchers.Default) { BassHaptics(container.beatMeter, shaker, container.clock).run({ tuning.value }, { place }) }
+            }
+        }
+    }
+
     private fun watchSleepTimer() = scope.launch {
+        // Erimenin denenmesi sayaçtan bağımsızdır.
+        launch {
+            container.sleepTimer.preview.collectLatest { since ->
+                if (since == null) return@collectLatest
+                while (container.clock.elapsedMs() - since < SleepCurve.PREVIEW_MS) {
+                    scene.melt = container.sleepTimer.depth()
+                    delay(100)
+                }
+                container.sleepTimer.endPreview()
+                scene.melt = container.sleepTimer.depth()
+            }
+        }
         val timer = container.sleepTimer
         timer.plan.collectLatest { plan ->
             player.pauseAtEndOfMediaItems = plan == SleepPlan.EndOfSong
             sleepVolume = 1f
+            if (timer.preview.value == null) scene.melt = 0f
             if (plan !is SleepPlan.At) return@collectLatest
             while (checkNotNull(timer.remainingMs()) > 0) {
                 sleepVolume = timer.volume()
+                if (plan.meltMs > 0) scene.melt = timer.depth()
                 delay(200)
             }
             player.pause()
+            scene.melt = 0f
             // Sesi geri aç ki sonraki çalma sessiz başlamasın.
             sleepVolume = 1f
             timer.cancel()

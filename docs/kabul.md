@@ -396,3 +396,13 @@ Gerçek parmak olaylarıyla, önce eski sonra yeni kodda denendi.
 | İnternet gerekmez | Geçti (paket ağa bağlı değil) |
 
 - Denenmedi: gerçek telefonda akıcılık ve parmak hissi, kullanıcının kendi kitaplığında bölgelerin kulağa uyması.
+
+## 0.40.0: bası hisset, uyku erimesi (27.12.2026)
+
+| Ölçüt | Sonuç |
+| --- | --- |
+| Titreşim, vuruşun duyulduğu ana motorun gecikmesi kadar önce verilir; sarınca susup kalmaz; çıkışların ayarı karışmaz | Geçti (birim test) |
+| Motorun gecikmesi gürültülü ölçümden 14 ms içinde bulunur; ölçülemeyince uydurmaz | Geçti (birim test, yapay veri) |
+| Erime kapalıyken ses aynen geçer; açıkken taşmaz, çıtlamaz; iptal edince geri gelir | Geçti (birim test) |
+
+- Denenmedi, yalnız telefonda anlaşılır: titreşimin eldeki hissi ve sesle eşliği, ivme ölçerle ölçüm, ekran kapalıyken titreşim, pil, erimenin kulağa gelişi.

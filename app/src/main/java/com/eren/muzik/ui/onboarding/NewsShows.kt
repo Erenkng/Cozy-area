@@ -148,6 +148,7 @@ internal fun Art(covers: List<SongListItem>, index: Int, modifier: Modifier, cor
 /** Yeniliğin canlı örneği. */
 @Composable
 internal fun NewsShow(item: News, covers: List<SongListItem>) = when (item) {
+    News.BASS -> BassShow()
     News.MAP -> MapShow()
     News.READY -> ForYouShow()
     News.COVER -> CoverShow()
@@ -233,6 +234,27 @@ private fun SceneShow() = BoxWithConstraints(Modifier.fillMaxSize()) {
             }
         }
         Text(stringResource(scenes[on].label), Modifier.padding(top = 10.dp), Color.White, style = MaterialTheme.typography.titleLarge)
+    }
+}
+
+/** Telefon her bas vuruşta titrer, çevresine halkalar yayılır. */
+@Composable
+private fun BassShow() {
+    val time = clock(4)
+    Canvas(Modifier.fillMaxSize()) {
+        val beat = time.value % 0.8f / 0.8f
+        val hit = kotlin.math.exp(-beat * 6f)
+        val middle = Offset(size.width / 2 + sin(beat * 90f) * 5.dp.toPx() * hit, size.height * 0.29f)
+        repeat(3) { i ->
+            val part = (beat + i) / 3f
+            drawCircle(Color(0xFFFF9F6B), 70.dp.toPx() + 130.dp.toPx() * part, middle, alpha = 0.5f * (1 - part), style = androidx.compose.ui.graphics.drawscope.Stroke((5f * (1 - part) + 1f).dp.toPx()))
+        }
+        val body = Size(86.dp.toPx(), 172.dp.toPx())
+        drawRoundRect(Color(0xFF2A2A30), Offset(middle.x - body.width / 2, middle.y - body.height / 2), body, CornerRadius(20.dp.toPx()))
+        repeat(5) { i ->
+            val high = (16 + 44 * hit * (1f - 0.22f * kotlin.math.abs(i - 2))).dp.toPx()
+            drawRoundRect(Color(0xFFFF9F6B), Offset(middle.x + (i - 2) * 13.dp.toPx() - 3.5.dp.toPx(), middle.y - high / 2), Size(7.dp.toPx(), high), CornerRadius(4.dp.toPx()))
+        }
     }
 }
 

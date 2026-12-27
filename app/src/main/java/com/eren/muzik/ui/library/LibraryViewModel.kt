@@ -165,6 +165,12 @@ class LibraryViewModel(private val app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { container.settings.setReadyCovers(value) }
     }
 
+    val sleepMelts: StateFlow<Boolean> = container.settings.sleepMelts.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+
+    fun setSleepMelts(value: Boolean) {
+        viewModelScope.launch { container.settings.setSleepMelts(value) }
+    }
+
     val mapTouch: StateFlow<Boolean> = container.settings.mapTouch.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
 
     fun setMapTouch(value: Boolean) {

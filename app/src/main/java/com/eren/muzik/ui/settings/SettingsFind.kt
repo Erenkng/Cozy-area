@@ -39,7 +39,7 @@ internal object SettingsFind {
         SettingEntry(R.string.profile_title, R.string.profile_detail, null, SettingEntry.Extra.PROFILE),
         SettingEntry(R.string.scene_title, R.string.scene_about, null, SettingEntry.Extra.SOUND),
         SettingEntry(R.string.mix_title, R.string.mix_note, null, SettingEntry.Extra.SOUND), SettingEntry(R.string.speed_title, R.string.speed_note, null, SettingEntry.Extra.SOUND),
-        SettingEntry(R.string.level_now, R.string.sound_note, null, SettingEntry.Extra.SOUND),
+        SettingEntry(R.string.level_now, R.string.sound_note, null, SettingEntry.Extra.SOUND), SettingEntry(R.string.bass_title, R.string.bass_note, null, SettingEntry.Extra.SOUND),
     ) + WinterItem.entries.map { SettingEntry(it.label, it.note, SettingsPart.WINTER) }
 
     /** Yazılan her sözcük geçmeli; adında geçen, yalnız açıklamasında geçenden önce gelir. */

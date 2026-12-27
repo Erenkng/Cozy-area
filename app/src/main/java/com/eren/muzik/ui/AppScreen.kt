@@ -1,5 +1,6 @@
 package com.eren.muzik.ui
 
+import com.eren.muzik.ui.sound.BassScreen
 import com.eren.muzik.ui.map.MapScreen
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.slideInVertically
@@ -469,6 +470,7 @@ fun AppScreen(
     val scene by library.scene.collectAsStateWithLifecycle()
     val pullPlayer by library.pullPlayer.collectAsStateWithLifecycle()
     val swipeRows by library.swipeRows.collectAsStateWithLifecycle()
+    val sleepMelts by library.sleepMelts.collectAsStateWithLifecycle()
     var barHeight by remember { mutableIntStateOf(0) }
     var held by remember { mutableStateOf<Held?>(null) }
     val depth = remember { Depth() }
@@ -762,7 +764,8 @@ fun AppScreen(
                                                 onDownload = { download(it); goBack() },
                                             )
                                             Page.Sources -> SourcesScreen(::goBack)
-                                            Page.Sound -> SoundScreen(::goBack)
+                                            Page.Sound -> SoundScreen(::goBack, onBass = { open(Page.Bass) })
+                                            Page.Bass -> BassScreen(::goBack)
                                             Page.Radio -> RadioScreen(now.song, ::goBack, onList = { open(Page.YouTubeList(it)) })
                                             Page.Dj -> DjScreen(::goBack)
                                             Page.Map -> MapScreen(songs, ::goBack, onKept = { title, id -> tell(resources.getString(R.string.map_kept, title), R.string.open) { open(Page.Collection(CollectionRef(CollectionType.PLAYLIST, id.toString()))) } })
@@ -1078,7 +1081,7 @@ fun AppScreen(
         editing?.let { song -> EditSongSheet(song, onSave = { title, artist, album -> care.edit(song.id, title, artist, album) }, onDismiss = { editing = null }) }
         if (djOpen) DjSheet(onStage = { djOpen = false; sheet.collapse(); open(Page.Dj) }, onDismiss = { djOpen = false })
         if (sceneOpen) SceneSheet(scene, library::setScene) { sceneOpen = false }
-        if (sleepOpen) SleepSheet(player.sleepTimer, sleepPlan, onDismiss = { sleepOpen = false })
+        if (sleepOpen) SleepSheet(player.sleepTimer, sleepPlan, sleepMelts, library::setSleepMelts, now.isPlaying, onDismiss = { sleepOpen = false })
         if (queueOpen) {
             val queue by player.queue.collectAsStateWithLifecycle()
             val shuffleMode by player.shuffle.collectAsStateWithLifecycle()
