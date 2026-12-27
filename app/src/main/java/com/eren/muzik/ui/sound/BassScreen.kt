@@ -92,14 +92,17 @@ private enum class BassStep { INTRO, MOTOR, FEEL, TIMING, POWER }
 @Composable
 fun BassScreen(onBack: () -> Unit, viewModel: BassViewModel = viewModel()) {
     var step by rememberSaveable { mutableStateOf(BassStep.INTRO) }
-    BackHandler(step != BassStep.INTRO) { step = BassStep.entries[step.ordinal - 1] }
-    PageColumn(stringResource(R.string.bass_title), { if (step == BassStep.INTRO) onBack() else step = BassStep.entries[step.ordinal - 1] }) {
+    // Gücü ayarlanamayan motorda en hafif titreşimi aramanın anlamı yok.
+    val steps = remember { BassStep.entries.filter { it != BassStep.FEEL || viewModel.shaker.graded } }
+    fun back() { step = steps[steps.indexOf(step) - 1] }
+    BackHandler(step != BassStep.INTRO, ::back)
+    PageColumn(stringResource(R.string.bass_title), { if (step == BassStep.INTRO) onBack() else back() }) {
         val tuning = viewModel.tuning.collectAsStateWithLifecycle().value ?: return@PageColumn
         if (!viewModel.shaker.works) return@PageColumn Said(stringResource(R.string.bass_no_motor))
-        LinearProgressIndicator({ step.ordinal / (BassStep.entries.size - 1f) }, Modifier.fillMaxWidth().padding(horizontal = 20.dp), Color.White, Color.White.copy(alpha = 0.18f))
+        LinearProgressIndicator({ steps.indexOf(step) / (steps.size - 1f) }, Modifier.fillMaxWidth().padding(horizontal = 20.dp), Color.White, Color.White.copy(alpha = 0.18f), drawStopIndicator = {})
         AnimatedContent(step, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "adım") { now ->
             Column(Modifier.fillMaxWidth().padding(20.dp, 24.dp), Arrangement.spacedBy(18.dp), Alignment.CenterHorizontally) {
-                fun next() { step = BassStep.entries[now.ordinal + 1] }
+                fun next() { step = steps[steps.indexOf(now) + 1] }
                 when (now) {
                     BassStep.INTRO -> Intro(viewModel) { viewModel.quiet(); next() }
                     BassStep.MOTOR -> Motor(viewModel, tuning, ::next)
@@ -195,20 +198,21 @@ private fun Timing(viewModel: BassViewModel, tuning: BassTuning, onNext: () -> U
     val latest by rememberUpdatedState(tuning)
     var flash by remember { mutableFloatStateOf(0f) }
     val loop = remember { KickLoop() }
+    var sounds by remember { mutableStateOf(true) }
     DisposableEffect(loop) {
-        loop.play()
+        sounds = loop.play()
         onDispose { loop.release() }
     }
     LaunchedEffect(loop) {
         while (true) {
             place = outlet(context)
             val wait = loop.untilKick(System.nanoTime())
-            if (wait == null) {
+            if (wait == null && sounds) {
                 delay(30)
                 continue
             }
             // Ayar titreşimi öne alabilir: gerekirse bir sonraki vuruş beklenir.
-            val until = (wait - latest.lagMs + live).let { if (it < 4) it + KickLoop.BEAT_MS else it }
+            val until = ((wait ?: KickLoop.BEAT_MS) - latest.lagMs + live).let { if (it < 4) it + KickLoop.BEAT_MS else it }
             delay(until.toLong())
             latest.copy(power = 90).pulse(0.95f)?.let(viewModel.shaker::shake)
             flash = 1f
@@ -222,6 +226,7 @@ private fun Timing(viewModel: BassViewModel, tuning: BassTuning, onNext: () -> U
         drawCircle(Color.White, size.minDimension * (0.30f + 0.12f * flash), alpha = 0.25f + 0.6f * flash)
         drawCircle(Color.White, size.minDimension * 0.46f, alpha = 0.3f, style = Stroke(2.dp.toPx()), center = Offset(size.width / 2, size.height / 2))
     }
+    if (!sounds) Text(stringResource(R.string.bass_no_sound), style = MaterialTheme.typography.bodyMedium)
     Text(stringResource(place.label), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
     val label = stringResource(R.string.bass_timing)
     Slider(shift.toFloat(), { shift = (it / 5).roundToInt() * 5 }, Modifier.semantics { contentDescription = label }, valueRange = -BassTuning.MOST_SHIFT.toFloat()..BassTuning.MOST_SHIFT.toFloat(), onValueChangeFinished = { viewModel.set(tuning.shifted(place, shift)) })

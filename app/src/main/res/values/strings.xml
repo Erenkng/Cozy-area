@@ -319,7 +319,7 @@
     <string name="bass_no_motor">Bu cihazda titreşim motoru yok.</string>
     <string name="bass_flat">Bu telefonun motoru gücünü ayarlayamıyor; titreşim hep aynı şiddette olur.</string>
     <string name="bass_intro">Titreşimi telefonuna uyduralım.</string>
-    <string name="bass_intro_text">Dört kısa adım: motoru ölç, elinin hissettiği en hafif titreşimi bul, sesle aynı ana getir, gücünü seç. Çalan müzik durur.</string>
+    <string name="bass_intro_text">Kısa adımlar: motoru ölç, elinin hissettiği en hafif titreşimi bul, sesle aynı ana getir, gücünü seç. Çalan müzik durur.</string>
     <string name="bass_begin">Başla</string>
     <string name="bass_next">Devam</string>
     <string name="bass_skip">Bu adımı geç</string>
@@ -337,6 +337,7 @@
     <string name="bass_feel_found">Bulundu. En hafif bas da bundan zayıf titremeyecek.</string>
     <string name="bass_timing">Sesle titreşimi buluştur.</string>
     <string name="bass_timing_text">Davul çalıyor, telefon titriyor. İkisi tek bir vuruş gibi gelene dek kaydır. Kulaklığını takarsan onun ayarı ayrı saklanır.</string>
+    <string name="bass_no_sound">Davul sesi açılamadı. Ayarı sıfırda bırakıp geçebilirsin.</string>
     <string name="bass_phone">Ses telefondan çıkıyor</string>
     <string name="bass_wired">Ses kablolu kulaklıktan çıkıyor</string>
     <string name="bass_bluetooth">Ses Bluetooth’tan çıkıyor</string>

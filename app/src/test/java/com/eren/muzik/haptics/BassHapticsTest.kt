@@ -135,4 +135,17 @@ class BassHapticsTest {
         }
         assertFalse(FeelSearch().done)
     }
+
+    @Test
+    fun `ayarin davulu titresimin dinledigi bir bastir`() {
+        val x = KickLoop.sound()
+        assertEquals((KickLoop.BEAT_MS * 48).toInt() * 2, x.size)
+        // Uçları sessiz: art arda dönerken çıtlamaz.
+        assertTrue(abs(x[0].toInt()) < 300 && abs(x.last().toInt()) < 300)
+        val meter = BeatMeter()
+        val mono = FloatArray(4 * x.size / 2) { x[2 * (it % (x.size / 2))] / 32_768f }
+        meter.feed(mono, mono.size, rate, 0)
+        val beats = generateSequence(meter.after(Long.MIN_VALUE)) { meter.after(it.first) }.map { it.first / 1_000 }.toList()
+        assertTrue("$beats", beats.size >= 3 && beats.all { it % 700 < 45 })
+    }
 }
