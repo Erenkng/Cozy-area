@@ -1,5 +1,9 @@
 package com.eren.muzik.ui.player
 
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
+import com.eren.muzik.ui.gesture.AxisLock
+import com.eren.muzik.ui.gesture.Axis
 import com.eren.muzik.ui.components.WinterItem
 import com.eren.muzik.ui.components.LocalSnow
 import androidx.compose.ui.graphics.drawscope.clipPath
@@ -12,7 +16,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.horizontalDrag
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -91,13 +94,25 @@ fun ProgressLine(
                         val down = awaitFirstDown()
                         fun at(x: Float) = (x / size.width).coerceIn(0f, 1f)
                         dragged = at(down.position.x)
-                        val finished = horizontalDrag(down.id) { change ->
+                        val lock = AxisLock(viewConfiguration.touchSlop)
+                        var finished = false
+                        while (true) {
+                            val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                            if (change.isConsumed) break
+                            if (change.changedToUpIgnoreConsumed()) {
+                                change.consume()
+                                finished = true
+                                break
+                            }
+                            // Çizginin üstünden aşağı çekilen oynatıcı kapanır; şarkı sarılmaz.
+                            val axis = lock.add(change.positionChange().x, change.positionChange().y)
+                            if (axis == Axis.VERTICAL) break
                             val before = dragged
                             val now = at(change.position.x)
                             // Titreşim yalnız iki uçta [H09].
                             if (now != before && (now == 0f || now == 1f)) haptics.edge()
                             dragged = now
-                            change.consume()
+                            if (axis == Axis.HORIZONTAL) change.consume()
                         }
                         if (finished) dragged?.let { seek((it * duration).toLong()) }
                         dragged = null

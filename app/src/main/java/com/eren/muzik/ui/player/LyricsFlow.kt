@@ -199,7 +199,10 @@ internal fun FlowingLyrics(lyrics: Lyrics, translation: List<String>?, swapped: 
     val list = rememberLazyListState(active.coerceAtLeast(0))
     val depth = LocalDepth.current
     LaunchedEffect(list) {
-        list.interactionSource.interactions.collect { if (it is DragInteraction.Start) heldUntil = frame + 4_000 }
+        // Parmak kalkana dek bekler; sayım ancak bırakınca başlar.
+        list.interactionSource.interactions.collect {
+            if (it is DragInteraction.Start) heldUntil = Long.MAX_VALUE else if (it is DragInteraction.Stop || it is DragInteraction.Cancel) heldUntil = frame + 4_000
+        }
     }
     BoxWithConstraints(Modifier.fillMaxSize().softEdges(bottomPx)) {
         LaunchedEffect(rows, isPlaying) {

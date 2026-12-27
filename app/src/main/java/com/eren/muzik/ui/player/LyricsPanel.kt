@@ -168,10 +168,15 @@ internal fun TranslateButton(view: TranslationView, onClick: () -> Unit) = Box(c
 
 /** Söz ayarları: şarkı panelleri gibi alttan, şarkının renginde çıkar. */
 @Composable
-internal fun LyricsMenu(saved: SongLyrics, translation: TranslationView, beatPercent: Int, actions: LyricsActions) {
+internal fun LyricsMenu(saved: SongLyrics, translation: TranslationView, beatPercent: Int, liveMs: () -> Long, actions: LyricsActions) {
     var open by remember { mutableStateOf(false) }
     var redo by remember { mutableStateOf(false) }
     IconAction(R.drawable.ic_settings, stringResource(R.string.lyrics_options), { open = true })
+    // Satıra basılı tutmanın düğme karşılığı: o an söylenen satır.
+    var editing by remember { mutableIntStateOf(-1) }
+    saved.lyrics?.lines?.getOrNull(editing)?.let { line ->
+        EditTranslation(line.text, saved.translation?.getOrNull(editing).orEmpty(), { editing = -1 }) { actions.editLine(editing, it); editing = -1 }
+    }
     if (redo) RedoSheet(saved, translation.cloud, { redo = false }, actions)
     if (!open) return
     SongSheet({ open = false }) {
@@ -195,6 +200,11 @@ internal fun LyricsMenu(saved: SongLyrics, translation: TranslationView, beatPer
             if (translation.on && translation.needed) MainLyricChoice(translation.first, actions.translationFirst)
             SheetRow(R.drawable.ic_translate, stringResource(if (translation.on) R.string.translate_off else R.string.translate_on)) { open = false; actions.translate() }
             if (translation.on && saved.translation != null) SheetRow(R.drawable.ic_refresh, stringResource(R.string.redo_translation)) { open = false; redo = true }
+            val timed = saved.lyrics?.lines.orEmpty()
+            if (translation.on && saved.translation != null && timed.isNotEmpty()) SheetRow(R.drawable.ic_lyrics, stringResource(R.string.edit_this_line)) {
+                open = false
+                editing = timed.indexOfLast { it.startMs <= liveMs() + saved.offsetMs }.coerceAtLeast(0)
+            }
             PercentSlider(stringResource(R.string.beat_title), beatPercent, actions.beat, Modifier.padding(22.dp, 8.dp))
             SheetRow(R.drawable.ic_refresh, stringResource(R.string.lyrics_other)) { open = false; actions.nextVersion() }
             SheetRow(R.drawable.ic_folder, stringResource(R.string.lyrics_load)) { open = false; actions.load() }

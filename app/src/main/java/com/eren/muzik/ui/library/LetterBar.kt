@@ -82,12 +82,15 @@ fun LetterBar(letters: List<Pair<String, Int>>, list: LazyListState, headerItems
                         }
                         val down = awaitFirstDown()
                         down.consume()
-                        at(down.position.y)
-                        drag(down.id) { change ->
-                            change.consume()
-                            at(change.position.y)
+                        try {
+                            at(down.position.y)
+                            drag(down.id) { change ->
+                                change.consume()
+                                at(change.position.y)
+                            }
+                        } finally {
+                            touched = null
                         }
-                        touched = null
                     }
                 },
             verticalArrangement = Arrangement.SpaceEvenly,

@@ -189,6 +189,8 @@ fun SettingsPartScreen(
                 val swipeMini by library.swipeMini.collectAsStateWithLifecycle()
                 // Mini oynatıcı yalnız telefonda var.
                 if (LocalTabletShape.current == null) SwitchItem(stringResource(R.string.swipe_mini), stringResource(R.string.swipe_mini_note), swipeMini, library::setSwipeMini)
+                val pull by library.pullPlayer.collectAsStateWithLifecycle()
+                if (LocalTabletShape.current == null) SwitchItem(stringResource(R.string.pull_player), stringResource(R.string.pull_player_note), pull, library::setPullPlayer)
                 if (rememberTabletShape() != null) {
                     val left by library.leftHanded.collectAsStateWithLifecycle()
                     SwitchItem(stringResource(R.string.left_handed), stringResource(R.string.left_handed_note), left, library::setLeftHanded)
@@ -629,4 +631,4 @@ private fun CarDialog(onDismiss: () -> Unit) {
     )
 }
 
-private val SEEK_LABELS = mapOf(5 to R.string.seek_5, 10 to R.string.seek_10, 15 to R.string.seek_15, 30 to R.string.seek_30)
+private val SEEK_LABELS = mapOf(0 to R.string.level_off, 5 to R.string.seek_5, 10 to R.string.seek_10, 15 to R.string.seek_15, 30 to R.string.seek_30)

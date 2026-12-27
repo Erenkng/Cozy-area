@@ -106,14 +106,30 @@ class ReorderState<T>(
         return (startIndex to to).takeIf { startIndex != to }
     }
 
+    /** Hareket yarıda kesildi: hiçbir şey taşınmaz. */
+    internal fun drop() {
+        if (draggedKey == null) return
+        draggedKey = null
+        offset = 0f
+        changed = false
+        entries = source.orEmpty()
+    }
+
+    /** Satır o yana daha gidebilir mi? Grubun ucunda liste kendiliğinden kaymaz; kaysa satır ekrandan çıkardı. */
+    private fun canMove(down: Boolean): Boolean {
+        val at = entries.indexOfFirst { key(it) == draggedKey }
+        val next = entries.getOrNull(if (down) at + 1 else at - 1) ?: return false
+        return at >= 0 && group(next) == group(entries[at])
+    }
+
     /** Satır görünen alanın kenarına dayandıysa saniyede kaç piksel kayılacağı. */
     internal fun edgeSpeed(edge: Float, speed: Float): Float {
         val self = list.layoutInfo.visibleItemsInfo.firstOrNull { it.key == draggedKey } ?: return 0f
         val top = self.offset + offset - list.layoutInfo.viewportStartOffset
         val bottom = list.layoutInfo.viewportEndOffset - (self.offset + offset + self.size)
         return when {
-            top < edge -> -speed * (1 - top / edge).coerceIn(0f, 1f)
-            bottom < edge -> speed * (1 - bottom / edge).coerceIn(0f, 1f)
+            top < edge && canMove(down = false) -> -speed * (1 - top / edge).coerceIn(0f, 1f)
+            bottom < edge && canMove(down = true) -> speed * (1 - bottom / edge).coerceIn(0f, 1f)
             else -> 0f
         }
     }
@@ -167,11 +183,16 @@ fun <T> DragHandle(state: ReorderState<T>, id: Long, title: String, onMove: (fro
                 val down = awaitFirstDown()
                 down.consume()
                 state.start(id)
-                drag(down.id) { change ->
-                    state.drag(change.positionChange().y)
-                    change.consume()
+                try {
+                    val lifted = drag(down.id) { change ->
+                        state.drag(change.positionChange().y)
+                        change.consume()
+                    }
+                    if (lifted) state.end()?.let { (from, to) -> move(from, to) }
+                } finally {
+                    // Bırakıldıysa boş geçer; hareket kesildiyse satır tutulmuş kalmaz.
+                    state.drop()
                 }
-                state.end()?.let { (from, to) -> move(from, to) }
             }
         },
         tint = MaterialTheme.colorScheme.onSurfaceVariant,

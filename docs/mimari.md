@@ -340,13 +340,13 @@ Alt gezinme: **Ana**, **Ara**, **Kütüphane**, **İndirilenler**. Üstünde min
 | Jest | Alan | Sonuç | Eşik | Varsayılan |
 |---|---|---|---|---|
 | Yön kilidi | Tüm kaydırmalar | 20 dp bekle, eksenden en çok 30° sapan harekete kilitle, çaprazda hiçbir şey yapma, bırakınca uygula | 20 dp | Hep |
-| Yukarı kaydır ya da dokun | Mini oynatıcı | Tam ekran | %30 ya da hızlı fırlatma | Açık |
-| Aşağı kaydır | Tam ekran | Mini oynatıcı | %25 ya da hızlı fırlatma | Açık |
-| Yatay kaydır | Tam ekran kapak | Önceki / sonraki, kapak parmakla gelir | %35 ya da hızlı fırlatma | Açık |
-| Yatay kaydır | Mini oynatıcı | Atla | %35, kenardan 32 dp ölü bölge | **Kapalı** |
+| Yukarı kaydır ya da dokun | Mini oynatıcı | Tam ekran | %30 ya da hızlı fırlatma | Açık, kaydırma ayardan kapanır |
+| Aşağı kaydır | Tam ekran | Mini oynatıcı | %25 ya da hızlı fırlatma | Açık, ayardan kapanır |
+| Yatay kaydır | Tam ekran kapak | Önceki / sonraki, kapak parmakla gelir | %35 ya da hızlı fırlatma | Açık, ayardan kapanır |
+| Yatay kaydır | Mini oynatıcı | Atla | %35 ya da hızlı fırlatma | Açık, ayardan kapanır (kapakla aynı ayar) |
 | Sağa kaydır | Şarkı satırı | Sıraya ekle | %25, kenardan 32 dp ölü bölge | Açık, ayardan kapanır |
 | Sola kaydır | Şarkı satırı | Beğen ya da geri al | %25, kenardan 32 dp ölü bölge | Açık, ayardan kapanır |
-| Çift dokun sağ / sol | Tam ekran kapak | 10 sn ileri / geri | 250 ms | Açık |
+| Çift dokun sağ / sol | Tam ekran kapak | 5, 10, 15 ya da 30 sn ileri / geri | 320 ms | Açık, ayardan kapanır |
 | Uzun bas | Şarkı satırı, Ana ekrandaki kapak | Şarkı paneli; çoklu seçim panelin içinde | 400 ms | Açık |
 
 Dokunma alanı en az 48 dp, çal düğmesi 72 dp. Düğmeler arasında en az 8 dp tepkisiz boşluk. Titreşim yalnız sistem sabitleriyle; liste kaydırmada titreşim yok.
@@ -603,6 +603,15 @@ Eren yirmi seçenekten on ikisini seçti (1, 2, 3, 4, 5, 7, 12, 13, 15, 16, 17, 
 - Ayarlardaki dil adları ve sayımı arka planda hazırlanır.
 - **Sayfalar sekme başına tutulur** (`PageStacks`); aynı sekmeye yeniden basmak yığını boşaltır.
 - **Sayfa geçişi:** yeni sayfa kurulduktan iki kare sonra kayar; kayan sayfa `CompositingStrategy.Offscreen` ile tek resimdir, alttaki sayfanın bulanıklığı bir kez alınan küçük resimdir. Sayfa renkleri (`rememberListColors`) saklanır ve ilk gelişte akmadan yerine oturur. `rememberCoverShade` ve gezinmenin rengi çizerken okunur; şarkı değişince ekran yeniden kurulmaz.
+
+## 0.35.2: jest denetimi (27.12.2026)
+
+- **Yarıda kesilen jest iş yapmaz.** Hareketi sistem alırsa (geri jesti, bildirim paneli) kalkma olayı tüketilmiş gelir; satır, kapak, sıralama ve oynatıcı o zaman başladığı yere döner.
+- **`CoverPagerState.home`:** kapağın gitmekte olduğu sayfa. Yolda tutulan kapakta süren hareket durur, sayım çalan şarkıdan yapılır. Parmak kapaktayken şarkı sonu karışması bekler (`CoverMix.grabbed`).
+- **Süre çizgisi** yönü `AxisLock` ile seçer; dikey hareket oynatıcınındır.
+- **Kapanan menüler** (`HeldSong`, `GrowCard`, hızlı düğme) ikinci dokunuşu almaz.
+- **Sözler** parmak kalkana dek bekler, dört saniye ondan sonra sayılır.
+- Sistem animasyonları kapalıyken bekleme animasyonla sayılmaz: süresi sıfıra iner (`SkipTaps`).
 
 ## 0.35.1 (27.12.2026)
 

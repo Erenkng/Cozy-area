@@ -89,7 +89,7 @@ internal fun QuickActions(visible: Boolean, backdrop: Backdrop?, lines: List<She
                     exit = fadeOut(Motion.fade()) + scaleOut(Motion.fade(), 0.6f, TransformOrigin(1f, 1f)),
                 ) {
                     Row(
-                        Modifier.clip(RoundedCornerShape(29.dp)).glass(29.dp).clickable(role = Role.Button) { haptics.click(); open = false; line.onClick() }.height(58.dp).padding(horizontal = 20.dp),
+                        Modifier.clip(RoundedCornerShape(29.dp)).glass(29.dp).clickable(open, role = Role.Button) { haptics.click(); open = false; line.onClick() }.height(58.dp).padding(horizontal = 20.dp),
                         Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
                     ) {
                         Icon(painterResource(line.icon), null, Modifier.size(24.dp), tint = Color.White)

@@ -64,6 +64,9 @@ internal fun swipeOffset(dragged: Float, width: Float): Float {
     return if (abs(dragged) <= limit) dragged else dragged.sign * (limit + (abs(dragged) - limit) * 0.35f)
 }
 
+/** [swipeOffset]'in tersi: yaylanırken yeniden tutulan satır parmağın altında sıçramaz. Eşiğin altında kalır ki iş kendiliğinden olmasın. */
+internal fun swipeDragged(offset: Float, width: Float): Float = (width * SWIPE_AT * 0.95f).let { offset.coerceIn(-it, it) }
+
 /**
  * Sağa çekince sıraya ekler, sola çekince beğenir. Altından açılan alan eşiğe kadar gri, eşikte renklenir; simge açılan
  * alanın ortasında büyür, eşikte zıplar ve titreşim gelir. Bırakınca iş yapılır, simge tike döner, satır yaylanıp yerine
@@ -117,6 +120,7 @@ fun SwipeRow(enabled: Boolean, liked: Boolean, onQueue: () -> Unit, onLike: () -
                     val lock = AxisLock(20.dp.toPx())
                     var dragged = 0f
                     var started = false
+                    var dropped = false
                     while (true) {
                         val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
                         val step = change.positionChange()
@@ -129,18 +133,24 @@ fun SwipeRow(enabled: Boolean, liked: Boolean, onQueue: () -> Unit, onLike: () -
                                 Axis.HORIZONTAL -> started = true
                             }
                             done = false
+                            dragged = swipeDragged(offset.value, size.width.toFloat())
                         } else {
                             dragged += step.x
                         }
+                        if (change.changedToUpIgnoreConsumed()) {
+                            // Hareketi sistem aldıysa (geri jesti, bildirim paneli) parmak kalkmış sayılmaz.
+                            dropped = change.isConsumed
+                            change.consume()
+                            break
+                        }
                         change.consume()
-                        if (change.changedToUpIgnoreConsumed()) break
                         val now = abs(dragged) >= size.width * SWIPE_AT
                         if (now != passed) haptics.threshold(now)
                         passed = now
                         val target = swipeOffset(dragged, size.width.toFloat())
                         scope.launch(start = CoroutineStart.UNDISPATCHED) { offset.snapTo(target) }
                     }
-                    if (passed) {
+                    if (passed && !dropped) {
                         done = true
                         haptics.confirm()
                         if (dragged > 0) queue() else like()

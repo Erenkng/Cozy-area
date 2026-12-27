@@ -41,6 +41,9 @@ class CoverMix {
     var amount by mutableFloatStateOf(0f)
         private set
 
+    /** Kapağı parmak tutuyor; şarkı sonu karışması araya girmez. */
+    internal var grabbed by mutableStateOf(false)
+
     /** Beliren kapağın resmi yüklendi. */
     var ready by mutableStateOf(false)
 
@@ -113,6 +116,7 @@ internal fun FollowSongEnd(mix: CoverMix, next: Int, nextId: Long?, durationMs: 
             return@LaunchedEffect
         }
         while (true) {
+            if (mix.grabbed) snapshotFlow { mix.grabbed }.first { !it }
             val left = durationMs - live()
             // Karışımın ortasında şarkı değişir; kalan yarısı yeni şarkının sıradakine geçişi değildir, onun kapağı görünmez.
             if (mixing.cover in 0f..1f && mixing.coming == nextId) {

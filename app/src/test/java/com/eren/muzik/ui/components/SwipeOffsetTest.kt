@@ -13,4 +13,11 @@ class SwipeOffsetTest {
         assertTrue(far > 250f && far < 400f)
         assertEquals(-far, swipeOffset(-600f, 1000f))
     }
+
+    @Test
+    fun `yaylanirken tutulan satir sicramaz ama kendiliginden is yapmaz`() {
+        assertEquals(60f, swipeOffset(swipeDragged(60f, 400f), 400f), 0.01f)
+        assertEquals(-60f, swipeOffset(swipeDragged(-60f, 400f), 400f), 0.01f)
+        assertTrue(swipeDragged(180f, 400f) < 400f * SWIPE_AT)
+    }
 }

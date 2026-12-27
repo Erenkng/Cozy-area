@@ -1,5 +1,7 @@
 package com.eren.muzik.ui.player
 
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
@@ -64,6 +66,9 @@ class GrowState {
     }
 }
 
+/** Kapanırken içindeki düğmelere ikinci kez basılmasın. */
+private fun Modifier.deaf() = pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() } } }
+
 /** Düğmenin yerini bildirir; kartı büyürken yazısı erir, çünkü kart odur. */
 @Composable
 fun Modifier.growsInto(state: GrowState, which: Growing): Modifier =
@@ -120,6 +125,7 @@ fun GrowCard(state: GrowState, color: () -> Color, content: @Composable (Growing
                     layout(limits.maxWidth, limits.maxHeight) { card.place(x, y) }
                 }
                 .widthIn(max = 420.dp)
+                .then(if (state.open == null) Modifier.deaf() else Modifier)
                 // Kartın boşluğuna dokunmak kapatmasın.
                 .clickable(null, null) {}
                 .graphicsLayer {
