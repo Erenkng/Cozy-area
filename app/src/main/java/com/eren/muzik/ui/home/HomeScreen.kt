@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.home
 
+import com.eren.muzik.ui.map.MapCard
 import com.eren.muzik.ui.tablet.hasCorner
 import com.eren.muzik.ui.tablet.LocalTabletShape
 import com.eren.muzik.ui.components.WinterItem
@@ -97,6 +98,7 @@ fun HomeScreen(
     onMix: (String) -> Unit,
     onSummary: () -> Unit,
     onDj: () -> Unit,
+    onMap: () -> Unit,
     onRadio: () -> Unit,
     onAlbum: (Long) -> Unit,
     /** Önerilen şarkılar kitaplıkta yoktur; çalınca bulunur. */
@@ -150,6 +152,7 @@ fun HomeScreen(
         }
         item("update") { UpdateCard() }
         item("dj") { DjCard(onDj) }
+        if (shelves.recent.isNotEmpty()) item("map") { MapCard(onMap) }
         item("radio") {
             ShelfTitle(R.string.radio_title)
             RadioShelf(onRadio)

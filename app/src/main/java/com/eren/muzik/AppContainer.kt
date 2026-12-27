@@ -151,6 +151,9 @@ class AppContainer(private val context: Context) {
 
     /** Türlerin sana göre sırası; hesaplanana dek null. */
     val genres: StateFlow<GenreTaste?> = _genres
+    /** Sanatçıların bilinen türleri; telefonda duran bilgiden, internete çıkmaz. */
+    suspend fun artistTraits() = database.artistInfoDao().traits()
+
     suspend fun weighGenres() { _genres.value = genreTaste(libraryRepo, database.playbackDao(), database.artistInfoDao(), followedArtists, clock.wallMs()) }
 
     /** Ana sayfanın günlük önerileri. */

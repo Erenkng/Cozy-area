@@ -1,5 +1,6 @@
 package com.eren.muzik.ui
 
+import com.eren.muzik.ui.map.MapScreen
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.slideInVertically
 import com.eren.muzik.ui.dj.DjSheet
@@ -713,7 +714,7 @@ fun AppScreen(
                                     under = {
                                         Box(if (shown == Tab.HOME || shown == Tab.LIBRARY) Modifier.fillMaxSize() else Modifier.fillMaxSize().statusBarsPadding()) {
                                             when (shown) {
-                                                Tab.HOME -> HomeScreen(glow, songs, onSettings = { open(Page.Settings) }, onChart = { open(Page.Chart(it)) }, onMix = { open(Page.Mix(it)) }, onSummary = { open(Page.Summary) }, onDj = { open(Page.Dj) }, onRadio = { open(Page.Radio) }, onAlbum = { open(Page.Collection(CollectionRef(CollectionType.ALBUM, it.toString()))) }, onOnline = { list, video -> youTube.play(list, video, null) }, onOnlineMore = { openVideo = OpenVideo(it.id, it, null) }, home, festive = tablet == null && festive)
+                                                Tab.HOME -> HomeScreen(glow, songs, onSettings = { open(Page.Settings) }, onChart = { open(Page.Chart(it)) }, onMix = { open(Page.Mix(it)) }, onSummary = { open(Page.Summary) }, onDj = { open(Page.Dj) }, onMap = { open(Page.Map) }, onRadio = { open(Page.Radio) }, onAlbum = { open(Page.Collection(CollectionRef(CollectionType.ALBUM, it.toString()))) }, onOnline = { list, video -> youTube.play(list, video, null) }, onOnlineMore = { openVideo = OpenVideo(it.id, it, null) }, home, festive = tablet == null && festive)
                                                 Tab.SEARCH -> SearchScreen(
                                                     library, youTube, songs,
                                                     onLink = ::openLink,
@@ -764,6 +765,7 @@ fun AppScreen(
                                             Page.Sound -> SoundScreen(::goBack)
                                             Page.Radio -> RadioScreen(now.song, ::goBack, onList = { open(Page.YouTubeList(it)) })
                                             Page.Dj -> DjScreen(::goBack)
+                                            Page.Map -> MapScreen(songs, ::goBack, onKept = { title, id -> tell(resources.getString(R.string.map_kept, title), R.string.open) { open(Page.Collection(CollectionRef(CollectionType.PLAYLIST, id.toString()))) } })
                                             Page.Twins -> TwinsScreen(care, ::goBack)
                                             Page.Share -> ShareScreen(share, ::goBack)
                                             Page.Together -> TogetherScreen(share, friends, now.song, ::goBack) { open(Page.Profile) }
@@ -953,12 +955,14 @@ fun AppScreen(
             FlyingRecord(unfold, now.song)
         }
         val shareText = stringResource(R.string.share_title)
+        val mapText = stringResource(R.string.map_title)
         val togetherText = stringResource(R.string.together_title)
         QuickActions(
             tablet == null && !selection.active && !sheet.visible, backdrop,
             listOf(
                 SheetLine(R.drawable.ic_shuffle, stringResource(R.string.shuffle_everything), onClick = home::shuffleAll),
                 SheetLine(R.drawable.ic_smart, stringResource(R.string.radio_title)) { open(Page.Radio) },
+                SheetLine(R.drawable.ic_map, mapText) { open(Page.Map) },
                 SheetLine(R.drawable.ic_together, togetherText) { open(Page.Together) },
                 SheetLine(R.drawable.ic_share_near, shareText) { open(Page.Share) },
             ),
@@ -1153,6 +1157,7 @@ private fun contextName(type: String?): Int = when (type) {
     "downloads" -> R.string.context_downloads
     "smart" -> R.string.kind_smart
     "dj" -> R.string.dj
+    "map" -> R.string.map_title
     Radio.TYPE -> R.string.radio_name
     else -> R.string.context_all
 }
