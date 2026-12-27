@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.friends
 
+import androidx.compose.runtime.mutableIntStateOf
 import android.graphics.BitmapFactory
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -170,7 +171,7 @@ fun ProfileScreen(onBack: () -> Unit, onTogether: () -> Unit, viewModel: Friends
 @Composable
 internal fun FindFriends(viewModel: FriendsViewModel) {
     val friends by viewModel.book.friends.collectAsStateWithLifecycle()
-    var asked by remember { mutableStateOf(0) }
+    var asked by remember { mutableIntStateOf(0) }
     val ask = rememberLauncherForActivityResult(RequestMultiplePermissions()) { asked++ }
     val allowed = remember(asked) { viewModel.nearby.allowed }
     if (friends.isEmpty() || !viewModel.nearby.supported) return

@@ -119,6 +119,7 @@ class TogetherTest {
     private inner class Shelf(private val files: Map<Long, ByteArray>) : TogetherShelf {
         override suspend fun song(id: Long) = files[id]?.let { ShareSong("Şarkı $id", "S", null, 180_000, it.size.toLong(), "mp3") to ShareFile(it.size.toLong(), { it.inputStream() }, ByteArray(200_000) { 5 }) }
         override suspend fun mine(song: ShareSong) = null
+        override suspend fun free() = Long.MAX_VALUE / 4
     }
 
     private val files = (1L..3L).associateWith { id -> ByteArray(900_000 * id.toInt()) { (it * id).toByte() } }

@@ -31,7 +31,7 @@ import kotlinx.coroutines.flow.StateFlow
 
 /** Konuk telefonun çaları. Kendi sesi ve bildirimi vardır; kitaplığın oynatıcısı ses odağını bırakıp susar. */
 @OptIn(UnstableApi::class)
-class GuestPlayer(private val context: Context, sources: DataSource.Factory, private val onKey: (TogetherKey) -> Unit) : TogetherSpeaker {
+class GuestPlayer(private val context: Context, sources: DataSource.Factory, /** Servisin göstereceği çalar; kapanınca null. */ private val onShow: (GuestPlayer?) -> Unit, private val onKey: (TogetherKey) -> Unit) : TogetherSpeaker {
     private val player = ExoPlayer.Builder(context, DefaultMediaSourceFactory(sources))
         .setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(), /* handleAudioFocus= */ true)
         .setHandleAudioBecomingNoisy(true)
@@ -70,7 +70,7 @@ class GuestPlayer(private val context: Context, sources: DataSource.Factory, pri
                 else if (reason == Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_FOCUS_LOSS || reason == Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_BECOMING_NOISY) _held.value = true
             }
         })
-        current = this
+        onShow(this)
         context.startService(Intent(context, GuestService::class.java))
     }
 
@@ -116,38 +116,35 @@ class GuestPlayer(private val context: Context, sources: DataSource.Factory, pri
     }
 
     override fun close() {
-        if (current === this) current = null
+        onShow(null)
         context.stopService(Intent(context, GuestService::class.java))
         session.release()
         player.release()
-    }
-
-    companion object {
-        /** Servisin göstereceği çalar. */
-        internal var current: GuestPlayer? = null
     }
 }
 
 /** Ekran kapalıyken de konuğun sesi sürsün diye. Çalar [Together]'ındır; servis yalnız bildirimi gösterir. */
 @OptIn(UnstableApi::class)
 class GuestService : MediaSessionService() {
+    private val container get() = (application as MuzikApp).container
+
     override fun onCreate() {
         super.onCreate()
         setMediaNotificationProvider(DefaultMediaNotificationProvider.Builder(this).setNotificationId(47).build().apply { setSmallIcon(R.drawable.ic_notification) })
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val guest = GuestPlayer.current
+        val guest = container.guest
         if (guest == null) stopSelf() else addSession(guest.session)
         super.onStartCommand(intent, flags, startId)
         return START_NOT_STICKY
     }
 
-    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = GuestPlayer.current?.session
+    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = container.guest?.session
 
     override fun onTaskRemoved(rootIntent: Intent?) {
         // Uygulama son kullanılanlardan silindi: birlikte dinleme de biter.
-        (application as MuzikApp).container.shareMeeting.end()
+        container.shareMeeting.end()
         stopSelf()
     }
 }

@@ -78,6 +78,9 @@ interface TogetherShelf {
 
     /** Aynı dosya bu telefonda da varsa adresi. Başka kopyası sayılmaz: başındaki boşluk farklı olabilir. */
     suspend fun mine(song: ShareSong): String?
+
+    /** Telefondaki boş yer, bayt. */
+    suspend fun free(): Long
 }
 
 /** Birlikte dinleyenlerin birbirini tanıması. */
@@ -353,10 +356,11 @@ class Together(
         val coming = Coming(message.song, File(temp, "${message.number}.${message.song.extension.filter(Char::isLetterOrDigit).take(5)}"))
         tracks[message.number] = coming
         show()
+        withContext(Dispatchers.IO) { temp.mkdirs() }
         val here = shelf.mine(message.song)
         when {
             here != null -> ready(coming, here)
-            message.file && message.song.size + SPARE_BYTES < withContext(Dispatchers.IO) { temp.mkdirs(); temp.usableSpace } -> say(ShareMessage.Fetch(message.number))
+            message.file && message.song.size + SPARE_BYTES < shelf.free() -> say(ShareMessage.Fetch(message.number))
             message.song.onlineKey != null -> ready(coming, OnlineUri.of(message.song.onlineKey))
             else -> {
                 coming.failed = true

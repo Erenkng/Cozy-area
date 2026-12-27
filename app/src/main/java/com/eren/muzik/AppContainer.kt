@@ -396,6 +396,10 @@ class AppContainer(private val context: Context) {
     /** Çaların o anki yeri; oynatma servisi verir. Birlikte dinlemede ekranın tahmini yetmez. */
     @Volatile var playhead: () -> Head? = { null }
 
+    /** Birlikte dinlerken konuk telefonun çaları. */
+    var guest: GuestPlayer? = null
+        private set
+
     val together by lazy {
         Together(
             appScope,
@@ -414,7 +418,7 @@ class AppContainer(private val context: Context) {
                 override suspend fun card() = friendBook.card()
                 override suspend fun meet(theirs: ShareMessage.Card, mine: ShareMessage.Card) = friendBook.meet(theirs, mine)
             },
-        ) { onKey -> GuestPlayer(context, playbackSources, onKey) }
+        ) { onKey -> GuestPlayer(context, playbackSources, { guest = it }, onKey) }
     }
     val shareMeeting by lazy { ShareMeeting(appScope, WifiDirectLink(context), shareLibrary, File(context.cacheDir, "paylas"), together, ::shareMe) }
 

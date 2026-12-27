@@ -40,6 +40,8 @@ class PhoneTogetherShelf(private val library: LibraryRepo, private val share: Sh
         override fun close() = source.close()
     }
 
+    override suspend fun free(): Long = share.free()
+
     override suspend fun mine(song: ShareSong): String? {
         if (song.size <= 0 || song.onlineKey != null) return null
         val near = library.songs("").first().filter { !it.online && !it.missing && it.title == song.title && abs(it.durationMs - song.durationMs) < 50 }.map { it.id }

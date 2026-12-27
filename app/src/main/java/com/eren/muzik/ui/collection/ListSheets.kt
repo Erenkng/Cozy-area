@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.collection
 
+import androidx.compose.foundation.layout.Spacer
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
@@ -127,12 +128,9 @@ internal fun ShelfSortSheet(lists: List<ShelfEntry>, sort: ShelfSort, onSort: (S
                 }
             }
         }
+        item("end") { Spacer(Modifier.navigationBarsPadding()) }
     }
-    navigationSpace()
 }
-
-@Composable
-private fun navigationSpace() = Row(Modifier.navigationBarsPadding()) { }
 
 /** Çalma listesinin kapağı: galeriden, listedeki bir şarkıdan, kendiliğinden ya da tasarlanarak. */
 @Composable

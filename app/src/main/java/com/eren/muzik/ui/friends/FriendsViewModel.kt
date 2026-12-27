@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.friends
 
+import androidx.core.graphics.scale
 import android.app.Application
 import android.graphics.Bitmap
 import android.graphics.ImageDecoder
@@ -45,7 +46,7 @@ class FriendsViewModel(app: Application) : AndroidViewModel(app) {
                     }
                     val least = minOf(picture.width, picture.height)
                     val square = Bitmap.createBitmap(picture, (picture.width - least) / 2, (picture.height - least) / 2, least, least)
-                    val small = Bitmap.createScaledBitmap(square, SIDE, SIDE, true)
+                    val small = square.scale(SIDE, SIDE)
                     generateSequence(88) { it - 12 }.takeWhile { it > 20 }.map { quality -> ByteArrayOutputStream().also { small.compress(Bitmap.CompressFormat.JPEG, quality, it) }.toByteArray() }
                         .firstOrNull { it.size <= ShareMessage.Card.MOST_PHOTO }
                 } catch (_: IOException) {
