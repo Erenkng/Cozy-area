@@ -25,7 +25,7 @@ import java.io.FileNotFoundException
 /** [beat] vuruşun süresi, saniye; bilinmiyorsa null. */
 class DeckView(val song: PlayableSong, val engine: DeckEngine, val beat: BeatGrid?)
 
-enum class DeckTrouble { NOTHING, AWAY, UNREADABLE }
+enum class DeckTrouble { NOTHING, AWAY, UNREADABLE, /** Oynatıcıdan ya da başka uygulamadan ses başladı; plak bırakıldı. */ GIVEN }
 
 /** Çalan şarkıyı elle çevrilen plağa alır; sayfa kapanınca oynatıcı plağın kaldığı yerden sürer. */
 class DeckViewModel(app: Application) : AndroidViewModel(app) {
@@ -73,7 +73,7 @@ class DeckViewModel(app: Application) : AndroidViewModel(app) {
                 container.playing.first { !it }
             }
             val engine = DeckEngine(part, at * RATE, (beat?.period ?: 0.5) * RATE, (beat?.first ?: 0.0) * RATE, (whole * RATE).toLong(), container.levelGain())
-            val out = SideSpeaker(getApplication(), quick = true, onEnd = { viewModelScope.launch { leave(play = false) } }) { engine.render(it); true }
+            val out = SideSpeaker(getApplication(), quick = true, onEnd = { viewModelScope.launch { leave(play = false); _trouble.value = DeckTrouble.GIVEN } }) { engine.render(it); true }
             _wave.value = withContext(Dispatchers.Default) { Wave.of(part) }
             _deck.value = DeckView(song, engine, beat)
             speaker = out

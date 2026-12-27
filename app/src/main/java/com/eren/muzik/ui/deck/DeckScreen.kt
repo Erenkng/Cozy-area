@@ -1,5 +1,7 @@
 package com.eren.muzik.ui.deck
 
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Button
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -91,7 +93,8 @@ fun DeckScreen(onBack: () -> Unit, viewModel: DeckViewModel = viewModel()) {
     DisposableEffect(Unit) { onDispose { viewModel.leave() } }
     // Uygulamadan çıkınca plak oynatıcıya döner: ses arka planda da sürsün.
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.leave() }
-    LifecycleEventEffect(Lifecycle.Event.ON_START) { viewModel.open() }
+    // Şarkıyı oynatıcı geri aldıysa plak kendiliğinden araya girmez.
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { if (viewModel.trouble.value != DeckTrouble.GIVEN) viewModel.open() }
     val deck by viewModel.deck.collectAsStateWithLifecycle()
     val wave by viewModel.wave.collectAsStateWithLifecycle()
     val trouble by viewModel.trouble.collectAsStateWithLifecycle()
@@ -102,9 +105,10 @@ fun DeckScreen(onBack: () -> Unit, viewModel: DeckViewModel = viewModel()) {
             Box(Modifier.fillMaxWidth().padding(24.dp, 80.dp), Alignment.Center) {
                 val wrong = trouble
                 if (wrong == null) CircularProgressIndicator(color = Color.White)
-                else Text(
-                    stringResource(when (wrong) { DeckTrouble.NOTHING -> R.string.deck_nothing; DeckTrouble.AWAY -> R.string.deck_away; DeckTrouble.UNREADABLE -> R.string.deck_unreadable }), textAlign = TextAlign.Center,
-                )
+                else Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Text(stringResource(wrong.text), textAlign = TextAlign.Center)
+                    if (wrong == DeckTrouble.GIVEN) Button(viewModel::open, colors = ButtonDefaults.buttonColors(Color.White, BrandInk)) { Text(stringResource(R.string.deck_take)) }
+                }
             }
             return@PageColumn
         }
@@ -127,6 +131,14 @@ fun DeckScreen(onBack: () -> Unit, viewModel: DeckViewModel = viewModel()) {
         }
     }
 }
+
+private val DeckTrouble.text: Int
+    get() = when (this) {
+        DeckTrouble.NOTHING -> R.string.deck_nothing
+        DeckTrouble.AWAY -> R.string.deck_away
+        DeckTrouble.UNREADABLE -> R.string.deck_unreadable
+        DeckTrouble.GIVEN -> R.string.deck_given
+    }
 
 /** Plağın altından geçen ses: ortadaki çizgi iğnedir. */
 @Composable

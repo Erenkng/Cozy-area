@@ -397,7 +397,7 @@
     <string name="style_brake">Plak freni</string>
     <string name="style_reverb">Salon</string>
     <string name="style_rise">Yükseliş</string>
-    <string name="style_gate">Kesik kesik</string>
+    <string name="style_gate">Kesikli</string>
     <string name="style_spin">Geri sarma</string>
     <string name="style_blend_about">İki şarkı vuruş vuruşa üst üste; bas ortada el değiştirir.</string>
     <string name="style_wash_about">Giden, büyük bir salonda çalar gibi yankıya karışıp erir.</string>
@@ -411,7 +411,7 @@
     <string name="style_brake_about">Giden, elle durdurulan plak gibi pesleşerek durur.</string>
     <string name="style_reverb_about">Giden gittikçe büyüyen bir salona girer, sonra kesilir.</string>
     <string name="style_rise_about">Bas çekilir, rüzgâr gibi bir ses yükselir, tepede gelen patlar.</string>
-    <string name="style_gate_about">Giden vuruşa uyarak kesik kesik duyulur.</string>
+    <string name="style_gate_about">Giden vuruşa uyarak açılıp kapanır.</string>
     <string name="style_spin_about">Giden hızla geri sarılır, gelen ardından girer.</string>
     <string name="saver_title">Veri tasarrufu</string>
     <string name="saver_note">İnternetten gelen sesi ve kapakları küçültür. Telefondaki müzik etkilenmez.</string>
@@ -426,12 +426,14 @@
     <string name="saver_strong_about">Ses düşük kalitede, kapaklar küçük. Ana sayfa yeni öneri getirmez, indirmeler Wi-Fi’yi bekler.</string>
     <string name="saver_most_about">Yalnız dokunduğun şarkının sesi, düşük kalitede. Yeni kapak inmez, daha önce inenler görünür.</string>
     <string name="saver_hour">Bir saat dinlemek yaklaşık %1$d MB</string>
-    <string name="saver_wifi">Wi-Fi’de de uygula</string>
+    <string name="saver_wifi">Wi-Fi bağlantısında da uygula</string>
     <string name="saver_wifi_note">Kapalıyken yalnız mobil veride ve sınırlı bağlantılarda çalışır.</string>
     <string name="deck_title">Plak</string>
     <string name="deck_nothing">Önce bir şarkı çal, sonra plağı aç.</string>
     <string name="deck_away">Bu şarkı telefonda değil. İndirince elle çevirebilirsin.</string>
     <string name="deck_unreadable">Bu dosya elle çevrilemiyor; çok yüksek çözünürlüklü ya da bozuk olabilir.</string>
+    <string name="deck_given">Şarkı oynatıcıya döndü.</string>
+    <string name="deck_take">Yeniden plağa al</string>
     <string name="deck_record">Dönen plak. Parmağınla tutup çevir.</string>
     <string name="deck_scratch">Çizik</string>
     <string name="deck_reverse">Geri</string>
