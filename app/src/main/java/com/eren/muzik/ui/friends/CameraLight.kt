@@ -1,5 +1,7 @@
 package com.eren.muzik.ui.friends
 
+import com.eren.muzik.ui.components.IconAction
+import com.eren.muzik.R
 import android.view.View
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
@@ -143,17 +145,17 @@ internal fun CameraLight(look: LightLook?) {
                     Text(now.name, color = Color.White, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(now.said, color = Color.White.copy(alpha = 0.72f), style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
-                now.dismiss?.let { Small(it, filled = false, now.onDismiss) }
-                now.action?.let { Small(it, filled = true, now.onAction) }
+                now.dismiss?.let { IconAction(R.drawable.ic_close, it, now.onDismiss, Modifier.background(Color.White.copy(alpha = 0.14f), CircleShape), tint = Color.White, size = 44.dp, iconSize = 18.dp) }
+                now.action?.let { Small(it, now.onAction) }
             }
         }
     }
 }
 
 @Composable
-private fun Small(text: String, filled: Boolean, onClick: () -> Unit) = Box(
-    Modifier.clip(CircleShape).background(if (filled) Color.White else Color.White.copy(alpha = 0.14f)).clickable(role = Role.Button, onClick = onClick).heightIn(min = 44.dp).padding(horizontal = 16.dp), Alignment.Center,
-) { Text(text, color = if (filled) BrandInk else Color.White, style = MaterialTheme.typography.labelLarge, maxLines = 1) }
+private fun Small(text: String, onClick: () -> Unit) = Box(
+    Modifier.clip(CircleShape).background(Color.White).clickable(role = Role.Button, onClick = onClick).heightIn(min = 44.dp).padding(horizontal = 16.dp), Alignment.Center,
+) { Text(text, color = BrandInk, style = MaterialTheme.typography.labelLarge, maxLines = 1) }
 
 /** Deliğin kenarında parlayan halka ve ondan yayılan iki dalga. */
 private fun DrawScope.rings(spot: CameraSpot, color: Color, level: Float, time: Float) {

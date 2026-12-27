@@ -1,6 +1,10 @@
 Android 16 ya da yenisi, 64 bit ARM telefon ve tablet için.
 
 - **Birlikte dinle:** iki telefonu yaklaştır (ya da kodu yaz), aynı şarkı ikisinde aynı anda çalsın. İnternet gerekmez; ikiniz de duraklatıp şarkı geçebilirsiniz. Şarkı karşıda saklanmaz. İki telefonda da 0.36.0 olmalı.
+- **Profil ve arkadaşlar:** adını ve fotoğrafını koy. Bir kez birlikte dinlediğin arkadaşın yanına gelince adı kameranın çevresinden ışıkla çıkar; dokununca çağırırsın. Hesap yok, internete bir şey gitmez.
+- **Ses efektleri:** eski MP3 çalar, plak, kaset, eski radyo, sahne, uzaktan, su altı ve çevrende dönen ses. Mini oynatıcıdaki dalgaya dokun.
+- **Listeleri sırala:** özel sıra, son eklenenler, ada, sanatçıya, albüme, dinlenmeye ve süreye göre; tersten de olur. Kitaplıktaki listeler de dizilir.
+- **Kapak seç:** galeriden, listedeki bir şarkıdan ya da kendin tasarla.
 - **Hızlı düğmeler:** uygulama simgesine basılı tutunca DJ, karışık çal, arama ve birlikte dinle. DJ ve birlikte dinle bildirim paneline de eklenir: Ayarlar, Diğer.
 - **Düzeltme (0.35.2):** bütün dokunma ve kaydırma hareketleri denetlendi. Düğmeyle geçişin hemen ardından kapağı çekmek, süre çizgisinin üstünden aşağı çekmek, sözleri uzun süre tutmak ve menüde çift dokunmak ya da seçip hemen dışarı dokunmak artık doğru çalışır.
 - **Hareketleri kapatma:** çift dokunup atlama, kapağı kaydırma ve oynatıcıyı çekme ayarlardan kapanır.

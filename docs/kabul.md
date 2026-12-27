@@ -351,5 +351,9 @@ Gerçek parmak olaylarıyla, önce eski sonra yeni kodda denendi.
 | Kulaklık çıkınca konuk kendiliğinden yeniden başlamaz | Geçti (birim test) |
 | Eski sürüme istek gönderilmez, bağlantı bozulmaz | Geçti (birim test) |
 | Paylaşma eskisi gibi çalışır | Geçti (birim test) |
+| Arkadaş tanır, yabancı tanıyamaz; yayılan işaret değişir; çağrı yalnız çağrılana gider | Geçti (birim test) |
+| Listeler yedi biçimde dizilir, Türkçe alfabeyle; yeni liste özel sırada üste gelir | Geçti (birim test) |
+| Efekt kapalıyken ses aynı; açıkken taşmaz, geçişte çıtlamaz, hesap çalmadan hızlı | Geçti (birim test) |
 
+- Denenmedi: Bluetooth ile yakınlık ve çağrı iki gerçek telefonda; kameranın ışığının A55’te deliğe oturması; efektlerin kulağa gelişi.
 - Denenmedi: iki gerçek telefonda Wi-Fi Direct, kulağa gelen eşlik, Bluetooth kulaklık, ekran kapalıyken konuğun sürmesi, çevrimiçi şarkı; hızlı ayarlar düğmeleri ve kısayollar telefonda.

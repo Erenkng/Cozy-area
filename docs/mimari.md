@@ -618,6 +618,21 @@ Eren yirmi seçenekten on ikisini seçti (1, 2, 3, 4, 5, 7, 12, 13, 15, 16, 17, 
 - Eski sürüm bu iletileri bilmez; telefonlar bağlanınca sürümünü söyler (`ShareMessage.Me.version`), eskiyse istek gönderilmez.
 - Uzaktaki arkadaşla dinleme yok. Eklenirse eşlik kısmı aynı kalır, yalnız `Wire`'ın yerine başka bir yol gelir.
 
+**Profil ve arkadaşlar** (`friends/`, `ui/friends/`). Hesap ya da sunucu yoktur.
+
+- `Profile`: rastgele kimlik, ad, renk, fotoğraf ve bir gizli değer. `Friend`: birlikte dinlemeye başlayınca iki telefon kartlarını değişir (`ShareMessage.Card`), ortak anahtar ikisinin yarısından çıkar. İkisi de Keystore'la şifreli saklanır (`FriendBook`), yedeğe girmez. Paylaşma kart göndermez.
+- **Yakınlık** Bluetooth LE yayınıyla (`NearFriends`), yalnız uygulama ekrandayken ve arkadaş varsa. Yayılan on bayt gizli değerden hesaplanır, on beş dakikada bir değişir (`NearCode`): arkadaş tanır, başkası izleyemez. Sinyal gücü yumuşatılır; açılma -62, kapanma -74 dBm (`NearSense`).
+- **Çağrı** da aynı yayındadır: hangi arkadaşa olduğu ve sırası yazar. Kurulacak Wi-Fi Direct ağının adı ve parolası havada geçmez, iki telefon ortak anahtardan aynısını çıkarır. Çağıran önderdir.
+- Unutulan arkadaş bu telefonda silinir; onun telefonunda kayıt kalır. Tamamen görünmemek için ayarı var.
+- **Kameranın ışığı** (`CameraLight`): ön kameranın yeri `DisplayCutout`'tan alınır, delik yoksa durum çubuğunun ortası. Durum çubuğuna dokunulamadığı için kart onun altına açılır.
+- İki yeni izin: `BLUETOOTH_SCAN` (`neverForLocation`) ve `BLUETOOTH_ADVERTISE`; "yakındaki cihazlar" grubunda, ilk arkadaştan sonra istenir.
+
+**Listelerin dizilişi** (`ListOrder`, `ShelfSort`). Seçim ayarlarda durur, şema değişmedi. `CollectionRepo.songs` seçilmiş sırayla verir ki ekranda görünen, çalan ve araçta görünen aynı olsun; `own` elle dizilen sıradır. Düzenlerken hep özel sıra görünür, bir şarkı taşınınca o geçerli olur.
+
+**Kapak seçme** (`ListCoverSheet`): galeriden, listedeki bir şarkıdan, kendiliğinden ya da tasarlayarak.
+
+**Ses efektleri** (`SoundScene`, `SceneProcessor`). Oynatma zincirinin sonunda, 16 bit sesin üstünde: süzgeç, yankı, perde oynaması, ezilme, hışırtı ve çıtırtı. Kapalıyken örnekler aynen geçer. Değişince eskisi ile yenisi 180 ms birlikte hesaplanır. Efektler sesi en çok birkaç desibel değiştirir, tavana yumuşak yaklaşır. Birlikte dinlerken yalnız kendi telefonunda duyulur; konuğun çalarında efekt yoktur.
+
 **Hızlı düğmeler** (`quick/`). Simgeye basılı tutunca dört kısayol (`xml/shortcuts.xml`), hızlı ayarlarda iki düğme (`DjTile`, `TogetherTile`). Android arka plandan ses başlatmaya izin vermediğinden düğme uygulamayı açar ve iş orada başlar; DJ zaten çalıyorsa ekran açılmadan duraklatır. Eylemler `QuickAsk`'tadır, dışarıdan veri almaz.
 
 ## 0.35.2: jest denetimi (27.12.2026)
