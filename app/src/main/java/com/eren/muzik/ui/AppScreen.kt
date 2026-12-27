@@ -1,5 +1,8 @@
 package com.eren.muzik.ui
 
+import com.eren.muzik.core.songAsText
+import android.content.ClipboardManager
+import android.content.ClipData
 import com.eren.muzik.ui.mix.MixEditScreen
 import com.eren.muzik.ui.deck.DeckScreen
 import com.eren.muzik.ui.sound.BassScreen
@@ -473,6 +476,7 @@ fun AppScreen(
     val pullPlayer by library.pullPlayer.collectAsStateWithLifecycle()
     val swipeRows by library.swipeRows.collectAsStateWithLifecycle()
     val sleepMelts by library.sleepMelts.collectAsStateWithLifecycle()
+    val clipboard = LocalContext.current.getSystemService(ClipboardManager::class.java)
     var barHeight by remember { mutableIntStateOf(0) }
     var held by remember { mutableStateOf<Held?>(null) }
     val depth = remember { Depth() }
@@ -759,6 +763,7 @@ fun AppScreen(
                                                     onDesign = { studio = page.ref.id.toLong() },
                                                     onMixEdit = { from, to -> open(Page.MixEdit(page.ref.id.toLong(), from, to)) },
                                                     onDeck = { open(Page.Deck) },
+                                                    onCopied = { id, title -> tell(resources.getString(R.string.list_copied, title), R.string.open) { open(Page.Collection(CollectionRef(CollectionType.PLAYLIST, id.toString()))) } },
                                                     onSorted = { id, before -> tell(resources.getString(R.string.mix_sorted), R.string.undo) { collections.setMixOrder(id, before) } },
                                                 )
                                             }
@@ -1080,6 +1085,11 @@ fun AppScreen(
                     select = { selection.toggle(song.id) },
                     neverPlay = { library.toggleNeverPlay(song.id) },
                     edit = { editing = details },
+                    copyName = {
+                        clipboard.setPrimaryClip(ClipData.newPlainText(null, songAsText(song.title, song.artist)))
+                        haptics.confirm()
+                    },
+                    keepCover = song.coverKey?.takeIf { it.isNotEmpty() }?.let { key -> { library.keepCover(key, song.title) { done -> tell(resources.getString(if (done) R.string.cover_kept else R.string.cover_not_kept)) } } },
                     delete = { details?.let { confirmDelete.launch(IntentSenderRequest.Builder(care.askSong(it.id, it.mediaUri)).build()) } },
                 ),
                 onDismiss = { menu = null },
@@ -1104,6 +1114,7 @@ fun AppScreen(
                     collections.create(name, ids) { id -> tell(resources.getString(R.string.queue_saved, name), R.string.queue_open) { open(Page.Collection(CollectionRef(CollectionType.PLAYLIST, id.toString()))) } }
                 },
                 onDismiss = { queueOpen = false },
+                leftMs = ((now.song?.durationMs ?: 0) - connection.positionMs).coerceAtLeast(0),
             )
         }
     }

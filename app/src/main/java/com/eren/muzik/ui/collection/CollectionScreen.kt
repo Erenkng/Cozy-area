@@ -1,5 +1,15 @@
 package com.eren.muzik.ui.collection
 
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.material3.TextField
+import kotlinx.coroutines.launch
+import android.content.Intent
+import com.eren.muzik.core.listAsText
+import com.eren.muzik.core.TextKey
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.LaunchedEffect
 import com.eren.muzik.ui.mix.match
@@ -102,6 +112,8 @@ fun CollectionScreen(
     onDeck: () -> Unit,
     /** Uyumlu sıraya dizildi; geri alınabilsin. */
     onSorted: (playlistId: Long, before: List<Long>) -> Unit,
+    /** Listenin kopyası çıktı. */
+    onCopied: (playlistId: Long, title: String) -> Unit,
 ) {
     val radio: RadioViewModel = viewModel()
     var editing by remember(ref) { mutableStateOf(false) }
@@ -126,6 +138,12 @@ fun CollectionScreen(
     val keys = remember(list, ownCover) { ownCover?.let(::listOf) ?: all.mapNotNull { it.coverKey }.distinct().take(if (ref.type == CollectionType.ALBUM) 1 else 4) }
     val colors = rememberListColors(remember(keys) { keys.map(covers.small) })
 
+    // Listede arama ve çalan şarkıya gitme.
+    var seeking by rememberSaveable(ref.save()) { mutableStateOf<String?>(null) }
+    val shown = remember(all, seeking) { TextKey.norm(seeking.orEmpty()).let { key -> if (key.isEmpty()) all else all.filter { key in TextKey.norm(it.title + " " + it.artist.orEmpty()) } } }
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val copyName = stringResource(R.string.list_copy_name, title)
     ListTheme(colors) {
         val background = colors.ground
         LazyColumn(Modifier.fillMaxSize().background(background), reorder.list, PaddingValues(bottom = 24.dp + LocalBottomSpace.current), userScrollEnabled = reorder.draggedKey == null) {
@@ -141,7 +159,12 @@ fun CollectionScreen(
                     DownloadRound(look, stringResource(if (look.done) R.string.list_downloaded else R.string.chart_download), colors.ground) { songs.download(online) }
                 }
                 val menu = @Composable {
-                    PlaylistMenu(ref.id.toLongOrNull().takeIf { isPlaylist }, title, editing, { editing = !editing }, { songs.queueAll(all) }, { all.randomOrNull()?.let { radio.start(RadioSeed.Song(it.id, title)) } }, viewModel, onBack) { picking = true }
+                    PlaylistMenu(ref.id.toLongOrNull().takeIf { isPlaylist }, title, editing, { editing = !editing }, { songs.queueAll(all) }, { all.randomOrNull()?.let { radio.start(RadioSeed.Song(it.id, title)) } }, viewModel, onBack, { picking = true }, listOf(
+                        SheetLine(R.drawable.ic_copy, stringResource(R.string.list_copy), all.isNotEmpty()) { viewModel.create(copyName, all.map { it.id }) { id -> onCopied(id, copyName) } },
+                        SheetLine(R.drawable.ic_share_near, stringResource(R.string.list_share), all.isNotEmpty()) {
+                            context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, listAsText(title, all.map { it.title to it.artist })), null))
+                        },
+                    ))
                 }
                 val picture = if (ref.type == CollectionType.ALBUM) all.firstNotNullOfOrNull { it.coverKey } else ownCover
                 if (picture != null) {
@@ -170,7 +193,9 @@ fun CollectionScreen(
                 )
             }
             val now = order
-            if (now != null && !editing && all.size > 1) item("sort") {
+            val sorts = now != null && !editing && all.size > 1
+            val mixes = listId != null && !editing && all.size > 1
+            if (sorts) item("sort") { Row(Modifier.fillMaxWidth().padding(end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Row(
                     Modifier.padding(start = 6.dp).clip(CircleShape).clickable(role = Role.Button) { sorting = true }.heightIn(min = 48.dp).padding(horizontal = 12.dp),
                     Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
@@ -178,6 +203,18 @@ fun CollectionScreen(
                     Icon(painterResource(R.drawable.ic_sort), stringResource(R.string.list_sort), Modifier.size(18.dp))
                     Text(stringResource(now.sort.label) + if (now.reversed) " · " + stringResource(R.string.list_reversed_short) else "", style = MaterialTheme.typography.labelLarge)
                 }
+                Spacer(Modifier.weight(1f))
+                val at = shown.indexOfFirst { it.id == songs.currentId }
+                if (at >= 0) IconAction(R.drawable.ic_target, stringResource(R.string.list_playing), { scope.launch { reorder.list.animateScrollToItem(1 + at + (if (mixes) 1 else 0) + 1 + (if (seeking != null) 1 else 0), -240) } }, iconSize = 20.dp)
+                if (all.size >= 10) IconAction(if (seeking == null) R.drawable.ic_search else R.drawable.ic_close, stringResource(if (seeking == null) R.string.list_seek else R.string.clear_search), { seeking = if (seeking == null) "" else null }, iconSize = 20.dp)
+            } }
+            if (sorts && seeking != null) item("seek") {
+                TextField(
+                    seeking.orEmpty(), { seeking = it.take(60) }, Modifier.fillMaxWidth().padding(16.dp, 0.dp, 16.dp, 8.dp), placeholder = { Text(stringResource(R.string.list_seek)) },
+                    singleLine = true, shape = CircleShape,
+                    colors = TextFieldDefaults.colors(focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent, focusedContainerColor = Color.White.copy(alpha = 0.14f), unfocusedContainerColor = Color.White.copy(alpha = 0.10f)),
+                )
+                if (shown.isEmpty()) Text(stringResource(R.string.list_seek_none), Modifier.padding(24.dp, 18.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (list != null && all.isEmpty()) {
                 item("empty") {
@@ -207,17 +244,19 @@ fun CollectionScreen(
                     }
                 }
             } else {
-                itemsIndexed(all, key = { _, song -> song.id }) { at, song ->
+                itemsIndexed(shown, key = { _, song -> song.id }) { at, song ->
                     Column(Modifier.animateItem()) { Box {
                         SongRow(song, songs, { songs.play(all, song, from) }, playlist = ref.id.toLongOrNull().takeIf { isPlaylist }, badge = tempos[song.id]?.let { mixFacts(it) })
                         // Beğenilen şarkının solunda küçük kalp; ayraç yalnız yazının altında.
                         if (song.liked && ref.type != CollectionType.LIKED) {
                             Icon(painterResource(R.drawable.ic_heart_filled), stringResource(R.string.liked_songs), Modifier.align(Alignment.CenterStart).padding(start = 3.dp).size(10.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        if (!mix.on) HorizontalDivider(Modifier.align(Alignment.BottomEnd).padding(start = 78.dp, end = 16.dp), 0.6.dp, Color.White.copy(alpha = 0.12f))
+                        val linked = mix.on && shown.size == all.size
+                        if (!linked) HorizontalDivider(Modifier.align(Alignment.BottomEnd).padding(start = 78.dp, end = 16.dp), 0.6.dp, Color.White.copy(alpha = 0.12f))
                     }
-                        val next = all.getOrNull(at + 1)
-                        if (mix.on && next != null) MixLink(mix.choices[song.id to next.id], mix.choices.containsKey(song.id to next.id), match(tempos[song.id], tempos[next.id])) { onMixEdit(song.id, next.id) }
+                        val next = shown.getOrNull(at + 1)
+                        // Arama sürerken yan yana duranlar listede yan yana değildir.
+                        if (mix.on && shown.size == all.size && next != null) MixLink(mix.choices[song.id to next.id], mix.choices.containsKey(song.id to next.id), match(tempos[song.id], tempos[next.id])) { onMixEdit(song.id, next.id) }
                     }
                 }
             }
@@ -273,6 +312,8 @@ private fun PlaylistMenu(
     viewModel: CollectionViewModel,
     onDeleted: () -> Unit,
     onDesign: () -> Unit,
+    /** Her kümede olanlar: kopyasını çıkar, paylaş. */
+    extra: List<SheetLine>,
 ) {
     var open by remember { mutableStateOf(false) }
     var naming by remember { mutableStateOf(false) }
@@ -285,7 +326,7 @@ private fun PlaylistMenu(
             if (open) {
                 MenuSheet(
                     name,
-                    listOf(SheetLine(R.drawable.ic_queue_add, stringResource(R.string.queue_all), onClick = onQueue), SheetLine(R.drawable.ic_smart, stringResource(R.string.mix_from_list), onClick = onMix)) + if (id == null) emptyList() else listOf(
+                    listOf(SheetLine(R.drawable.ic_queue_add, stringResource(R.string.queue_all), onClick = onQueue), SheetLine(R.drawable.ic_smart, stringResource(R.string.mix_from_list), onClick = onMix)) + extra + if (id == null) emptyList() else listOf(
                         SheetLine(R.drawable.ic_drag, stringResource(R.string.edit_playlist)) { if (!editing) onEdit() },
                         SheetLine(R.drawable.ic_palette, stringResource(R.string.cover_pick), onClick = onDesign),
                         SheetLine(R.drawable.ic_playlist_add, stringResource(R.string.rename)) { naming = true },

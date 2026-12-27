@@ -1,5 +1,11 @@
 package com.eren.muzik.player
 
+import android.annotation.SuppressLint
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.callbackFlow
+import android.media.AudioManager
+import android.media.AudioDeviceInfo
+import android.media.AudioDeviceCallback
 import com.eren.muzik.data.CollectionType
 import com.eren.muzik.data.ListMix
 import kotlinx.coroutines.flow.stateIn
@@ -168,6 +174,7 @@ class PlaybackService : MediaLibraryService() {
         watchLiked()
         watchSleepTimer()
         watchBass()
+        watchPlug()
         watchDj()
         watchOnlineSong()
         watchWidget()
@@ -205,6 +212,7 @@ class PlaybackService : MediaLibraryService() {
             val finishedItself = reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO ||
                 reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT
             tracker.finish(finishedItself)?.let(queue::record)
+            if (finishedItself) container.sleepTimer.songEnded()
             val itemId = mediaItem?.mediaId?.toLongOrNull() ?: return
             // Karışım sürerken "sonraki" dendi: gelen zaten çalıyordu, başa dönmesin.
             if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_SEEK) mix.coming?.takeIf { it.first == mediaItem.mediaId && player.currentPosition < 1_000 }?.let { player.seekTo(it.second) }
@@ -251,6 +259,14 @@ class PlaybackService : MediaLibraryService() {
 
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
             if (reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM) container.sleepTimer.cancel()
+            if (!playWhenReady && reason == Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_BECOMING_NOISY) unplugged.paused() else unplugged.forget()
+            // Şarkının ortasından sürerken ses bir anda patlamaz.
+            if (playWhenReady && player.currentPosition > 800) scope.launch {
+                repeat(16) {
+                    startVolume = (it + 1) / 16f
+                    delay(20)
+                }
+            }
             skipIfSilent()
         }
     }
@@ -475,13 +491,40 @@ class PlaybackService : MediaLibraryService() {
     private var sleepVolume = 1f
         set(value) {
             field = value
-            player.volume = value * talkVolume
+            player.volume = value * talkVolume * startVolume
         }
     private var talkVolume = 1f
         set(value) {
             field = value
-            player.volume = sleepVolume * value
+            player.volume = sleepVolume * value * startVolume
         }
+
+    /** Sürdürünce sesin yumuşak açılması. */
+    private var startVolume = 1f
+        set(value) {
+            field = value
+            player.volume = sleepVolume * talkVolume * value
+        }
+
+    private val unplugged by lazy { Unplugged(container.clock::elapsedMs) }
+
+    /** Kulaklık takılınca, az önce çıktığı için duran müzik sürer. */
+    private fun watchPlug() = scope.launch {
+        val audio = getSystemService(AudioManager::class.java)
+        val added = callbackFlow {
+            val callback = object : AudioDeviceCallback() {
+                override fun onAudioDevicesAdded(devices: Array<out AudioDeviceInfo>) { if (devices.any { it.isSink && it.type in HEADSETS }) trySend(Unit) }
+            }
+            audio.registerAudioDeviceCallback(callback, Handler(mainLooper))
+            awaitClose { audio.unregisterAudioDeviceCallback(callback) }
+        }
+        added.collect {
+            if (player.playWhenReady || !unplugged.returned() || !container.settings.plugResumes.first()) return@collect
+            // Ses yeni aygıta geçsin; ilk saniye telefondan duyulmasın.
+            delay(700)
+            player.play()
+        }
+    }
 
     /** DJ konuşurken müzik yumuşakça alçalır, bitince geri gelir. */
     private fun watchDj() {
@@ -669,6 +712,11 @@ class PlaybackService : MediaLibraryService() {
 
         /** Araç ekranına söz ileten yardımcı. */
         val READERS = CarArt.READERS + "com.google.android.googlequicksearchbox"
+        @SuppressLint("InlinedApi")
+        val HEADSETS = setOf(
+            AudioDeviceInfo.TYPE_WIRED_HEADPHONES, AudioDeviceInfo.TYPE_WIRED_HEADSET, AudioDeviceInfo.TYPE_USB_HEADSET, AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, AudioDeviceInfo.TYPE_BLE_HEADSET,
+            AudioDeviceInfo.TYPE_HEARING_AID,
+        )
         const val SAVE_EVERY_MS = 5_000L
 
         /** Kazancı hazır tutulan öğe sayısı. */

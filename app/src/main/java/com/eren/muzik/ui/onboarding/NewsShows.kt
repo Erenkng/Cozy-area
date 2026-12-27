@@ -154,6 +154,7 @@ internal fun Art(covers: List<SongListItem>, index: Int, modifier: Modifier, cor
 /** Yeniliğin canlı örneği. */
 @Composable
 internal fun NewsShow(item: News, covers: List<SongListItem>) = when (item) {
+    News.TOUCHES -> BatteryShow()
     News.LIST_MIX -> ListMixShow()
     News.BASS -> BassShow()
     News.MAP -> MapShow()
@@ -241,6 +242,40 @@ private fun SceneShow() = BoxWithConstraints(Modifier.fillMaxSize()) {
             }
         }
         Text(stringResource(scenes[on].label), Modifier.padding(top = 10.dp), Color.White, style = MaterialTheme.typography.titleLarge)
+    }
+}
+
+/** Pil dolar, içinde ağır ağır dalgalanır. */
+@Composable
+private fun BatteryShow() {
+    val time = clock(8)
+    Canvas(Modifier.fillMaxSize()) {
+        val t = time.value % 8f
+        val fill = (t / 2.2f).coerceAtMost(1f).let { 1 - (1 - it) * (1 - it) }
+        val body = Size(150.dp.toPx(), 250.dp.toPx())
+        val at = Offset((size.width - body.width) / 2, size.height * 0.29f - body.height / 2)
+        val round = CornerRadius(34.dp.toPx())
+        val green = Color(0xFF8BE8A4)
+        drawRoundRect(Color.White, Offset(size.width / 2 - 26.dp.toPx(), at.y - 15.dp.toPx()), Size(52.dp.toPx(), 20.dp.toPx()), CornerRadius(8.dp.toPx()), alpha = 0.35f)
+        drawRoundRect(Color.White, at, body, round, alpha = 0.10f)
+        val shell = Path().apply { addRoundRect(androidx.compose.ui.geometry.RoundRect(at.x + 10.dp.toPx(), at.y + 10.dp.toPx(), at.x + body.width - 10.dp.toPx(), at.y + body.height - 10.dp.toPx(), CornerRadius(25.dp.toPx()))) }
+        clipPath(shell) {
+            for (layer in 0..1) {
+                val top = at.y + body.height * (1 - 0.84f * fill)
+                val wave = Path().apply {
+                    moveTo(at.x, at.y + body.height)
+                    var x = 0f
+                    while (x <= body.width) {
+                        lineTo(at.x + x, top + 7.dp.toPx() * sin(x / body.width * 6.28f + t * 6.2832f / 8f * (if (layer == 0) 2 else -3) + layer))
+                        x += 6f
+                    }
+                    lineTo(at.x + body.width, at.y + body.height)
+                    close()
+                }
+                drawPath(wave, green, alpha = if (layer == 0) 0.45f else 0.9f)
+            }
+        }
+        drawRoundRect(Color.White, at, body, round, alpha = 0.55f, style = androidx.compose.ui.graphics.drawscope.Stroke(3.dp.toPx()))
     }
 }
 

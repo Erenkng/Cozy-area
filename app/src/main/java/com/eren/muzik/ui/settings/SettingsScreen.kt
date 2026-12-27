@@ -260,6 +260,8 @@ fun SettingsPartScreen(
                 val step by library.seekStep.collectAsStateWithLifecycle()
                 ChoiceItem(stringResource(R.string.seek_step), SEEK_STEPS, step, { SEEK_LABELS.getValue(it) }, { R.string.seek_step_note }, onChoose = library::setSeekStep)
                 BeatItem(library)
+                val plug by library.plugResumes.collectAsStateWithLifecycle()
+                SwitchItem(stringResource(R.string.plug_resumes), stringResource(R.string.plug_resumes_note), plug, library::setPlugResumes)
                 Item(stringResource(R.string.sound_title), stringResource(R.string.sound_note), onSound)
             }
         }
