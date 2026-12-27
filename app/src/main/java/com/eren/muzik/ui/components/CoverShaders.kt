@@ -405,8 +405,8 @@ half4 main(float2 at) {
     float stuff = floor(m0.x * 4.999);
     // Adın altında, sağda; ad yoksa ortada.
     float2 o = mix(float2(mix(-0.05, 0.05, m0.y), mix(-0.03, 0.05, m0.z)), float2(mix(0.10, 0.17, m0.y), mix(0.19, 0.23, m0.z)), titled);
-    o = mix(o, float2(0.0, -0.06), melt);
-    float big = mix(mix(0.32, 0.38, m0.w), mix(0.225, 0.255, m0.w), titled);
+    o = mix(o, float2(0.16, 0.0), melt);
+    float big = mix(mix(0.32, 0.38, m0.w), mix(0.225, 0.255, m0.w), max(titled, melt));
     float move = floor(m1.x * 3.999);
     float s = sin(turn * pace(m1.y, 3.0));
     if (move > 1.5 && move < 2.5) o.y += 0.014 * s;
@@ -491,7 +491,7 @@ half4 main(float2 at) {
             made4 = over(held(made, max(titled, melt) * (1.0 - smoothstep(0.42, 0.50, corner.y))), over1) + made4 * half(1.0 - over1);
         }
     }
-    return made4 * half(force * (1.0 - faded(corner.y)));
+    return made4 * half(force * (1.0 - melt * smoothstep(0.52, 0.94, corner.y)));
 }
 """
 
