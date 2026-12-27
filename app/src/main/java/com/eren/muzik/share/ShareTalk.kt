@@ -35,7 +35,7 @@ sealed interface ShareMessage {
     data object Want : ShareMessage
 
     /** Kodla buluşunca telefonlar birbirinin adını bilmez; bağlanınca söyler. */
-    data class Me(val name: String, val color: Int?) : ShareMessage
+    data class Me(val name: String, val color: Int?, /** Konuştuğu dilin sürümü; eskiler söylemez. */ val version: Int = 1) : ShareMessage
     data class Offer(val offer: ShareOffer) : ShareMessage
 
     /** Teklif kabul; yalnız bunlar gelsin, ötekiler zaten var. */
@@ -46,7 +46,32 @@ sealed interface ShareMessage {
     data class File(val song: Int, val size: Long, val cover: Int) : ShareMessage
     data object Done : ShareMessage
     data class Got(val saved: Int, val owned: Int, val failed: Int) : ShareMessage
+
+    /** "Birlikte dinleyelim": söyleyen önderdir, onun çaldığı ikisinde çalar. */
+    data object Together : ShareMessage
+    data object Join : ShareMessage
+    data object Leave : ShareMessage
+
+    /** Önderin çalan ya da sıradaki şarkısı. [file]: dosyası istenirse gönderilebilir. */
+    data class Track(val number: Int, val song: ShareSong, val file: Boolean) : ShareMessage
+    data class Fetch(val number: Int) : ShareMessage
+
+    /** Ardından [size] bayt gelir. Şarkı parça parça gider ki arada öteki iletiler beklemesin. */
+    data class Chunk(val number: Int, val size: Int, val total: Long, val cover: Boolean) : ShareMessage
+
+    /** Önderin o anki yeri; [atUs] onun saatinde. */
+    data class Beat(val number: Int, val positionMs: Long, val playing: Boolean, val speed: Float, val atUs: Long) : ShareMessage
+    data class Ping(val id: Int) : ShareMessage
+    data class Pong(val id: Int, val atUs: Long) : ShareMessage
+
+    /** Konuk bir düğmeye bastı. */
+    data class Press(val key: TogetherKey) : ShareMessage
+
+    /** Konuk aynı anda mı çalıyor? */
+    data class Tuned(val on: Boolean) : ShareMessage
 }
+
+enum class TogetherKey { TOGGLE, NEXT, PREVIOUS }
 
 /**
  * Bağlanan iki telefonun konuşması. Önce ikisi de NFC'de paylaşılan gizli değeri bildiğini kanıtlar; değerin kendisi
@@ -91,6 +116,16 @@ class ShareTalk(input: InputStream, output: OutputStream, private val secret: St
         output.flush()
     }
 
+    /** [bytes] içinden [ShareMessage.Chunk.size] bayt. */
+    fun sendChunk(chunk: ShareMessage.Chunk, bytes: ByteArray) = synchronized(output) {
+        write(chunk)
+        output.write(bytes, 0, chunk.size)
+        output.flush()
+    }
+
+    /** [read] bir parça döndürdüyse hemen ardından çağrılır. */
+    fun readChunk(chunk: ShareMessage.Chunk): ByteArray = ByteArray(chunk.size).also(input::readFully)
+
     fun read(): ShareMessage {
         val length = input.readInt()
         if (length !in 2..MOST_JSON) throw IOException("Bozuk ileti")
@@ -123,6 +158,10 @@ class ShareTalk(input: InputStream, output: OutputStream, private val secret: St
 
     companion object {
         const val MOST_COVER = 4_000_000
+        const val CHUNK = 128 * 1024
+
+        /** 2: birlikte dinleme. */
+        const val VERSION = 2
         private const val MOST_SONGS = 5_000
         private const val MOST_SIZE = 2_000_000_000L
         private const val MOST_JSON = 8_000_000
@@ -131,21 +170,33 @@ class ShareTalk(input: InputStream, output: OutputStream, private val secret: St
 
         internal fun encode(message: ShareMessage): String = when (message) {
             ShareMessage.Want -> """{"t":"want"}"""
-            is ShareMessage.Me -> """{"t":"me","name":${Json.quote(message.name)},"color":${message.color}}"""
+            is ShareMessage.Me -> """{"t":"me","name":${Json.quote(message.name)},"color":${message.color},"v":${message.version}}"""
             ShareMessage.Refuse -> """{"t":"refuse"}"""
             ShareMessage.Done -> """{"t":"done"}"""
             is ShareMessage.Need -> """{"t":"need","songs":${message.songs}}"""
             is ShareMessage.File -> """{"t":"file","song":${message.song},"size":${message.size},"cover":${message.cover}}"""
             is ShareMessage.Got -> """{"t":"got","saved":${message.saved},"owned":${message.owned},"failed":${message.failed}}"""
             is ShareMessage.Offer -> message.offer.lists.joinToString(",", """{"t":"offer","lists":[""", "],") { """{"name":${Json.quote(it.name)},"songs":${it.songs}}""" } +
-                message.offer.songs.joinToString(",", """"songs":[""", "]}") {
-                    """{"title":${Json.quote(it.title)},"artist":${Json.quote(it.artist)},"album":${Json.quote(it.album)},"ms":${it.durationMs},"size":${it.size},"ext":${Json.quote(it.extension)},"key":${Json.quote(it.onlineKey)}}"""
-                }
+                message.offer.songs.joinToString(",", """"songs":[""", "]}", transform = ::encode)
+            ShareMessage.Together -> """{"t":"together"}"""
+            ShareMessage.Join -> """{"t":"join"}"""
+            ShareMessage.Leave -> """{"t":"leave"}"""
+            is ShareMessage.Track -> """{"t":"track","n":${message.number},"file":${if (message.file) 1 else 0},"song":${encode(message.song)}}"""
+            is ShareMessage.Fetch -> """{"t":"fetch","n":${message.number}}"""
+            is ShareMessage.Chunk -> """{"t":"chunk","n":${message.number},"size":${message.size},"total":${message.total},"cover":${if (message.cover) 1 else 0}}"""
+            is ShareMessage.Beat -> """{"t":"beat","n":${message.number},"at":${message.positionMs},"play":${if (message.playing) 1 else 0},"speed":${(message.speed * 1_000).toInt()},"us":${message.atUs}}"""
+            is ShareMessage.Ping -> """{"t":"ping","id":${message.id}}"""
+            is ShareMessage.Pong -> """{"t":"pong","id":${message.id},"us":${message.atUs}}"""
+            is ShareMessage.Press -> """{"t":"press","key":${Json.quote(message.key.name)}}"""
+            is ShareMessage.Tuned -> """{"t":"tuned","on":${if (message.on) 1 else 0}}"""
         }
+
+        private fun encode(song: ShareSong) =
+            """{"title":${Json.quote(song.title)},"artist":${Json.quote(song.artist)},"album":${Json.quote(song.album)},"ms":${song.durationMs},"size":${song.size},"ext":${Json.quote(song.extension)},"key":${Json.quote(song.onlineKey)}}"""
 
         internal fun decode(json: JsonObject): ShareMessage = when (json.text("t")) {
             "want" -> ShareMessage.Want
-            "me" -> ShareMessage.Me(json.text("name")?.clean()?.take(40) ?: bad(), json.int("color"))
+            "me" -> ShareMessage.Me(json.text("name")?.clean()?.take(40) ?: bad(), json.int("color"), json.int("v") ?: 1)
             "refuse" -> ShareMessage.Refuse
             "done" -> ShareMessage.Done
             "need" -> ShareMessage.Need(json.numbers("songs"))
@@ -154,22 +205,41 @@ class ShareTalk(input: InputStream, output: OutputStream, private val secret: St
             )
             "got" -> ShareMessage.Got(json.int("saved") ?: 0, json.int("owned") ?: 0, json.int("failed") ?: 0)
             "offer" -> offer(json)
+            "together" -> ShareMessage.Together
+            "join" -> ShareMessage.Join
+            "leave" -> ShareMessage.Leave
+            "track" -> ShareMessage.Track(json.number(), song(json.obj("song") ?: bad(), least = 0), json.int("file") == 1)
+            "fetch" -> ShareMessage.Fetch(json.number())
+            "chunk" -> ShareMessage.Chunk(
+                json.number(), json.int("size")?.takeIf { it in 1..CHUNK } ?: bad(), json.long("total")?.takeIf { it in 1..MOST_SIZE } ?: bad(), json.int("cover") == 1,
+            )
+            "beat" -> ShareMessage.Beat(
+                json.number(), json.long("at")?.takeIf { it in 0..86_400_000 } ?: bad(), json.int("play") == 1, (json.int("speed")?.takeIf { it in 200..4_000 } ?: bad()) / 1_000f, json.long("us") ?: bad(),
+            )
+            "ping" -> ShareMessage.Ping(json.int("id") ?: bad())
+            "pong" -> ShareMessage.Pong(json.int("id") ?: bad(), json.long("us") ?: bad())
+            "press" -> ShareMessage.Press(TogetherKey.entries.find { it.name == json.text("key") } ?: bad())
+            "tuned" -> ShareMessage.Tuned(json.int("on") == 1)
             else -> bad()
         }
 
         private fun offer(json: JsonObject): ShareMessage {
-            val songs = json.objects("songs").map {
-                val key = it.text("key")?.take(80)
-                ShareSong(
-                    it.text("title")?.clean() ?: bad(), it.text("artist")?.clean(), it.text("album")?.clean(), it.long("ms")?.coerceIn(0, 86_400_000) ?: 0,
-                    if (key != null) 0 else it.long("size")?.takeIf { size -> size in 1..MOST_SIZE } ?: bad(),
-                    it.text("ext").orEmpty().lowercase(), key,
-                )
-            }
+            val songs = json.objects("songs").map { song(it, least = 1) }
             val lists = json.objects("lists").map { ShareList(it.text("name")?.clean() ?: bad(), it.numbers("songs")) }
             if (songs.isEmpty() || songs.size > MOST_SONGS || lists.size > 500 || lists.any { list -> list.songs.any { it !in songs.indices } }) bad()
             return ShareMessage.Offer(ShareOffer(lists, songs))
         }
+
+        private fun song(json: JsonObject, least: Long): ShareSong {
+            val key = json.text("key")?.take(80)
+            return ShareSong(
+                json.text("title")?.clean() ?: bad(), json.text("artist")?.clean(), json.text("album")?.clean(), json.long("ms")?.coerceIn(0, 86_400_000) ?: 0,
+                if (key != null && least > 0) 0 else json.long("size")?.takeIf { it in least..MOST_SIZE } ?: bad(),
+                json.text("ext").orEmpty().lowercase(), key,
+            )
+        }
+
+        private fun JsonObject.number(): Int = int("n")?.takeIf { it >= 0 } ?: bad()
 
         private fun JsonObject.numbers(name: String): List<Int> = list(name).map { (it as? Double)?.toInt()?.takeIf { at -> at in 0 until MOST_SONGS } ?: bad() }
 

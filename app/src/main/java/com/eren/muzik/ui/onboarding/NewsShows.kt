@@ -1,5 +1,9 @@
 package com.eren.muzik.ui.onboarding
 
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.Path
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -133,6 +137,7 @@ internal fun Art(covers: List<SongListItem>, index: Int, modifier: Modifier, cor
 /** Yeniliğin canlı örneği. */
 @Composable
 internal fun NewsShow(item: News, covers: List<SongListItem>) = when (item) {
+    News.TOGETHER -> TogetherShow(covers)
     News.MIXER -> MixerShow(covers)
     News.MOOD -> MoodShow()
     News.SEARCH -> SearchShow(covers)
@@ -150,6 +155,48 @@ internal fun NewsShow(item: News, covers: List<SongListItem>) = when (item) {
 }
 
 private fun ease(x: Float) = x * x * (3 - 2 * x)
+
+/** İki telefon, aynı kapak. Aralarındaki iki dalga önce ayrı akar, sonra üst üste biner ve orada kalır. */
+@Composable
+private fun TogetherShow(covers: List<SongListItem>) = BoxWithConstraints(Modifier.fillMaxSize()) {
+    val time = clock(8)
+    val inks = listOf(Color(0xFF6FD6FF), Color(0xFFFF9AC4))
+    val wide = minOf(maxWidth * 0.30f, maxHeight * 0.17f)
+    val top = maxHeight * 0.15f
+    fun same() = ease(segment(time.value, 1.2f, 3.2f)) * (1f - ease(segment(time.value, 7.3f, 8f)))
+    Row(Modifier.fillMaxWidth().padding(top = top), Arrangement.SpaceEvenly, Alignment.CenterVertically) {
+        repeat(2) { side ->
+            Box(
+                Modifier.size(wide, wide * 1.9f).graphicsLayer {
+                    // Eşlenince birbirlerine doğru eğilirler.
+                    rotationZ = (if (side == 0) 1 else -1) * (8f * same() - 4f)
+                    translationX = (if (side == 0) 1 else -1) * 14.dp.toPx() * same()
+                }.background(BrandInk, RoundedCornerShape(26.dp)).border(1.5.dp, lerp(inks[side], Color.White, 0.3f).copy(alpha = 0.7f), RoundedCornerShape(26.dp)).padding(10.dp),
+                Alignment.TopCenter,
+            ) {
+                Art(covers, 0, Modifier.fillMaxWidth().aspectRatio(1f).graphicsLayer {
+                    // Kapaklar vuruşla atar; önce ayrı zamanlarda, sonra birlikte.
+                    val beat = sin(time.value * 7.5f + (if (side == 0) 0f else (1f - same()) * 2.2f)).coerceAtLeast(0f)
+                    scaleX = 0.94f + 0.06f * beat
+                    scaleY = scaleX
+                }, 18)
+            }
+        }
+    }
+    Canvas(Modifier.fillMaxWidth().padding(24.dp, top + wide * 1.9f + 26.dp, 24.dp, 0.dp).height(maxHeight * 0.11f)) {
+        val same = same()
+        repeat(2) { side ->
+            val path = Path()
+            for (i in 0..90) {
+                val t = i / 90f
+                val high = sin(t * PI.toFloat()) * size.height * 0.42f
+                val y = center.y + high * sin(t * 15f - time.value * 5f + side * (1f - same) * 2.4f)
+                if (i == 0) path.moveTo(0f, y) else path.lineTo(t * size.width, y)
+            }
+            drawPath(path, lerp(inks[side], Color.White, same), style = Stroke(3.dp.toPx(), cap = StrokeCap.Round))
+        }
+    }
+}
 
 /** Karışımın çizelgesi: dört katın her birinde giden yukarı, gelen aşağı. Çizgi ilerledikçe kapaklar el değiştirir. */
 @Composable

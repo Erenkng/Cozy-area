@@ -1,5 +1,6 @@
 package com.eren.muzik
 
+import com.eren.muzik.quick.QuickAsk
 import com.eren.muzik.ui.FrameWatch
 import android.provider.MediaStore
 import android.app.SearchManager
@@ -185,6 +186,7 @@ class MainActivity : ComponentActivity() {
     private fun readShared(intent: Intent) {
         // Son uygulamalardan dönünce Android eski isteği yeniden verir; o sayılmaz.
         if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+        QuickAsk.of(intent.action)?.let { container.quickAsk.value = it }
         if (intent.action == MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH) container.playerConnection.ask(intent.getStringExtra(SearchManager.QUERY).orEmpty())
         if (intent.action != Intent.ACTION_SEND) return
         // Bağlantı birkaç yüz harftir; uzun metin taranmaz.

@@ -1,5 +1,12 @@
 package com.eren.muzik
 
+import com.eren.muzik.together.TogetherDeck
+import com.eren.muzik.together.Together
+import com.eren.muzik.together.PhoneTogetherShelf
+import com.eren.muzik.together.Head
+import com.eren.muzik.together.GuestPlayer
+import com.eren.muzik.share.TogetherKey
+import com.eren.muzik.quick.QuickAsk
 import com.eren.muzik.mix.MixOrder
 import com.eren.muzik.ui.FrameReport
 import kotlinx.coroutines.flow.StateFlow
@@ -378,7 +385,29 @@ class AppContainer(private val context: Context) {
     private val shareLibrary by lazy {
         PhoneShareLibrary(context, libraryRepo, collectionRepo, coverStore, MediaStoreImporter(context, libraryRepo, coverStore), onlineSongs)
     }
-    val shareMeeting by lazy { ShareMeeting(appScope, WifiDirectLink(context), shareLibrary, File(context.cacheDir, "paylas")) }
+    /** Çaların o anki yeri; oynatma servisi verir. Birlikte dinlemede ekranın tahmini yetmez. */
+    @Volatile var playhead: () -> Head? = { null }
+
+    val together by lazy {
+        Together(
+            appScope,
+            object : TogetherDeck {
+                override val queue = playbackQueue.state
+                override val playing = this@AppContainer.playing
+                override fun head() = playhead()
+                override fun press(key: TogetherKey) = when (key) {
+                    TogetherKey.TOGGLE -> playerConnection.togglePlay()
+                    TogetherKey.NEXT -> playerConnection.next()
+                    TogetherKey.PREVIOUS -> playerConnection.previous()
+                }
+            },
+            PhoneTogetherShelf(libraryRepo, shareLibrary) { playbackSources }, File(context.cacheDir, "birlikte"), nowUs = { SystemClock.elapsedRealtimeNanos() / 1_000 },
+        ) { onKey -> GuestPlayer(context, playbackSources, onKey) }
+    }
+    val shareMeeting by lazy { ShareMeeting(appScope, WifiDirectLink(context), shareLibrary, File(context.cacheDir, "paylas"), together, ::shareMe) }
+
+    /** Kısayoldan ya da hızlı ayarlardan istenen; ekran alınca null olur. */
+    val quickAsk = MutableStateFlow<QuickAsk?>(null)
 
     /** Çalan şarkının kapak rengi; dokunan telefon da görür. */
     private val coverColor by lazy {

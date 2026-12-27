@@ -1,5 +1,8 @@
 package com.eren.muzik.ui.settings
 
+import com.eren.muzik.quick.askForTile
+import com.eren.muzik.quick.TogetherTile
+import com.eren.muzik.quick.DjTile
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Spacer
 import com.eren.muzik.ui.tablet.hasCorner
@@ -360,6 +363,15 @@ fun SettingsPartScreen(
             val benchmark by library.benchmark.collectAsStateWithLifecycle()
             var car by remember { mutableStateOf(false) }
             if (car) CarDialog { car = false }
+            val context = LocalContext.current
+            Section(stringResource(R.string.tiles_title)) {
+                val tiles = listOf(Triple(DjTile::class.java, R.string.tile_dj, R.drawable.ic_headphones), Triple(TogetherTile::class.java, R.string.together_title, R.drawable.ic_together))
+                tiles.forEach { (tile, label, icon) ->
+                    var added by remember { mutableStateOf(false) }
+                    Item(stringResource(label), stringResource(if (added) R.string.tile_added else R.string.tile_add)) { askForTile(context, tile, label, icon) { added = it } }
+                }
+                Note(stringResource(R.string.tiles_note))
+            }
             Section(null) {
                 Item(stringResource(R.string.car_title), stringResource(R.string.car_note)) { car = true }
                 val result = benchmark.result

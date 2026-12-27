@@ -1,5 +1,10 @@
 package com.eren.muzik.ui
 
+import androidx.compose.animation.scaleIn
+import com.eren.muzik.ui.share.TogetherScreen
+import com.eren.muzik.ui.share.TogetherPill
+import com.eren.muzik.share.ShareStep
+import com.eren.muzik.quick.QuickAsk
 import com.eren.muzik.ui.dj.DjDeck
 import com.eren.muzik.ui.tablet.TabsWidth
 import com.eren.muzik.ui.tablet.LocalTabletShape
@@ -273,7 +278,12 @@ fun AppScreen(
     val home: HomeViewModel = viewModel()
     val share: ShareViewModel = viewModel()
     val care: CareViewModel = viewModel()
-    val meeting by share.meeting.state.collectAsStateWithLifecycle()
+    val allMeeting by share.meeting.state.collectAsStateWithLifecycle()
+    // Birlikte dinlemenin kendi sayfası var; buluşma ekranı çekilir.
+    val listening = allMeeting?.step is ShareStep.Listening
+    val meeting = allMeeting.takeIf { !listening }
+    val together by share.together.state.collectAsStateWithLifecycle()
+    val quickAsk by share.quickAsk.collectAsStateWithLifecycle()
     val connection = player.connection
     val now by player.now.collectAsStateWithLifecycle()
     val playContext by player.playContext.collectAsStateWithLifecycle()
@@ -474,6 +484,27 @@ fun AppScreen(
             onLike = { youTube.like(it); tell(resources.getString(R.string.liked_done)) },
             onMenu = { openVideo = OpenVideo(it.id, it, null) },
         )
+    }
+    LaunchedEffect(listening) {
+        if (!listening) return@LaunchedEffect
+        sheet.collapse()
+        open(Page.Together)
+    }
+    LaunchedEffect(Unit) { share.meeting.left.collect { tell(resources.getString(R.string.together_left, it.name)) } }
+    LaunchedEffect(quickAsk) {
+        val ask = quickAsk ?: return@LaunchedEffect
+        share.quickAsk.value = null
+        sheet.collapse()
+        lyricsOpen = false
+        when (ask) {
+            QuickAsk.DJ -> {
+                if (playContext == DJ && now.song != null) { if (!now.isPlaying) connection.togglePlay() } else home.startDj()
+                open(Page.Dj)
+            }
+            QuickAsk.SHUFFLE -> home.shuffleAll()
+            QuickAsk.SEARCH -> { stacks[Tab.SEARCH] = emptyList(); tab = Tab.SEARCH }
+            QuickAsk.TOGETHER -> open(Page.Together)
+        }
     }
     LaunchedEffect(sharedText) {
         if (sharedText == null) return@LaunchedEffect
@@ -701,6 +732,7 @@ fun AppScreen(
                                             Page.Dj -> DjScreen(::goBack)
                                             Page.Twins -> TwinsScreen(care, ::goBack)
                                             Page.Share -> ShareScreen(share, ::goBack)
+                                            Page.Together -> TogetherScreen(share, now.song, ::goBack)
                                             is Page.Transfer -> TransferScreen(
                                                 page.text, ::goBack,
                                                 onYouTube = { goBack(); openLink(it) },
@@ -879,12 +911,20 @@ fun AppScreen(
             FlyingRecord(unfold, now.song)
         }
         val shareText = stringResource(R.string.share_title)
+        val togetherText = stringResource(R.string.together_title)
+        Box(Modifier.fillMaxSize().statusBarsPadding().padding(top = 6.dp), Alignment.TopCenter) {
+            androidx.compose.animation.AnimatedVisibility(
+                together != null && pages.lastOrNull() != Page.Together.save() && !sheet.visible,
+                enter = fadeIn(Motion.defaultEffects()) + scaleIn(Motion.defaultSpatial(), 0.8f), exit = fadeOut(Motion.fade()),
+            ) { together?.let { TogetherPill(it.peer, it.sync, Modifier) { open(Page.Together) } } }
+        }
         QuickActions(
             tablet == null && !selection.active && !sheet.visible, backdrop,
             listOf(
                 SheetLine(R.drawable.ic_shuffle, stringResource(R.string.shuffle_everything), onClick = home::shuffleAll),
                 SheetLine(R.drawable.ic_headphones, stringResource(R.string.dj_start)) { home.startDj(); open(Page.Dj) },
                 SheetLine(R.drawable.ic_smart, stringResource(R.string.radio_title)) { open(Page.Radio) },
+                SheetLine(R.drawable.ic_together, togetherText) { open(Page.Together) },
                 SheetLine(R.drawable.ic_share_near, shareText) { open(Page.Share) },
             ),
         )

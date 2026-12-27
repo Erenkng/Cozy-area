@@ -1,5 +1,9 @@
 package com.eren.muzik.share
 
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -54,7 +58,16 @@ interface ShareLibrary {
     suspend fun finish(offer: ShareOffer, ids: List<Long?>, peer: Peer)
 }
 
-enum class ShareProblem { PERMISSION, WIFI_OFF, NO_LINK, LOST, REFUSED, NO_SPACE }
+/** Bağlanan iki telefonun birlikte dinlediği yer. Çağrılar aynı iş parçacığındandır. */
+interface ListenRoom {
+    fun open(leads: Boolean, peer: Peer, talk: ShareTalk)
+
+    /** Dinleme sürerken gelen her ileti. */
+    suspend fun hear(message: ShareMessage, talk: ShareTalk)
+    fun close()
+}
+
+enum class ShareProblem { PERMISSION, WIFI_OFF, NO_LINK, LOST, REFUSED, NO_SPACE, OLD_APP }
 
 class ShareException(val problem: ShareProblem) : IOException(problem.name)
 
@@ -74,6 +87,15 @@ sealed interface ShareStep {
     data class Moving(val sending: Boolean, val done: Long = 0, val total: Long = 0, val title: String = "", val song: Int = 0, val songs: Int = 0) : ShareStep
     data class Finished(val sending: Boolean, val saved: Int, val owned: Int, val failed: Int) : ShareStep
     data class Failed(val problem: ShareProblem) : ShareStep
+
+    /** "Birlikte dinle" dendi, karşıdakinin kabulü bekleniyor. */
+    data object Calling : ShareStep
+
+    /** Karşıdaki birlikte dinlemek istiyor. */
+    data object Called : ShareStep
+
+    /** Birlikte dinleniyor; [leads] ise müziği bu telefon seçiyor. */
+    data class Listening(val leads: Boolean) : ShareStep
 }
 
 /** [code] kodla buluşmada, gösteren telefonda dolu; [byCode] ikisinde de. */
@@ -85,7 +107,14 @@ data class Meeting(
  * Yan yana gelen iki telefonun buluşması. İkisinde de aynı kod çalışır: bağlantı kurulurken kullanıcı seçimini yapar,
  * seçim bağlantı kurulunca gider. Karşıdan bir şey ancak bu telefonda "Al" denmişse ya da sorulup onaylanmışsa kaydedilir.
  */
-class ShareMeeting(private val scope: CoroutineScope, private val link: ShareLink, private val library: ShareLibrary, private val temp: File) {
+class ShareMeeting(
+    private val scope: CoroutineScope,
+    private val link: ShareLink,
+    private val library: ShareLibrary,
+    private val temp: File,
+    private val room: ListenRoom? = null,
+    private val me: () -> Peer = { Peer("Telefon", null) },
+) {
     private val _state = MutableStateFlow<Meeting?>(null)
     val state: StateFlow<Meeting?> = _state
 
@@ -93,6 +122,12 @@ class ShareMeeting(private val scope: CoroutineScope, private val link: ShareLin
     private var sending: Job? = null
     private var wire: Wire? = null
     private var talk: ShareTalk? = null
+
+    /** Karşıdakinin sürümü; daha söylemediyse null. */
+    private val version = MutableStateFlow<Int?>(null)
+
+    /** Birlikte dinle sayfasından buluşulursa sorulmadan oraya geçilir. */
+    var wantsTogether = false
     private var offered: Pair<ShareOffer, List<Long>>? = null
 
     /** Başka buluşma sürüyorsa false. Henüz bağlanmamış buluşma, telefonlar yeniden dokununca baştan başlar. */
@@ -105,20 +140,17 @@ class ShareMeeting(private val scope: CoroutineScope, private val link: ShareLin
     }
 
     /** Kod gösterir ve ağı kurar; öteki telefon kodu yazınca bağlanır. */
-    fun showCode(me: Peer, unknown: String) = byCode(Invite.newCode(), host = true, me, unknown)
+    fun showCode(unknown: String) = byCode(Invite.newCode(), host = true, unknown)
 
-    fun enterCode(code: String, me: Peer, unknown: String) = byCode(code, host = false, me, unknown)
+    fun enterCode(code: String, unknown: String) = byCode(code, host = false, unknown)
 
-    private fun byCode(code: String, host: Boolean, me: Peer, unknown: String) {
+    private fun byCode(code: String, host: Boolean, unknown: String) {
         scope.launch {
             val invite = withContext(Dispatchers.Default) { Invite.ofCode(code) }
             if (!meet(invite, host, Peer(unknown, null))) return@launch
-            introduce = me
             _state.update { it?.copy(byCode = true, code = code.takeIf { host }) }
         }
     }
-
-    private var introduce: Peer? = null
 
     /** İzinler verilince çağrılır; sürüyorsa bir şey yapmaz. */
     fun connect() {
@@ -132,8 +164,10 @@ class ShareMeeting(private val scope: CoroutineScope, private val link: ShareLin
                 io { talk.greet() }
                 this@ShareMeeting.talk = talk
                 _state.update { it?.copy(linked = true) }
-                introduce?.let { say(ShareMessage.Me(it.name, it.color)) }
+                me().let { say(ShareMessage.Me(it.name, it.color, ShareTalk.VERSION)) }
+                if (wantsTogether && _state.value?.step is ShareStep.Choosing) step(ShareStep.Calling)
                 when (_state.value?.step) {
+                    ShareStep.Calling -> call()
                     ShareStep.Waiting -> say(ShareMessage.Want)
                     is ShareStep.Asking -> offered?.let { say(ShareMessage.Offer(it.first)) }
                     else -> Unit
@@ -158,6 +192,33 @@ class ShareMeeting(private val scope: CoroutineScope, private val link: ShareLin
 
     fun back() = step(ShareStep.Choosing())
 
+    fun listenTogether() {
+        step(ShareStep.Calling)
+        if (talk != null) call()
+    }
+
+    /** Eski sürüm bu iletiyi bilmez, bağlantıyı koparırdı; önce sürümü beklenir. */
+    private fun call() {
+        scope.launch {
+            val known = withTimeoutOrNull(VERSION_MS) { version.first { it != null } } ?: 1
+            if (_state.value?.step != ShareStep.Calling) return@launch
+            if (known < 2) step(ShareStep.Failed(ShareProblem.OLD_APP)) else later(ShareMessage.Together)
+        }
+    }
+
+    fun join(accept: Boolean) {
+        if (_state.value?.step != ShareStep.Called) return
+        if (accept) listen(leads = false) else step(ShareStep.Choosing())
+        later(if (accept) ShareMessage.Join else ShareMessage.Refuse)
+    }
+
+    private fun listen(leads: Boolean) {
+        val now = _state.value ?: return
+        val talk = talk ?: return
+        room?.open(leads, now.peer, talk)
+        step(ShareStep.Listening(leads))
+    }
+
     fun send(choices: List<ShareChoice>) {
         scope.launch {
             val prepared = library.offer(choices)
@@ -177,9 +238,28 @@ class ShareMeeting(private val scope: CoroutineScope, private val link: ShareLin
     }
 
     fun end() {
-        clear()
+        val talk = talk
+        val listening = _state.value?.step is ShareStep.Listening
         _state.value = null
+        if (!listening || talk == null) return clear()
+        room?.close()
+        scope.launch {
+            // Karşıdaki bağlantı koptu sanmasın.
+            withTimeoutOrNull(LEAVE_MS) {
+                try {
+                    io { talk.send(ShareMessage.Leave) }
+                } catch (_: IOException) {
+                    // Zaten gitmiş.
+                }
+            }
+            if (this@ShareMeeting.talk === talk) clear()
+        }
     }
+
+    private val _left = MutableSharedFlow<Peer>(extraBufferCapacity = 1)
+
+    /** Birlikte dinlerken karşıdaki ayrıldı. */
+    val left: SharedFlow<Peer> = _left
 
     private var incoming: ShareOffer? = null
     private var ids = arrayOfNulls<Long>(0)
@@ -200,8 +280,28 @@ class ShareMeeting(private val scope: CoroutineScope, private val link: ShareLin
         while (true) {
             val message = io { talk.read() }
             val step = _state.value?.step ?: return
+            if (step is ShareStep.Listening && message !is ShareMessage.Me) {
+                if (message != ShareMessage.Leave) {
+                    room?.hear(message, talk)
+                    continue
+                }
+                _state.value?.peer?.let(_left::tryEmit)
+                room?.close()
+                _state.value = null
+                return
+            }
             when (message) {
-                is ShareMessage.Me -> _state.update { it?.copy(peer = Peer(message.name, message.color)) }
+                is ShareMessage.Me -> {
+                    _state.update { it?.copy(peer = Peer(message.name, message.color)) }
+                    version.value = message.version
+                }
+                ShareMessage.Together -> when (step) {
+                    // İkisi birden istedi: ağı kuran önder olur, sorulmaz.
+                    ShareStep.Calling -> listen(leads = _state.value?.host == true)
+                    is ShareStep.Moving -> throw IOException("Sırasız istek")
+                    else -> step(ShareStep.Called)
+                }
+                ShareMessage.Join -> if (step == ShareStep.Calling) listen(leads = true)
                 ShareMessage.Want -> when (step) {
                     ShareStep.Waiting -> step(ShareStep.Choosing(bothWant = true))
                     is ShareStep.Choosing, is ShareStep.Finished, is ShareStep.Failed -> step(ShareStep.Picking(asked = true))
@@ -216,10 +316,13 @@ class ShareMeeting(private val scope: CoroutineScope, private val link: ShareLin
                     else -> step(ShareStep.Incoming(message.offer))
                 }
                 is ShareMessage.Need -> if (step is ShareStep.Asking) sending = scope.launch { deliver(talk, message.songs) }
-                ShareMessage.Refuse -> if (step is ShareStep.Asking) step(ShareStep.Failed(ShareProblem.REFUSED))
+                ShareMessage.Refuse -> if (step is ShareStep.Asking || step == ShareStep.Calling) step(ShareStep.Failed(ShareProblem.REFUSED))
                 is ShareMessage.File -> store(talk, message)
                 ShareMessage.Done -> settle()
                 is ShareMessage.Got -> if (step is ShareStep.Moving && step.sending) step(ShareStep.Finished(true, message.saved, message.owned, message.failed))
+                // Dinleme az önce bitti, yoldaki iletiler geldi. Parçanın baytları yine de okunmalı.
+                is ShareMessage.Chunk -> io { talk.readChunk(message) }
+                else -> Unit
             }
         }
     }
@@ -316,6 +419,7 @@ class ShareMeeting(private val scope: CoroutineScope, private val link: ShareLin
 
     private fun release() {
         sending?.cancel()
+        room?.close()
         talk = null
         try {
             wire?.close()
@@ -333,7 +437,7 @@ class ShareMeeting(private val scope: CoroutineScope, private val link: ShareLin
         job = null
         incoming = null
         offered = null
-        introduce = null
+        version.value = null
         got = 0
     }
 
@@ -351,5 +455,7 @@ class ShareMeeting(private val scope: CoroutineScope, private val link: ShareLin
 
     private companion object {
         const val SPARE_BYTES = 50_000_000L
+        const val VERSION_MS = 2_500L
+        const val LEAVE_MS = 600L
     }
 }

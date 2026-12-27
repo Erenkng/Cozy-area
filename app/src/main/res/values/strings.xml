@@ -301,6 +301,13 @@
     <string name="news_small_headphones">Kulaklığın bağlandı</string>
     <string name="news_glass">Her şey camdan.</string>
     <string name="news_glass_text">Altından geçen kapaklar süzülür. Şarkıya basılı tut, gerisi bulanıklaşsın.</string>
+    <string name="news_together">Aynı şarkı, iki telefon.</string>
+    <string name="news_together_text">Telefonunu arkadaşınınkine yaklaştır, çaldığın şarkı ikinizde aynı anda çalsın. İnternet gerekmez.</string>
+    <string-array name="news_together_points">
+        <item>Yaklaştır, başlasın|İster hoparlörden, ister iki kulaklıktan.</item>
+        <item>İkiniz de yönetin|Duraklatmak ve geçmek iki telefonda da çalışır.</item>
+        <item>Hızlı düğmeler|Uygulama simgesine basılı tut, ya da bildirim paneline ekle.</item>
+    </string-array>
     <string name="news_dj">DJ’in yeni hali.</string>
     <string name="news_dj_text">Neyi ne zaman dinlediğine bakıp çalar, arada iki laf eder. Ana ekrandaki kartından başlat.</string>
     <string name="news_for_you">Her gün senin için.</string>
@@ -385,6 +392,46 @@
     <string name="left_handed_note">Çalma kadranı sol köşeye, sekmeler sağa geçer.</string>
     <string name="swipe_mini">Oynatıcıda kaydırma</string>
     <string name="swipe_mini_note">Mini oynatıcıyı ya da büyük oynatıcıda kapağı sola çekince sonraki, sağa çekince önceki şarkı. Sözlerde denetimler yukarı çekince gelir; dokunmak da yeter.</string>
+    <string name="shortcut_dj">DJ</string>
+    <string name="shortcut_shuffle">Karışık çal</string>
+    <string name="shortcut_search">Ara</string>
+    <string name="shortcut_together">Birlikte dinle</string>
+    <string name="tile_dj">Müzik DJ</string>
+    <string name="tile_playing">Çalıyor</string>
+    <string name="tile_dj_start">Başlat</string>
+    <string name="tile_together_start">Yanındakiyle</string>
+    <string name="tiles_title">Hızlı ayarlar düğmeleri</string>
+    <string name="tile_add">Bildirim paneline ekle</string>
+    <string name="tile_added">Panelde duruyor</string>
+    <string name="tiles_note">Uygulama simgesine basılı tutunca da DJ, karışık çal, arama ve birlikte dinle çıkar.</string>
+    <string name="together_title">Birlikte dinle</string>
+    <string name="together_near">Telefonların arkalarını birbirine yaklaştır</string>
+    <string name="together_lead">İki telefon aynı şarkıyı aynı anda çalar. İster iki hoparlörden, ister iki kulaklıktan.</string>
+    <string name="together_how">Telefonlar doğrudan birbirine bağlanır, internet gerekmez. Çalan şarkı karşıya geçici olarak gider, kitaplığına eklenmez. İkiniz de duraklatabilir ve şarkı geçebilirsiniz.</string>
+    <string name="together_needs">İki telefonda da Müzik’in 0.36.0 ya da daha yeni sürümü olmalı.</string>
+    <string name="together_calling">%1$s bekleniyor</string>
+    <string name="together_calling_note">Kabul edince senin çaldığın ikinizde birden çalar.</string>
+    <string name="together_called">%1$s birlikte dinlemek istiyor</string>
+    <string name="together_called_note">Onun çaldığı şarkı bu telefonda da aynı anda çalar.</string>
+    <string name="together_join">Katıl</string>
+    <string name="together_problem_old">Karşıdaki Müzik’in sürümü eski. İkinizde de güncel olunca birlikte dinleyebilirsiniz.</string>
+    <string name="together_me">Sen</string>
+    <string name="together_with">%1$s ile birlikte</string>
+    <string name="together_on">İkinizde aynı anda çalıyor</string>
+    <string name="together_tuning">Sesler eşleniyor</string>
+    <string name="together_waiting">Şarkı bekleniyor</string>
+    <string name="together_arriving">Şarkı geliyor, %%%1$d</string>
+    <string name="together_paused">Duraklatıldı</string>
+    <string name="together_missing">Bu şarkı karşıdan alınamadı. Sıradakinde devam edilir.</string>
+    <string name="together_held">Bu telefonda ses durdu. Çal düğmesi yeniden katar.</string>
+    <string name="together_nothing">Henüz şarkı yok</string>
+    <string name="together_you_lead">Müziği sen seçiyorsun. Ne çalarsan %1$s de duyar; sıra, arama ve DJ her zamanki gibi.</string>
+    <string name="together_they_lead">Müziği %1$s seçiyor.</string>
+    <string name="together_delay">Ses kayması</string>
+    <string name="together_delay_ms">%1$+d ms</string>
+    <string name="together_delay_note">Bluetooth kulaklıkta ses geriden geliyorsa sağa, önden gidiyorsa sola çek.</string>
+    <string name="together_end">Bitir</string>
+    <string name="together_left">%1$s birlikte dinlemeden ayrıldı</string>
     <string name="pull_player">Oynatıcıyı çekerek açma</string>
     <string name="pull_player_note">Mini oynatıcıyı yukarı çekince açılır, büyük oynatıcıyı aşağı çekince kapanır. Dokunmak ve köşedeki ok da aynı işi yapar.</string>
     <string name="edit_this_line">Bu satırın çevirisini düzelt</string>

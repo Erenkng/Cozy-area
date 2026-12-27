@@ -1,5 +1,7 @@
 package com.eren.muzik.player
 
+import com.eren.muzik.mix.MixMode
+import com.eren.muzik.together.Head
 import com.eren.muzik.radio.RadioSeed
 import com.eren.muzik.car.CarId
 import com.eren.muzik.car.CarArt
@@ -146,6 +148,7 @@ class PlaybackService : MediaLibraryService() {
         scope.launch { container.settings.sound.collect { equalizer.tuning = it } }
         scope.launch { container.settings.treble.collect { treble.enabled = it } }
         container.mixAheadMs = { mix.aheadMs }
+        container.playhead = { player.currentMediaItem?.mediaId?.toLongOrNull()?.let { Head(it, player.currentPosition, player.isPlaying, player.playbackParameters.speed) } }
         watchLoudness()
         watchMix()
         watchMixing()
@@ -173,6 +176,7 @@ class PlaybackService : MediaLibraryService() {
 
     override fun onDestroy() {
         container.playing.value = false
+        container.playhead = { null }
         container.refreshWidget()
         if (player.mediaItemCount > 0) queue.savePosition(player.currentPosition)
         tracker.finish(completed = false)?.let(queue::record)
@@ -336,7 +340,10 @@ class PlaybackService : MediaLibraryService() {
     /** Sıradaki geçişi hazırlar. Çalan, sıradaki, ayar ya da kazançları değişince baştan; hazır değilken şarkılar art arda çalar. */
     private fun watchMix() {
         val songs = container.songDao
-        val pairs = combine(container.settings.mixMode, queue.state, container.sleepTimer.plan) { mode, state, sleep ->
+        // Konuk telefon iki şarkıyı üst üste çalamaz; birlikte dinlerken şarkılar art arda gelir.
+        val alone = container.together.state.map { it?.leads != true }.distinctUntilChanged()
+        val modes = combine(container.settings.mixMode, alone) { mode, alone -> if (alone) mode else MixMode.OFF }
+        val pairs = combine(modes, queue.state, container.sleepTimer.plan) { mode, state, sleep ->
             rate.wanted = MixDirector.wanted(mode, state)
             // Şarkı bitince uyunacaksa sıradaki başlamaz.
             MixDirector.next(mode, state).takeIf { sleep != SleepPlan.EndOfSong }
