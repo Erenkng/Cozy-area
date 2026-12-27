@@ -85,10 +85,8 @@ import com.eren.muzik.ui.motion.Motion
 import com.eren.muzik.ui.player.BeatFlow
 import com.eren.muzik.ui.player.Liquid
 import com.eren.muzik.ui.player.LocalMixing
-import com.eren.muzik.ui.player.livingCover
 import com.eren.muzik.ui.player.rememberBeatFlow
 import com.eren.muzik.ui.player.rememberCoverClock
-import com.eren.muzik.ui.player.rememberLife
 import com.eren.muzik.ui.player.rememberMeshColors
 import com.eren.muzik.ui.player.rememberMixingLook
 import com.eren.muzik.ui.theme.BrandInk
@@ -108,9 +106,8 @@ fun PcApp(shell: Shell) {
     val state by app.player.state.collectAsState()
     val on by app.player.playing.collectAsState()
     val song by remember { app.player.state.map { it.current?.songId }.distinctUntilChanged().flatMapLatest { id -> if (id == null) flowOf(null) else app.library.song(id) } }.collectAsState(null)
-    val living by app.settings.livingCover.collectAsState(true)
-    val clock = rememberCoverClock(living && on)
-    val beat = rememberBeatFlow(app.meter, 45, on && living)
+    val clock = rememberCoverClock(on)
+    val beat = rememberBeatFlow(app.meter, 45, on)
     val mixing by app.player.engine.mixing.collectAsState()
     val look = rememberMixingLook(mixing, state.current?.id, on, { id -> state.items.find { it.id == id }?.let { app.library.song(it.songId) } }) { app.player.positionMs }
     val words = remember { Lyrics(app) }
@@ -256,7 +253,7 @@ private fun SongColumn(song: PlayableSong?, clock: State<Float>, beat: BeatFlow,
         val liquid = remember { Liquid() }
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).drawBehind { liquid.draw(this, Rect(0f, 0f, size.width, size.height), 26.dp.toPx(), colors, clock.value, beat) }.padding(14.dp), Arrangement.spacedBy(12.dp)) {
             Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(16.dp)).clickable(role = Role.Button) { shell.stage = true }) {
-                Crossfade(song.coverKey to song.coverColor, animationSpec = Motion.songIn(), label = "kapak") { (key, color) -> Cover(key, color, Modifier.fillMaxSize().livingCover(clock, rememberLife(LocalPlaying.current.on)), large = true, shape = RoundedCornerShape(16.dp), crop = true) }
+                Crossfade(song.coverKey to song.coverColor, animationSpec = Motion.songIn(), label = "kapak") { (key, color) -> Cover(key, color, Modifier.fillMaxSize(), large = true, shape = RoundedCornerShape(16.dp), crop = true) }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -287,7 +284,7 @@ private fun Mini(song: PlayableSong?, clock: State<Float>, beat: BeatFlow, words
             }
             if (song == null) return@Column Blank(stringResource(R.string.queue_end)) { MainButton(stringResource(R.string.pc_mini_back)) { shell.mini = false } }
             Box(Modifier.fillMaxWidth().then(if (tall) Modifier.aspectRatio(1f) else Modifier.weight(1f)).clip(RoundedCornerShape(26.dp))) {
-                Cover(song.coverKey, song.coverColor, Modifier.fillMaxSize().livingCover(clock, rememberLife(on)), large = true, shape = RoundedCornerShape(26.dp), crop = true)
+                Cover(song.coverKey, song.coverColor, Modifier.fillMaxSize(), large = true, shape = RoundedCornerShape(26.dp), crop = true)
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {

@@ -442,7 +442,6 @@ private fun Clock(positionMs: () -> Long, durationMs: Long, modifier: Modifier) 
 internal fun LyricsStage(
     song: PlayableSong,
     isPlaying: Boolean,
-    living: Boolean,
     lyrics: LyricsView,
     translation: TranslationView,
     liveMs: () -> Long,
@@ -454,7 +453,7 @@ internal fun LyricsStage(
     bottom: Dp = 0.dp,
 ) = BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(top = topInset(), bottom = Gap + bottom).clip(RoundedCornerShape(PanelCorner)).background(Color(ReadableColor.ambient(song.coverColor ?: MaterialTheme.colorScheme.surfaceVariant.toArgb())))) {
     CompositionLocalProvider(LocalContentColor provides Color.White) {
-        LiquidGround(rememberMeshColors(song.coverKey, song.coverColor, exact = true, atOnce = true), rememberCoverClock(living && isPlaying), rememberBeatFlow(beat, beatPercent, isPlaying)) { 1f }
+        LiquidGround(rememberMeshColors(song.coverKey, song.coverColor, exact = true, atOnce = true), rememberCoverClock(isPlaying), rememberBeatFlow(beat, beatPercent, isPlaying)) { 1f }
         LyricsPanel(
             lyrics, translation, liveMs, isPlaying, actions.seek, actions.lyrics, above = maxHeight * 0.3f, bottomPx = { constraints.maxHeight.toFloat() },
             Modifier.fillMaxSize().padding(horizontal = ((maxWidth - 720.dp) / 2).coerceAtLeast(12.dp)),

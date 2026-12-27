@@ -113,13 +113,6 @@ class SettingsStore(private val store: DataStore<Preferences>) : DjPrefs {
         store.edit { it[IDENTITY] = IDENTITY_VERSION }
     }
 
-    /** Kapağın kendiliğinden hafifçe hareket etmesi. */
-    val livingCover: Flow<Boolean> = read(LIVING_COVER) { it != false }
-
-    suspend fun setLivingCover(value: Boolean) {
-        store.edit { it[LIVING_COVER] = value }
-    }
-
     /** Yabancı sözlerin altında Türkçesi görünsün mü? */
     val translateLyrics: Flow<Boolean> = read(TRANSLATE) { it == true }
 
@@ -389,7 +382,6 @@ class SettingsStore(private val store: DataStore<Preferences>) : DjPrefs {
         /** 2: satır satır dil tanıma. */
         const val TRANSLATION_VERSION = 2
         val COMPLETE_TAGS = booleanPreferencesKey("complete_tags")
-        val LIVING_COVER = booleanPreferencesKey("living_cover")
         val BEAT = intPreferencesKey("beat_percent_2")
         val TRANSLATION_FIRST = booleanPreferencesKey("translation_first")
         val TRANSLATE = booleanPreferencesKey("translate_lyrics")
@@ -411,7 +403,7 @@ class SettingsStore(private val store: DataStore<Preferences>) : DjPrefs {
         /** Yedeklenen ayarlar ve türleri. */
         val PORTABLE = mapOf(
             "song_sort" to String::class, "wifi_quality" to String::class, "mobile_quality" to String::class, "shuffle_mode" to String::class, "swipe_rows" to Boolean::class,
-            "library_grid" to Boolean::class, "library_by_name" to Boolean::class, "complete_tags" to Boolean::class, "living_cover" to Boolean::class,
+            "library_grid" to Boolean::class, "library_by_name" to Boolean::class, "complete_tags" to Boolean::class,
             "beat_percent_2" to Int::class, "translation_first" to Boolean::class, "translate_lyrics" to Boolean::class, "download_quality" to String::class, "download_wifi_only" to Boolean::class,
             "translation_model" to String::class, "left_handed" to Boolean::class, "find_lyrics" to Boolean::class, "lyric_line" to Boolean::class, "auto_update" to Boolean::class, "near_share" to Boolean::class,
             "swipe_mini" to Boolean::class, "lyrics_files" to Boolean::class, "mix" to String::class, "level" to String::class, "treble" to Boolean::class, "dj_voice" to Boolean::class, "dj_taste" to String::class, "dj_rest" to Int::class, "dj_volume" to Int::class, "snow" to String::class, "effects" to String::class, "dj_memory" to String::class, "sound" to String::class,

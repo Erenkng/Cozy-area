@@ -217,12 +217,12 @@ half4 main(float2 at) {
         float haze = 0.86 + 0.14 * sin(along * 9.0 - time * 1.1 + n * 1.7 + 4.0 * r);
         float beam = cone * haze * exp(-along * 1.25 / max(floorAt, 0.4));
         float landX = lamp.x + way.x / way.y * (floorAt - lamp.y);
-        float2 pool = float2((x - landX) / 0.17, (q.y - floorAt + 0.05) / 0.05);
-        beam += 0.42 * exp(-dot(pool, pool));
+        float2 pool = float2((x - landX) / 0.115, (q.y - floorAt + 0.05) / 0.04);
+        beam += 0.5 * exp(-dot(pool, pool));
         // Lambalar sırayla öne çıkar; hepsi birden aynı parlaklıkta durmaz.
         beam *= show * (0.72 + 0.28 * sin(time * 0.9 + n * 1.6));
-        float3 tint = mix(i == 0 ? c0 : (i == 1 ? c1 : (i == 2 ? c2 : c0)), float3(1.0, 0.96, 0.88), 0.42);
-        color += tint * beam * 0.34;
+        float3 tint = mix(i == 0 ? c0 : (i == 1 ? c1 : (i == 2 ? c2 : c0)), float3(1.0, 0.96, 0.88), 0.36 + 0.34 * exp(-r * r * 5.0) * exp(-along * 1.6));
+        color += tint * beam * 0.46;
         lit += beam;
     }
 

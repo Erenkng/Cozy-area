@@ -209,8 +209,6 @@ fun SettingsPartScreen(
         }
         SettingsPart.PLAYER -> {
             Section(null) {
-                val living by library.livingCover.collectAsStateWithLifecycle()
-                SwitchItem(stringResource(R.string.living_cover), stringResource(R.string.living_cover_note), living, library::setLivingCover)
                 BeatItem(library)
                 Item(stringResource(R.string.sound_title), stringResource(R.string.sound_note), onSound)
             }

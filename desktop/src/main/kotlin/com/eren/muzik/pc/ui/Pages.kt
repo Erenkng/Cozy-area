@@ -6,9 +6,6 @@ import com.eren.muzik.ui.components.cover
 import com.eren.muzik.ui.components.LiveCover
 import com.eren.muzik.ui.components.CoverStyle
 import androidx.compose.ui.unit.em
-import com.eren.muzik.ui.player.rememberLife
-import com.eren.muzik.ui.player.rememberCoverClock
-import com.eren.muzik.ui.player.livingCover
 import com.eren.muzik.ui.motion.Motion
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
@@ -20,7 +17,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.animation.Crossfade
 import android.content.res.Resources
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,12 +30,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -60,8 +50,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.eren.muzik.R
@@ -69,13 +57,11 @@ import com.eren.muzik.catalog.FreshShelves
 import com.eren.muzik.core.TextKey
 import com.eren.muzik.data.ArtistShelf
 import com.eren.muzik.data.CatalogList
-import com.eren.muzik.data.CollectionRow
 import com.eren.muzik.data.CollectionType
 import com.eren.muzik.data.DailyMixes
 import com.eren.muzik.data.Mix
 import com.eren.muzik.data.RecentItem
 import com.eren.muzik.data.SmartList
-import com.eren.muzik.data.SongListItem
 import com.eren.muzik.data.SongSort
 import com.eren.muzik.data.about
 import com.eren.muzik.data.db.FollowedArtistEntity
@@ -90,7 +76,6 @@ import com.eren.muzik.ui.components.ListColors
 import com.eren.muzik.ui.components.ListTheme
 import com.eren.muzik.ui.components.LocalCovers
 import com.eren.muzik.ui.components.WaitingRing
-import com.eren.muzik.ui.components.cardShade
 import com.eren.muzik.ui.components.listMesh
 import com.eren.muzik.ui.components.rememberListColors
 import com.eren.muzik.youtube.YouTubeVideo
@@ -99,7 +84,6 @@ import java.time.Instant
 import java.time.ZoneId
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
@@ -142,12 +126,10 @@ fun HomePage() {
     val face = mix?.songs?.firstOrNull { it.coverKey != null } ?: played.firstOrNull { it.coverKey != null } ?: songs?.firstOrNull { it.coverKey != null }
     val colors = rememberListColors(remember(face?.coverKey) { listOfNotNull(face?.coverKey?.let(covers.small)) })
     val state = rememberLazyListState()
-    val clock = rememberCoverClock(state.firstVisibleItemIndex == 0)
-    val life = rememberLife(true)
     ListTheme(colors) {
         Box(Modifier.fillMaxSize().background(colors.ground)) {
             Crossfade(face?.coverKey, Modifier.fillMaxWidth().height(620.dp).graphicsLayer { translationY = -minOf(if (state.firstVisibleItemIndex == 0) state.firstVisibleItemScrollOffset.toFloat() else size.height, size.height) * 0.35f }, Motion.songIn(), label = "afiş") { key ->
-                if (key != null) Cover(key, null, Modifier.fillMaxSize().livingCover(clock, life), large = true, shape = RectangleShape, crop = true)
+                if (key != null) Cover(key, null, Modifier.fillMaxSize(), large = true, shape = RectangleShape, crop = true)
             }
             Box(
                 Modifier.fillMaxSize().drawBehind {

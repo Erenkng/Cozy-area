@@ -197,12 +197,6 @@ class LibraryViewModel(private val app: Application) : AndroidViewModel(app) {
     val frames: StateFlow<FrameReport> = container.frames
     fun setSnow(mode: SnowMode) { viewModelScope.launch { container.settings.setSnow(mode) } }
 
-    val livingCover: StateFlow<Boolean> = container.settings.livingCover.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
-
-    fun setLivingCover(value: Boolean) {
-        viewModelScope.launch { container.settings.setLivingCover(value) }
-    }
-
     val lyricLine: StateFlow<Boolean> = container.settings.lyricLine.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
 
     fun setLyricLine(value: Boolean) {

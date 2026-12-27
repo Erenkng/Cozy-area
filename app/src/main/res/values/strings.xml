@@ -412,7 +412,7 @@
 
     <!-- Liste aktarma -->
     <string name="part_look">Alt çubuk, kaydırmalar, karşılama</string>
-    <string name="part_player">Canlı kapak, ekolayzır, çalma hızı</string>
+    <string name="part_player">Vuruşla hareket, ekolayzır, çalma hızı</string>
     <string name="part_lyrics">Bulma, çeviri, diller</string>
     <string name="part_online_title">Çevrimiçi ve indirme</string>
     <string name="part_online">Ses kalitesi, mobil veri</string>
@@ -2214,8 +2214,6 @@
 
     <!-- Oynatıcı ayarları -->
     <string name="settings_player">Oynatıcı</string>
-    <string name="living_cover">Canlı kapak</string>
-    <string name="living_cover_note">Şarkı çalarken kapak ve zemin yavaşça hareket eder. Kapatınca pil biraz daha az harcanır.</string>
 
     <!-- Çevrimiçi kalite -->
     <string name="settings_quality">Çevrimiçi ses kalitesi</string>

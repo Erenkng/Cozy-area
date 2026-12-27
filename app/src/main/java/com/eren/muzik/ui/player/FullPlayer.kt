@@ -195,7 +195,6 @@ fun FullPlayer(
     translation: TranslationView,
     lyricsOpen: Boolean,
     /** Canlı kapak ayarı. */
-    living: Boolean,
     /** Oynatıcının o anki konumu; [positionMs] saniyede dört kez yenilenir, söz için yetmez. */
     liveMs: () -> Long,
     beat: BeatMeter,
@@ -254,7 +253,7 @@ fun FullPlayer(
     val output = rememberOutput(permissionTurn)
     LaunchedEffect(growing) { snapshotFlow { sheet.progress < 0.98f }.collect { if (it) growing.close() } }
     val context = LocalContext.current
-    val clock = rememberCoverClock(living && playing && settled)
+    val clock = rememberCoverClock(playing && settled)
     // Sözler açılınca kapak, zeminde akan renklere karışır.
     val reading by animateFloatAsState(if (lyricsOpen) 1f else 0f, Motion.colorFlow(), label = "sözler")
     // DJ konuşurken kapağın yerini küre alır; sözler açıksa rahatsız etmez.
@@ -263,8 +262,6 @@ fun FullPlayer(
     var lastSaying by remember { mutableStateOf(saying) }
     val mixing = LocalMixing.current
     LaunchedEffect(saying) { if (saying != null) lastSaying = saying }
-    val coverLife = rememberLife(living && playing && settled && !lyricsOpen)
-    val ambientLife = rememberLife(living && playing && settled)
     CompositionLocalProvider(LocalContentColor provides Color.White) {
         // Kapalıyken yerleştirilmez: çizilmez, dokunulmaz, ekran okuyucu görmez. Ama ölçülmüş ve hazırdır.
         BoxWithConstraints(modifier.fillMaxSize().layout { inside, room -> inside.measure(room).run { layout(width, height) { if (sheet.visible) place(0, 0) } } }) {
@@ -293,7 +290,7 @@ fun FullPlayer(
                         clip = true
                     }.drawBehind { drawRect(background.value) },
                 ) {
-                    Ambient(cover, { page -> items.getOrNull(page)?.let { pageCovers[it.id] } }, song.coverKey, Modifier.driftingAmbient(clock, ambientLife))
+                    Ambient(cover, { page -> items.getOrNull(page)?.let { pageCovers[it.id] } }, song.coverKey, Modifier)
                     if (stage) DjHorizon(
                         song.coverKey, song.coverColor, playing, saying != null, working = false, (saying ?: lastSaying)?.word ?: 0, (saying ?: lastSaying)?.line, remember { BeatFlow() },
                         Modifier.fillMaxSize().graphicsLayer { alpha = speaking.value },
@@ -301,7 +298,7 @@ fun FullPlayer(
                     if (awake && (lyricsOpen || reading > 0f)) LiquidGround(rememberMeshColors(song.coverKey, song.coverColor, exact = true, atOnce = true), clock, rememberBeatFlow(beat, beatPercent, lyricsOpen && playing)) { reading }
                 }
                 Box(Modifier.graphicsLayer { alpha = 1f - maxOf(reading, speaking.value) }) {
-                    CoverArea(song, queue, songOf, side, width, sheet, cover, Modifier.livingCover(clock, coverLife), positionMs, haptics, actions) { itemId, shown ->
+                    CoverArea(song, queue, songOf, side, width, sheet, cover, Modifier, positionMs, haptics, actions) { itemId, shown ->
                         pageColors[itemId] = Color(ReadableColor.ambient(shown.coverColor ?: fallback))
                         pageCovers[itemId] = shown.coverKey.orEmpty()
                     }

@@ -280,7 +280,6 @@ fun AppScreen(
     val lyrics by player.lyrics.collectAsStateWithLifecycle()
     val translation by player.translation.collectAsStateWithLifecycle()
     val beatPercent by player.beatPercent.collectAsStateWithLifecycle()
-    val livingCover by player.livingCover.collectAsStateWithLifecycle()
     var lyricsOpen by rememberSaveable { mutableStateOf(false) }
     var queueOpen by rememberSaveable { mutableStateOf(false) }
     var sleepOpen by rememberSaveable { mutableStateOf(false) }
@@ -735,7 +734,7 @@ fun AppScreen(
                     }
                     if (tablet == null) {
                         // Mini oynatıcıda sözlerin zemini akar; büyük oynatıcı açıkken durur.
-                        val flows = livingCover && now.isPlaying && !sheet.expanded
+                        val flows = now.isPlaying && !sheet.expanded
                         val liquid = rememberMeshColors(now.song?.coverKey, now.song?.coverColor, exact = true)
                         val liquidClock = rememberCoverClock(flows, restMs = 24)
                         val liquidBeat = rememberBeatFlow(player.beatMeter, beatPercent, flows || festive && now.isPlaying, restMs = 24)
@@ -790,7 +789,7 @@ fun AppScreen(
                     FullPlayer(
                         song, now, queueState, player::song, listName, { position }, sheet, haptics,
                         rememberSleepMinutes(player.sleepTimer, sleepPlan), sleepPlan != null,
-                        lyrics, translation, lyricsOpen, livingCover, { connection.positionMs }, player.beatMeter, beatPercent, swipeMini, saying, showLyricLine,
+                        lyrics, translation, lyricsOpen, { connection.positionMs }, player.beatMeter, beatPercent, swipeMini, saying, showLyricLine,
                         playerActions(song),
                     )
                 }
@@ -841,7 +840,7 @@ fun AppScreen(
                 page()
                 AnimatedVisibility(lyricsOpen && now.song != null, enter = fadeIn(Motion.colorFlow()), exit = fadeOut(Motion.colorFlow())) {
                     now.song?.let { song ->
-                        LyricsStage(song, now.isPlaying, livingCover, lyrics, translation, { connection.positionMs }, player.beatMeter, beatPercent, leftHanded, playerActions(song), when (tablet) { TabletShape.BOOK -> wideTabsHeight(); TabletShape.WIDE -> bottomInset(); else -> 0.dp })
+                        LyricsStage(song, now.isPlaying, lyrics, translation, { connection.positionMs }, player.beatMeter, beatPercent, leftHanded, playerActions(song), when (tablet) { TabletShape.BOOK -> wideTabsHeight(); TabletShape.WIDE -> bottomInset(); else -> 0.dp })
                     }
                 }
             }

@@ -361,8 +361,6 @@ private fun WindowGroup() {
     Group(stringResource(R.string.pc_window)) {
         val tray by app.pc.closeToTray.collectAsState(false)
         Toggle(stringResource(R.string.pc_tray), stringResource(R.string.pc_tray_note), tray) { save { app.pc.setCloseToTray(it) } }
-        val living by settings.livingCover.collectAsState(true)
-        Toggle(stringResource(R.string.living_cover), null, living) { save { settings.setLivingCover(it) } }
         val snow by settings.snow.collectAsState(SnowMode.WINTER)
         Toggle(stringResource(R.string.snow), stringResource(R.string.pc_snow_note), snow != SnowMode.NEVER) { save { settings.setSnow(if (it) SnowMode.WINTER else SnowMode.NEVER) } }
         Text(stringResource(R.string.pc_keys), style = MaterialTheme.typography.bodyLarge)
