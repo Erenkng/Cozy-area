@@ -1131,7 +1131,7 @@
     <string name="effects_light">Hafif</string>
     <string name="effects_light_detail">Bütün efektler yerinde kalır, daha az işle çizilir. Isınan ya da takılan telefon için.</string>
     <string name="effects_now">şu an %1$s</string>
-    <string name="effects_note">Hiçbir animasyon kapanmaz. Kaydırma ve sayfa geçişleri her seçimde ekranın hızında kalır; değişen, arkada akan renklerin ne kadar sık ve ne kadar ince çizildiğidir.</string>
+    <string name="effects_note">Bu seçim hiçbir animasyonu kapatmaz. Kaydırma ve sayfa geçişleri her seçimde ekranın hızında kalır; değişen, arkada akan renklerin ne kadar sık ve ne kadar ince çizildiğidir.</string>
     <string name="effects_frames">Son saniyelerde karelerin %%%1$d kadarı zamanında çizildi.</string>
     <string name="snow_winter">Kışın</string>
     <string name="snow_always">Hep</string>

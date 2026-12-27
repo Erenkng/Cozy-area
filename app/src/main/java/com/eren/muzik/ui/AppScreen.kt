@@ -852,7 +852,7 @@ fun AppScreen(
                         val liquidBeat = rememberBeatFlow(player.beatMeter, beatPercent, flows || festive && now.isPlaying, restMs = 24)
                         SideEffect { snow.pulse = { liquidBeat.pulse.floatValue } }
                         FloatingBars(
-                            now.song, tab, accent, liquid, liquidClock, liquidBeat, sheet, backdrop, ::select, onDj, djOn || pages.lastOrNull() == Page.Dj.save(),
+                            now.song, tab, accent, liquid, liquidClock, liquidBeat, sheet, backdrop, ::select, onDj, djOn, pages.lastOrNull() == Page.Dj.save(),
                             mini = { place ->
                                 AnimatedVisibility(now.song != null, enter = expandVertically(Motion.defaultSpatial()) + fadeIn(Motion.fade())) {
                                     val song = now.song ?: return@AnimatedVisibility
