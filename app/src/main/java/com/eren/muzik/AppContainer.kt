@@ -7,7 +7,6 @@ import com.eren.muzik.radio.GenreTaste
 import com.eren.muzik.catalog.genreTaste
 import com.eren.muzik.dj.VoicePack
 import com.eren.muzik.catalog.Suggester
-import com.eren.muzik.link.PcLink
 import com.eren.muzik.car.CarSources
 import com.eren.muzik.car.CarLibrary
 import com.eren.muzik.car.CarArt
@@ -333,7 +332,7 @@ class AppContainer(private val context: Context) {
                 override fun start(songs: List<Long>) = playerConnection.startDj(songs)
                 override fun extend(songs: List<Long>, now: Boolean) = playerConnection.extendDj(songs, now)
             },
-            djVoice, { block, cue -> djLines.of(block, cue) to djLines.title(block) }, playing, clock,
+            djVoice, { block, cue -> djLines.of(block, cue) to djLines.title(block, cue.moods) }, playing, clock,
             mixed = { mixing.first { it == null } },
             order = { ids -> MixOrder.arrange(ids, songDao.shapes(ids).first().mapNotNull { one -> one.shape()?.let { one.songId to it } }.toMap()) },
             // Uygulama kapalıyken açılan bağlantı işi bitince bırakılır.
@@ -370,16 +369,6 @@ class AppContainer(private val context: Context) {
     }
 
     val backupRepo by lazy { BackupRepo(database.careDao(), libraryRepo, collectionRepo, followedArtists, settings, clock::wallMs) }
-    /** Ev ağındaki bilgisayar: eşitleme ve kumanda. */
-    val pcLink by lazy {
-        PcLink(settings.pairedPc, settings::setPairedPc, KeystoreApiKeyStore(context, "bilgisayar"), { backupRepo.make().copy(settings = emptyMap()).toJson() }, { shareMe().name }, clock::elapsedMs)
-    }
-
-    /** Eşleşme ekranı kapansa da bağlantı sürsün. */
-    fun pairPc(code: String) = appScope.launch { pcLink.pair(code, appScope) }
-
-    /** Uygulama ekrandayken; eşleşme yoksa hiçbir şey yapmaz, ağa çıkmaz. */
-    suspend fun keepPcLink() = settings.pairedPc.map { it != null }.distinctUntilChanged().collectLatest { if (it) pcLink.keep() }
 
     val careRepo by lazy { CareRepo(database.careDao()) }
 

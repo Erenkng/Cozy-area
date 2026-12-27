@@ -100,6 +100,7 @@ fun NewsScreen(news: List<News>, covers: List<SongListItem>, onDone: () -> Unit)
             }
             if (last) Spacer(Modifier.width(12.dp)) else TextButton(onDone) { Text(stringResource(R.string.news_skip), color = Color.White) }
         }
+        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(150.dp).background(Brush.verticalGradient(0f to Color.Transparent, 0.55f to MaterialTheme.colorScheme.background)))
         Row(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().widthIn(max = 620.dp).fillMaxWidth().padding(24.dp, 0.dp, 24.dp, 18.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             AnimatedVisibility(step > 0) {
                 IconAction(R.drawable.ic_back, stringResource(R.string.back), { go(step - 1) }, Modifier.background(Color.White.copy(alpha = 0.14f), CircleShape), tint = Color.White, size = 58.dp)

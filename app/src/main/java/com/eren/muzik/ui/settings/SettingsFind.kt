@@ -29,7 +29,7 @@ internal object SettingsFind {
         SettingEntry(R.string.download_quality, R.string.settings_download, SettingsPart.ONLINE), SettingEntry(R.string.download_wifi, R.string.download_wifi_detail, SettingsPart.ONLINE),
         SettingEntry(R.string.sources_title, R.string.sources_note, SettingsPart.ONLINE), SettingEntry(R.string.complete_tags, R.string.complete_tags_note, SettingsPart.LIBRARY),
         SettingEntry(R.string.covers_refresh, R.string.covers_note, SettingsPart.LIBRARY), SettingEntry(R.string.backup_save, R.string.care_title, SettingsPart.LIBRARY),
-        SettingEntry(R.string.share_setting, R.string.share_setting_note, SettingsPart.SHARE), SettingEntry(R.string.pc_title, R.string.pc_part, SettingsPart.PC),
+        SettingEntry(R.string.share_setting, R.string.share_setting_note, SettingsPart.SHARE),
         SettingEntry(R.string.settings_update, R.string.part_update, SettingsPart.UPDATE), SettingEntry(R.string.car_title, R.string.car_note, SettingsPart.OTHER),
         SettingEntry(R.string.engine_test_title, R.string.engine_test_about, SettingsPart.OTHER), SettingEntry(R.string.key_title, R.string.part_other, SettingsPart.OTHER),
         SettingEntry(R.string.dj_volume, R.string.dj_volume_note, null, SettingEntry.Extra.DJ), SettingEntry(R.string.dj_jessica, R.string.dj_jessica_ready, null, SettingEntry.Extra.DJ),

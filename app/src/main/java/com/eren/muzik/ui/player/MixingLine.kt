@@ -67,6 +67,9 @@ internal class MixingLook {
     var to by mutableStateOf(Color.White)
     var next by mutableStateOf("")
 
+    /** Gelen sıra öğesi. */
+    var coming by mutableStateOf<Long?>(null)
+
     fun colors(giving: Color, coming: Color) {
         from = lit(giving.toArgb())
         to = lit(coming.toArgb())
@@ -90,6 +93,7 @@ internal fun rememberMixingLook(mixing: Mixing?, itemId: Long?, isPlaying: Boole
     }
     LaunchedEffect(mixing) {
         if (mixing == null) return@LaunchedEffect
+        look.coming = mixing.to
         songOfItem(mixing.to)?.collect { song ->
             look.to = lit(song?.coverColor)
             look.next = song?.title.orEmpty()

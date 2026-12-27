@@ -58,6 +58,10 @@ interface DjPrefs {
     val djTaste: Flow<DjTaste>
     val djRest: Flow<Int>
     val djMemory: Flow<DjMemory>
+
+    /** Seçilen duygular. */
+    val djBlend: Flow<DjBlend> get() = flowOf(DjBlend())
+    suspend fun setDjBlend(blend: DjBlend) = Unit
     suspend fun setDjMemory(memory: DjMemory)
 
     /** Son oturumun saati; hiç olmadıysa 0. */
@@ -119,6 +123,9 @@ class Dj(
     private var wish: DjWish? = null
     private var wishLeft = 0
     private var skips = 0
+
+    /** Duygu yeni seçildi; ilk bölümde söylenir. */
+    private var freshMood = false
     private val mind = DjMind()
 
     suspend fun start() = turn.withLock {
@@ -150,9 +157,18 @@ class Dj(
         jump(apology = false)
     }
 
+    /** Duyguyu değiştirir; DJ çalıyorsa yeni havaya hemen geçer. */
+    suspend fun feel(blend: DjBlend) = turn.withLock {
+        if (blend == settings.djBlend.first()) return@withLock
+        settings.setDjBlend(blend)
+        wish = null
+        freshMood = blend.parts.isNotEmpty()
+        if (deck.queue.value.context == DJ && deck.queue.value.items.isNotEmpty()) jump(apology = false)
+    }
+
     suspend fun ask(text: String) = turn.withLock {
         if (text.isBlank()) return@withLock
-        val brain = library.brain(settings.djRest.first())
+        val brain = library.brain(settings.djRest.first(), settings.djBlend.first())
         val asked = DjWish.of(text, brain.artists)
         _state.update { it.copy(working = true, problem = null) }
         val found = wanted(asked, brain)
@@ -167,7 +183,7 @@ class Dj(
 
     private suspend fun begin(first: Boolean) = working {
         _state.update { DjState(working = true) }
-        val brain = library.brain(settings.djRest.first())
+        val brain = library.brain(settings.djRest.first(), settings.djBlend.first())
         val block = choose(brain)
         if (block == null) {
             _state.value = DjState(problem = DjProblem.EMPTY)
@@ -184,7 +200,7 @@ class Dj(
     private suspend fun jump(apology: Boolean) = working {
         if (deck.queue.value.context != DJ) return@working begin(first = true)
         _state.update { it.copy(working = true, problem = null) }
-        val brain = library.brain(settings.djRest.first())
+        val brain = library.brain(settings.djRest.first(), settings.djBlend.first())
         planned.clear()
         val block = choose(brain)
         if (block == null) _state.update { it.copy(working = false, problem = DjProblem.EMPTY) } else play(plan(block, brain, null, apology), first = false)
@@ -205,8 +221,11 @@ class Dj(
         val online = library.online()
         val taste = settings.djTaste.first()
         val memory = settings.djMemory.first()
+        val blend = settings.djBlend.first()
         for (kind in brain.order(memory, kinds, taste, online)) {
-            val block = if (kind.online) withTimeoutOrNull(ONLINE_MS) { library.discover(kind, brain.artists, brain.knownKeys + usedKeys) } else brain.block(kind, used)
+            val block = if (kind.online) withTimeoutOrNull(ONLINE_MS) {
+                if (blend.parts.isEmpty()) library.discover(kind, brain.artists, brain.knownKeys + usedKeys) else library.feeling(blend, brain.knownKeys + usedKeys)
+            } else brain.block(kind, used)
             if (block != null) return block
         }
         // Hepsi tükendi: baştan başlansın, müzik susmasın.
@@ -217,7 +236,7 @@ class Dj(
 
     private suspend fun wanted(asked: DjWish, brain: DjBrain): DjBlock? = when (asked) {
         is DjWish.Kind -> if (asked.kind.online) library.discover(asked.kind, brain.artists, brain.knownKeys + usedKeys)
-        else brain.block(asked.kind, used, asked.wanted) ?: asked.wanted?.let { library.search(it, usedKeys) }
+        else brain.block(asked.kind, used, asked.wanted, asked = true) ?: asked.wanted?.let { library.search(it, usedKeys) }
         is DjWish.Search -> library.search(asked.text, usedKeys)
     }
 
@@ -227,7 +246,8 @@ class Dj(
         usedKeys += brain.keysOf(block.songs)
         kinds += block.kind
         val about = block.facts.name?.takeIf { block.kind == DjKind.ARTIST }?.let { library.about(it) }
-        val (line, title) = lines(block, DjCue(hour, apology, about, mind.remark(opening = hour != null, apology)))
+        val (line, title) = lines(block, DjCue(hour, apology, about, mind.remark(opening = hour != null, apology), if (wish == null) settings.djBlend.first().moods else emptyList(), freshMood))
+        freshMood = false
         if (settings.djVoice.first()) voice.ahead(line)
         return Planned(block, line, title)
     }
@@ -299,7 +319,7 @@ class Dj(
     private suspend fun fill(): Boolean = turn.withLock {
         val state = deck.queue.value
         if (state.context != DJ || planned.isNotEmpty() || state.items.lastIndex - state.currentIndex > 1) return@withLock false
-        val brain = library.brain(settings.djRest.first())
+        val brain = library.brain(settings.djRest.first(), settings.djBlend.first())
         val next = plan(choose(brain) ?: return@withLock false, brain, hour = null, apology = false)
         planned += next
         deck.extend(next.block.songs, now = false)

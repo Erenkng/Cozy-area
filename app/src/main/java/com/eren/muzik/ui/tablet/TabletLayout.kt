@@ -292,7 +292,7 @@ internal fun TabletPlayer(
     val covers = remember { mutableStateMapOf<Long, String>() }
     val background = rememberFlowingColor(cover, song?.coverColor?.let { Color(ReadableColor.ambient(it)) } ?: plain) { page -> queue.items.getOrNull(page)?.let { colors[it.id] } }
     FollowSongEnd(
-        cover.mix, (queue.currentIndex + 1).takeIf { it in queue.items.indices } ?: -1, song?.durationMs ?: 0, now.isPlaying,
+        cover.mix, (queue.currentIndex + 1).takeIf { it in queue.items.indices } ?: -1, queue.items.getOrNull(queue.currentIndex + 1)?.id, song?.durationMs ?: 0, now.isPlaying,
         allowed = song != null && now.repeat != RepeatMode.ONE && !sleepAtEnd, liveMs,
     )
     BoxWithConstraints(modifier.revealing(unfold).clip(RoundedCornerShape(PanelCorner)).drawBehind { drawRect(background.value) }) {
@@ -453,7 +453,7 @@ internal fun LyricsStage(
     bottom: Dp = 0.dp,
 ) = BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(top = topInset(), bottom = Gap + bottom).clip(RoundedCornerShape(PanelCorner)).background(Color(ReadableColor.ambient(song.coverColor ?: MaterialTheme.colorScheme.surfaceVariant.toArgb())))) {
     CompositionLocalProvider(LocalContentColor provides Color.White) {
-        LiquidGround(rememberMeshColors(song.coverKey, song.coverColor, exact = true, atOnce = true), rememberCoverClock(isPlaying), rememberBeatFlow(beat, beatPercent, isPlaying)) { 1f }
+        LiquidGround(rememberMeshColors(song.coverKey, song.coverColor, exact = true, atOnce = true), song.id, rememberCoverClock(isPlaying), rememberBeatFlow(beat, beatPercent, isPlaying)) { 1f }
         LyricsPanel(
             lyrics, translation, liveMs, isPlaying, actions.seek, actions.lyrics, above = maxHeight * 0.3f, bottomPx = { constraints.maxHeight.toFloat() },
             Modifier.fillMaxSize().padding(horizontal = ((maxWidth - 720.dp) / 2).coerceAtLeast(12.dp)),

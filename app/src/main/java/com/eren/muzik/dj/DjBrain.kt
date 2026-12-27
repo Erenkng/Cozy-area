@@ -105,8 +105,17 @@ data class DjMemory(val scores: Map<DjKind, Pair<Double, Double>> = emptyMap()) 
  * gelir ama ötekiler de ara sıra denenir. Şarkı seçimi zamanla eskiyen puanla: bitirilen ve beğenilen artırır, atlanan
  * düşürür, sanatçısının puanı da katılır. Dinlenmiş şarkı [restDays] gün, atlanan iki hafta dinlenir.
  */
-class DjBrain(songs: List<DjSong>, private val plays: List<DjPlay>, private val now: Long, private val zone: ZoneId, private val restDays: Int, private val random: Random = Random.Default) {
+class DjBrain(songs: List<DjSong>, private val plays: List<DjPlay>, private val now: Long, private val zone: ZoneId, private val restDays: Int, private val random: Random = Random.Default,
+    /** Seçilen duygular ve ölçülen şarkılar. */
+    blend: DjBlend = DjBlend(), feels: Map<Long, DjFeel> = emptyMap(),
+) {
     private val usable = songs.filter { !it.blocked && it.durationMs in 60_000..900_000 }
+
+    /** Duyguya uyanlar; seçim yoksa hepsi. Az bulunursa en yakınlar, ki DJ susmasın. */
+    private val suited: List<DjSong> = if (blend.parts.isEmpty()) usable else {
+        val fits = usable.filter { it.local }.map { it to blend.fits(feels[it.id], it.year) }.sortedByDescending { it.second }
+        fits.take(maxOf(LEAST_SUITED, minOf(fits.count { it.second >= SUITS }, fits.size / 2))).map { it.first }
+    }
     private val byId = usable.associateBy { it.id }
     private val last = plays.groupBy { it.songId }.mapValues { (_, rows) -> rows.maxOf { it.startedAt } }
 
@@ -115,11 +124,13 @@ class DjBrain(songs: List<DjSong>, private val plays: List<DjPlay>, private val 
 
     fun keysOf(ids: List<Long>): List<String> = ids.mapNotNull { byId[it]?.key }
 
-    private val rested: Set<Long> = run {
+    private val rested: Set<Long> = rested(suited)
+
+    private fun rested(songs: List<DjSong>): Set<Long> {
         val skipped = plays.filter { it.skipped && now - it.startedAt < SKIP_REST_DAYS * DAY_MS }.mapTo(HashSet()) { it.songId }
-        fun after(ms: Long) = usable.filter { it.id !in skipped && now - (last[it.id] ?: 0) > ms }.mapTo(HashSet()) { it.id }
+        fun after(ms: Long) = songs.filter { it.id !in skipped && now - (last[it.id] ?: 0) > ms }.mapTo(HashSet()) { it.id }
         // Küçük kitaplıkta bu kadar dinlendirince çalacak şarkı kalmaz.
-        after(restDays * DAY_MS).takeIf { it.size >= LEAST_POOL } ?: after(DAY_MS / 2).takeIf { it.size >= LEAST_POOL } ?: usable.mapTo(HashSet()) { it.id }
+        return after(restDays * DAY_MS).takeIf { it.size >= LEAST_POOL } ?: after(DAY_MS / 2).takeIf { it.size >= LEAST_POOL } ?: songs.mapTo(HashSet()) { it.id }
     }
 
     private val songScore: Map<Long, Double> = plays.groupBy { it.songId }.mapValues { (_, rows) ->
@@ -157,9 +168,11 @@ class DjBrain(songs: List<DjSong>, private val plays: List<DjPlay>, private val 
         }
     }
 
-    /** Telefondakilerden bölüm; yeterli şarkı yoksa null. [used] bu oturumda çalanlar. */
-    fun block(kind: DjKind, used: Set<Long>, wanted: String? = null): DjBlock? {
-        val pool = usable.filter { it.local && it.id in rested && it.id !in used }
+    /** Telefondakilerden bölüm; yeterli şarkı yoksa null. [used] bu oturumda çalanlar. [asked]: açıkça istendi, seçili duyguya bakılmaz. */
+    fun block(kind: DjKind, used: Set<Long>, wanted: String? = null, asked: Boolean = false): DjBlock? {
+        val from = if (asked) usable else suited
+        val ready = if (asked) rested(usable) else rested
+        val pool = from.filter { it.local && it.id in ready && it.id !in used }
         return when (kind) {
             DjKind.NOW -> {
                 val part = part(hour(now))
@@ -174,7 +187,7 @@ class DjBrain(songs: List<DjSong>, private val plays: List<DjPlay>, private val 
             DjKind.REPEAT -> {
                 val counts = plays.filter { !it.skipped && it.startedAt > now - 14 * DAY_MS }.groupingBy { it.songId }.eachCount().filterValues { it >= 2 }
                 // Tam da sık çalınanlar: burada dinlenme süresi yarım gündür.
-                val songs = usable.filter { it.local && it.id in counts && it.id !in used && now - (last[it.id] ?: 0) > DAY_MS / 2 }
+                val songs = from.filter { it.local && it.id in counts && it.id !in used && now - (last[it.id] ?: 0) > DAY_MS / 2 }
                 val picked = pick(songs)?.sortedByDescending { counts.getValue(it.id) } ?: return null
                 DjBlock(kind, picked.map { it.id }, DjFacts(picked[0].artist, picked[0].title, counts.getValue(picked[0].id)))
             }
@@ -236,6 +249,10 @@ class DjBrain(songs: List<DjSong>, private val plays: List<DjPlay>, private val 
         const val SIZE = 4
         const val LEAST = 3
         private const val LEAST_POOL = 12
+
+        /** Duyguya uyan en az şarkı ve uymuş sayılma sınırı. */
+        private const val LEAST_SUITED = 24
+        private const val SUITS = 0.5
         private const val SKIP_REST_DAYS = 14
         private const val HALF_LIFE_DAYS = 30.0
         private const val DAY_MS = 24 * 60 * 60 * 1000L

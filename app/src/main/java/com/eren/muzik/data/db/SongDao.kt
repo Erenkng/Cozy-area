@@ -130,7 +130,7 @@ abstract class SongDao {
     abstract suspend fun years(): List<SongYear>
 
     @Query(
-        """SELECT s.id, s.lufs, CASE WHEN sh.method >= ${SongShapeEntity.METHOD} AND sh.tail_trust >= 0.75 THEN 60.0 / sh.tail_period_s END AS bpm
+        """SELECT s.id, s.lufs, CASE WHEN sh.method >= ${SongShapeEntity.METHOD} AND sh.tail_trust >= 0.75 THEN 60.0 / sh.tail_period_s END AS bpm, sh.music_key AS musicKey
         FROM songs s LEFT JOIN song_shapes sh ON sh.song_id = s.id WHERE s.lufs IS NOT NULL AND $LOCAL AND s.missing = 0""",
     )
     abstract suspend fun moods(): List<SongMood>

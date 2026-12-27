@@ -1,9 +1,9 @@
 package com.eren.muzik.settings
 
+import com.eren.muzik.dj.DjBlend
 import com.eren.muzik.ui.components.SnowMode
 import com.eren.muzik.radio.PastMixes
 import com.eren.muzik.radio.PastMix
-import com.eren.muzik.link.PairedPc
 import com.eren.muzik.mix.MixMode
 import com.eren.muzik.player.LevelTarget
 import com.eren.muzik.dj.DjTaste
@@ -252,6 +252,10 @@ class SettingsStore(private val store: DataStore<Preferences>) : DjPrefs {
     override val djTaste: Flow<DjTaste> = read(DJ_TASTE) { name -> DjTaste.entries.find { it.name == name } ?: DjTaste.BALANCED }
     override val djRest: Flow<Int> = read(DJ_REST) { (it ?: 3).coerceIn(1, 30) }
     override val djMemory: Flow<DjMemory> = read(DJ_MEMORY, DjMemory::restore)
+    override val djBlend: Flow<DjBlend> = read(DJ_BLEND, DjBlend::restore)
+    override suspend fun setDjBlend(blend: DjBlend) {
+        store.edit { it[DJ_BLEND] = blend.save() }
+    }
     override val djSeen: Flow<Long> = read(DJ_SEEN) { it ?: 0L }
     override suspend fun setDjSeen(at: Long) {
         store.edit { it[DJ_SEEN] = at }
@@ -326,20 +330,6 @@ class SettingsStore(private val store: DataStore<Preferences>) : DjPrefs {
         store.edit { it[NEAR_SHARE] = value }
     }
 
-    /** Eşleşilen bilgisayar; sırrı şifreli depodadır. */
-    val pairedPc: Flow<PairedPc?> = store.data.map { all -> all[PC_ID]?.let { PairedPc(it, all[PC_NAME].orEmpty()) } }
-    suspend fun setPairedPc(pc: PairedPc?) {
-        store.edit {
-            if (pc == null) {
-                it.remove(PC_ID)
-                it.remove(PC_NAME)
-            } else {
-                it[PC_ID] = pc.id
-                it[PC_NAME] = pc.name
-            }
-        }
-    }
-
     /** Yedek için; telefona özgü sayaçlar girmez. Gizli anahtarlar zaten burada durmaz. */
     suspend fun export(): Map<String, Any> = store.data.first().asMap().entries.filter { it.key.name in PORTABLE.keys }
         .associate { (key, value) -> key.name to if (value is Int) value.toLong() else value }
@@ -366,8 +356,6 @@ class SettingsStore(private val store: DataStore<Preferences>) : DjPrefs {
     private fun <T, R> read(key: Preferences.Key<T>, convert: (T?) -> R): Flow<R> = store.data.map { convert(it[key]) }
 
     private companion object {
-        val PC_ID = stringPreferencesKey("pc_id")
-        val PC_NAME = stringPreferencesKey("pc_name")
         val IDENTITY = intPreferencesKey("identity_version")
         const val IDENTITY_VERSION = 1
         val SONG_SORT = stringPreferencesKey("song_sort")
@@ -421,6 +409,7 @@ class SettingsStore(private val store: DataStore<Preferences>) : DjPrefs {
         val DJ_VOLUME = intPreferencesKey("dj_volume")
         val DJ_SEEN = longPreferencesKey("dj_seen")
         val DJ_TASTE = stringPreferencesKey("dj_taste")
+        val DJ_BLEND = stringPreferencesKey("dj_blend")
         val DJ_REST = intPreferencesKey("dj_rest")
         val PAST_MIXES = stringPreferencesKey("past_mixes")
         val DJ_MEMORY = stringPreferencesKey("dj_memory")

@@ -139,7 +139,6 @@ internal fun NewsShow(item: News, covers: List<SongListItem>) = when (item) {
     News.SMALL -> SmallShow()
     News.WINTER -> WinterShow()
     News.FOR_YOU -> ForYouShow()
-    News.PC -> PcShow(covers)
     News.TOUCH -> TouchShow(covers)
     News.CAR -> CarShow(covers)
     News.RADIO -> RadioShow()
@@ -158,7 +157,7 @@ private fun MixerShow(covers: List<SongListItem>) = BoxWithConstraints(Modifier.
     val to = Color(covers.getOrNull(1)?.coverColor ?: COLORS[1])
     val look = remember(from, to) { MixingLook().apply { on = true; colors(from, to) } }
     LaunchedEffect(time) { snapshotFlow { time.value }.collect { look.part = segment(it, 0.8f, 7.8f) } }
-    val side = minOf(maxWidth * 0.36f, maxHeight * 0.18f)
+    val side = minOf(maxWidth * 0.32f, maxHeight * 0.145f)
     val tall = maxHeight
     Column(Modifier.fillMaxWidth().padding(24.dp, tall * 0.13f, 24.dp, 0.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.size(side * 2.1f, side), Alignment.Center) {
@@ -173,13 +172,13 @@ private fun MixerShow(covers: List<SongListItem>) = BoxWithConstraints(Modifier.
                 }.shadow(18.dp, RoundedCornerShape(26.dp)), 26)
             }
         }
-        MixingPill(look, Modifier.padding(top = 18.dp, bottom = 16.dp))
+        MixingPill(look, Modifier.padding(top = 14.dp, bottom = 12.dp))
         val names = stringArrayResource(R.array.news_lanes)
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             names.forEachIndexed { lane, name ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(name, Modifier.width(56.dp), Color.White.copy(alpha = 0.7f), style = MaterialTheme.typography.labelMedium, maxLines = 1)
-                    Canvas(Modifier.weight(1f).height(tall * 0.043f)) { lane(lane, look) }
+                    Canvas(Modifier.weight(1f).height(tall * 0.036f)) { lane(lane, look) }
                 }
             }
         }
@@ -333,7 +332,7 @@ private fun SmoothShow() = BoxWithConstraints(Modifier.fillMaxSize()) {
     val on by remember { derivedStateOf { (time.value / 4f).toInt().coerceIn(0, 2) } }
     val tall = maxHeight
     Column(Modifier.fillMaxWidth().padding(24.dp, tall * 0.13f, 24.dp, 0.dp), Arrangement.spacedBy(18.dp), Alignment.CenterHorizontally) {
-        Canvas(Modifier.fillMaxWidth().height(tall * 0.24f).clip(RoundedCornerShape(34.dp))) {
+        Canvas(Modifier.fillMaxWidth().height(tall * 0.17f).clip(RoundedCornerShape(34.dp))) {
             drawRect(Color(0xFF15233F))
             val turn = time.value / 12f * 2 * PI.toFloat()
             listOf(0xFF2FC4B2, 0xFF6A5BFF, 0xFFFF7A9A, 0xFFFFC36B).forEachIndexed { i, color ->
@@ -351,7 +350,7 @@ private fun SmoothShow() = BoxWithConstraints(Modifier.fillMaxSize()) {
                 )
             }
         }
-        Canvas(Modifier.fillMaxWidth().height(tall * 0.07f)) {
+        Canvas(Modifier.fillMaxWidth().height(tall * 0.055f)) {
             val bars = 44
             val step = size.width / bars
             val calm = ease(segment(time.value % 4f, 0.5f, 2.2f))
@@ -425,52 +424,6 @@ private fun ForYouShow() = BoxWithConstraints(Modifier.fillMaxSize()) {
             Column(Modifier.wrapContentHeight(Alignment.Top, unbounded = true).graphicsLayer { val way = time.value / 36f; translationY = -(if (column == 0) way else 1f - way) * 3 * (tile + 12.dp).toPx() }, Arrangement.spacedBy(12.dp)) {
                 repeat(6) { i -> names[(i % 3) * 2 + column].let { (name, style) -> LiveCover(stringResource(name), style, Modifier.size(tile)) } }
             }
-        }
-    }
-}
-
-/** Bilgisayar penceresi ve önünde kumanda olan telefon; şarkı ikisinde birlikte değişir. */
-@Composable
-private fun PcShow(covers: List<SongListItem>) {
-    var now by remember { mutableIntStateOf(0) }
-    LaunchedEffect(Unit) {
-        while (Motion.enabled) {
-            delay(2_600)
-            now = (now + 1) % 4
-        }
-    }
-    val ground = Color(0xFF1C1C20)
-    BoxWithConstraints(Modifier.fillMaxWidth().fillMaxHeight(0.52f).statusBarsPadding().padding(24.dp, 12.dp), Alignment.Center) {
-        // Tablette de telefondaki boyunda: enine yayılırsa yazının üstüne iner.
-        Box(Modifier.width(minOf(maxWidth, maxHeight * 1.2f, 460.dp)), Alignment.Center) {
-        Row(Modifier.padding(bottom = 44.dp).fillMaxWidth().aspectRatio(1.5f).clip(RoundedCornerShape(22.dp)).background(ground).border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(22.dp)).padding(12.dp), Arrangement.spacedBy(10.dp)) {
-            Column(Modifier.width(26.dp).fillMaxHeight(), Arrangement.spacedBy(9.dp), Alignment.CenterHorizontally) { repeat(5) { Box(Modifier.size(if (it == 1) 24.dp else 14.dp).background(Color.White.copy(alpha = if (it == 1) 1f else 0.28f), RoundedCornerShape(7.dp))) } }
-            Column(Modifier.weight(1f).fillMaxHeight(), Arrangement.spacedBy(9.dp)) {
-                repeat(4) { i ->
-                    val on by animateFloatAsState(if (i == now) 1f else 0f, Motion.defaultEffects(), label = "satır")
-                    Row(Modifier.fillMaxWidth().weight(1f).background(Color.White.copy(alpha = 0.12f * on), RoundedCornerShape(12.dp)).padding(5.dp), Arrangement.spacedBy(9.dp), Alignment.CenterVertically) {
-                        Art(covers, i, Modifier.fillMaxHeight().aspectRatio(1f), 8)
-                        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                            Box(Modifier.size((54 + i * 13 % 34).dp, 7.dp).background(Color.White.copy(alpha = 0.45f + 0.55f * on), CircleShape))
-                            Box(Modifier.size(38.dp, 5.dp).background(Color.White.copy(alpha = 0.25f), CircleShape))
-                        }
-                    }
-                }
-            }
-            AnimatedContent(now, Modifier.fillMaxHeight(0.62f).aspectRatio(1f), transitionSpec = { fadeIn(Motion.fade()) togetherWith fadeOut(Motion.fade()) }, label = "kapak") { Art(covers, it, Modifier.fillMaxSize(), 14) }
-        }
-        Column(
-            Modifier.align(Alignment.BottomEnd).size(104.dp, 196.dp).clip(RoundedCornerShape(22.dp)).background(BrandInk).border(1.5.dp, Color.White.copy(alpha = 0.4f), RoundedCornerShape(22.dp)).padding(11.dp),
-            Arrangement.spacedBy(11.dp), Alignment.CenterHorizontally,
-        ) {
-            AnimatedContent(now, Modifier.fillMaxWidth().aspectRatio(1f), transitionSpec = { fadeIn(Motion.fade()) togetherWith fadeOut(Motion.fade()) }, label = "kapak") { Art(covers, it, Modifier.fillMaxSize(), 13) }
-            Box(Modifier.fillMaxWidth().height(5.dp).background(Color.White.copy(alpha = 0.25f), CircleShape)) { Box(Modifier.fillMaxWidth(0.4f).fillMaxHeight().background(Color.White, CircleShape)) }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(painterResource(R.drawable.ic_previous), null, Modifier.size(20.dp), Color.White)
-                Box(Modifier.size(30.dp).background(Color.White, CircleShape), Alignment.Center) { Icon(painterResource(R.drawable.ic_pause), null, Modifier.size(16.dp), BrandInk) }
-                Icon(painterResource(R.drawable.ic_next), null, Modifier.size(20.dp), Color.White)
-            }
-        }
         }
     }
 }

@@ -224,6 +224,7 @@ fun FullPlayer(
     FollowSongEnd(
         cover.mix,
         next = (queue.currentIndex + 1).takeIf { it in items.indices } ?: -1,
+        nextId = items.getOrNull(queue.currentIndex + 1)?.id,
         song.durationMs,
         playing,
         // Şarkı bitince duracaksa ya da baştan çalacaksa sıradaki kapak belirmesin.
@@ -295,7 +296,7 @@ fun FullPlayer(
                         song.coverKey, song.coverColor, playing, saying != null, working = false, (saying ?: lastSaying)?.word ?: 0, (saying ?: lastSaying)?.line, remember { BeatFlow() },
                         Modifier.fillMaxSize().graphicsLayer { alpha = speaking.value },
                     )
-                    if (awake && (lyricsOpen || reading > 0f)) LiquidGround(rememberMeshColors(song.coverKey, song.coverColor, exact = true, atOnce = true), clock, rememberBeatFlow(beat, beatPercent, lyricsOpen && playing)) { reading }
+                    if (awake && (lyricsOpen || reading > 0f)) LiquidGround(rememberMeshColors(song.coverKey, song.coverColor, exact = true, atOnce = true), song.id, clock, rememberBeatFlow(beat, beatPercent, lyricsOpen && playing)) { reading }
                 }
                 Box(Modifier.graphicsLayer { alpha = 1f - maxOf(reading, speaking.value) }) {
                     CoverArea(song, queue, songOf, side, width, sheet, cover, Modifier, positionMs, haptics, actions) { itemId, shown ->

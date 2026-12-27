@@ -16,7 +16,6 @@ enum class News(
     SMALL(48, 0xFF8BE8C4, R.drawable.ic_check, R.string.news_small, R.string.news_small_text, R.array.news_small_points, listOf(R.drawable.ic_headphones, R.drawable.ic_download, R.drawable.ic_shuffle)),
     WINTER(47, 0xFFFF9AA8, R.drawable.ic_home, R.string.news_winter, R.string.news_winter_text, R.array.news_winter_points, listOf(R.drawable.ic_smart, R.drawable.ic_add, R.drawable.ic_settings)),
     FOR_YOU(46, 0xFFFFC36B, R.drawable.ic_heart_filled, R.string.news_for_you, R.string.news_for_you_text, R.array.news_for_you_points, listOf(R.drawable.ic_home, R.drawable.ic_refresh, R.drawable.ic_palette)),
-    PC(44, 0xFF9CC4FF, R.drawable.ic_computer, R.string.news_pc, R.string.news_pc_text, R.array.news_pc_points, listOf(R.drawable.ic_heart, R.drawable.ic_play, R.drawable.ic_settings)),
     TOUCH(42, 0xFFFFA0D0, R.drawable.ic_share_near, R.string.news_touch, R.string.news_touch_text, R.array.news_touch_points, listOf(R.drawable.ic_share_near, R.drawable.ic_note, R.drawable.ic_settings)),
     CAR(42, 0xFFA8E08A, R.drawable.ic_forward, R.string.news_car, R.string.news_car_text, R.array.news_car_points, listOf(R.drawable.ic_play, R.drawable.ic_volume, R.drawable.ic_settings)),
     RADIO(40, 0xFFFFB37A, R.drawable.ic_shuffle, R.string.news_radio, R.string.news_radio_text, R.array.news_radio_points, listOf(R.drawable.ic_note, R.drawable.ic_repeat, R.drawable.ic_search)),

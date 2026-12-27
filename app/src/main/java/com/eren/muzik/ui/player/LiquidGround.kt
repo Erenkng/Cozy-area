@@ -1,5 +1,7 @@
 package com.eren.muzik.ui.player
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import com.eren.muzik.ui.motion.coarse
 import com.eren.muzik.ui.motion.Effects
 import com.eren.muzik.ui.motion.flowFrame
@@ -49,20 +51,24 @@ import androidx.compose.ui.layout.layout
  * ve ileri iter. Şarkı değişince yeni renkler bir noktadan patlar, girdap gibi dönerek eskisini yutar ([LiquidShift]).
  */
 @Composable
-internal fun LiquidGround(colors: List<State<Color>>, clock: State<Float>, beat: BeatFlow, amount: () -> Float) {
+internal fun LiquidGround(colors: List<State<Color>>, /** Renklerin sahibi: patlama yalnız bu değişince olur. */ song: Any?, clock: State<Float>, beat: BeatFlow, amount: () -> Float) {
     val liquid = remember { Liquid() }
     val mixing = LocalMixing.current
     val shift = remember { LiquidShift(colors.map { it.value }) }
     val live by rememberUpdatedState(colors)
-    LaunchedEffect(Unit) {
-        // Kapağın renkleri okunurken art arda iki kez değişebilir; durulunca geçilir.
-        snapshotFlow { live.map { it.value } }.collectLatest { now ->
-            if (now == shift.now) return@collectLatest
+    // İlk açılışta ve aynı şarkıda kapağın renkleri sonradan okunur; o zaman geçiş oynamaz, renkler yerine oturur.
+    var shown by remember { mutableStateOf(song) }
+    val owner by rememberUpdatedState(song)
+    LaunchedEffect(song) {
+        if (song != shown) {
+            // Yeni kapağın renkleri okunsun.
             delay(110)
+            shown = song
             // Şarkılar karışıyorsa renkler de onlarla birlikte, ağır ağır karışır.
-            shift.run(now, if (!Motion.enabled || amount() < 0.05f) 0 else if (mixing.on) 5_600 else 2_900)
+            shift.run(live.map { it.value }, if (!Motion.enabled || amount() < 0.05f) 0 else if (mixing.on) 5_600 else 2_900)
         }
     }
+    LaunchedEffect(Unit) { snapshotFlow { if (shown == owner) live.map { it.value } else null }.collect { if (it != null) shift.recolor(it) } }
     Spacer(Modifier.fillMaxSize().graphicsLayer { alpha = amount() }.coarse(Effects.level.coarse).drawBehind { liquid.draw(this, Rect(0f, 0f, size.width, size.height), 0f, colors, clock.value, beat, shift = shift) })
 }
 
@@ -71,7 +77,7 @@ internal fun LiquidGround(colors: List<State<Color>>, clock: State<Float>, beat:
 internal class LiquidShift(first: List<Color>) {
     var before = first
         private set
-    var now = first
+    var now by mutableStateOf(first)
         private set
     private val move = Animatable(1f)
     val go: Float get() = move.value
@@ -82,7 +88,12 @@ internal class LiquidShift(first: List<Color>) {
     var way = 1f
         private set
 
+    /** Süren geçiş kesilmez, vardığı renkler düzelir. */
+    fun recolor(colors: List<Color>) { now = colors }
+
     suspend fun run(colors: List<Color>, duration: Int) {
+        // Aynı albümün şarkısı: geçecek bir şey yok.
+        if (colors == now) return
         // Önceki geçiş yarıdaysa kaldığı yerden değil, o an çoğunlukta olan renkten başlanır.
         before = if (go < 0.5f) before else now
         now = colors
