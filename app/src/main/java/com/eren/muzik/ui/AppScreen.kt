@@ -1008,7 +1008,8 @@ private fun ProblemMessage(player: PlayerViewModel, snackbar: SnackbarHostState)
                 ProblemKind.ONLINE_FAILED -> R.string.problem_online_failed
             }
             haptics.reject()
-            snackbar.showSnackbar(resources.getString(text, problem.title), duration = SnackbarDuration.Long)
+            val said = problem.minutes?.let { resources.getQuantityString(R.plurals.problem_online_rest, it, problem.title, it) } ?: resources.getString(text, problem.title)
+            snackbar.showSnackbar(said, duration = SnackbarDuration.Long)
         }
     }
 }

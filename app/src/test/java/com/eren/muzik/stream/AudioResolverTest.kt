@@ -10,6 +10,7 @@ import com.eren.muzik.player.OnlineAudioException
 import com.eren.muzik.player.ProblemKind
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertThrows
@@ -93,6 +94,41 @@ class AudioResolverTest {
         runner.answers += found("a")
         resolve()
         assertEquals(0, runner.updates)
+    }
+
+    private val robot = "ERROR: [youtube] x: Sign in to confirm you’re not a bot"
+
+    @Test
+    fun `robot sorusunda once oteki yol, sonra yeni motor denenir`() {
+        runner.answers += listOf(robot, found("a"))
+        assertTrue(resolve().url.contains("/a"))
+        assertEquals(listOf("hizli", "uyumlu"), runner.modes)
+        assertEquals(null, resolver.restMinutes)
+        clock.now += 6 * 60 * 60 * 1000L
+        runner.answers += listOf(robot, robot, found("b").replace("${NOW / 1000 + 21600}", "${NOW / 1000 + 90000}"))
+        assertTrue(resolve().url.contains("/b"))
+        assertEquals(1, runner.updates)
+        assertFalse(resolver.strained)
+    }
+
+    @Test
+    fun `robot sorusu surerse ara kisa baslar, her seferinde uzar, basarida sifirlanir`() {
+        runner.updateFails = true
+        val rests = List(7) {
+            runner.answers += listOf(robot, robot)
+            assertEquals(ProblemKind.ONLINE_BUSY, problem())
+            val minutes = resolver.restMinutes!!
+            val asked = runner.modes.size
+            assertEquals("arada istek gitmez", ProblemKind.ONLINE_BUSY, problem())
+            assertEquals(asked, runner.modes.size)
+            clock.now += minutes * 60_000L
+            minutes
+        }
+        assertEquals(listOf(2, 4, 8, 16, 32, 60, 60), rests)
+        assertTrue(resolver.strained)
+        runner.answers += found("a")
+        resolve()
+        assertFalse(resolver.strained)
     }
 
     @Test

@@ -17,6 +17,10 @@
     <string name="problem_unsupported">%1$s çalınamadı: telefon bu ses biçimini açamıyor</string>
     <string name="problem_broken">%1$s çalınamadı: dosya bozuk olabilir</string>
     <string name="problem_offline">%1$s çalınamadı: internet yok</string>
+    <plurals name="problem_online_rest">
+        <item quantity="one">%1$s çalınamadı. YouTube ara istiyor, %2$d dakika sonra yeniden dene. İndirdiklerin çalar.</item>
+        <item quantity="other">%1$s çalınamadı. YouTube ara istiyor, %2$d dakika sonra yeniden dene. İndirdiklerin çalar.</item>
+    </plurals>
     <string name="problem_online_busy">%1$s çalınamadı: YouTube bir süre beklememizi istiyor</string>
     <string name="problem_online_gone">%1$s çalınamadı: video kaldırılmış ya da kısıtlı</string>
     <string name="problem_online_engine">%1$s çalınamadı: YouTube motoru hazırlanamadı. İnterneti kontrol edip yeniden dene</string>

@@ -245,7 +245,7 @@ class PlaybackService : MediaLibraryService() {
     private fun skipBroken(kind: ProblemKind) {
         if (!player.playWhenReady) return
         val title = player.currentMediaItem?.mediaMetadata?.title ?: getString(R.string.unknown_song)
-        queue.report(PlaybackProblem(title.toString(), kind))
+        queue.report(PlaybackProblem(title.toString(), kind, if (kind == ProblemKind.ONLINE_BUSY) container.playbackSources.restMinutes else null))
         if (++failures <= MAX_FAILURES && player.hasNextMediaItem()) {
             player.seekToNextMediaItem()
             player.prepare()
