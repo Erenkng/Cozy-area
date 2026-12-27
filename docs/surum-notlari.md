@@ -1,8 +1,9 @@
 Android 16 ya da yenisi, 64 bit ARM telefon ve tablet için.
 
+- **Sade kapaklar (0.39.1):** hazır kapaklardaki ay, bulut, plak gibi şekiller kaldırıldı; zemin, çizgi ve parçacık kaldı. İstersen kapak düzenleyicide Öğe katmanını açarsın.
 - **Düzeltme (0.39.1):** Haftanın keşfi ile Yeni çıkanlar karışımının sayfasında aynı kapak duruyordu; artık her biri ana sayfadaki kendi kapağıyla açılıyor.
 - **Müzik haritası (0.39.0):** kitaplığın bir gökyüzü olur, her şarkı bir yıldız. Solda sakin, sağda hareketli, yukarıda neşeli, aşağıda karanlık şarkılar durur; aynı sanatçınınkiler takımyıldız gibi bağlanır. Yıldıza dokununca çalar, yaklaşınca kapaklar görünür. Parmağınla çizdiğin yol çalma listesi olur. İnternet gerekmez.
-- **Hazır hareketli kapaklar (0.38.0):** kapağını seçmediğin listeler, ana sayfadaki karışımlar, mix’ler ve kapağı olmayan şarkılar adlarından çıkan, kendine özgü bir kapak alır. 250 zemin, 250 çizgi, 250 öğe ve 250 parçacık: 3,9 milyar birleşim, renkler ayrıca. Kapak düzenleyicide Arka plan, Hazır: dört katmanı ayrı ayrı değiştir ya da kapat. Ayarlar, Görünüm’den kapanır.
+- **Hazır hareketli kapaklar (0.38.0):** kapağını seçmediğin listeler, ana sayfadaki karışımlar, mix’ler ve kapağı olmayan şarkılar adlarından çıkan, kendine özgü bir kapak alır. 250 zemin, 250 çizgi ve 250 parçacık: 15 milyon birleşim, renkler ayrıca. Kapak düzenleyicide Arka plan, Hazır: dört katmanı ayrı ayrı değiştir ya da kapat. Ayarlar, Görünüm’den kapanır.
 - **Kapak düzenleyici (0.37.0):** çalma listenin kapağını katman katman kur: metin, etiket, fotoğraf, 22 çıkartma ve 10 arka plan. Her katman gizlenir, silinir, kopyalanır, öne arkaya alınır; boyu, dönüşü, rengi ve yeri ayrı ayarlanır. Geri alma ve yineleme var. Listenin üç noktası, Kapak seç, Kapağını tasarla.
 - **DJ daha çabuk (0.37.0):** hava değiştirirken en çok beş saniye internette arar, bulamazsa telefondaki şarkılarla sürer. Takılı kalması düzeltildi; beklerken ekran artık dönmez, kenarlarında şarkının renginde bir ışık dolaşır.
 - **Oynatıcıdaki söz (0.37.0):** şarkıyla birlikte dolmayan satırlar ve “ah” gibi arka sesler daha soluk.

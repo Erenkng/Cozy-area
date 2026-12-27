@@ -19,7 +19,7 @@ class CoverRecipeTest {
 
     @Test
     fun `her katmanin her cesidi cikar, hicbiri kayrilmaz`() {
-        listOf(CoverRecipe::ground, CoverRecipe::line, CoverRecipe::element, CoverRecipe::speck).forEach { part ->
+        listOf(CoverRecipe::ground, CoverRecipe::line, CoverRecipe::speck).forEach { part ->
             val times = names.groupingBy(part).eachCount()
             assertEquals((0 until CoverRecipe.MANY).toSet(), times.keys)
             assertTrue(times.values.toString(), times.values.all { it in 40..130 })
@@ -57,5 +57,9 @@ class CoverRecipeTest {
     }
 
     @Test
-    fun `begendiklerim kalp olur`() = assertTrue(names.take(500).all { it.shaped(CoverRecipe.HEART).element.let { e -> e % CoverRecipe.ELEMENTS == CoverRecipe.HEART && e in 0 until CoverRecipe.MANY } })
+    fun `addan cikan kapakta sekil yoktur, bos ad da kapak verir`() {
+        assertTrue(names.all { it.element == CoverRecipe.OFF })
+        assertNotEquals(CoverRecipe.of(""), CoverRecipe.of("Haftanın keşfi"))
+        assertNotEquals(CoverRecipe.of("Haftanın keşfi"), CoverRecipe.of("Yeni çıkanlar karışımı"))
+    }
 }

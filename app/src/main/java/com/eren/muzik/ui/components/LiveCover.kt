@@ -69,8 +69,8 @@ private enum class Pass(val source: String, val families: Int) {
     }
 }
 
-/** Kapaklar takılmadan gelsin diye programlar önden, arkada çözülür. */
-fun warmReadyCovers() = Pass.entries.forEach { pass -> repeat(pass.families, pass::program) }
+/** Kapaklar takılmadan gelsin diye programlar önden, arkada çözülür. Öğe yalnız düzenleyicide açılır, sırasını orada bekler. */
+fun warmReadyCovers() = (Pass.entries - Pass.ELEMENT).forEach { pass -> repeat(pass.families, pass::program) }
 
 /** Dokulu zeminle sık çizgi birlikte kalabalık durur; çizgi geri çekilir. */
 private val BUSY_GROUNDS = setOf(2, 5, 7, 9)
@@ -125,15 +125,15 @@ fun Modifier.readyCover(recipe: CoverRecipe, paint: List<Color> = remember(recip
 
 /** Resmi olmayan şeyin adından çıkan kapağı. [moving] yalnız büyük karelerde; satırdaki küçük kare durur. */
 @Composable
-fun ReadyArt(name: String, modifier: Modifier = Modifier, shape: Shape = CoverShape, moving: Boolean = false, heart: Boolean = false) {
-    val recipe = remember(name, heart) { CoverRecipe.of(name).let { if (heart) it.shaped(CoverRecipe.HEART) else it } }
+fun ReadyArt(name: String, modifier: Modifier = Modifier, shape: Shape = CoverShape, moving: Boolean = false) {
+    val recipe = remember(name) { CoverRecipe.of(name) }
     Spacer(modifier.clip(shape).readyCover(recipe, moving = moving, small = !moving))
 }
 
-/** Adı üstünde yazan kapak: desen ve sol üstte adı. [picture] sanatçınınki; sağ altta yuvarlak durur, o zaman öğe çizilmez. */
+/** Adı üstünde yazan kapak: desen ve sol üstte adı. [picture] sanatçınınki; sağ altta yuvarlak durur. */
 @Composable
 fun LiveCover(name: String, modifier: Modifier = Modifier, paint: List<Color>? = null, corner: Int = 24, picture: (@Composable (Modifier) -> Unit)? = null) {
-    val recipe = remember(name, picture == null) { CoverRecipe.of(name).let { if (picture == null) it else it.copy(element = CoverRecipe.OFF) } }
+    val recipe = remember(name) { CoverRecipe.of(name) }
     BoxWithConstraints(modifier.clip(RoundedCornerShape(corner.dp)).readyCover(recipe, paint ?: remember(recipe) { recipe.paint() }, titled = true)) {
         val part = maxWidth / 212.dp
         if (picture != null) Box(Modifier.align(Alignment.BottomEnd).padding(14.dp * part).size(maxWidth * 0.5f)) { picture(Modifier.fillMaxSize().clip(CircleShape)) }
