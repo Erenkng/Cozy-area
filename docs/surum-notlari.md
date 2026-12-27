@@ -1,5 +1,7 @@
 Android 16 ya da yenisi, 64 bit ARM telefon ve tablet için.
 
+- **Bası hisset (0.40.0):** telefon bas vuruşlarıyla birlikte titrer. Dört adımda telefonuna göre ayarlanır: motorunu ivme ölçerle kendisi ölçer, elinin hissettiği en hafif titreşimi bulur, sesle aynı ana getirir, gücünü seçersin. Hoparlör, kablolu ve Bluetooth ayrı saklanır. Ses sayfasında, kapalı gelir.
+- **Uyku erimesi (0.40.0):** uyku zamanlayıcının son sekiz dakikasında müzik ağırlaşır, boğuklaşır, uzaklaşır ve kaybolur. Panelden dinleyip deneyebilir, istersen kapatabilirsin.
 - **Sade kapaklar (0.39.1):** hazır kapaklardaki ay, bulut, plak gibi şekiller kaldırıldı; zemin, çizgi ve parçacık kaldı. İstersen kapak düzenleyicide Öğe katmanını açarsın.
 - **Düzeltme (0.39.1):** Haftanın keşfi ile Yeni çıkanlar karışımının sayfasında aynı kapak duruyordu; artık her biri ana sayfadaki kendi kapağıyla açılıyor.
 - **Müzik haritası (0.39.0):** kitaplığın bir gökyüzü olur, her şarkı bir yıldız. Solda sakin, sağda hareketli, yukarıda neşeli, aşağıda karanlık şarkılar durur; aynı sanatçınınkiler takımyıldız gibi bağlanır. Yıldıza dokununca çalar, yaklaşınca kapaklar görünür. Parmağınla çizdiğin yol çalma listesi olur. İnternet gerekmez.

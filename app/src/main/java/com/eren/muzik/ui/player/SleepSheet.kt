@@ -1,5 +1,10 @@
 package com.eren.muzik.ui.player
 
+import androidx.compose.material3.TextButton
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import com.eren.muzik.ui.settings.SwitchItem
 import com.eren.muzik.ui.components.SongSheet
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -43,7 +48,7 @@ fun rememberSleepMinutes(timer: SleepTimer, plan: SleepPlan?): Int? {
 }
 
 @Composable
-fun SleepSheet(timer: SleepTimer, plan: SleepPlan?, onDismiss: () -> Unit) {
+fun SleepSheet(timer: SleepTimer, plan: SleepPlan?, /** Sonunda ses erisin mi? */ melts: Boolean, onMelts: (Boolean) -> Unit, playing: Boolean, onDismiss: () -> Unit) {
     SongSheet(onDismiss) {
         Column(Modifier.navigationBarsPadding().padding(bottom = 12.dp)) {
             Text(stringResource(R.string.sleep_timer), Modifier.padding(horizontal = 20.dp), style = MaterialTheme.typography.titleMedium)
@@ -66,9 +71,14 @@ fun SleepSheet(timer: SleepTimer, plan: SleepPlan?, onDismiss: () -> Unit) {
                 }
             }
             for (minutes in listOf(15, 30, 45, 60)) {
-                Choice(stringResource(R.string.minutes, minutes)) { timer.start(minutes); onDismiss() }
+                Choice(stringResource(R.string.minutes, minutes)) { timer.start(minutes, melts); onDismiss() }
             }
             Choice(stringResource(R.string.end_of_song)) { timer.atEndOfSong(); onDismiss() }
+            Column(Modifier.padding(16.dp, 10.dp, 16.dp, 0.dp).clip(RoundedCornerShape(24.dp))) {
+                SwitchItem(stringResource(R.string.sleep_melts), stringResource(R.string.sleep_melts_note), melts, onMelts)
+            }
+            val trying by timer.preview.collectAsStateWithLifecycle()
+            if (playing) TextButton({ timer.tryMelt() }, Modifier.padding(horizontal = 12.dp), trying == null) { Text(stringResource(if (trying == null) R.string.sleep_try else R.string.sleep_trying)) }
         }
     }
 }

@@ -302,6 +302,50 @@
     <string name="news_glass">Her şey camdan.</string>
     <string name="news_glass_text">Altından geçen kapaklar süzülür. Şarkıya basılı tut, gerisi bulanıklaşsın.</string>
     <string name="open">Aç</string>
+    <string name="sleep_melts">Uykuya dalar gibi erisin</string>
+    <string name="sleep_melts_note">Son sekiz dakikada müzik yavaşça ağırlaşır, boğuklaşır ve uzaklaşır. Kapalıyken yalnız son yarım dakikada kısılır.</string>
+    <string name="sleep_try">Nasıl duyulacağını dinle</string>
+    <string name="sleep_trying">Eriyor, birazdan geri gelecek</string>
+    <string name="bass_title">Bası hisset</string>
+    <string name="bass_note">Telefon bas vuruşlarıyla birlikte titrer. Pili biraz daha çok harcar.</string>
+    <string name="bass_tune">Titreşimi ayarla</string>
+    <string name="bass_tuned">Bu telefona göre ayarlandı. Yeniden yapabilirsin.</string>
+    <string name="bass_untuned">İki dakika sürer: motoru ölçer, sesle eşler.</string>
+    <string name="bass_strength">Titreşimin gücü</string>
+    <string name="bass_strong">Güçlüler</string>
+    <string name="bass_usual">Normal</string>
+    <string name="bass_every">Hepsi</string>
+    <string name="bass_no_motor">Bu cihazda titreşim motoru yok.</string>
+    <string name="bass_flat">Bu telefonun motoru gücünü ayarlayamıyor; titreşim hep aynı şiddette olur.</string>
+    <string name="bass_intro">Titreşimi telefonuna uyduralım.</string>
+    <string name="bass_intro_text">Dört kısa adım: motoru ölç, elinin hissettiği en hafif titreşimi bul, sesle aynı ana getir, gücünü seç. Çalan müzik durur.</string>
+    <string name="bass_begin">Başla</string>
+    <string name="bass_next">Devam</string>
+    <string name="bass_skip">Bu adımı geç</string>
+    <string name="bass_again">Yeniden dene</string>
+    <string name="bass_motor">Telefonu masaya koy.</string>
+    <string name="bass_motor_text">Düz ve sert bir yere, ekranı yukarı bakacak biçimde. Telefon birkaç kez titreyip kendi titremesini ölçer. Altı saniye dokunma.</string>
+    <string name="bass_measure">Ölç</string>
+    <string name="bass_motor_found">Ölçüldü. Motor %1$d milisaniye geç başlıyor; titreşim o kadar erken verilecek.</string>
+    <string name="bass_motor_failed">Titreme seçilemedi. Sert bir masada yeniden dene ya da bu adımı geç; sonraki adımda elle ayarlarsın.</string>
+    <string name="bass_feel">Telefonu eline al.</string>
+    <string name="bass_feel_text">Müzik dinlerken tuttuğun gibi tut. Saniyede bir hafifçe titreyecek.</string>
+    <string name="bass_feel_ask">Hissediyor musun?</string>
+    <string name="bass_feel_yes">Hissediyorum</string>
+    <string name="bass_feel_no">Hissetmiyorum</string>
+    <string name="bass_feel_found">Bulundu. En hafif bas da bundan zayıf titremeyecek.</string>
+    <string name="bass_timing">Sesle titreşimi buluştur.</string>
+    <string name="bass_timing_text">Davul çalıyor, telefon titriyor. İkisi tek bir vuruş gibi gelene dek kaydır. Kulaklığını takarsan onun ayarı ayrı saklanır.</string>
+    <string name="bass_phone">Ses telefondan çıkıyor</string>
+    <string name="bass_wired">Ses kablolu kulaklıktan çıkıyor</string>
+    <string name="bass_bluetooth">Ses Bluetooth’tan çıkıyor</string>
+    <string name="bass_earlier">Daha erken</string>
+    <string name="bass_later">Daha geç</string>
+    <string name="bass_ms">%1$d ms</string>
+    <string name="bass_same">Aynı anda</string>
+    <string name="bass_power">Ne kadar güçlü olsun?</string>
+    <string name="bass_power_text">Kaydırınca en güçlü vuruşu denersin. Altta hangi vuruşların titreyeceğini seç.</string>
+    <string name="bass_done">Bitir ve aç</string>
     <string name="map_title">Müzik haritası</string>
     <string name="map_card">Kitaplığın gökyüzü olsun, yolunu parmağınla çiz</string>
     <string name="map_about">Müzik haritası, %1$d şarkı. Yıldıza dokununca çalar.</string>
@@ -355,6 +399,13 @@
     <string name="ready_line_force">Çizginin gücü</string>
     <string name="ready_speck_force">Parçacığın gücü</string>
     <string name="ready_hue">Renk tonu</string>
+    <string name="news_bass">Bası elinde hisset.</string>
+    <string name="news_bass_text">Telefon bas vuruşlarıyla birlikte titrer. Ses sayfasında Bası hisset’i aç; iki dakikada telefonuna göre ayarlanır.</string>
+    <string-array name="news_bass_points">
+        <item>Kendi kendini ölçer|Telefon masada kendi titreşimini dinler, motorun gecikmesini bulur.</item>
+        <item>Sesle aynı anda|Davulla titreşimi buluşturursun; kulaklığın ayarı ayrı saklanır.</item>
+        <item>Uyku erimesi|Uyku zamanlayıcı biterken müzik kesilmez, ağırlaşıp uzaklaşarak kaybolur.</item>
+    </string-array>
     <string name="news_map">Kitaplığın bir gökyüzü.</string>
     <string name="news_map_text">Her şarkı bir yıldız, benzeyenler yan yana. Ana sayfadaki Müzik haritası’na dokun, yıldızların arasında gez.</string>
     <string-array name="news_map_points">

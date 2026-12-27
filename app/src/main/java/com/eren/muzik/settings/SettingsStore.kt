@@ -1,5 +1,6 @@
 package com.eren.muzik.settings
 
+import com.eren.muzik.haptics.BassTuning
 import com.eren.muzik.player.SceneTuning
 import com.eren.muzik.data.ShelfSort
 import com.eren.muzik.data.ListOrder
@@ -83,6 +84,20 @@ class SettingsStore(private val store: DataStore<Preferences>) : DjPrefs {
     }
 
     /** Şarkı satırını sağa ya da sola çekince iş yapılsın mı? */
+    /** Basın titreşime çevrilmesi ve telefona göre ayarı. */
+    val bass: Flow<BassTuning> = read(BASS, BassTuning::restore)
+
+    suspend fun setBass(value: BassTuning) {
+        store.edit { it[BASS] = value.save() }
+    }
+
+    /** Uyku zamanlayıcının sonunda ses erisin mi? */
+    val sleepMelts: Flow<Boolean> = read(SLEEP_MELTS) { it != false }
+
+    suspend fun setSleepMelts(value: Boolean) {
+        store.edit { it[SLEEP_MELTS] = value }
+    }
+
     /** Müzik haritasında sürükleme, iki parmakla yaklaşma ve yol çizme. */
     val mapTouch: Flow<Boolean> = read(MAP_TOUCH) { it != false }
 
@@ -430,6 +445,8 @@ class SettingsStore(private val store: DataStore<Preferences>) : DjPrefs {
         val SWIPE_ROWS = booleanPreferencesKey("swipe_rows")
         val COVER_TOUCH = booleanPreferencesKey("cover_touch")
         val MAP_TOUCH = booleanPreferencesKey("map_touch")
+        val BASS = stringPreferencesKey("bass")
+        val SLEEP_MELTS = booleanPreferencesKey("sleep_melts")
         val READY_COVERS = booleanPreferencesKey("ready_covers")
         val LIBRARY_GRID = booleanPreferencesKey("library_grid")
         val LIBRARY_BY_NAME = booleanPreferencesKey("library_by_name")
@@ -458,7 +475,7 @@ class SettingsStore(private val store: DataStore<Preferences>) : DjPrefs {
 
         /** Yedeklenen ayarlar ve türleri. */
         val PORTABLE = mapOf(
-            "song_sort" to String::class, "wifi_quality" to String::class, "mobile_quality" to String::class, "shuffle_mode" to String::class, "swipe_rows" to Boolean::class, "cover_touch" to Boolean::class, "map_touch" to Boolean::class, "ready_covers" to Boolean::class,
+            "song_sort" to String::class, "wifi_quality" to String::class, "mobile_quality" to String::class, "shuffle_mode" to String::class, "swipe_rows" to Boolean::class, "cover_touch" to Boolean::class, "map_touch" to Boolean::class, "bass" to String::class, "sleep_melts" to Boolean::class, "ready_covers" to Boolean::class,
             "library_grid" to Boolean::class, "library_by_name" to Boolean::class, "complete_tags" to Boolean::class,
             "beat_percent_2" to Int::class, "translation_first" to Boolean::class, "translate_lyrics" to Boolean::class, "download_quality" to String::class, "download_wifi_only" to Boolean::class,
             "translation_model" to String::class, "left_handed" to Boolean::class, "find_lyrics" to Boolean::class, "lyric_line" to Boolean::class, "auto_update" to Boolean::class, "near_share" to Boolean::class,

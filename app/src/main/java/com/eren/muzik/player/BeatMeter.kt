@@ -67,12 +67,24 @@ class BeatMeter {
     /** Sarınca ya da şarkı değişince zaman geriye gidebilir. */
     @Synchronized
     fun reset() {
+        turn++
         beats.clear()
         lastBeatUs = Long.MIN_VALUE / 2
         low = 0f
         lower = 0f
         before = 0f
     }
+
+    /** Her sarışta ya da şarkı değişiminde artar. */
+    @Volatile var turn = 0
+        private set
+
+    /** [us] anından sonraki ilk vuruş: zamanı (µs) ve gücü. Daha duyulmamış olabilir. */
+    @Synchronized
+    fun after(us: Long): Pair<Long, Float>? = beats.firstOrNull { it.atUs > us }?.let { it.atUs to it.strength }
+
+    /** Şu anda kulağa gelen sesin zamanı. */
+    fun audibleUs(nowMs: Long): Long = heardUs + (nowMs - heardAt).coerceIn(0, 500) * 1_000
 
     fun heard(positionUs: Long, nowMs: Long) {
         heardUs = positionUs
@@ -82,7 +94,7 @@ class BeatMeter {
     /** Şu anda duyulan vuruşun gücü: vurunca yükselir, çeyrek saniyede söner. */
     @Synchronized
     fun pulse(nowMs: Long): Float {
-        val at = heardUs + (nowMs - heardAt).coerceIn(0, 500) * 1_000
+        val at = audibleUs(nowMs)
         return beats.maxOfOrNull { beat ->
             val age = (at - beat.atUs) / 1_000f
             when {

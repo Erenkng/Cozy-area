@@ -1,5 +1,8 @@
 package com.eren.muzik.ui.sound
 
+import com.eren.muzik.ui.components.PercentSlider
+import com.eren.muzik.ui.settings.Item
+import com.eren.muzik.haptics.BassTuning
 import com.eren.muzik.player.SceneTuning
 import com.eren.muzik.mix.MixMode
 import androidx.compose.material3.TextButton
@@ -122,13 +125,18 @@ class SoundViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { container.settings.setTreble(on) }
     }
 
+    val bass: StateFlow<BassTuning> = container.settings.bass.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), BassTuning())
+    fun setBass(value: BassTuning) {
+        viewModelScope.launch { container.settings.setBass(value) }
+    }
+
     fun setSpeed(value: Float) = container.playerConnection.setSpeed(value)
 }
 
 /** Eşitleyici ve çalma hızı. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun SoundScreen(onBack: () -> Unit, viewModel: SoundViewModel = viewModel()) = PageColumn(stringResource(R.string.sound_title), onBack) {
+fun SoundScreen(onBack: () -> Unit, /** Bas titreşiminin ayar sayfası. */ onBass: () -> Unit, viewModel: SoundViewModel = viewModel()) = PageColumn(stringResource(R.string.sound_title), onBack) {
     val tuning = viewModel.tuning.collectAsStateWithLifecycle().value ?: return@PageColumn
     val speed by viewModel.speed.collectAsStateWithLifecycle()
     val haptics = rememberHaptics()
@@ -136,6 +144,7 @@ fun SoundScreen(onBack: () -> Unit, viewModel: SoundViewModel = viewModel()) = P
         val scene by viewModel.scene.collectAsStateWithLifecycle()
         Text(stringResource(R.string.scene_title), style = MaterialTheme.typography.titleMedium)
         SceneChoice(scene, viewModel::setScene)
+        BassPart(viewModel, onBass)
         LevelPart(viewModel)
         MixPart(viewModel)
         val treble by viewModel.treble.collectAsStateWithLifecycle()
@@ -169,6 +178,20 @@ fun SoundScreen(onBack: () -> Unit, viewModel: SoundViewModel = viewModel()) = P
             }
             Text(stringResource(R.string.speed_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+    }
+}
+
+/** Bası hisset: aç kapa, güç ve ayar sayfası. İlk açılışta önce telefona göre ayarlanır. */
+@Composable
+private fun BassPart(viewModel: SoundViewModel, onTune: () -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    val bass by viewModel.bass.collectAsStateWithLifecycle()
+    Column(Modifier.clip(RoundedCornerShape(24.dp)), Arrangement.spacedBy(2.dp)) {
+        SwitchItem(stringResource(R.string.bass_title), stringResource(R.string.bass_note), bass.on) { on -> if (on && !bass.tuned) onTune() else viewModel.setBass(bass.copy(on = on)) }
+        Item(stringResource(R.string.bass_tune), stringResource(if (bass.tuned) R.string.bass_tuned else R.string.bass_untuned), onTune)
+    }
+    if (bass.on) {
+        PercentSlider(stringResource(R.string.bass_strength), bass.power, { viewModel.setBass(bass.copy(power = it)) }, Modifier.padding(horizontal = 6.dp))
+        TasteRow(bass, viewModel::setBass)
     }
 }
 
@@ -224,7 +247,7 @@ private val SPEEDS = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f)
 private fun speedText(value: Float) = (if (value % 1f == 0f) value.toInt().toString() else value.toString().replace('.', ',')) + "×"
 
 @Composable
-private fun Choice(text: String, chosen: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) = Box(
+internal fun Choice(text: String, chosen: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) = Box(
     modifier.clip(CircleShape).background(if (chosen) Color.White else Color.White.copy(alpha = 0.10f)).selectable(chosen, role = Role.RadioButton, onClick = onClick)
         .heightIn(min = 48.dp).padding(horizontal = if (modifier === Modifier) 18.dp else 2.dp),
     Alignment.Center,
