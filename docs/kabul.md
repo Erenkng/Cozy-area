@@ -318,5 +318,7 @@ Ekran görüntüsüyle: iki satırlık ad, açık ve masada katlanabilirde şark
 | --- | --- |
 | Robot sorusunda öteki yol, sonra yeni motor denenir | Geçti (birim test) |
 | Ara 2 dakikadan başlar, uzar, başarıda sıfırlanır; arada istek gitmez | Geçti (birim test) |
+| Karışımın ortasında ses susmaz, doğru yerden sürer | Geçti (gerçek oynatıcı, üç geçiş, boşluk 0 ms; telefonda denenmedi) |
+| Çift dokunuş, kış ayarları, sıra adı, çevirideki parantez | Birim test ve ekran görüntüsü |
 
-- Denenmedi: gerçek YouTube'un telefonda verdiği ret.
+- Denenmedi: gerçek YouTube’un telefonda verdiği ret; sıkıştırılmış dosyalarla (MP3, AAC, Opus) karışımın telefondaki sesi; gerçek tablet ve katlanabilir; çevrimiçi sanatçı ve albüm sayfasının Türkiye’den açılması.

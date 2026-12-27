@@ -604,6 +604,16 @@ Eren yirmi seçenekten on ikisini seçti (1, 2, 3, 4, 5, 7, 12, 13, 15, 16, 17, 
 - **Sayfalar sekme başına tutulur** (`PageStacks`); aynı sekmeye yeniden basmak yığını boşaltır.
 - **Sayfa geçişi:** yeni sayfa kurulduktan iki kare sonra kayar; kayan sayfa `CompositingStrategy.Offscreen` ile tek resimdir, alttaki sayfanın bulanıklığı bir kez alınan küçük resimdir. Sayfa renkleri (`rememberListColors`) saklanır ve ilk gelişte akmadan yerine oturur. `rememberCoverShade` ve gezinmenin rengi çizerken okunur; şarkı değişince ekran yeniden kurulmaz.
 
+## 0.35.1 (27.12.2026)
+
+- **Karışımın ortasındaki sessizlik.** Yeni motor gideni sonundan çok önce bırakabiliyor, gelene çok ileriden girebiliyor. Üç ayrı engel vardı: (1) ExoPlayer, çalan şarkının bitmesine 10 saniyeden çok varken sıradakini okumaya geçmez; (2) en çok 50 saniye önden yükler; (3) atılacak ses çözülüp örnekleniyordu. Artık karışımın yarısında `SongRenderer` atılacak bölümü çözmeden geçer (`skipSource`), `SongBounds.smooth` çıkışa kesintisiz zaman söyler, atlanan süre konuma eklenir (`MixProcessor.leapt`); gidenin konumu sonuna alınır (`aheadMs`), ekranda duyulan yer kalır (`Mixing.heard`). Yükleme payı üç dakika. Sıradaki geçişin hazırlığı süren karışımı bekler. Gerçek oynatıcı ve gerçek zamanda boşalan sahte hoparlörle ölçüldü: 0,9 / 3,7 / 14 saniyelik boşluktan 0’a, duyulan içerik birebir.
+- **İleriden giriş** (`Scout.entered`): gelenin geçilen başı ucuzdur; uyan yer ilerideyse dolu bölümden sonraki 55. saniyeye dek girilir.
+- **Çevrimiçi şarkının sayfaları** (`CatalogRepo.places`): katalog numarasından ya da ad ve sanatçıdan, dokununca.
+- **Sırayı liste yapma:** bütün sıra (çalınmış olanlar da) yeni listedir; adı DJ’in konusu ya da listenin adı ve gün.
+- **Kış** (`WinterLook`): on parça ayrı ayrı, yoğunluk ve hız yüzde. Kar yağışının kendi saati vardır, hız değişince taneler sıçramaz. Ağaçtan dökülen kar yalnız ana sayfa öndeyken görünür.
+- **Atlama** (`SkipTaps`): 5, 10, 15 ya da 30 saniye. Çift dokunuştan sonra aynı yana her dokunuş bir atlama daha ekler.
+- **Büyük ekran** (`LocalTabletShape`): panelde ses biçimi, çıkış, uyku ve DJ hapları; dik tablette sıradakiler; DJ sayfasında çal düğmesi ve karışım hapı yinelenmez. Masada duran katlanabilirde DJ’in denetimleri alt yarıdadır (`DjDeck`), paneller alt yarıyı geçmez. Yenilik ekranı kıvrımın iki yanına ayrılır.
+
 ## 0.35.0: karıştırma motoru, arama, kitaplık, performans (27.12.2026)
 
 ### Karıştırma motoru (`mix/`)

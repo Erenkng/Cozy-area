@@ -197,7 +197,7 @@ private fun Story(item: News, index: Int, count: Int, covers: List<SongListItem>
     when (layout) {
         NewsLayout.TALL -> {
             // Örnekler telefon eninde tasarlandı; geniş ekranda büyüyüp dağılmasınlar.
-            Box(Modifier.align(Alignment.TopCenter).widthIn(max = 520.dp).fillMaxWidth().fillMaxHeight(0.86f).then(drift)) { NewsShow(item, covers) }
+            Box(Modifier.align(Alignment.TopCenter).widthIn(max = 520.dp).fillMaxWidth().fillMaxHeight(0.86f).padding(top = if (maxWidth > 600.dp) high * 0.09f else 0.dp).then(drift)) { NewsShow(item, covers) }
             Column(Modifier.align(Alignment.BottomCenter).widthIn(max = 620.dp).fillMaxSize().statusBarsPadding().padding(top = 48.dp).verticalScroll(rememberScrollState()), Arrangement.Bottom) {
                 Column(
                     Modifier.fillMaxWidth().drawBehind {

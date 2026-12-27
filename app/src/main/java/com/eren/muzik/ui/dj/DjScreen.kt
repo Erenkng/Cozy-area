@@ -313,8 +313,8 @@ internal fun DjDeck(modifier: Modifier, viewModel: DjViewModel = viewModel()) =
 
 @Composable
 private fun WidePill(icon: Int, label: Int, enabled: Boolean, turning: Boolean, modifier: Modifier, onClick: () -> Unit) = Row(
-    modifier.clip(CircleShape).background(ChipGround).clickable(enabled, role = Role.Button, onClick = onClick).heightIn(min = 52.dp).padding(horizontal = 14.dp),
-    Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), Alignment.CenterVertically,
+    modifier.clip(CircleShape).background(ChipGround).clickable(enabled, role = Role.Button, onClick = onClick).heightIn(min = 52.dp).padding(horizontal = 8.dp),
+    Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally), Alignment.CenterVertically,
 ) {
     Icon(painterResource(icon), null, Modifier.size(20.dp).spins(turning), tint = Color.White.copy(alpha = if (enabled || turning) 1f else 0.4f))
     Text(stringResource(label), color = Color.White.copy(alpha = if (enabled) 1f else 0.5f), style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)

@@ -1,5 +1,8 @@
 package com.eren.muzik.ui.player
 
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -137,7 +140,9 @@ internal fun SkipShow(taps: SkipTaps, modifier: Modifier = Modifier) = BoxWithCo
     // Boştayken hiçbir şey çizilmez.
     if (taps.total == 0) return@BoxWithConstraints
     val right = taps.side > 0
-    Canvas(Modifier.fillMaxSize()) {
+    // Kapak nasıl eriyorsa parıltı da altta öyle söner; keskin bir kenarda bitmez.
+    val melt = remember { Brush.verticalGradient(0.6f to Color.Black, 1f to Color.Transparent) }
+    Canvas(Modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent { drawContent(); drawRect(melt, blendMode = BlendMode.DstIn) }) {
         if (taps.shown.value <= 0f) return@Canvas
         // Kenardan içeri doğru şişen yay; yarının ortasında en geniş.
         val belly = size.width * 0.44f * lerp(0.86f, 1f, FastOutSlowInEasing.transform(taps.shown.value))
