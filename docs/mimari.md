@@ -51,6 +51,7 @@ com.eren.muzik
 ├─ catalog/    DeezerCatalog, AppleCharts, CatalogRepo (hazır listeler ve arama)
 ├─ stream/     AudioResolver, OnlineDataSource, PlaybackSources, OnlineSongs, VideoLocator, VideoMatcher, YouTubeSearch (çevrimiçi çalma)
 ├─ radio/      Radio, RadioPick, RadioLibrary (YouTube ile bitmeyen mix)
+├─ map/        SongMap, MapRoute (müzik haritasının hesabı)
 ├─ car/        CarLibrary, CarArt, CarId (Android Auto ekranı)
 ├─ net/        Http (yalnız GET, günlüksüz), Json
 ├─ youtube/    ApiKeyStore, YouTubeApi, YouTubeRepo, QuotaTracker, LinkParser
@@ -603,6 +604,14 @@ Eren yirmi seçenekten on ikisini seçti (1, 2, 3, 4, 5, 7, 12, 13, 15, 16, 17, 
 - Ayarlardaki dil adları ve sayımı arka planda hazırlanır.
 - **Sayfalar sekme başına tutulur** (`PageStacks`); aynı sekmeye yeniden basmak yığını boşaltır.
 - **Sayfa geçişi:** yeni sayfa kurulduktan iki kare sonra kayar; kayan sayfa `CompositingStrategy.Offscreen` ile tek resimdir, alttaki sayfanın bulanıklığı bir kez alınan küçük resimdir. Sayfa renkleri (`rememberListColors`) saklanır ve ilk gelişte akmadan yerine oturur. `rememberCoverShade` ve gezinmenin rengi çizerken okunur; şarkı değişince ekran yeniden kurulmaz.
+
+## 0.39.0: müzik haritası (27.12.2026)
+
+- **`map/`** yalnız hesap: `SongMap` şarkıları yerleştirir, `MapRoute` yoldan liste çıkarır. Android'e ve veritabanına dokunmaz. Harita saklanmaz, sayfa açılınca arkada yeniden kurulur (4000 şarkı bilgisayarda 0,6 saniye); aynı kitaplık aynı haritayı verir.
+- **Yer:** yatayda hareketlilik (yükseklik ve tempo, `Mood`), dikeyde ton (majör yukarı, minör aşağı) ve sanatçıya özgü küçük bir pay. Sanatçılar türleri ve art arda dinlenmeleri kadar birbirini çeker. Ölçülmemiş şarkı sanatçısının ortalamasını alır; harita bunu yazar.
+- **Yol:** çizginin iki yanındaki yıldızlar geçiş sırasıyla; kendine kapanan çizgi içindekileri alır. En çok 100 şarkı.
+- Dokunulan yıldız çalar, arkasına en yakınından 39 şarkı girer (`PlayContext("map")`). Karıştırma açıksa yalnız bunların içinde karışır.
+- **Jestlerin karşılığı:** sürüklemenin boşluğa dokunmak, iki parmağın + ve − düğmeleri, çizmenin hazır yollar. `map_touch` ayarından kapanır.
 
 ## 0.38.0: hazır kapaklar (27.12.2026)
 

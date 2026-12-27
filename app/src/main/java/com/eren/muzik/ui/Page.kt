@@ -30,6 +30,11 @@ sealed interface Page {
         override fun save() = "sources"
     }
 
+    /** Kitaplığın gökyüzü. */
+    data object Map : Page {
+        override fun save() = "map"
+    }
+
     data object Dj : Page {
         override fun save() = "dj"
     }
@@ -102,6 +107,7 @@ sealed interface Page {
             text == "n:" -> Share
             text.startsWith("s:") -> SettingsPart.entries.find { it.name == text.drop(2) }?.let(::Setting) ?: Settings
             text == "dj" -> Dj
+            text == "map" -> Map
             text == "together" -> Together
             text == "profile" -> Profile
             text == "sound" -> Sound

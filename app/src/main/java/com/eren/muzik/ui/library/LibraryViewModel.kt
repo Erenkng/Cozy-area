@@ -165,6 +165,12 @@ class LibraryViewModel(private val app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { container.settings.setReadyCovers(value) }
     }
 
+    val mapTouch: StateFlow<Boolean> = container.settings.mapTouch.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+
+    fun setMapTouch(value: Boolean) {
+        viewModelScope.launch { container.settings.setMapTouch(value) }
+    }
+
     val coverTouch: StateFlow<Boolean> = container.settings.coverTouch.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
 
     fun setCoverTouch(value: Boolean) {
