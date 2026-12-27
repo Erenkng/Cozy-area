@@ -1,5 +1,10 @@
 package com.eren.muzik.ui.cover
 
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.graphics.layer.GraphicsLayer
+import kotlin.random.Random
+import com.eren.muzik.ui.components.CoverRecipe
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.activity.compose.BackHandler
@@ -82,12 +87,10 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
@@ -208,6 +211,7 @@ private fun Workshop(studio: Studio, playlistId: Long, viewModel: CollectionView
     val measurer = rememberTextMeasurer(48)
     val family = MaterialTheme.typography.headlineLarge.fontFamily
     val art = studio.art
+    val graphics = rememberGraphicsLayer()
     val kit = ArtKit(studio.images, studio.covers, measurer, family)
     var leaving by remember { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
@@ -244,8 +248,8 @@ private fun Workshop(studio: Studio, playlistId: Long, viewModel: CollectionView
                     {
                         haptics.confirm()
                         saving = true
-                        val image = render(art, kit)
                         scope.launch {
+                            val image = render(graphics, art, kit)
                             val png = withContext(Dispatchers.Default) { ByteArrayOutputStream().also { image.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray() }
                             viewModel.saveCover(playlistId, png, art.save(), onClose)
                         }
@@ -541,13 +545,20 @@ private fun LayerSettings(studio: Studio, layer: Layer, kit: ArtKit, onPhoto: ()
             LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(CoverPattern.entries.filter { it != CoverPattern.COVERS || kit.covers.isNotEmpty() }, key = { it.name }) { pattern ->
                     val on = pattern.name == layer.style
-                    Column(Modifier.selectable(on, role = Role.RadioButton) { haptics.click(); change(layer.copy(style = pattern.name, second = distinct(layer, studio.colors))) }, Arrangement.spacedBy(5.dp), Alignment.CenterHorizontally) {
+                    // Hazır zemin ilk seçildiğinde listenin adından çıkan kapaktır.
+                    val next = layer.copy(style = pattern.name, second = distinct(layer, studio.colors), text = if (pattern == CoverPattern.READY) layer.text.ifEmpty { CoverRecipe.of(studio.name).save() } else layer.text)
+                    Column(Modifier.selectable(on, role = Role.RadioButton) { haptics.click(); change(next) }, Arrangement.spacedBy(5.dp), Alignment.CenterHorizontally) {
                         Canvas(Modifier.size(66.dp).then(if (on) Modifier.border(2.5.dp, Color.White, RoundedCornerShape(19.dp)) else Modifier).padding(5.dp).clip(RoundedCornerShape(14.dp))) {
-                            drawLayer(layer.copy(style = pattern.name, second = distinct(layer, studio.colors), hidden = false), kit)
+                            drawLayer(next.copy(hidden = false), kit)
                         }
                         Text(stringResource(pattern.label), style = MaterialTheme.typography.labelMedium)
                     }
                 }
+            }
+            if (layer.style == CoverPattern.READY.name) {
+                val recipe = remember(layer.text) { CoverRecipe.restore(layer.text) ?: CoverRecipe.of(layer.text) }
+                ReadySettings(recipe, studio) { next, step -> change(layer.copy(text = next.save()), step) }
+                return
             }
             if (layer.style != CoverPattern.COVERS.name || layer.alpha < 1f) Swatches(studio.colors, layer.color, R.string.studio_color) { change(layer.copy(color = it)) }
             if (layer.style != CoverPattern.PLAIN.name) {
@@ -598,6 +609,40 @@ private fun LayerSettings(studio: Studio, layer: Layer, kit: ArtKit, onPhoto: ()
         Heading(R.string.studio_look)
         StickerGrid(layer.style) { change(layer.copy(style = it.name)) }
     }
+}
+
+/** Hazır kapağın dört katmanı: her biri kapanır, değiştirilir; hepsi birden ya da yalnız renkler karıştırılır. */
+@Composable
+private fun ReadySettings(recipe: CoverRecipe, studio: Studio, onChange: (CoverRecipe, String?) -> Unit) {
+    val haptics = rememberHaptics()
+    Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), Arrangement.spacedBy(8.dp)) {
+        fun fresh() = CoverRecipe.of(Random.nextLong().toString())
+        Pill(stringResource(R.string.ready_shuffle), true) { haptics.click(); onChange(fresh(), null) }
+        Pill(stringResource(R.string.ready_colors), false) { haptics.click(); fresh().let { onChange(recipe.copy(hue = it.hue, scheme = it.scheme, light = it.light), null) } }
+    }
+    val parts = listOf(
+        Triple(R.string.ready_ground, recipe.ground) { at: Int -> recipe.copy(ground = at) }, Triple(R.string.ready_line, recipe.line) { at: Int -> recipe.copy(line = at) },
+        Triple(R.string.ready_element, recipe.element) { at: Int -> recipe.copy(element = at) }, Triple(R.string.ready_speck, recipe.speck) { at: Int -> recipe.copy(speck = at) },
+    )
+    parts.forEach { (label, at, with) ->
+        val name = stringResource(label)
+        val off = at == CoverRecipe.OFF
+        fun step(by: Int) = onChange(with(((if (off) 0 else at) + by).mod(CoverRecipe.MANY)), null)
+        Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(name, style = MaterialTheme.typography.bodyLarge)
+                Text(if (off) stringResource(R.string.ready_off) else stringResource(R.string.ready_at, at + 1, CoverRecipe.MANY), color = Color.White.copy(alpha = 0.72f), style = MaterialTheme.typography.bodySmall)
+            }
+            IconAction(if (off) R.drawable.ic_eye_off else R.drawable.ic_eye, stringResource(if (off) R.string.ready_show else R.string.ready_hide, name), { haptics.click(); onChange(with(if (off) Random.nextInt(CoverRecipe.MANY) else CoverRecipe.OFF), null) })
+            IconAction(R.drawable.ic_back, stringResource(R.string.ready_before, name), { haptics.click(); step(-1) })
+            IconAction(R.drawable.ic_forward, stringResource(R.string.ready_next, name), { haptics.click(); step(1) })
+            IconAction(R.drawable.ic_shuffle, stringResource(R.string.ready_random, name), { haptics.click(); onChange(with(Random.nextInt(CoverRecipe.MANY)), null) })
+        }
+    }
+    Percent(R.string.ready_hue, recipe.hue, studio) { onChange(recipe.copy(hue = it), "ton") }
+    if (recipe.element != CoverRecipe.OFF) Percent(R.string.ready_element_size, recipe.elementSize, studio) { onChange(recipe.copy(elementSize = it), "öğe boyu") }
+    if (recipe.line != CoverRecipe.OFF) Percent(R.string.ready_line_force, recipe.lineForce, studio) { onChange(recipe.copy(lineForce = it), "çizgi gücü") }
+    if (recipe.speck != CoverRecipe.OFF) Percent(R.string.ready_speck_force, recipe.speckForce, studio) { onChange(recipe.copy(speckForce = it), "parçacık gücü") }
 }
 
 /** Desen zeminle aynı renkse görünmez; o zaman ilk farklı renk. */
@@ -666,10 +711,10 @@ internal fun turned(angle: Float): Float = ((angle + 180f) % 360f + 360f) % 360f
 /** Düze yakınsa düz durur. */
 internal fun straight(angle: Float): Float = listOf(-180f, -90f, 0f, 90f, 180f).find { abs(angle - it) < 2.5f } ?: angle
 
-private fun render(art: Artwork, kit: ArtKit): Bitmap {
-    val image = ImageBitmap(OUTPUT, OUTPUT)
-    CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(image), Size(OUTPUT.toFloat(), OUTPUT.toFloat())) { drawArtwork(art, kit) }
-    return image.asAndroidBitmap()
+/** Hazır zemin yalnız ekran kartında çizilebildiği için resim de orada çizilip geri okunur. */
+private suspend fun render(layer: GraphicsLayer, art: Artwork, kit: ArtKit): Bitmap {
+    layer.record(Density(1f), LayoutDirection.Ltr, IntSize(OUTPUT, OUTPUT)) { drawArtwork(art, kit) }
+    return layer.toImageBitmap().asAndroidBitmap()
 }
 
 private suspend fun read(file: File): ImageBitmap? = withContext(Dispatchers.IO) { BitmapFactory.decodeFile(file.path)?.asImageBitmap() }

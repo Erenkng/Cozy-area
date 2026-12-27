@@ -255,7 +255,7 @@ private fun Tile(song: SongListItem, isCurrent: Boolean, modifier: Modifier, onM
             .heightIn(min = 60.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Cover(song.coverKey, song.coverColor, Modifier.size(60.dp), shape = RectangleShape)
+        Cover(song.coverKey, song.coverColor, Modifier.size(60.dp), shape = RectangleShape, name = song.title)
         Text(
             song.title,
             Modifier.weight(1f).padding(horizontal = 10.dp),
@@ -314,7 +314,7 @@ private fun AlbumCard(album: RecentAlbum, modifier: Modifier, onOpen: () -> Unit
     Column(modifier.pressScale(source).clickable(source, null, role = Role.Button, onClick = onOpen)) {
         Box(Modifier.fillMaxWidth().aspectRatio(1f)) {
             Box(Modifier.fillMaxSize().padding(start = 12.dp, end = 12.dp, bottom = 12.dp).background(behind, MaterialTheme.shapes.medium))
-            Cover(album.coverKey, album.coverColor, Modifier.fillMaxSize().padding(top = 7.dp).snowyCard(album.title, 14.dp, 6.dp), large = true, shape = MaterialTheme.shapes.medium)
+            Cover(album.coverKey, album.coverColor, Modifier.fillMaxSize().padding(top = 7.dp).snowyCard(album.title, 14.dp, 6.dp), large = true, shape = MaterialTheme.shapes.medium, name = album.title)
         }
         Text(album.title, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(
@@ -330,7 +330,7 @@ private fun CoverCard(song: SongListItem, modifier: Modifier, onMenu: () -> Unit
     val touch = MaterialTheme.shapes.medium.copy(bottomStart = CornerSize(0.dp), bottomEnd = CornerSize(0.dp))
     val source = remember { MutableInteractionSource() }
     Column(modifier.pressScale(source).clip(touch).songClicks(source, onMenu, onPlay)) {
-        Cover(song.coverKey, song.coverColor, Modifier.fillMaxWidth().aspectRatio(1f), large = true, shape = MaterialTheme.shapes.medium)
+        Cover(song.coverKey, song.coverColor, Modifier.fillMaxWidth().aspectRatio(1f), large = true, shape = MaterialTheme.shapes.medium, name = song.title)
         Text(
             song.title,
             Modifier.padding(top = 8.dp),

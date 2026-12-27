@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.components
 
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -71,11 +72,13 @@ fun Cover(
     crop: Boolean = false,
     /** Resim çizilmeye hazır, ya da resim yok. */
     onReady: () -> Unit = {},
+    /** Resmi yoksa adından çıkan hazır kapak çizilir; verilmezse nota simgesi. */
+    name: String? = null,
 ) {
     val covers = LocalCovers.current
     val background = color?.let(::Color) ?: MaterialTheme.colorScheme.surfaceVariant
     Box(modifier.clip(shape).background(background), contentAlignment = Alignment.Center) {
-        if (coverKey != null) {
+        if (!coverKey.isNullOrEmpty()) {
             AsyncImage(
                 model = if (large) covers.large(coverKey) else covers.small(coverKey),
                 contentDescription = null,
@@ -87,7 +90,7 @@ fun Cover(
             )
         } else {
             LaunchedEffect(Unit) { onReady() }
-            Icon(
+            if (name != null) ReadyArt(name, Modifier.fillMaxSize(), RectangleShape, moving = large) else Icon(
                 painterResource(R.drawable.ic_note),
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -165,7 +168,7 @@ fun SongRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(Modifier.size(50.dp).onGloballyPositioned { coverPlace[0] = it }) {
-                Cover(song.coverKey, song.coverColor, Modifier.fillMaxSize())
+                Cover(song.coverKey, song.coverColor, Modifier.fillMaxSize(), name = song.title)
                 androidx.compose.animation.AnimatedVisibility(isCurrent, enter = fadeIn(Motion.fade()), exit = fadeOut(Motion.fade())) {
                     PlayingBars(songs.isPlaying, colors.primary, Modifier.fillMaxSize().clip(CoverShape))
                 }

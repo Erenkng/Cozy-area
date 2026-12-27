@@ -9,6 +9,7 @@ import com.eren.muzik.R
 enum class News(
     val since: Int, val color: Long, @param:DrawableRes val icon: Int, @param:StringRes val title: Int, @param:StringRes val text: Int, @param:ArrayRes val points: Int, val icons: List<Int>,
 ) {
+    READY(54, 0xFF8BE8C4, R.drawable.ic_palette, R.string.news_ready, R.string.news_ready_text, R.array.news_ready_points, listOf(R.drawable.ic_shuffle, R.drawable.ic_sticker, R.drawable.ic_settings)),
     COVER(53, 0xFFFF8FA6, R.drawable.ic_sticker, R.string.news_cover, R.string.news_cover_text, R.array.news_cover_points, listOf(R.drawable.ic_eye, R.drawable.ic_image, R.drawable.ic_undo)),
     TOGETHER(51, 0xFF6FD6FF, R.drawable.ic_together, R.string.news_together, R.string.news_together_text, R.array.news_together_points, listOf(R.drawable.ic_share_near, R.drawable.ic_play, R.drawable.ic_smart)),
     SCENE(51, 0xFFFFC36B, R.drawable.ic_effect, R.string.news_scene, R.string.news_scene_text, R.array.news_scene_points, listOf(R.drawable.ic_effect, R.drawable.ic_sort, R.drawable.ic_palette)),

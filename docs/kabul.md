@@ -374,3 +374,14 @@ Gerçek parmak olaylarıyla, önce eski sonra yeni kodda denendi.
 
 - Denenmedi: gerçek telefonda parmak hissi, galeriden fotoğraf seçme.
 - DJ’in internet araması beş saniyeyi aşmaz, kesilen istek “hazırlanıyor” halinde kalmaz: geçti (birim test). Yeni ışık ekran görüntüsünde görüldü; akıcılığı telefonda denenmedi.
+
+## 0.38.0: hazır kapaklar (27.12.2026)
+
+| Ölçüt | Sonuç |
+| --- | --- |
+| Aynı ad hep aynı kapağı alır; 250’şer parçanın hepsi kullanılır, hiçbiri ötekinin aynısı değildir | Geçti (birim test) |
+| Beyaz ad her birleşimde okunur | Geçti (rastgele birleşimlerde 12.316 kapakta ölçülen en düşük karşıtlık 3,67) |
+| Döngünün eki görünmez | Geçti (250 kapakta ilk ve son kare karşılaştırıldı) |
+| Hazır zemin düzenleyicide değişir, katmanları kapanır, kaydedilir | Ekran görüntüsü |
+
+- Denenmedi: gerçek telefonda akıcılık ve pil.

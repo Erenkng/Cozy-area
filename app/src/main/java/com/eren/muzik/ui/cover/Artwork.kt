@@ -10,7 +10,7 @@ enum class LayerKind(@param:StringRes val label: Int) {
 }
 
 enum class CoverPattern(@param:StringRes val label: Int) {
-    PLAIN(R.string.pattern_plain), BLEND(R.string.pattern_blend), GLOW(R.string.pattern_glow), RECORD(R.string.pattern_record), ARCS(R.string.pattern_arcs), BARS(R.string.pattern_bars),
+    PLAIN(R.string.pattern_plain), READY(R.string.pattern_ready), BLEND(R.string.pattern_blend), GLOW(R.string.pattern_glow), RECORD(R.string.pattern_record), ARCS(R.string.pattern_arcs), BARS(R.string.pattern_bars),
     RAYS(R.string.pattern_rays), DOTS(R.string.pattern_dots), WAVE(R.string.pattern_wave), COVERS(R.string.pattern_covers),
 }
 
@@ -23,7 +23,7 @@ enum class LabelStyle(@param:StringRes val label: Int) { FILLED(R.string.label_f
 /**
  * Kapağın bir katmanı. Yer ve boy kapağın kenarına göredir: [x] ve [y] katmanın ortası, 0-1. [turn] derece.
  * [style] türe göre desenin, yazı biçiminin, resim biçiminin ya da çıkartmanın adı; [text] yazı ya da resmin anahtarı.
- * [second] yalnız zeminde: desenin rengi. [extra] yazıda ve resimde gölge, çıkartmada beyaz kenar.
+ * Hazır zeminde [text] kapağın tarifi. [second] yalnız zeminde: desenin rengi. [extra] yazıda ve resimde gölge, çıkartmada beyaz kenar.
  */
 data class Layer(
     val id: Int, val kind: LayerKind, val style: String, val text: String = "", val color: Int = WHITE_INK, val second: Int = WHITE_INK, val x: Float = 0.5f, val y: Float = 0.5f,

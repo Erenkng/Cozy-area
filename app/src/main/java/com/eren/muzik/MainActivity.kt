@@ -1,5 +1,9 @@
 package com.eren.muzik
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import com.eren.muzik.ui.components.warmReadyCovers
+import com.eren.muzik.ui.components.LocalReadyCovers
 import com.eren.muzik.quick.QuickAsk
 import com.eren.muzik.ui.FrameWatch
 import android.provider.MediaStore
@@ -108,8 +112,10 @@ class MainActivity : ComponentActivity() {
         val covers = container.coverStore
         setContent {
             MuzikTheme {
-                CompositionLocalProvider(LocalCovers provides CoverFiles(covers::small, covers::large)) {
-                    val library: LibraryViewModel = viewModel()
+                val library: LibraryViewModel = viewModel()
+                val readyCovers by library.readyCovers.collectAsStateWithLifecycle()
+                LaunchedEffect(Unit) { withContext(Dispatchers.Default) { warmReadyCovers() } }
+                CompositionLocalProvider(LocalCovers provides CoverFiles(covers::small, covers::large), LocalReadyCovers provides readyCovers) {
                     val songs by library.songs.collectAsStateWithLifecycle()
                     val welcomed by container.settings.welcomed.collectAsStateWithLifecycle(null)
                     val newsSeen by container.settings.newsSeen.collectAsStateWithLifecycle(null)

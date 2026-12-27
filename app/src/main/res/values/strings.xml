@@ -301,6 +301,33 @@
     <string name="news_small_headphones">Kulaklığın bağlandı</string>
     <string name="news_glass">Her şey camdan.</string>
     <string name="news_glass_text">Altından geçen kapaklar süzülür. Şarkıya basılı tut, gerisi bulanıklaşsın.</string>
+    <string name="ready_covers">Hazır hareketli kapaklar</string>
+    <string name="ready_covers_note">Kapağını seçmediğin listeler adından çıkan, kendine özgü hareketli bir kapak alır. Kapatınca içindeki şarkıların kapakları görünür.</string>
+    <string name="pattern_ready">Hazır</string>
+    <string name="ready_shuffle">Hepsini karıştır</string>
+    <string name="ready_colors">Renkleri karıştır</string>
+    <string name="ready_ground">Zemin</string>
+    <string name="ready_line">Çizgi</string>
+    <string name="ready_element">Öğe</string>
+    <string name="ready_speck">Parçacık</string>
+    <string name="ready_off">Kapalı</string>
+    <string name="ready_at">%1$d / %2$d</string>
+    <string name="ready_show">%1$s katmanını aç</string>
+    <string name="ready_hide">%1$s katmanını kapat</string>
+    <string name="ready_before">%1$s: önceki</string>
+    <string name="ready_next">%1$s: sonraki</string>
+    <string name="ready_random">%1$s: rastgele</string>
+    <string name="ready_element_size">Öğenin boyu</string>
+    <string name="ready_line_force">Çizginin gücü</string>
+    <string name="ready_speck_force">Parçacığın gücü</string>
+    <string name="ready_hue">Renk tonu</string>
+    <string name="news_ready">Her adın kendi kapağı.</string>
+    <string name="news_ready_text">Listeler, mix’ler ve kapağı olmayan şarkılar adlarından çıkan, kendine özgü hareketli bir kapak aldı.</string>
+    <string-array name="news_ready_points">
+        <item>3,9 milyar birleşim|250 zemin, 250 çizgi, 250 öğe ve 250 parçacık; renkler ayrıca.</item>
+        <item>Kendin karıştır|Kapağını tasarla, Arka plan, Hazır. Her katman ayrı değişir ya da kapanır.</item>
+        <item>İstemezsen kapat|Ayarlar, Görünüm.</item>
+    </string-array>
     <string name="news_cover">Kapağını kendin yap.</string>
     <string name="news_cover_text">Yazı, fotoğraf, etiket, çıkartma ve arka plan: hepsi ayrı katman. Listenin üç noktasında Kapak seç, sonra Kapağını tasarla.</string>
     <string-array name="news_cover_points">

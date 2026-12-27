@@ -59,7 +59,7 @@ private fun Tile(cover: @Composable (Modifier) -> Unit, title: String, subtitle:
 
 @Composable
 fun AlbumTile(album: CollectionRow, modifier: Modifier = Modifier, onClick: () -> Unit) = Tile(
-    { Cover(album.coverKey, album.coverColor, it, large = true, shape = MaterialTheme.shapes.medium) },
+    { Cover(album.coverKey, album.coverColor, it, large = true, shape = MaterialTheme.shapes.medium, name = album.title) },
     album.title,
     album.subtitle ?: pluralStringResource(R.plurals.song_count, album.count, album.count),
     modifier,

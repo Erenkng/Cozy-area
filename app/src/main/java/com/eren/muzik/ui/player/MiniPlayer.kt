@@ -196,7 +196,7 @@ fun MiniPlayer(
 private fun MiniSong(song: PlayableSong, line: String, modifier: Modifier, plain: () -> Boolean = { true }, coverLook: GraphicsLayerScope.() -> Unit = {}, mixing: MixingLook? = null) = Row(
     modifier.fillMaxWidth().padding(start = MiniCoverLeft - MiniMargin), Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
 ) {
-    Cover(song.coverKey, song.coverColor, Modifier.size(MiniCoverSize).graphicsLayer(coverLook), shape = RoundedCornerShape(MiniCoverCorner))
+    Cover(song.coverKey, song.coverColor, Modifier.size(MiniCoverSize).graphicsLayer(coverLook), shape = RoundedCornerShape(MiniCoverCorner), name = song.title)
     AnimatedContent(
         song to line,
         Modifier.weight(1f),
