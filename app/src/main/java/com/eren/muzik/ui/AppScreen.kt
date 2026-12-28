@@ -902,11 +902,12 @@ fun AppScreen(
                         val liquidClock = rememberCoverClock(flows, restMs = 24)
                         val liquidBeat = rememberBeatFlow(player.beatMeter, beatPercent, flows || festive && now.isPlaying, restMs = 24)
                         SideEffect { snow.pulse = { liquidBeat.pulse.floatValue } }
+                        // Birlikte dinleme sayfasının kendi düğmeleri var; mini oynatıcıda aynıları iki kez durmasın.
+                        val hidesMini = together != null && pages.lastOrNull() == Page.Together.save()
                         FloatingBars(
-                            now.song, tab, accent, liquid, liquidClock, liquidBeat, sheet, backdrop, ::select, onDj, djOn, pages.lastOrNull() == Page.Dj.save(),
+                            now.song.takeIf { !hidesMini }, tab, accent, liquid, liquidClock, liquidBeat, sheet, backdrop, ::select, onDj, djOn, pages.lastOrNull() == Page.Dj.save(),
                             mini = { place ->
-                                // Birlikte dinleme sayfasının kendi düğmeleri var; aynıları iki kez durmasın.
-                                AnimatedVisibility(now.song != null && !(together != null && pages.lastOrNull() == Page.Together.save()), enter = expandVertically(Motion.defaultSpatial()) + fadeIn(Motion.fade())) {
+                                AnimatedVisibility(now.song != null && !hidesMini, enter = expandVertically(Motion.defaultSpatial()) + fadeIn(Motion.fade())) {
                                     val song = now.song ?: return@AnimatedVisibility
                                     MiniPlayer(
                                         song, now, { position },
