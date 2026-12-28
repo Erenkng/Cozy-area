@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.player
 
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import com.eren.muzik.data.LyricWord
 import com.eren.muzik.ui.motion.Effects
@@ -198,6 +199,7 @@ internal fun FlowingLyrics(lyrics: Lyrics, translation: List<String>?, swapped: 
     val held by remember { derivedStateOf { heldUntil > frame } }
     val list = rememberLazyListState(active.coerceAtLeast(0))
     val depth = LocalDepth.current
+    val abovePx by rememberUpdatedState(with(LocalDensity.current) { above.toPx() })
     LaunchedEffect(list) {
         // Parmak kalkana dek bekler; sayım ancak bırakınca başlar.
         list.interactionSource.interactions.collect {
@@ -209,6 +211,8 @@ internal fun FlowingLyrics(lyrics: Lyrics, translation: List<String>?, swapped: 
             var placed = -2
             var browsing = false
             var gliding = false
+            // Yeri bilinmeden konan satır, ölçülünce yerine oturtulur.
+            var settle = false
             var last = 0L
             while (true) {
                 // Ayarlar açıkken sözler durur; kapanınca söylenen satırdan sürer.
@@ -229,16 +233,21 @@ internal fun FlowingLyrics(lyrics: Lyrics, translation: List<String>?, swapped: 
                     val shown = list.layoutInfo.visibleItemsInfo
                     val item = shown.find { it.index == target }
                     val screen = list.layoutInfo.viewportSize.height.toFloat()
+                    val lift = item?.let { tallLift(it.size, abovePx, bottomPx().coerceAtMost(screen)) } ?: 0f
                     if (placed == -2 || !Motion.enabled && (target != placed || browsing)) {
                         list.requestScrollToItem(target)
                         springs.jump()
+                        settle = true
+                    } else if (settle && item != null && target == placed) {
+                        list.dispatchRawDelta(item.offset + lift)
+                        settle = false
                     } else if (browsing || target != placed && (item == null || abs(item.offset) > screen * 0.8f)) {
                         // Elle gezildi ya da şarkı sarıldı: satıra kayarak dönülür.
                         springs.jump()
                         gliding = true
                     } else if (target != placed && !gliding && item != null) {
                         val next = rows.getOrNull(target + 1)?.startMs ?: Long.MAX_VALUE
-                        springs.move(list.dispatchRawDelta(item.offset.toFloat()), target, (next - time).coerceIn(0, 60_000), now)
+                        springs.move(list.dispatchRawDelta(item.offset + lift), target, (next - time).coerceIn(0, 60_000), now)
                     }
                     placed = target
                     browsing = false
@@ -249,7 +258,7 @@ internal fun FlowingLyrics(lyrics: Lyrics, translation: List<String>?, swapped: 
                             // Bütün şarkıyı baştan sona geçmesin; yakınına konup kalanını kayar.
                             list.requestScrollToItem(target - rowsLeft.sign * FAR_ROWS / 2)
                         } else {
-                            val left = near.offset + rowsLeft * (shown.sumOf { it.size }.toFloat() / shown.size)
+                            val left = near.offset + rowsLeft * (shown.sumOf { it.size }.toFloat() / shown.size) + if (rowsLeft == 0) lift else 0f
                             val step = glideStep(left, dt, screen)
                             val moved = list.dispatchRawDelta(step)
                             if (abs(left - moved) < 1f || moved == 0f) gliding = false
@@ -416,6 +425,9 @@ internal val BackStyle = LyricStyle.copy(fontSize = 19.sp, lineHeight = 24.sp, l
 
 /** Bundan uzaktaki satıra önce yaklaşılır, sonra kayılır. */
 private const val FAR_ROWS = 24
+
+/** Çok uzun satır alttaki bulanığa taşmasın diye ne kadar yukarıda durur; üstteki bulanığa da girmez. */
+internal fun tallLift(height: Int, above: Float, end: Float): Float = (above + height - end * 0.8f).coerceIn(0f, (above - end * 0.2f).coerceAtLeast(0f))
 
 /** Dolan kenarın yumuşaklığı. */
 private val SOFT = 22.dp

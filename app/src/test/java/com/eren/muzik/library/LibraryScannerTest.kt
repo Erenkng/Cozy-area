@@ -51,6 +51,7 @@ private class FakeStore : LibraryStore {
         covers.forEach { rows[it.songId] = rows.getValue(it.songId).copy(cover = it) }
 
     override suspend fun folderAlbums() = rows.values.filter { it.draft.album != null && it.draft.album == it.draft.folder.substringAfterLast('/') }.map { SongRef(it.id, it.draft.mediaUri) }
+    override suspend fun markOpus(ids: List<Long>) = ids.forEach { id -> rows[id] = rows.getValue(id).let { if (it.draft.codec == "ogg") it.copy(draft = it.draft.copy(codec = "opus")) else it } }
     override suspend fun dropAlbums(ids: List<Long>) = ids.forEach { id -> rows[id] = rows.getValue(id).let { it.copy(draft = it.draft.copy(album = null)) } }
 }
 
@@ -152,6 +153,17 @@ class LibraryScannerTest {
         LibraryScanner(source, store, coverMaker, StandardTestDispatcher(testScheduler)).scan().toList()
         val albums = store.rows.values.associate { it.draft.mediaUri to it.draft.album }
         assertEquals(listOf(null, null, "Yeni klasör", "Yeni klasör", "Kıyı", "Kıyı"), (11..16).map { albums["uri:$it"] })
+    }
+
+    @Test
+    fun `opus dosyasi ogg diye yazilmaz, eskiden yazilan duzelir`() = runTest {
+        val scanner = LibraryScanner(source, store, coverMaker, StandardTestDispatcher(testScheduler))
+        source.files = listOf(file(11).copy(displayName = "a.opus", mimeType = "audio/ogg"), file(12).copy(displayName = "b.ogg", mimeType = "audio/ogg"))
+        scanner.scan().toList()
+        assertEquals(listOf("opus", "ogg"), store.rows.values.map { it.draft.codec })
+        store.rows.replaceAll { _, row -> row.copy(draft = row.draft.copy(codec = "ogg")) }
+        scanner.scan().toList()
+        assertEquals(listOf("opus", "ogg"), store.rows.values.map { it.draft.codec })
     }
 
     @Test

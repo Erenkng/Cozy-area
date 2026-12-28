@@ -89,6 +89,8 @@ class LibraryRepo(private val dao: SongDao) : LibraryStore {
 
     override suspend fun setCovers(covers: List<CoverResult>) = dao.setCovers(covers)
 
+    override suspend fun markOpus(ids: List<Long>) = ids.chunked(500).forEach { dao.markOpus(it) }
+
     override suspend fun folderAlbums() = dao.folderAlbums()
 
     override suspend fun dropAlbums(ids: List<Long>) {

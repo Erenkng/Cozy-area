@@ -7,19 +7,23 @@ data class QualityLabel(val format: String, val kind: Kind, val kbps: Int?) {
     enum class Kind { LOSSY, LOSSLESS, HI_RES }
 
     companion object {
+        private val BOXES = setOf("ogg", "mp4", "m4a", "webm", "matroska")
+
         /**
          * [codec] MediaStore'un verdiği tür ("flac", "mpeg"). Kayıpsız dosya 48 kHz'in ya da 16 bitin üstündeyse
          * Hi-Res sayılır. Kayıplı biçimde bit derinliği anlamsızdır, bit hızı yazılır.
          */
         fun of(codec: String?, bitrate: Int?, quality: AudioQuality?): QualityLabel? {
-            val format = when (codec?.lowercase()?.removePrefix("x-")) {
+            // Ogg, mp4 ve webm yalnız kaptır; içindeki sesin ne olduğunu oynatıcı bilir.
+            val inside = quality?.codec?.takeIf { codec?.lowercase()?.removePrefix("x-") in BOXES } ?: codec
+            val format = when (inside?.lowercase()?.removePrefix("x-")) {
                 null, "" -> return null
                 "mpeg", "mp3" -> "MP3"
                 "mp4", "m4a", "mp4a-latm", "aac", "aac-adts" -> "AAC"
                 "wav", "wave" -> "WAV"
                 "alac" -> "ALAC"
                 "ogg", "vorbis" -> "OGG"
-                else -> codec.removePrefix("x-").uppercase(java.util.Locale.ROOT)
+                else -> inside.removePrefix("x-").uppercase(java.util.Locale.ROOT)
             }
             val lossless = format in setOf("FLAC", "WAV", "ALAC")
             val hiRes = lossless && ((quality?.sampleRate ?: 0) > 48_000 || (quality?.bits ?: 0) > 16)

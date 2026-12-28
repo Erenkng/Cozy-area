@@ -128,6 +128,9 @@ interface LibraryStore {
     /** Albümünün adı klasörünün adıyla aynı olanlar; elle düzenlenenler hariç. */
     suspend fun folderAlbums(): List<SongRef>
 
+    /** "ogg" yazılmış olanlar "opus" olur. */
+    suspend fun markOpus(ids: List<Long>)
+
     /** Şarkılar kalır, albümleri boşalır. */
     suspend fun dropAlbums(ids: List<Long>)
 }

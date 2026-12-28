@@ -23,6 +23,10 @@ data class AudioFile(
     val isSystemSound: Boolean,
 )
 
+/** Ses türü. MediaStore ".opus" dosyasına da yalnız kabının adını verir: "ogg". */
+fun codecOf(mimeType: String?, fileName: String): String? =
+    mimeType?.substringAfter('/')?.let { if (it.equals("ogg", ignoreCase = true) && fileName.endsWith(".opus", ignoreCase = true)) "opus" else it }
+
 interface AudioSource {
     suspend fun files(): List<AudioFile>
 
