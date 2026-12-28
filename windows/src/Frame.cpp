@@ -34,7 +34,13 @@ void Frame::setWindow(QQuickWindow *window) {
 
 void Frame::toggleMaximized() {
     if (!win) return;
+#ifdef Q_OS_WIN
+    // Windows'un kendi büyütmesi: canlandırması, yaslaması ve eski boya dönüşü onundur.
+    const HWND handle = reinterpret_cast<HWND>(handleNow);
+    ShowWindow(handle, IsZoomed(handle) ? SW_RESTORE : SW_MAXIMIZE);
+#else
     if (win->visibility() == QWindow::Maximized) win->showNormal(); else win->showMaximized();
+#endif
 }
 
 int Frame::buttonAt(const QPointF &point) const {
@@ -68,12 +74,13 @@ bool Frame::nativeEventFilter(const QByteArray &type, void *message, qintptr *re
     switch (msg->message) {
     case WM_NCCALCSIZE:
         if (!msg->wParam) return false;
-        // Bütün pencere bizim; büyütülünce Windows kenarları ekranın dışına taşırır, o pay geri alınır.
+        // Bütün pencere bizim; büyütülünce kenarları ekranın dışına taşabilir, çalışma alanına kırpılır.
         if (IsZoomed(handle)) {
-            auto &area = reinterpret_cast<NCCALCSIZE_PARAMS *>(msg->lParam)->rgrc[0];
-            const UINT dpi = GetDpiForWindow(handle);
-            const int x = GetSystemMetricsForDpi(SM_CXSIZEFRAME, dpi) + GetSystemMetricsForDpi(SM_CXPADDEDBORDER, dpi), y = GetSystemMetricsForDpi(SM_CYSIZEFRAME, dpi) + GetSystemMetricsForDpi(SM_CXPADDEDBORDER, dpi);
-            area.left += x; area.right -= x; area.top += y; area.bottom -= y;
+            RECT &area = reinterpret_cast<NCCALCSIZE_PARAMS *>(msg->lParam)->rgrc[0];
+            MONITORINFO screen{};
+            screen.cbSize = sizeof screen;
+            RECT inside{};
+            if (GetMonitorInfoW(MonitorFromRect(&area, MONITOR_DEFAULTTONEAREST), &screen) && IntersectRect(&inside, &area, &screen.rcWork)) area = inside;
         }
         *result = 0;
         return true;

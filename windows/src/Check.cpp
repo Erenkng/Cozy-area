@@ -81,12 +81,16 @@ void Check::run(App *app, QQuickWindow *window, const QString &dir) {
         RECT outer{};
         GetWindowRect(handle, &outer);
         step(QStringLiteral("başlıksız"), area.bottom == outer.bottom - outer.top, QStringLiteral("%1 / %2").arg(area.bottom).arg(outer.bottom - outer.top));
-        window->showMaximized();
+        ShowWindow(handle, SW_MAXIMIZE);
         wait(900);
-        step(QStringLiteral("büyütme"), IsZoomed(handle), QStringLiteral("%1x%2").arg(window->width()).arg(window->height()));
-        shot(QStringLiteral("buyuk"), window->width(), window->height());
-        window->showNormal();
-        wait(500);
+        RECT work{}, client{};
+        SystemParametersInfoW(SPI_GETWORKAREA, 0, &work, 0);
+        GetClientRect(handle, &client);
+        step(QStringLiteral("büyütme"), IsZoomed(handle) && window->visibility() == QWindow::Maximized && client.right == work.right - work.left && client.bottom == work.bottom - work.top, QStringLiteral("%1x%2, çalışma alanı %3x%4").arg(client.right).arg(client.bottom).arg(work.right - work.left).arg(work.bottom - work.top));
+        window->grabWindow().save(dir + QStringLiteral("/buyuk.png"));
+        ShowWindow(handle, SW_RESTORE);
+        wait(700);
+        step(QStringLiteral("küçültme"), !IsZoomed(handle) && window->width() == 1200 && window->height() == 800, QStringLiteral("%1x%2").arg(window->width()).arg(window->height()));
     }
 #endif
     const qint64 before = app->songId();
