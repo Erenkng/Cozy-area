@@ -8,6 +8,7 @@ import com.eren.muzik.player.SoundDevice
 import com.eren.muzik.player.RoomShelf
 import com.eren.muzik.player.RoomTuning
 import com.eren.muzik.player.SceneTuning
+import com.eren.muzik.ui.tablet.LargeLook
 import com.eren.muzik.ui.wallpaper.WallTuning
 import com.eren.muzik.data.ShelfSort
 import com.eren.muzik.data.ListOrder
@@ -134,6 +135,10 @@ class SettingsStore(private val store: DataStore<Preferences>) : DjPrefs {
 
     /** Tablette kadran sol köşede. */
     val leftHanded: Flow<Boolean> = read(LEFT_HANDED) { it == true }
+
+    /** Büyük ekranın düzeni; daha seçilmediyse null. */
+    val largeLook: Flow<LargeLook?> = read(LARGE_LOOK, LargeLook::of)
+    suspend fun setLargeLook(value: LargeLook) { store.edit { it[LARGE_LOOK] = value.name } }
 
     suspend fun setLeftHanded(value: Boolean) {
         store.edit { it[LEFT_HANDED] = value }
@@ -576,6 +581,7 @@ class SettingsStore(private val store: DataStore<Preferences>) : DjPrefs {
         val SLOW_UNTIL = longPreferencesKey("slow_until")
         val TRANSLATION_MODEL = stringPreferencesKey("translation_model")
         val LEFT_HANDED = booleanPreferencesKey("left_handed")
+        val LARGE_LOOK = stringPreferencesKey("large_look")
         val COMPAT_DAY = stringPreferencesKey("compat_day")
         val FIND_LYRICS = booleanPreferencesKey("find_lyrics")
         val LYRIC_LINE = booleanPreferencesKey("lyric_line")
@@ -586,7 +592,7 @@ class SettingsStore(private val store: DataStore<Preferences>) : DjPrefs {
             "song_sort" to String::class, "wifi_quality" to String::class, "mobile_quality" to String::class, "shuffle_mode" to String::class, "swipe_rows" to Boolean::class, "cover_touch" to Boolean::class, "map_touch" to Boolean::class, "bass" to String::class, "sleep_melts" to Boolean::class, "deck_touch" to Boolean::class, "plug_resumes" to Boolean::class, "total_time" to Boolean::class, "battery_saver" to String::class, "battery_saver_all" to Boolean::class, "data_saver" to String::class, "data_saver_all" to Boolean::class,
             "library_grid" to Boolean::class, "library_by_name" to Boolean::class, "complete_tags" to Boolean::class,
             "beat_percent_2" to Int::class, "translation_first" to Boolean::class, "translate_lyrics" to Boolean::class, "download_quality" to String::class, "download_wifi_only" to Boolean::class,
-            "translation_model" to String::class, "left_handed" to Boolean::class, "find_lyrics" to Boolean::class, "lyric_line" to Boolean::class, "auto_update" to Boolean::class, "near_share" to Boolean::class,
+            "translation_model" to String::class, "left_handed" to Boolean::class, "large_look" to String::class, "find_lyrics" to Boolean::class, "lyric_line" to Boolean::class, "auto_update" to Boolean::class, "near_share" to Boolean::class,
             "swipe_mini" to Boolean::class, "pull_player" to Boolean::class, "scene" to String::class, "room" to String::class, "wall" to String::class, "device_sounds" to Boolean::class, "shelf_sort" to String::class, "lyrics_files" to Boolean::class, "mix" to String::class, "level" to String::class, "treble" to Boolean::class, "dj_voice" to Boolean::class, "dj_taste" to String::class, "dj_rest" to Int::class, "dj_volume" to Int::class, "snow" to String::class, "seek_step" to Int::class, "winter" to String::class, "effects" to String::class, "dj_memory" to String::class, "sound" to String::class,
         )
         val LYRICS_FILES = booleanPreferencesKey("lyrics_files")

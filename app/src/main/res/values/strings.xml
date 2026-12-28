@@ -736,6 +736,17 @@
     <string name="fact_format">Biçim</string>
     <string name="fact_played">Çalınma</string>
     <string name="fact_times">%1$d kez</string>
+    <string name="look_title">Büyük ekran düzeni</string>
+    <string name="look_pages">Yan yana sayfalar</string>
+    <string name="look_pages_note">Geldiğin sayfa da açtığın sayfa da önünde. Çalan şarkı kenarda bekler.</string>
+    <string name="look_sleeve">Tam kapak</string>
+    <string name="look_sleeve_note">Çalan şarkının kapağı ekranın tamamı.</string>
+    <string name="look_row">Açılan satır</string>
+    <string name="look_row_note">Çalan şarkı listenin içinde açılır, liste hep yanında.</string>
+    <string name="look_evening">Akşam planı</string>
+    <string name="look_evening_note">Sıradakilerin kaçta çalacağını, müziğin kaçta biteceğini gör.</string>
+    <string name="look_ruler">Cetvel</string>
+    <string name="look_ruler_note">Şarkı iki sayfa boyunca uzanır, tam istediğin saniyeye git.</string>
     <string name="left_handed">Kadran solda</string>
     <string name="left_handed_note">Çalma kadranı sol köşeye, sekmeler sağa geçer.</string>
     <string name="swipe_mini">Oynatıcıda kaydırma</string>
