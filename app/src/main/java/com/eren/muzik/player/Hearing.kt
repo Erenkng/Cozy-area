@@ -153,7 +153,8 @@ class ThresholdSearch(start: Double) {
             // En kısık ses bile duyuluyorsa daha aşağısı ölçülemez.
             if (level <= QUIETEST) return finish(level)
             rising = false
-            level = (level - 10).coerceAtLeast(QUIETEST)
+            // İlk çıkıştan sonra 5 dB inmek yeter: test kısalır, sonuç değişmez.
+            level = (level - if (rises.isEmpty()) 10 else 5).coerceAtLeast(QUIETEST)
         } else {
             if (level >= LOUDEST) return finish(rises.minOrNull())
             rising = known
@@ -219,9 +220,10 @@ class HearingRun {
     private fun next() {
         turn++
         if (done) return
-        // Kulağın 1000 Hz'ine göre beklenen eşiğin biraz üstünden: neyi dinleyeceği belli olsun.
-        val known = ear.levels[2] ?: left.levels[2]
-        search = ThresholdSearch(if (known == null) ThresholdSearch.FIRST else known - HearingTest.USUAL[2] + HearingTest.USUAL[band] + 15)
+        // Komşu sesin kaybına göre beklenen eşiğin biraz üstünden: neyi dinleyeceği belli olsun.
+        val near = HearingTest.BANDS.indices.filter { ear.levels[it] != null }.minByOrNull { abs(it - band) }
+        val late = if (near != null) ear.levels[near]!! - HearingTest.USUAL[near] else left.levels[2]?.minus(HearingTest.USUAL[2])
+        search = ThresholdSearch(if (late == null) ThresholdSearch.FIRST else late + HearingTest.USUAL[band] + 15)
     }
 
     /** Yeniden sorulan ses 5 dB içinde aynı çıktı, boşa basış az, sesler çoğunlukla karara bağlandı. */

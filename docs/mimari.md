@@ -619,7 +619,7 @@ Eren yirmi seçenekten on ikisini seçti (1, 2, 3, 4, 5, 7, 12, 13, 15, 16, 17, 
 
 Eren "sallamasyon olmasın" dedi; yöntem yayınlardan alındı.
 
-- **Eşik:** değiştirilmiş Hughson-Westlake, ISO 8253-1'in yükselen yöntemi. Ses tanıtılır, duyulunca 10 dB inilir, duyulmayınca 5 dB çıkılır; eşik, çıkarken üç denemenin ikisinde duyulan en düşük düzeydir, tutmazsa beşte üç. Kendi kendine yapılan bu tür testlerin klinikle farkı 0,4 dB, sapması 6,1 dB'dir (Mahomed 2013, doi:10.1097/01.aud.0000436255.53747.a4).
+- **Eşik:** değiştirilmiş Hughson-Westlake, ISO 8253-1'in yükselen yöntemi. Ses tanıtılır, duyulunca 10 dB inilir, duyulmayınca 5 dB çıkılır; eşik, çıkarken üç denemenin ikisinde duyulan en düşük düzeydir, tutmazsa beşte üç. İlk çıkıştan sonraki iniş 10 yerine 5 dB'dir: süre yüzde 22 kısalır, fark 0,55 dB (Tanoy 2026, doi:10.47895/amp.v60i20.13767). Kendi kendine yapılan bu tür testlerin klinikle farkı 0,4 dB, sapması 6,1 dB'dir (Mahomed 2013, doi:10.1097/01.aud.0000436255.53747.a4).
 - **Ses:** 250, 500, 1000, 2000, 4000, 6000, 8000 Hz; 1000'den başlanır ve 1000 yeniden sorulur. 200 ms'lik üç vuruş, 1,2 saniye: kesikli ses sürekliyle aynı eşiği verir, daha kolay seçilir (Burk ve Wiley 2004, doi:10.1044/1059-0889(2004/008)).
 - **Güven:** aralar rastgele, arada bir hiç ses yok. Yeniden sorulan 1000 Hz 5 dB'den çok oynarsa ya da boşa basış beşte biri geçerse "tutarlı çıkmadı" denir ve düzeltme kendiliğinden açılmaz.
 - **Ayar:** telefonla kulaklığın gerçek ses düzeyi bilinmez. Sıfır noktası kişinin en iyi orta sesleridir (biyolojik ayar; Masalski 2016, doi:10.2196/jmir.4987), biçim HDA 200 eşiklerine göre okunur (ANSI S3.6-2010). Bu yüzden genel kayıp ölçülmez, sesler ve kulaklar arasındaki fark ölçülür; ekranda da böyle yazar.

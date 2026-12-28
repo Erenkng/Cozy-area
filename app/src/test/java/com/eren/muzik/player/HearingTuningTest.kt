@@ -44,8 +44,8 @@ class HearingTuningTest {
             levels += search.level
             search.answer(search.level >= -57)
         }
-        // Tanıtma, onar onar iniş, beşer çıkış; aynı düzeyde ikinci duyuşta biter.
-        assertEquals(listOf(-40.0, -50.0, -60.0, -55.0, -65.0, -60.0, -55.0), levels)
+        // Tanıtma, onar onar iniş, beşer çıkış, sonra beşer iniş; aynı düzeyde ikinci duyuşta biter.
+        assertEquals(listOf(-40.0, -50.0, -60.0, -55.0, -60.0, -55.0), levels)
         assertEquals(-55.0, search.result!!, 0.0)
         assertTrue(search.agreed)
     }
