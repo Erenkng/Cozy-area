@@ -25,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -95,7 +96,7 @@ internal fun WallShow() = BoxWithConstraints(Modifier.fillMaxSize(), Alignment.T
     val painter = remember { WallPainter() }
     val scene = remember { WallScene(SONGS[0]) }
     var frame by remember { mutableFloatStateOf(0f) }
-    var step by remember { mutableStateOf(0) }
+    var step by remember { mutableIntStateOf(0) }
     LaunchedEffect(Unit) {
         // Durgun halinde de dolu görünsün.
         repeat(40) { scene.step(0.05f, 1f, 0f) }

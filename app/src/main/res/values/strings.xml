@@ -548,7 +548,7 @@
     <string name="news_wall_text">Telefonunun arka planı çalan şarkının renklerinde akar, vuruşla kıpırdar. Ayarlar, Görünüm, Canlı duvar kâğıdı’ndan seç.</string>
     <string-array name="news_wall_points">
         <item>Beş görünüm|Sıvı, İpek, Kuzey ışığı, Nabız ve şarkının kapağıyla dönen Plak.</item>
-        <item>Şarkıyla değişir|Yeni şarkının renkleri ekrana dalga dalga yayılır.</item>
+        <item>Şarkıyla değişir|Yeni şarkının renkleri bütün ekrana yayılır.</item>
         <item>Pili düşünür|Yalnız ekrana bakarken çizilir, müzik durunca o da durur.</item>
     </string-array>
     <string name="news_room">Banyoda dinler gibi.</string>
@@ -559,7 +559,6 @@
         <item>Efektlerle birleşir|Plak sesini kubbe altında dene.</item>
     </string-array>
     <string name="news_room_listen">Sesli dinle</string>
-    <string name="news_room_stop">Durdur</string>
     <string name="news_room_plain">Olduğu gibi</string>
     <string name="news_hearing">Müzik kulağına göre.</string>
     <string name="news_hearing_text">Kulaklığını tak, 5–6 dakikada hangi sesleri geç duyduğunu ölç. Ses ve hız sayfasında Kulak testi.</string>
