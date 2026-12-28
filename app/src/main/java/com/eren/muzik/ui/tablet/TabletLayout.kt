@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.tablet
 
+import androidx.compose.ui.layout.onSizeChanged
 import android.content.pm.PackageManager
 import com.eren.muzik.ui.player.skipTaps
 import com.eren.muzik.ui.player.rememberSkipTaps
@@ -412,6 +413,8 @@ internal fun TabletPlayer(
                 { place -> PanelPill(output.kind.icon, listOfNotNull(output.name ?: stringResource(R.string.audio_output), output.battery?.let { "%$it" }).joinToString(" "), place) { card = PanelCard.OUTPUT } },
                 if (!sleepOn) null else { place -> PanelPill(R.drawable.ic_moon_filled, sleepMinutes?.let { stringResource(R.string.minutes_short, it) } ?: stringResource(R.string.sleep_timer), place, actions.openSleep) },
             )
+            // Ad ve rozetler iki sıraya taşınca söz satırı onların üstüne çıkar.
+            var foot by remember { mutableStateOf(0.dp) }
             val speaking = animateFloatAsState(if (saying != null) 1f else 0f, Motion.colorFlow(), label = "dj")
             var last by remember { mutableStateOf(saying) }
             LaunchedEffect(saying) { if (saying != null) last = saying }
@@ -441,7 +444,7 @@ internal fun TabletPlayer(
                 (saying ?: last)?.takeIf { speaking.value > 0f }?.let {
                     DjStage(it, saying != null, speaking, Modifier.fillMaxWidth().height(MeltTop + side + MeltHeight - above))
                 }
-                val lineSlot = Modifier.align(Alignment.BottomStart).padding(bottom = if (beside) 0.dp else 72.dp - LyricBleed).height(66.dp + LyricBleed * 2)
+                val lineSlot = Modifier.align(Alignment.BottomStart).padding(bottom = if (beside) (foot - (this@BoxWithConstraints.maxHeight - (MeltTop + side + MeltHeight - above))).coerceAtLeast(0.dp) else 72.dp - LyricBleed).height(66.dp + LyricBleed * 2)
                 if (lyricLine != null && stage != StageView.LYRICS && saying == null) LiveLyric(
                     lyricLine.first, lyricLine.second, liveMs, now.isPlaying, actions.toggleLyrics,
                     lineSlot.graphicsLayer { alpha = 1f - speaking.value },
@@ -450,7 +453,8 @@ internal fun TabletPlayer(
                 if (!beside) words(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(60.dp).padding(start = 20.dp, end = 18.dp))
             }
             if (beside) Column(
-                Modifier.align(if (left) Alignment.BottomEnd else Alignment.BottomStart).width(panel - DialSize).padding(start = if (left) 0.dp else 20.dp, end = if (left) 20.dp else 0.dp, bottom = 20.dp),
+                Modifier.align(if (left) Alignment.BottomEnd else Alignment.BottomStart).width(panel - DialSize).padding(start = if (left) 0.dp else 20.dp, end = if (left) 20.dp else 0.dp, bottom = 20.dp)
+                    .onSizeChanged { foot = with(density) { it.height.toDp() } + 20.dp },
                 Arrangement.spacedBy(18.dp),
             ) {
                 FlowRow(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp)) {
@@ -471,7 +475,7 @@ internal fun TabletPlayer(
                 ) { infos.forEachIndexed { i, info -> info(Modifier.widthIn(max = panel - (if (infos.size - i == 1) 238 else if (infos.size - i == 2) 210 else 160).dp)) } }
                 // Dik tablette kapakla kadranın arası boş kalırdı.
                 val gap = maxHeight - (MeltTop + side + MeltHeight + 60.dp) - DialSize
-                if (gap >= 200.dp) NextUp(queue, songOf, ((gap - 64.dp) / 60.dp).toInt().coerceIn(1, 5), actions.openQueue, Modifier.align(Alignment.TopStart).padding(top = MeltTop + side + MeltHeight + 68.dp))
+                if (gap >= 200.dp && stage != StageView.QUEUE) NextUp(queue, songOf, ((gap - 64.dp) / 60.dp).toInt().coerceIn(1, 5), actions.openQueue, Modifier.align(Alignment.TopStart).padding(top = MeltTop + side + MeltHeight + 68.dp))
             } else if (deck == null) Row(Modifier.align(if (left) Alignment.TopEnd else Alignment.TopStart).padding(14.dp), Arrangement.spacedBy(8.dp)) { infos.forEach { it(Modifier) } }
             val making = LocalMaking.current
             AnimatedVisibility(mixing.on || making != null, Modifier.align(if (left) Alignment.TopStart else Alignment.TopEnd).padding(22.dp), enter = fadeIn(Motion.defaultEffects()), exit = fadeOut(Motion.fade())) {

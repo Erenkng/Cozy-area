@@ -137,14 +137,15 @@ internal fun PlayerStage(
                         Modifier.fillMaxSize().padding(horizontal = ((this@BoxWithConstraints.maxWidth - 720.dp) / 2).coerceAtLeast(12.dp)),
                     )
                 }
-                StageView.QUEUE -> WithSongColors { queue(Modifier.align(Alignment.TopCenter).widthIn(max = 720.dp).fillMaxHeight().padding(top = Gap, bottom = bar)) }
+                StageView.QUEUE -> WithSongColors(glass = true) { queue(Modifier.align(Alignment.TopCenter).widthIn(max = 720.dp).fillMaxHeight().padding(top = Gap, bottom = bar)) }
             }
         }
         if (!desk) Row(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(Gap, Gap, Gap, bar - StageBar - Gap).height(StageBar), Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
         ) {
             // Kapat hep dış kenarda, sekmelerin durduğu köşededir.
-            val close = @Composable { CloseStage(onClose) }
+            // Tablette sekmelerin geri düğmesi aynı işi görür.
+            val close = @Composable { if (shape == TabletShape.BOOK) CloseStage(onClose) }
             val tools = @Composable { Box(Modifier.weight(1f), if (left) Alignment.CenterStart else Alignment.CenterEnd) { LyricTools(view, lyrics, translation, beatPercent, liveMs, actions) } }
             if (left) tools() else close()
             StageTabs(StageView.on(shape), view, onView)

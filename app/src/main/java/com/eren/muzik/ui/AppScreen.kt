@@ -1174,7 +1174,7 @@ private fun AppQueue(
     val shuffle = { mode: ShuffleMode? -> haptics.click(); connection.shuffleAs(mode) }
     val jump = { id: Long -> connection.jumpTo(id) }
     if (onDismiss != null) QueueSheet(queue, now.isPlaying, listName, topic, shuffleMode, shuffle, jump, connection::removeFromQueue, player::moveUpcoming, { onSave(topic) }, onDismiss, left)
-    else Column(modifier) { QueueBody(queue, now.isPlaying, listName, topic, shuffleMode, shuffle, jump, connection::removeFromQueue, player::moveUpcoming, { onSave(topic) }, left, Modifier.weight(1f)) {} }
+    else Column(modifier) { QueueBody(queue, now.isPlaying, listName, topic, shuffleMode, shuffle, jump, connection::removeFromQueue, player::moveUpcoming, { onSave(topic) }, left, Modifier.weight(1f), compact = true) {} }
 }
 
 private fun SongListItem.toVideo(): YouTubeVideo? = onlineKey?.let { key ->

@@ -110,6 +110,7 @@ internal fun ColumnScope.QueueBody(
     /** Çalan şarkının kalanı. */
     leftMs: Long = 0,
     list: Modifier,
+    compact: Boolean = false,
     onStill: (Boolean) -> Unit,
 ) {
     val reorder = rememberReorderState(queue.upcoming, key = { it.item.id }, group = { it.item.origin })
@@ -128,17 +129,21 @@ internal fun ColumnScope.QueueBody(
         Entry(entry, false, false, onJump, onRemove) { DragHandle(reorder, entry.item.id, entry.song.title, onMove) }
     }
 
-    ShuffleChips(shuffle, onShuffle)
-    if (queue.upcoming.isNotEmpty()) {
-        val whole = leftMs + queue.upcoming.sumOf { it.song.durationMs }
-        Text(
-            listOf(pluralStringResource(R.plurals.queue_left, queue.upcoming.size, queue.upcoming.size), durationText(whole), stringResource(R.string.queue_ends, clockAfter(whole, System.currentTimeMillis()))).joinToString(" · "),
-            Modifier.padding(20.dp, 0.dp, 20.dp, 10.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
-        )
-    }
-    FilledTonalButton(onSave, Modifier.fillMaxWidth().padding(16.dp, 0.dp, 16.dp, 6.dp).heightIn(min = 48.dp), shape = CircleShape) {
-        Icon(painterResource(R.drawable.ic_playlist_add), null, Modifier.size(20.dp))
-        Text(stringResource(R.string.queue_save), Modifier.padding(start = 10.dp))
+    ShuffleChips(shuffle, onShuffle, detail = !compact)
+    val whole = leftMs + queue.upcoming.sumOf { it.song.durationMs }
+    val summary = if (queue.upcoming.isEmpty()) null else
+        listOf(pluralStringResource(R.plurals.queue_left, queue.upcoming.size, queue.upcoming.size), durationText(whole), stringResource(R.string.queue_ends, clockAfter(whole, System.currentTimeMillis()))).joinToString(" · ")
+    val small = @Composable { place: Modifier -> Text(summary.orEmpty(), place, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall) }
+    // Yer darsa kaydetme düğmesi özetin yanına iner; liste yer kazanır.
+    if (compact) Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        small(Modifier.weight(1f))
+        IconAction(R.drawable.ic_playlist_add, stringResource(R.string.queue_save), onSave)
+    } else {
+        if (summary != null) small(Modifier.padding(20.dp, 0.dp, 20.dp, 10.dp))
+        FilledTonalButton(onSave, Modifier.fillMaxWidth().padding(16.dp, 0.dp, 16.dp, 6.dp).heightIn(min = 48.dp), shape = CircleShape) {
+            Icon(painterResource(R.drawable.ic_playlist_add), null, Modifier.size(20.dp))
+            Text(stringResource(R.string.queue_save), Modifier.padding(start = 10.dp))
+        }
     }
     LazyColumn(Modifier.fillMaxWidth().then(list), reorder.list, userScrollEnabled = !still) {
         val current = queue.current
@@ -217,7 +222,7 @@ private fun Entry(
 
 /** Karıştırmanın biçimi; seçince sıradakiler hemen yeniden dizilir. Seçili olana yeniden dokunmak yeniden karar. */
 @Composable
-private fun ShuffleChips(selected: ShuffleMode?, onSelect: (ShuffleMode?) -> Unit) = Column(Modifier.padding(bottom = 6.dp)) {
+private fun ShuffleChips(selected: ShuffleMode?, onSelect: (ShuffleMode?) -> Unit, detail: Boolean) = Column(Modifier.padding(bottom = 6.dp)) {
     val colors = MaterialTheme.colorScheme
     LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         items(listOf<ShuffleMode?>(null) + ShuffleMode.entries) { mode ->
@@ -234,7 +239,7 @@ private fun ShuffleChips(selected: ShuffleMode?, onSelect: (ShuffleMode?) -> Uni
             }
         }
     }
-    Text(
+    if (detail) Text(
         stringResource(selected.detail), Modifier.padding(20.dp, 8.dp),
         style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant,
     )
