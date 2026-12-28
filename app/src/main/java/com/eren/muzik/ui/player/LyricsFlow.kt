@@ -245,10 +245,11 @@ internal fun FlowingLyrics(lyrics: Lyrics, translation: List<String>?, swapped: 
                     } else if (target != placed && !gliding && item != null) {
                         val next = rows.getOrNull(target + 1)?.startMs ?: Long.MAX_VALUE
                         springs.move(list.dispatchRawDelta(item.offset + lift), target, (next - time).coerceIn(0, 60_000), now)
+                        lifted = lift
                     } else if (item != null && !gliding && abs(lift - lifted) > 2f) {
                         if (Motion.enabled) gliding = true else list.dispatchRawDelta(item.offset + lift)
+                        lifted = lift
                     }
-                    if (item != null) lifted = lift
                     placed = target
                     browsing = false
                     if (gliding && shown.isNotEmpty()) {
@@ -259,6 +260,7 @@ internal fun FlowingLyrics(lyrics: Lyrics, translation: List<String>?, swapped: 
                             list.requestScrollToItem(target - rowsLeft.sign * FAR_ROWS / 2)
                         } else {
                             val left = near.offset + rowsLeft * (shown.sumOf { it.size }.toFloat() / shown.size) + if (rowsLeft == 0) lift else 0f
+                            if (rowsLeft == 0) lifted = lift
                             val step = glideStep(left, dt, screen)
                             val moved = list.dispatchRawDelta(step)
                             if (abs(left - moved) < 1f || moved == 0f) gliding = false
