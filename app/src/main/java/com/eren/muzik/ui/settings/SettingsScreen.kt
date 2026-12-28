@@ -187,12 +187,14 @@ fun SettingsPartScreen(
     onTwins: () -> Unit,
     onAlbums: () -> Unit,
     onSources: () -> Unit,
+    onWall: () -> Unit,
     care: CareViewModel,
     onBack: () -> Unit,
 ) = PageColumn(stringResource(part.title), onBack) {
     when (part) {
         SettingsPart.LOOK -> {
             Section(null) {
+                Item(stringResource(R.string.wall_title), stringResource(R.string.wall_about), onWall)
                 val swipe by library.swipeRows.collectAsStateWithLifecycle()
                 SwitchItem(stringResource(R.string.swipe_rows), stringResource(R.string.swipe_rows_note), swipe, library::setSwipeRows)
                 val mapTouch by library.mapTouch.collectAsStateWithLifecycle()

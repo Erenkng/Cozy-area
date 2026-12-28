@@ -6,6 +6,9 @@ enum class QuickAsk(val action: String) {
     SHUFFLE("com.eren.muzik.quick.SHUFFLE"),
     SEARCH("com.eren.muzik.quick.SEARCH"),
     TOGETHER("com.eren.muzik.quick.TOGETHER"),
+
+    /** Canlı duvar kâğıdının ayarları; sistemin duvar kâğıdı sayfasından gelir. */
+    WALL("com.eren.muzik.quick.WALL"),
     ;
 
     companion object {

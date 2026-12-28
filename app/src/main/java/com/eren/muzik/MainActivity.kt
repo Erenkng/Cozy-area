@@ -204,6 +204,8 @@ class MainActivity : ComponentActivity() {
         // Son uygulamalardan dönünce Android eski isteği yeniden verir; o sayılmaz.
         if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
         QuickAsk.of(intent.action)?.let { container.quickAsk.value = it }
+        // Sistem duvar kâğıdının ayarlarını eylemsiz açar.
+        if (intent.component?.className?.endsWith(".WallpaperSettings") == true) container.quickAsk.value = QuickAsk.WALL
         if (intent.action == MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH) container.playerConnection.ask(intent.getStringExtra(SearchManager.QUERY).orEmpty())
         if (intent.action == Intent.ACTION_VIEW) intent.dataString?.takeIf { it.startsWith(SpotifyAccount.REDIRECT) }?.let { container.spotifyAnswer.value = it }
         if (intent.action != Intent.ACTION_SEND) return

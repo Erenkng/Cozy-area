@@ -166,7 +166,7 @@ internal fun rememberBeatFlow(meter: BeatMeter, percent: Int, running: Boolean, 
     return flow
 }
 
-private const val LIQUID_GROUND = SHADE + """
+internal const val LIQUID_GROUND = SHADE + """
 uniform float2 size;
 uniform float time;
 uniform float pulse;
