@@ -77,6 +77,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
@@ -274,7 +276,9 @@ private fun Round(icon: Int, label: String, modifier: Modifier, onClick: () -> U
 private fun Art(now: TogetherState, playing: PlayableSong?) {
     val big by animateFloatAsState(if (now.playing && !now.held) 1f else 0.84f, if (Motion.enabled) spring(dampingRatio = 0.62f, stiffness = 260f) else tween(0), label = "kapak")
     val shape = RoundedCornerShape(26.dp)
-    Box(Modifier.fillMaxWidth().aspectRatio(1f).graphicsLayer { scaleX = big; scaleY = big }.shadow(30.dp, shape).clip(shape)) {
+    // Alçak ekranda kapak küçülür ki düğmeler ilk bakışta görünsün.
+    val most = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() } * 0.39f
+    Box(Modifier.widthIn(max = most).fillMaxWidth().aspectRatio(1f).graphicsLayer { scaleX = big; scaleY = big }.shadow(30.dp, shape).clip(shape)) {
         if (now.leads) Cover(playing?.coverKey, playing?.coverColor, Modifier.fillMaxSize(), large = true, shape = shape)
         else {
             Box(Modifier.fillMaxSize().background(Color.White.copy(alpha = 0.10f)), Alignment.Center) { Icon(painterResource(R.drawable.ic_note), null, Modifier.size(72.dp), Color.White.copy(alpha = 0.6f)) }
@@ -350,7 +354,7 @@ private fun Keys(now: TogetherState, name: String, onKey: (TogetherKey) -> Unit)
     if (!now.mayPress) Text(stringResource(R.string.together_keys_theirs, name), color = Color.White.copy(alpha = 0.72f), style = MaterialTheme.typography.bodySmall)
 }
 
-private val CHEERS = listOf("❤️", "🔥", "😂", "🎉", "👏", "🥹")
+private val CHEERS = listOf("❤️", "🔥", "😂", "🎉", "👏", "😍")
 
 /** Dokununca iki telefonda da uçuşur. */
 @Composable

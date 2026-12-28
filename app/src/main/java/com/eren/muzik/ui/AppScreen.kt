@@ -905,7 +905,8 @@ fun AppScreen(
                         FloatingBars(
                             now.song, tab, accent, liquid, liquidClock, liquidBeat, sheet, backdrop, ::select, onDj, djOn, pages.lastOrNull() == Page.Dj.save(),
                             mini = { place ->
-                                AnimatedVisibility(now.song != null, enter = expandVertically(Motion.defaultSpatial()) + fadeIn(Motion.fade())) {
+                                // Birlikte dinleme sayfasının kendi düğmeleri var; aynıları iki kez durmasın.
+                                AnimatedVisibility(now.song != null && !(together != null && pages.lastOrNull() == Page.Together.save()), enter = expandVertically(Motion.defaultSpatial()) + fadeIn(Motion.fade())) {
                                     val song = now.song ?: return@AnimatedVisibility
                                     MiniPlayer(
                                         song, now, { position },
