@@ -193,7 +193,9 @@ internal fun RoomShow(big: Boolean) {
             val full = roomArea(place, size, 4.dp.toPx())
             val small = 0.92f + 0.08f * shown
             val room = Rect(full.center - Offset(full.width, full.height) * (0.5f * small), Size(full.width, full.height) * small)
-            drawCircle(Brush.radialGradient(listOf(place.look.ground.copy(alpha = 0.55f * shown), Color.Transparent), room.center, size.width * 0.9f), size.width * 0.9f, room.center)
+            // Genişte sahne ekranın yarısıdır: ışık kenarında kesilmesin.
+            val glow = size.width * (if (big) 0.9f else 0.48f)
+            drawCircle(Brush.radialGradient(listOf(place.look.ground.copy(alpha = 0.55f * shown), Color.Transparent), room.center, glow), glow, room.center)
             if (shown < 0.02f) return@Canvas
             val me = if (on) RoomPlay.me else Offset(0.5f + 0.30f * sin(time.value * 2 * PI.toFloat() / 5f), 0.42f + 0.24f * cos(time.value * 2 * PI.toFloat() / 7.5f))
             drawContext.canvas.saveLayer(Rect(Offset.Zero, size).inflate(size.width), Paint().apply { alpha = shown })
