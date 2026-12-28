@@ -56,11 +56,11 @@ internal fun rememberFriendLight(viewModel: FriendsViewModel, meeting: Meeting?,
         // Bilgisayar sorarken başka ışık beklemeli: rakamlar iki ekranda aynı anda okunur.
         pc.ask != null -> pc.ask!!.let { ask ->
             LightLook(
-                "bilgisayar${ask.id}${ask.code}", ask.name, stringResource(R.string.pc_asks, ask.code), PcLight, stringResource(R.string.pc_approve), onAction = viewModel.pc::approve,
-                dismiss = stringResource(R.string.pc_reject), onDismiss = viewModel.pc::reject, reject = true,
+                "bilgisayar${ask.id}${ask.code}", ask.name, stringResource(R.string.pc_asks_same), PcLight, stringResource(R.string.pc_approve), onAction = viewModel.pc::approve,
+                dismiss = stringResource(R.string.pc_reject), onDismiss = viewModel.pc::reject, reject = true, code = ask.code, wash = true,
             ) { PcBadge(LightAvatar) }
         }
-        pc.fresh -> LightLook("bilgisayar bağlandı", pc.paired?.name.orEmpty(), stringResource(R.string.pc_linked), PcLight, null) { PcBadge(LightAvatar) }
+        pc.fresh -> LightLook("bilgisayar bağlandı", pc.paired?.name.orEmpty(), stringResource(R.string.pc_linked), PcLight, null, wash = true) { PcBadge(LightAvatar) }
         caller != null -> caller!!.friend.let { friend ->
             LightLook(
                 "çağrı${friend.id}", friend.name, stringResource(R.string.light_calls), Color(friend.color), stringResource(R.string.together_join),

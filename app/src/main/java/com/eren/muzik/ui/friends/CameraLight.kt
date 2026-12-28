@@ -58,6 +58,8 @@ import com.eren.muzik.ui.motion.flowFrame
 import com.eren.muzik.ui.motion.lerp
 import com.eren.muzik.ui.motion.segment
 import com.eren.muzik.ui.theme.BrandInk
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import kotlin.math.sin
 
@@ -91,6 +93,10 @@ internal class LightLook(
     val onDismiss: () -> Unit = {},
     /** İki düğme de yazılı ve kartın altında: onay istenen bağlantılar için. */
     val reject: Boolean = false,
+    /** Karşı ekranda da yazan rakamlar. */
+    val code: String? = null,
+    /** Işık yalnız kamerada kalmaz, ekranın üstünden aşağı yayılır. */
+    val wash: Boolean = false,
     val avatar: @Composable () -> Unit,
 )
 
@@ -133,7 +139,10 @@ internal fun CameraLight(look: LightLook?) {
         val left = (spot.x - cardPx / 2).coerceIn(with(density) { 12.dp.toPx() }, (wide - cardPx - with(density) { 12.dp.toPx() }).coerceAtLeast(with(density) { 12.dp.toPx() }))
         val top = spot.y - spot.radius - with(density) { 7.dp.toPx() }
         val head = with(density) { (spot.radius * 2 + 14.dp.toPx() + 4.dp.toPx()).toDp() }
-        Box(Modifier.fillMaxSize().drawBehind { rings(spot, now.color, light.value * now.glow, time) })
+        Box(Modifier.fillMaxSize().drawBehind {
+            if (now.wash) wash(spot, now.color, light.value, time)
+            rings(spot, now.color, light.value * now.glow, time)
+        })
         Box(
             Modifier.offset(with(density) { left.toDp() }, with(density) { top.toDp() }).width(card)
                 .drawBehind { drop(spot.x - left, spot.y - top, spot.radius, now.color, light.value, drop.value) }
@@ -147,6 +156,7 @@ internal fun CameraLight(look: LightLook?) {
                     Text(now.name, color = Color.White, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(now.said, color = Color.White.copy(alpha = 0.72f), style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
+                now.code?.let { Text(it, Modifier.padding(end = 6.dp), Color.White, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold, letterSpacing = 2.sp) }
                 if (now.reject) return@Row
                 now.dismiss?.let { IconAction(R.drawable.ic_close, it, now.onDismiss, Modifier.background(Color.White.copy(alpha = 0.14f), CircleShape), tint = Color.White, size = 44.dp, iconSize = 18.dp) }
                 now.action?.let { Small(it, now.onAction) }
@@ -163,6 +173,17 @@ internal fun CameraLight(look: LightLook?) {
 private fun Small(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, quiet: Boolean = false) = Box(
     modifier.clip(CircleShape).background(if (quiet) Color.White.copy(alpha = 0.16f) else Color.White).clickable(role = Role.Button, onClick = onClick).heightIn(min = 44.dp).padding(horizontal = 16.dp), Alignment.Center,
 ) { Text(text, color = if (quiet) Color.White else BrandInk, style = MaterialTheme.typography.labelLarge, maxLines = 1) }
+
+/** Üstten inen ışık: önce kameranın altında parlar, sonra ekranın yarısına dek yayılır. */
+private fun DrawScope.wash(spot: CameraSpot, color: Color, level: Float, time: Float) {
+    if (level <= 0.01f) return
+    val breath = 0.92f + 0.08f * sin(time * 1.7f)
+    val deep = size.height * (0.10f + 0.52f * level)
+    drawRect(Brush.verticalGradient(0f to color.copy(alpha = 0.72f * level * breath), 0.4f to color.copy(alpha = 0.26f * level * breath), 1f to Color.Transparent, endY = deep), size = size.copy(height = deep))
+    val center = Offset(spot.x, 0f)
+    val far = size.maxDimension * (0.12f + 0.42f * level)
+    drawCircle(Brush.radialGradient(0f to Color.White.copy(alpha = 0.34f * level * breath), 0.3f to color.copy(alpha = 0.34f * level * breath), 1f to Color.Transparent, center = center, radius = far), far, center)
+}
 
 /** Deliğin kenarında parlayan halka ve ondan yayılan iki dalga. */
 private fun DrawScope.rings(spot: CameraSpot, color: Color, level: Float, time: Float) {
