@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
@@ -184,10 +185,10 @@ private fun StageCover(
             }
         }
     }
-    val line = @Composable { place: Modifier -> LiveLyric(lyrics, translation, liveMs, isPlaying, actions.toggleLyrics, place.height(LineHigh)) }
+    val line = @Composable { place: Modifier -> LiveLyric(lyrics, translation, liveMs, isPlaying, actions.toggleLyrics, place, big = aside, place = if (aside) Alignment.CenterStart else Alignment.TopStart) }
     Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - speaking.value }, Alignment.Center) {
-        if (aside) Row(Modifier.fillMaxSize(), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) { cover(); line(Modifier.weight(1f)) }
-        else Column(horizontalAlignment = Alignment.CenterHorizontally) { cover(); if (sings) line(Modifier.fillMaxWidth()) }
+        if (aside) Row(Modifier.fillMaxSize(), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) { cover(); line(Modifier.weight(1f).height(minOf(side, 220.dp))) }
+        else Column(horizontalAlignment = Alignment.CenterHorizontally) { cover(); if (sings) line(Modifier.width(side + 40.dp).height(LineHigh)) }
     }
     if (speaking.value > 0f) (saying ?: last)?.let { DjStage(it, saying != null, speaking, Modifier.fillMaxSize()) }
 }

@@ -488,7 +488,7 @@ Mini oynatıcıdan tam ekrana geçiş parmağı izler, yarıda bırakılabilir v
 
 - **Kapalı:** telefon düzeni.
 - **Açık (`BOOK`):** kareye yakın ve en az 660 dp geniş ekran. Kıvrımın iki yanında telefon genişliğinde iki sayfa: bir yanda sayfalar, ötekinde oynatıcı. Sekmeler ve kadran dış alt köşelerde. Alttan açılan paneller kıvrımı kesmez, parmağın son dokunduğu yanda açılır.
-- **Masada yarı açık (`TABLETOP`):** üst yarı bakmak, alt yarı dokunmak için; şarkı çalıyorsa üstte sözler açılır.
+- **Masada yarı açık (`TABLETOP`):** üst yarı bakmak, alt yarı dokunmak için; şarkı çalıyorsa oynatıcı yayılır (0.44.0).
 - **Kapaklı telefon yarı açık:** oynatıcıda kapak kıvrımın üstünde, ad ve düğmeler altında.
 - Katlarken ekran baştan kurulmaz (`configChanges`); sözler açıkken kapatılırsa dış ekranda sürer.
 - Onay pencereleri (`AlertDialog`) ekranın ortasındadır, kıvrımın üstüne gelebilir.
@@ -606,6 +606,16 @@ Eren yirmi seçenekten on ikisini seçti (1, 2, 3, 4, 5, 7, 12, 13, 15, 16, 17, 
 - Ayarlardaki dil adları ve sayımı arka planda hazırlanır.
 - **Sayfalar sekme başına tutulur** (`PageStacks`); aynı sekmeye yeniden basmak yığını boşaltır.
 - **Sayfa geçişi:** yeni sayfa kurulduktan iki kare sonra kayar; kayan sayfa `CompositingStrategy.Offscreen` ile tek resimdir, alttaki sayfanın bulanıklığı bir kez alınan küçük resimdir. Sayfa renkleri (`rememberListColors`) saklanır ve ilk gelişte akmadan yerine oturur. `rememberCoverShade` ve gezinmenin rengi çizerken okunur; şarkı değişince ekran yeniden kurulmaz.
+
+## 0.44.0: yayılan oynatıcı (28.12.2026)
+
+Eren üç örneği harmanlattı: Apple Music'in iki yarıya yayılan oynatıcısı, Samsung ve Apple'ın "ekran kıvrımdan bölünür" kuralı, Google'ın masada üstte görüntü altta düğme düzeni.
+
+- **Kıvrım:** `TabletShape.of` artık `upright` alır: ortadan dikey kıvrım geçiyorsa, düz dursa da, düzen `BOOK`. Yoksa 4:3 açılan telefon tablet sanılıyor, sekmeler yana geçince sayfaların sınırı kıvrımdan kayıyordu. Sistem kıvrımı bildirmezse menteşe algılayıcısı olan geniş ekran da öyle sayılır.
+- **Yayılma** (`ui/tablet/PlayerStage.kt`): `lyricsOpen` büyük ekranda "oynatıcı yayıldı" demektir, öteki yarıda ne olduğu `StageView`: Kapak (yalnız masada), Sözler, Sıra. İki yarının arkasından tek zemin geçer (`StageGround`); oynatıcı panelinin kendi zemini ve sayfa `spread` ile söner. Katlanabilirde sekmelerin yerini oynatıcının düğmeleri alır, tablette sekmeler kalır.
+- **Sıra** büyük ekranda alttan panel değil, öteki yarıdadır; gövdesi ortaktır (`QueueBody`).
+- **Masada** (`TABLETOP`) çalıyorsa kendiliğinden yayılır: üstte `StageCover`, altta `DeskPlayer`. Görünüm seçimi de alttadır, çünkü üst yarı bakmak içindir. Kaldırınca kapak görünümü kapanır, söz ya da sıra seçildiyse açık kalır.
+- Katlayınca söz açıksa dış ekranda sürer; sıra ya da kapak açıksa oynatıcı kapağıyla açılır.
 
 ## 0.43.1: uzun söz satırı ve ses türü (28.12.2026)
 
