@@ -1,5 +1,10 @@
 package com.eren.muzik.ui.player
 
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.SideEffect
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.ui.res.pluralStringResource
 import com.eren.muzik.ui.collection.durationText
 import com.eren.muzik.core.clockAfter
@@ -77,52 +82,80 @@ fun QueueSheet(
     /** Çalan şarkının kalanı. */
     leftMs: Long = 0,
 ) {
+    // Satır taşınırken panel yerinde durur.
+    var still by remember { mutableStateOf(false) }
+    SongSheet(onDismiss, gesturesEnabled = !still) {
+        // Boyu listeden bağımsız: liste sonradan dolunca panel yer değiştirmez.
+        QueueBody(queue, isPlaying, listName, topic, shuffle, onShuffle, onJump, onRemove, onMove, onSave, leftMs, if (LocalFold.current.tabletop) Modifier.weight(1f) else Modifier.fillMaxHeight(0.68f)) { still = it }
+    }
+}
+
+/** Sıranın içi; panelde ve büyük ekranda oynatıcının öteki yarısında. [onStill] satır taşınıyor. */
+@Composable
+internal fun ColumnScope.QueueBody(
+    queue: QueueView,
+    isPlaying: Boolean,
+    listName: String,
+    /** DJ'in o an çaldığı konu; DJ çalmıyorsa null. */
+    topic: String?,
+    /** Karıştırma kapalıysa null. */
+    shuffle: ShuffleMode?,
+    onShuffle: (ShuffleMode?) -> Unit,
+    onJump: (Long) -> Unit,
+    onRemove: (Long) -> Unit,
+    /** Sıradakiler içindeki yerler; 0 çalan şarkıdan sonraki ilk şarkı. */
+    onMove: (from: Int, to: Int) -> Unit,
+    /** Bütün sırayı yeni çalma listesi yapar. */
+    onSave: () -> Unit,
+    /** Çalan şarkının kalanı. */
+    leftMs: Long = 0,
+    list: Modifier,
+    onStill: (Boolean) -> Unit,
+) {
     val reorder = rememberReorderState(queue.upcoming, key = { it.item.id }, group = { it.item.origin })
     // Satır taşınırken panel ve liste yerinde durur.
     val still = reorder.draggedKey != null
-    SongSheet(onDismiss, gesturesEnabled = !still) {
-        // Panel cam; satırların kendi zemini yok, yalnız taşınan satır dolu.
-        val color = Color.Transparent
-        // Satır taşınırken şarkı bitip sıradakine geçilebilir.
-        val upcoming = reorder.entries.filter { it.item.id != queue.current?.item?.id }
-        val user = upcoming.takeWhile { it.item.origin == Origin.USER }
-        val rest = upcoming.drop(user.size)
+    SideEffect { onStill(still) }
+    // Panel cam; satırların kendi zemini yok, yalnız taşınan satır dolu.
+    val color = Color.Transparent
+    // Satır taşınırken şarkı bitip sıradakine geçilebilir.
+    val upcoming = reorder.entries.filter { it.item.id != queue.current?.item?.id }
+    val user = upcoming.takeWhile { it.item.origin == Origin.USER }
+    val rest = upcoming.drop(user.size)
 
-        @Composable
-        fun LazyItemScope.Row(entry: QueueEntry) = ReorderRow(reorder, entry.item.id, color) {
-            Entry(entry, false, false, onJump, onRemove) { DragHandle(reorder, entry.item.id, entry.song.title, onMove) }
-        }
+    @Composable
+    fun LazyItemScope.Row(entry: QueueEntry) = ReorderRow(reorder, entry.item.id, color) {
+        Entry(entry, false, false, onJump, onRemove) { DragHandle(reorder, entry.item.id, entry.song.title, onMove) }
+    }
 
-        ShuffleChips(shuffle, onShuffle)
-        if (queue.upcoming.isNotEmpty()) {
-            val whole = leftMs + queue.upcoming.sumOf { it.song.durationMs }
-            Text(
-                listOf(pluralStringResource(R.plurals.queue_left, queue.upcoming.size, queue.upcoming.size), durationText(whole), stringResource(R.string.queue_ends, clockAfter(whole, System.currentTimeMillis()))).joinToString(" · "),
-                Modifier.padding(20.dp, 0.dp, 20.dp, 10.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
-            )
+    ShuffleChips(shuffle, onShuffle)
+    if (queue.upcoming.isNotEmpty()) {
+        val whole = leftMs + queue.upcoming.sumOf { it.song.durationMs }
+        Text(
+            listOf(pluralStringResource(R.plurals.queue_left, queue.upcoming.size, queue.upcoming.size), durationText(whole), stringResource(R.string.queue_ends, clockAfter(whole, System.currentTimeMillis()))).joinToString(" · "),
+            Modifier.padding(20.dp, 0.dp, 20.dp, 10.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
+        )
+    }
+    FilledTonalButton(onSave, Modifier.fillMaxWidth().padding(16.dp, 0.dp, 16.dp, 6.dp).heightIn(min = 48.dp), shape = CircleShape) {
+        Icon(painterResource(R.drawable.ic_playlist_add), null, Modifier.size(20.dp))
+        Text(stringResource(R.string.queue_save), Modifier.padding(start = 10.dp))
+    }
+    LazyColumn(Modifier.fillMaxWidth().then(list), reorder.list, userScrollEnabled = !still) {
+        val current = queue.current
+        if (current != null) {
+            heading("now") { stringResource(R.string.queue_now) }
+            item(key = current.item.id) { Entry(current, isCurrent = true, isPlaying, onJump, onRemove = null) {} }
         }
-        FilledTonalButton(onSave, Modifier.fillMaxWidth().padding(16.dp, 0.dp, 16.dp, 6.dp).heightIn(min = 48.dp), shape = CircleShape) {
-            Icon(painterResource(R.drawable.ic_playlist_add), null, Modifier.size(20.dp))
-            Text(stringResource(R.string.queue_save), Modifier.padding(start = 10.dp))
+        if (user.isNotEmpty()) {
+            heading("user") { stringResource(R.string.queue_user) }
+            items(user, key = { it.item.id }) { Row(it) }
         }
-        // Boyu listeden bağımsız: liste sonradan dolunca panel yer değiştirmez.
-        LazyColumn(Modifier.fillMaxWidth().then(if (LocalFold.current.tabletop) Modifier.weight(1f) else Modifier.fillMaxHeight(0.68f)), reorder.list, userScrollEnabled = !still) {
-            val current = queue.current
-            if (current != null) {
-                heading("now") { stringResource(R.string.queue_now) }
-                item(key = current.item.id) { Entry(current, isCurrent = true, isPlaying, onJump, onRemove = null) {} }
-            }
-            if (user.isNotEmpty()) {
-                heading("user") { stringResource(R.string.queue_user) }
-                items(user, key = { it.item.id }) { Row(it) }
-            }
-            if (rest.isNotEmpty()) {
-                heading("rest") { stringResource(R.string.queue_context, listName).let { if (topic == null) it else stringResource(R.string.queue_topic, it, topic) } }
-                items(rest, key = { it.item.id }) { Row(it) }
-            }
-            if (upcoming.isEmpty()) {
-                item("empty") { Text(stringResource(R.string.queue_end), Modifier.padding(20.dp)) }
-            }
+        if (rest.isNotEmpty()) {
+            heading("rest") { stringResource(R.string.queue_context, listName).let { if (topic == null) it else stringResource(R.string.queue_topic, it, topic) } }
+            items(rest, key = { it.item.id }) { Row(it) }
+        }
+        if (upcoming.isEmpty()) {
+            item("empty") { Text(stringResource(R.string.queue_end), Modifier.padding(20.dp)) }
         }
     }
 }
