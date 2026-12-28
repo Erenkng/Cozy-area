@@ -747,8 +747,6 @@
     <string name="look_evening_note">Sıradakilerin kaçta çalacağını, müziğin kaçta biteceğini gör.</string>
     <string name="look_ruler">Cetvel</string>
     <string name="look_ruler_note">Şarkı iki sayfa boyunca uzanır, tam istediğin saniyeye git.</string>
-    <string name="left_handed">Kadran solda</string>
-    <string name="left_handed_note">Çalma kadranı sol köşeye, sekmeler sağa geçer.</string>
     <string name="swipe_mini">Oynatıcıda kaydırma</string>
     <string name="swipe_mini_note">Mini oynatıcıyı ya da büyük oynatıcıda kapağı sola çekince sonraki, sağa çekince önceki şarkı. Sözlerde denetimler yukarı çekince gelir; dokunmak da yeter.</string>
     <string name="shortcut_dj">DJ</string>

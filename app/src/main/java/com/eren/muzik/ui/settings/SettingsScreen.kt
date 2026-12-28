@@ -8,7 +8,6 @@ import com.eren.muzik.quick.TogetherTile
 import com.eren.muzik.quick.DjTile
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Spacer
-import com.eren.muzik.ui.tablet.hasCorner
 import com.eren.muzik.ui.tablet.LocalTabletShape
 import com.eren.muzik.settings.SEEK_STEPS
 import com.eren.muzik.ui.components.WinterItem
@@ -101,6 +100,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.eren.muzik.R
+import com.eren.muzik.ui.tablet.LargeLook
 import com.eren.muzik.data.DownloadQuality
 import com.eren.muzik.data.OnlineQuality
 import com.eren.muzik.ui.components.IconAction
@@ -188,6 +188,7 @@ fun SettingsPartScreen(
     onAlbums: () -> Unit,
     onSources: () -> Unit,
     onWall: () -> Unit,
+    onLook: () -> Unit,
     care: CareViewModel,
     onBack: () -> Unit,
 ) = PageColumn(stringResource(part.title), onBack) {
@@ -208,10 +209,8 @@ fun SettingsPartScreen(
                 if (LocalTabletShape.current == null) SwitchItem(stringResource(R.string.swipe_mini), stringResource(R.string.swipe_mini_note), swipeMini, library::setSwipeMini)
                 val pull by library.pullPlayer.collectAsStateWithLifecycle()
                 if (LocalTabletShape.current == null) SwitchItem(stringResource(R.string.pull_player), stringResource(R.string.pull_player_note), pull, library::setPullPlayer)
-                if (rememberTabletShape() != null) {
-                    val left by library.leftHanded.collectAsStateWithLifecycle()
-                    SwitchItem(stringResource(R.string.left_handed), stringResource(R.string.left_handed_note), left, library::setLeftHanded)
-                }
+                val look by library.largeLook.collectAsStateWithLifecycle()
+                Item(stringResource(R.string.look_title), stringResource((look ?: LargeLook.USUAL).label), onLook)
                 Item(stringResource(R.string.show_news), null, onNews)
                 Item(stringResource(R.string.show_welcome), null, onWelcome)
             }
@@ -578,7 +577,7 @@ fun ApiKeyScreen(viewModel: YouTubeViewModel, onBack: () -> Unit) = PageColumn(s
 @Composable
 internal fun PageColumn(title: String, onBack: () -> Unit, content: @Composable () -> Unit) =
     Column(Modifier.fillMaxSize().statusBarsPadding().imePadding().verticalScroll(rememberScrollState()).padding(bottom = 28.dp + LocalBottomSpace.current)) {
-        if (LocalTabletShape.current.hasCorner) Spacer(Modifier.height(20.dp)) else Box(Modifier.padding(6.dp, 4.dp)) { IconAction(R.drawable.ic_back, stringResource(R.string.back), onBack) }
+        Box(Modifier.padding(6.dp, 4.dp)) { IconAction(R.drawable.ic_back, stringResource(R.string.back), onBack) }
         Text(title, Modifier.padding(16.dp, 4.dp, 16.dp, 14.dp), style = MaterialTheme.typography.headlineLarge)
         content()
     }

@@ -1,6 +1,5 @@
 package com.eren.muzik.ui.dj
 
-import com.eren.muzik.ui.tablet.hasCorner
 import com.eren.muzik.ui.tablet.TabletShape
 import com.eren.muzik.ui.tablet.LocalTabletShape
 import androidx.compose.material3.LocalContentColor
@@ -224,7 +223,7 @@ fun DjScreen(onBack: () -> Unit, viewModel: DjViewModel = viewModel()) {
         val tall = maxHeight
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = tall).statusBarsPadding().padding(bottom = LocalBottomSpace.current), Arrangement.SpaceBetween, Alignment.CenterHorizontally) {
             Row(Modifier.fillMaxWidth().padding(6.dp, 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (shape.hasCorner) Spacer(Modifier.size(48.dp)) else IconAction(R.drawable.ic_back, stringResource(R.string.back), onBack, tint = Color.White)
+                IconAction(R.drawable.ic_back, stringResource(R.string.back), onBack, tint = Color.White)
                 Text(stringResource(R.string.dj), Modifier.weight(1f), Color.White, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
                 IconAction(R.drawable.ic_settings, stringResource(R.string.dj_settings), { settings = true }, tint = Color.White)
             }

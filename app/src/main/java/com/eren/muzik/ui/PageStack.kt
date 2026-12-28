@@ -14,9 +14,14 @@ import androidx.compose.ui.graphics.BlurEffect
 import androidx.activity.BackEventCompat
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -28,14 +33,17 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.eren.muzik.ui.motion.Motion
 import com.eren.muzik.ui.motion.lerp
@@ -65,6 +73,18 @@ private class Layer(val name: String, out: Float) {
 }
 
 /**
+ * İki sayfa yan yana: geldiğin sayfa solda, açtığın sağda durur, yeni sayfa açılınca şerit bir sayfa kayar.
+ * [width] bir sayfanın eni. [side] açık sayfa yokken soldaki; [kept] sağdaki onun içinden açıldı, soldaki yerinde kalır.
+ */
+class PagePair(val width: Dp, val kept: Boolean, val side: @Composable BoxScope.() -> Unit)
+
+/**
+ * Bir sayfanın şeritteki yeri, sayfa eni cinsinden: 0 solda, 1 sağda, 2 dışarıda. [out] kendisinin, [above] üstündekilerin
+ * dışarıda kalan payı.
+ */
+internal fun pairPlace(out: Float, above: List<Float>): Float = 1f + out - above.sumOf { (1f - it).toDouble() }.toFloat()
+
+/**
  * Sayfa yığını. Yeni sayfa sağdan kayar. Geri çekerken sayfa parmağı izler, küçülür ve köşeleri yuvarlanır; altında
  * önceki sayfa belirir. Bırakınca kayıp gider, vazgeçince yaylanıp yerine oturur. Geri düğmesi aynı yolu
  * jestsiz yapar. [under] en alttaki sekme içeriği.
@@ -74,6 +94,7 @@ fun PageStack(
     pages: List<String>,
     backEnabled: Boolean,
     onBack: () -> Unit,
+    pair: PagePair? = null,
     under: @Composable BoxScope.() -> Unit,
     page: @Composable (String) -> Unit,
 ) {
@@ -81,13 +102,15 @@ fun PageStack(
     val scope = rememberCoroutineScope()
     val saved = rememberSaveableStateHolder()
     val ground = MaterialTheme.colorScheme.background
+    val pairs by rememberUpdatedState(pair != null)
+    fun <T> slide(): FiniteAnimationSpec<T> = if (pairs && Motion.enabled) tween(360, easing = PairEase) else Motion.defaultSpatial()
     LaunchedEffect(pages) {
         val top = layers.lastOrNull { !it.leaving }
         layers.filter { !it.leaving && it.name !in pages }.forEach { layer ->
             layer.leaving = true
             scope.launch {
                 // Yalnız en üstteki kayar; altındakiler zaten görünmüyordu.
-                if (layer == top) layer.out.animateTo(1f, Motion.defaultSpatial())
+                if (layer == top) layer.out.animateTo(1f, slide())
                 layers.remove(layer)
                 saved.removeState(layer.name)
             }
@@ -101,7 +124,7 @@ fun PageStack(
             scope.launch {
                 // Sayfanın kurulması ilk kareyi uzatır; kayma o kareden sonra başlar ki takılmasın.
                 if (layer.out.value == 1f) repeat(SETTLE) { withFrameMillis {} }
-                layer.out.animateTo(0f, Motion.defaultSpatial())
+                layer.out.animateTo(0f, slide())
             }
         }
     }
@@ -119,17 +142,43 @@ fun PageStack(
         }
     }
 
-    Box(Modifier.fillMaxSize().beneath(ground) { layers.firstOrNull() }.quietIf(layers.isNotEmpty()), content = under)
+    // Şeritte üstündekilerin payı; çizerken okunur.
+    val above = { index: Int -> layers.drop(index + 1).map { maxOf(it.out.value, it.eased * 0.5f) } }
+    pair?.let { two ->
+        // Soldaki, yalnız açık sayfa yokken ya da sağdaki onun içinden açıldıysa görünür.
+        val seen = layers.isEmpty() || two.kept && layers.size < 3 || layers.size == 1
+        if (seen) Box(
+            Modifier.width(two.width).fillMaxHeight().graphicsLayer {
+                val over = above(-1).drop(if (two.kept) 1 else 0)
+                translationX = (pairPlace(0f, over) - 1f) * size.width
+            }.clipToBounds().quietIf(layers.size > if (two.kept) 1 else 0),
+            content = two.side,
+        )
+    }
+    val base = if (pair == null) Modifier.fillMaxSize().beneath(ground) { layers.firstOrNull() }.quietIf(layers.isNotEmpty())
+    else Modifier.width(pair.width).fillMaxHeight().graphicsLayer {
+        val over = above(-1)
+        // Sağdaki sayfa soldakinin içinden açıldıysa kök yerinde, onun altında kalır.
+        val place = pairPlace(0f, if (pair.kept) over.drop(1) else over)
+        translationX = place * size.width
+        if (place <= -1f || pair.kept && over.firstOrNull() == 0f) alpha = 0f
+    }.clipToBounds().quietIf(layers.size > if (pair.kept) 0 else 1)
+    Box(base, content = under)
     layers.forEachIndexed { i, layer ->
         // En üstteki ikisi hazır durur; daha alttakiler sırası gelince kaldığı yerden kurulur.
-        if (i < layers.size - 2) return@forEachIndexed
+        if (i < layers.size - if (pair == null) 2 else 3) return@forEachIndexed
         key(layer.name) {
             Box(
-                Modifier
+                if (pair == null) Modifier
                     .fillMaxSize()
                     .beneath(ground) { layers.getOrNull(layers.indexOf(layer) + 1) }
                     .graphicsLayer { place(layer) }
-                    .quietIf(i < layers.size - 1),
+                    .quietIf(i < layers.size - 1)
+                else Modifier.width(pair.width).fillMaxHeight().graphicsLayer {
+                    val place = pairPlace(maxOf(layer.out.value, layer.eased * 0.5f), above(layers.indexOf(layer)))
+                    translationX = place * size.width
+                    if (place <= -1f) alpha = 0f
+                }.clipToBounds().quietIf(i < layers.size - 2),
             ) {
                 saved.SaveableStateProvider(layer.name) { Surface(Modifier.fillMaxSize()) {
                         // Surface çocuklarını kendi boyuna zorlar; araya giren Box olmadan geri düğmesi bütün ekrana yayılır.
@@ -204,6 +253,9 @@ private fun Modifier.beneath(ground: Color, above: () -> Layer?): Modifier {
         scale(SHRINK.toFloat(), Offset.Zero) { drawLayer(small) }
     }
 }
+
+/** Şeridin kayması; hedefi geçmez. */
+internal val PairEase = CubicBezierEasing(0.2f, 0f, 0f, 1f)
 
 /** Bulanık resmin küçültme oranı. */
 private const val SHRINK = 6

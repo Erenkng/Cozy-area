@@ -1,0 +1,24 @@
+package com.eren.muzik.ui.tablet.looks
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.eren.muzik.ui.tablet.LargeLook
+import com.eren.muzik.ui.tablet.TabletShape
+
+/** Açık katlanabilir ve tablet: seçilen düzen. Masada yarı açıkken hepsi [Desk]'tir. [dj] DJ sayfası açıkken alt yarısı. */
+@Composable
+internal fun LargeScreen(look: LargeLook, parts: LookParts, dj: (@Composable (Modifier) -> Unit)?) {
+    if (parts.shape == TabletShape.TABLETOP) return Desk(parts, dj)
+    when (look) {
+        LargeLook.PAGES -> PagesLook(parts)
+        else -> PagesLook(parts)
+    }
+}
+
+/** Sayfanın altında düzenin örttüğü yer; listeler bu kadar boşlukla biter. */
+internal val LargeLook.bottomSpace: Dp get() = when (this) {
+    LargeLook.PAGES -> 8.dp
+    else -> 8.dp
+}

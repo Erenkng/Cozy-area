@@ -40,6 +40,10 @@ sealed interface Page {
         override fun save() = "wall"
     }
 
+    data object Looks : Page {
+        override fun save() = "looks"
+    }
+
     data object Hearing : Page {
         override fun save() = "hearing"
     }
@@ -154,6 +158,7 @@ sealed interface Page {
             text == "room" -> Room
             text == "hearing" -> Hearing
             text == "wall" -> Wall
+            text == "looks" -> Looks
             text.startsWith("s:") -> SettingsPart.entries.find { it.name == text.drop(2) }?.let(::Setting) ?: Settings
             text == "dj" -> Dj
             text == "map" -> Map

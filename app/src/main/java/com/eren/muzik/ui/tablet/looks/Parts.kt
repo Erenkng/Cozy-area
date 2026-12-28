@@ -21,7 +21,10 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredHeight
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
@@ -73,6 +76,8 @@ import com.eren.muzik.ui.components.Cover
 import com.eren.muzik.ui.components.IconAction
 import com.eren.muzik.ui.components.LikeButton
 import com.eren.muzik.ui.components.LocalCovers
+import com.eren.muzik.ui.components.MeltHeight
+import com.eren.muzik.ui.components.MeltTop
 import com.eren.muzik.ui.components.MenuSheet
 import com.eren.muzik.ui.components.PlayButton
 import com.eren.muzik.ui.components.SheetLine
@@ -114,7 +119,6 @@ import kotlinx.coroutines.flow.Flow
 @Stable
 internal class LookParts(
     val shape: TabletShape,
-    val left: Boolean,
     val now: NowPlaying,
     val queue: QueueState,
     val songOf: (Long) -> Flow<PlayableSong?>,
@@ -135,7 +139,10 @@ internal class LookParts(
     val tab: Tab,
     val inSettings: Boolean,
     val djOn: Boolean,
-    /** Dinleme hali açıksa ne görünüyor; kapalıysa null. */
+    /** Oynatıcı açık: telefondaki tam oynatıcının karşılığı. */
+    val listening: Boolean,
+    val listen: (Boolean) -> Unit,
+    /** Oynatıcının yanında ne açık; yoksa null. */
     val view: StageView?,
     val show: (StageView?) -> Unit,
     val onTab: (Tab) -> Unit,
@@ -146,8 +153,8 @@ internal class LookParts(
     val opening: Opening,
     /** Sayfa; düzen değişse de baştan kurulmaz. */
     val page: @Composable () -> Unit,
-    /** Geri dönünce gelinecek sayfa; açık sayfa yoksa null. */
-    val behind: (@Composable () -> Unit)?,
+    /** Yan yana sayfalarda en son soldakine mi dokunuldu; açılan sayfa oradan devam eder. */
+    val touchedBehind: (Boolean) -> Unit,
     val queuePanel: @Composable (Modifier) -> Unit,
 ) {
     val song: PlayableSong? get() = now.song
@@ -298,23 +305,27 @@ internal fun rememberLookCover(parts: LookParts): CoverPagerState {
     return cover
 }
 
-/** Çalan şarkının kapağı, kare ve kenarları düz. Çift dokununca ileri geri atlar; DJ konuşurken yerini ona verir. */
+/**
+ * Çalan şarkının kapağı. [melts] ise üst ve alt kenarı zemine erir ve [side]'ın üstüne [MeltTop], altına [MeltHeight]
+ * kadar taşar; değilse kare ve kenarları düzdür. Çift dokununca ileri geri atlar; DJ konuşurken yerini ona verir.
+ */
 @Composable
-internal fun LookCover(parts: LookParts, cover: CoverPagerState, side: Dp, modifier: Modifier = Modifier) {
+internal fun LookCover(parts: LookParts, cover: CoverPagerState, side: Dp, modifier: Modifier = Modifier, melts: Boolean = false) {
     val song = parts.song ?: return
     val actions = parts.actions ?: return
     val taps = rememberSkipTaps()
     val speaking = animateFloatAsState(if (parts.saying != null) 1f else 0f, Motion.colorFlow(), label = "dj")
     var last by remember { mutableStateOf(parts.saying) }
     LaunchedEffect(parts.saying) { if (parts.saying != null) last = parts.saying }
-    Box(modifier.size(side).clipToBounds()) {
+    val full = MeltTop + side + MeltHeight
+    Box((if (melts) modifier.offset(y = -MeltTop).size(side, full) else modifier.size(side)).clipToBounds()) {
         Box(
-            Modifier.fillMaxSize().skipTaps(taps, if (side >= 200.dp && parts.saying == null) actions.seekStep else 0) { seconds ->
+            (if (melts) Modifier.fillMaxSize() else Modifier.align(Alignment.TopCenter).offset(y = -MeltTop).requiredSize(side, full).wrapContentHeight(Alignment.Top)).skipTaps(taps, if (side >= 200.dp && parts.saying == null) actions.seekStep else 0) { seconds ->
                 parts.haptics.click()
                 actions.seek((parts.liveMs() + seconds * 1_000L).coerceIn(0, song.durationMs))
             }.graphicsLayer { alpha = 1f - speaking.value },
         ) {
-            MixingCovers(cover, parts.queue, song, parts.songOf, side, narrow = false, { 0f }, Modifier) { _, _ -> }
+            MixingCovers(cover, parts.queue, song, parts.songOf, side, narrow = false, { if (melts) 1f else 0f }, Modifier.requiredHeight(full)) { _, _ -> }
             SkipShow(taps)
         }
         if (speaking.value > 0f) (parts.saying ?: last)?.let { DjStage(it, parts.saying != null, speaking, Modifier.fillMaxSize()) }
@@ -337,7 +348,7 @@ internal fun LyricsStage(parts: LookParts, modifier: Modifier, bar: Dp, tools: B
     CompositionLocalProvider(LocalContentColor provides Color.White) {
         val end = with(LocalDensity.current) { (room - bar).toPx() }
         LyricsPanel(parts.lyrics, parts.translation, parts.liveMs, parts.now.isPlaying, actions.seek, actions.lyrics, above = (room - bar) * 0.3f, bottomPx = { end }, Modifier.fillMaxSize())
-        if (tools) LyricTools(parts, Modifier.align(if (parts.left) Alignment.BottomStart else Alignment.BottomEnd).padding(bottom = (bar - 56.dp).coerceAtLeast(0.dp) / 2))
+        if (tools) LyricTools(parts, Modifier.align(Alignment.BottomEnd).padding(bottom = (bar - 56.dp).coerceAtLeast(0.dp) / 2))
         LanguageBloom(parts.translation, MaterialTheme.colorScheme.surfaceContainerHighest, actions.lyrics.downloadLanguages, actions.lyrics.dismissLanguages)
     }
 }
