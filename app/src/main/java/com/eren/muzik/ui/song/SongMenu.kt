@@ -34,6 +34,8 @@ class SongMenuActions(
     val mix: () -> Unit,
     val like: () -> Unit,
     val addToPlaylist: () -> Unit,
+    /** Başka sanatçılardaki yorumları. */
+    val covers: () -> Unit,
     val remove: () -> Unit,
     val download: () -> Unit,
     val openArtist: () -> Unit,
@@ -69,6 +71,7 @@ fun SongMenu(target: SongMenuTarget, details: PlayableSong?, downloading: Boolea
                     SheetLine(R.drawable.ic_queue_add, stringResource(R.string.swipe_queue), onClick = closing(actions.queue)),
                     SheetLine(R.drawable.ic_smart, stringResource(R.string.radio_from_song), onClick = closing(actions.mix)),
                     SheetLine(R.drawable.ic_playlist_add, stringResource(R.string.add_to_playlist), onClick = closing(actions.addToPlaylist)),
+                    SheetLine(R.drawable.ic_search, stringResource(R.string.covers_find), onClick = closing(actions.covers)),
                     if (!online) null
                     else SheetLine(R.drawable.ic_download, stringResource(if (downloading) R.string.song_downloading else R.string.download), !downloading, closing(actions.download)),
                     if (target.playlist == null) null else SheetLine(R.drawable.ic_remove, stringResource(R.string.remove_from_playlist), onClick = closing(actions.remove)),

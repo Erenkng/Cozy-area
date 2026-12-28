@@ -2,6 +2,8 @@ package com.eren.muzik.settings
 
 import com.eren.muzik.net.DataSaver
 import com.eren.muzik.haptics.BassTuning
+import com.eren.muzik.player.HearingProfile
+import com.eren.muzik.player.RoomTuning
 import com.eren.muzik.player.SceneTuning
 import com.eren.muzik.data.ShelfSort
 import com.eren.muzik.data.ListOrder
@@ -420,6 +422,13 @@ class SettingsStore(private val store: DataStore<Preferences>) : DjPrefs {
     val scene: Flow<SceneTuning> = read(SCENE, SceneTuning::restore)
     suspend fun setScene(value: SceneTuning) { store.edit { it[SCENE] = value.save() } }
 
+    val room: Flow<RoomTuning> = read(ROOM, RoomTuning::restore)
+    suspend fun setRoom(value: RoomTuning) { store.edit { it[ROOM] = value.save() } }
+
+    /** Kulak testinin sonucu; yedeğe girmez. */
+    val hearing: Flow<HearingProfile> = read(HEARING, HearingProfile::restore)
+    suspend fun setHearing(value: HearingProfile) { store.edit { if (value.tested) it[HEARING] = value.save() else it.remove(HEARING) } }
+
     /** Kümelerin dizilişi; her satır "anahtar=diziliş". */
     val listOrders: Flow<Map<String, ListOrder>> = read(LIST_ORDERS) { text ->
         text.orEmpty().lines().mapNotNull { line -> ListOrder.restore(line.substringAfterLast('='))?.let { line.substringBeforeLast('=') to it } }.toMap()
@@ -534,7 +543,7 @@ class SettingsStore(private val store: DataStore<Preferences>) : DjPrefs {
             "library_grid" to Boolean::class, "library_by_name" to Boolean::class, "complete_tags" to Boolean::class,
             "beat_percent_2" to Int::class, "translation_first" to Boolean::class, "translate_lyrics" to Boolean::class, "download_quality" to String::class, "download_wifi_only" to Boolean::class,
             "translation_model" to String::class, "left_handed" to Boolean::class, "find_lyrics" to Boolean::class, "lyric_line" to Boolean::class, "auto_update" to Boolean::class, "near_share" to Boolean::class,
-            "swipe_mini" to Boolean::class, "pull_player" to Boolean::class, "scene" to String::class, "shelf_sort" to String::class, "lyrics_files" to Boolean::class, "mix" to String::class, "level" to String::class, "treble" to Boolean::class, "dj_voice" to Boolean::class, "dj_taste" to String::class, "dj_rest" to Int::class, "dj_volume" to Int::class, "snow" to String::class, "seek_step" to Int::class, "winter" to String::class, "effects" to String::class, "dj_memory" to String::class, "sound" to String::class,
+            "swipe_mini" to Boolean::class, "pull_player" to Boolean::class, "scene" to String::class, "room" to String::class, "shelf_sort" to String::class, "lyrics_files" to Boolean::class, "mix" to String::class, "level" to String::class, "treble" to Boolean::class, "dj_voice" to Boolean::class, "dj_taste" to String::class, "dj_rest" to Int::class, "dj_volume" to Int::class, "snow" to String::class, "seek_step" to Int::class, "winter" to String::class, "effects" to String::class, "dj_memory" to String::class, "sound" to String::class,
         )
         val LYRICS_FILES = booleanPreferencesKey("lyrics_files")
         val OWN_SOURCES = stringPreferencesKey("own_sources")
@@ -561,6 +570,8 @@ class SettingsStore(private val store: DataStore<Preferences>) : DjPrefs {
         val NEAR_FRIENDS = booleanPreferencesKey("near_friends")
         val PULL_PLAYER = booleanPreferencesKey("pull_player")
         val SCENE = stringPreferencesKey("scene")
+        val ROOM = stringPreferencesKey("room")
+        val HEARING = stringPreferencesKey("hearing")
         val LIST_ORDERS = stringPreferencesKey("list_orders")
         val SHELF_SORT = stringPreferencesKey("shelf_sort")
         val SHELF_OWN = stringPreferencesKey("shelf_own")

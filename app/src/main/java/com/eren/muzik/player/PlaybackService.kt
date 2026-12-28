@@ -95,6 +95,7 @@ class PlaybackService : MediaLibraryService() {
     private val queue get() = container.playbackQueue
     private val equalizer = EqualizerProcessor()
     private val scene = SceneProcessor()
+    private val space = SpaceProcessor()
     private val level = LevelProcessor { sound -> scope.launch { keepHeard(sound) } }
     private val rate = RateProcessor()
     private val mix = MixProcessor(SystemClock::elapsedRealtime) { started ->
@@ -129,7 +130,7 @@ class PlaybackService : MediaLibraryService() {
         val renderers = object : DefaultRenderersFactory(this) {
             override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioOutputPlaybackParams: Boolean): AudioSink? =
                 DefaultAudioSink.Builder(context).setEnableFloatOutput(enableFloatOutput).setEnableAudioOutputPlaybackParameters(enableAudioOutputPlaybackParams)
-                    .setAudioProcessorChain(MixChain(mix, level, rate, mix, treble, equalizer, scene)).setAudioTrackBufferSizeProvider(buffers).build().let { BeatSink(SongSink(it, bounds), container.beatMeter, container.clock) }
+                    .setAudioProcessorChain(MixChain(mix, level, rate, mix, treble, equalizer, scene, space)).setAudioTrackBufferSizeProvider(buffers).build().let { BeatSink(SongSink(it, bounds), container.beatMeter, container.clock) }
 
             override fun buildAudioRenderers(
                 context: Context, extensionRendererMode: Int, mediaCodecSelector: MediaCodecSelector, enableDecoderFallback: Boolean,
@@ -163,6 +164,8 @@ class PlaybackService : MediaLibraryService() {
 
         scope.launch { container.settings.sound.collect { equalizer.tuning = it } }
         scope.launch { container.settings.scene.collect { scene.tuning = it } }
+        scope.launch { container.settings.room.collect { space.room = it } }
+        watchHearing()
         scope.launch { container.settings.treble.collect { treble.enabled = it } }
         container.mixAheadMs = { mix.aheadMs }
         container.playhead = { player.currentMediaItem?.mediaId?.toLongOrNull()?.let { Head(it, player.currentPosition, player.isPlaying, player.playbackParameters.speed) } }
@@ -505,6 +508,27 @@ class PlaybackService : MediaLibraryService() {
             field = value
             player.volume = sleepVolume * talkVolume * value
         }
+
+    /** Kulağa göre düzeltme yalnız kulaklıkta: hoparlörde iki kulak aynı sesi duyar. */
+    private fun watchHearing() = scope.launch {
+        val audio = getSystemService(AudioManager::class.java)
+        val moved = callbackFlow {
+            val callback = object : AudioDeviceCallback() {
+                override fun onAudioDevicesAdded(devices: Array<out AudioDeviceInfo>) { trySend(Unit) }
+                override fun onAudioDevicesRemoved(devices: Array<out AudioDeviceInfo>) { trySend(Unit) }
+            }
+            trySend(Unit)
+            audio.registerAudioDeviceCallback(callback, Handler(mainLooper))
+            awaitClose { audio.unregisterAudioDeviceCallback(callback) }
+        }
+        combine(container.settings.hearing, moved) { profile, _ -> profile }.collectLatest { profile ->
+            // Haber geldiğinde ses yeni aygıta daha geçmemiş olabilir.
+            for (wait in listOf(0L, 900L)) {
+                delay(wait)
+                space.hearing = if (profile.on && outlet(this@PlaybackService) != Outlet.PHONE) profile else HearingProfile()
+            }
+        }
+    }
 
     private val unplugged by lazy { Unplugged(container.clock::elapsedMs) }
 

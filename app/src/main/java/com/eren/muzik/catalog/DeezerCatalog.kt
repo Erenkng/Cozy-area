@@ -22,6 +22,9 @@ import java.io.IOException
 class DeezerCatalog(private val http: Http, private val base: String = "https://api.deezer.com") {
     suspend fun search(text: String, from: Int): CatalogPage = parsePage(get("search/track?q=${Http.encode(text)}&limit=$PAGE&index=$from"), from)
 
+    /** Tek sorguda verilen en çok şarkı. */
+    suspend fun many(text: String): List<CatalogTrack> = parsePage(get("search/track?q=${Http.encode(text)}&limit=100"), 0).tracks
+
     suspend fun artists(text: String): List<CatalogList> = Json.parse(get("search/artist?q=${Http.encode(text)}&limit=12")).objects("data")
         // Aynı adlı boş sayfalar ve benzetmeler elenir.
         .filter { (it.long("nb_fan") ?: 0) > 500 }

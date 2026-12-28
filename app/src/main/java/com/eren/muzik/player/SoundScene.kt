@@ -117,6 +117,45 @@ internal data class SceneRecipe(
     }
 }
 
+/** İkinci dereceden süzgeç: alçak geçiren, yüksek geçiren ya da tepe. */
+internal class Pole(rate: Int, hz: Double, q: Double, kind: Int, db: Double = 0.0) {
+    private val b0: Double
+    private val b1: Double
+    private val b2: Double
+    private val a1: Double
+    private val a2: Double
+    private var x1 = 0.0
+    private var x2 = 0.0
+
+    init {
+        val w = 2 * PI * hz.coerceAtMost(rate * 0.45) / rate
+        val c = cos(w)
+        val alpha = sin(w) / (2 * q)
+        val a = 10.0.pow(db / 40)
+        val a0 = if (kind == BUMP) 1 + alpha / a else 1 + alpha
+        when (kind) {
+            LOW_PASS -> { b0 = (1 - c) / 2 / a0; b1 = (1 - c) / a0; b2 = b0 }
+            HIGH_PASS -> { b0 = (1 + c) / 2 / a0; b1 = -(1 + c) / a0; b2 = b0 }
+            else -> { b0 = (1 + alpha * a) / a0; b1 = -2 * c / a0; b2 = (1 - alpha * a) / a0 }
+        }
+        a1 = -2 * c / a0
+        a2 = (if (kind == BUMP) 1 - alpha / a else 1 - alpha) / a0
+    }
+
+    fun pass(x: Double): Double {
+        val y = b0 * x + x1
+        x1 = b1 * x - a1 * y + x2
+        x2 = b2 * x - a2 * y
+        return y
+    }
+
+    companion object {
+        const val LOW_PASS = 0
+        const val HIGH_PASS = 1
+        const val BUMP = 2
+    }
+}
+
 /** Sahnenin çalan sese uygulanması, iki kanal, -1 ile 1 arası. */
 internal class SceneVoice(private val recipe: SceneRecipe, private val rate: Int, seed: Int = 1) {
     var left = 0.0
@@ -124,43 +163,11 @@ internal class SceneVoice(private val recipe: SceneRecipe, private val rate: Int
     var right = 0.0
         private set
 
-    private class Pole(rate: Int, hz: Double, q: Double, kind: Int, db: Double = 0.0) {
-        private val b0: Double
-        private val b1: Double
-        private val b2: Double
-        private val a1: Double
-        private val a2: Double
-        private var x1 = 0.0
-        private var x2 = 0.0
-
-        init {
-            val w = 2 * PI * hz.coerceAtMost(rate * 0.45) / rate
-            val c = cos(w)
-            val alpha = sin(w) / (2 * q)
-            val a = 10.0.pow(db / 40)
-            val a0 = if (kind == BUMP) 1 + alpha / a else 1 + alpha
-            when (kind) {
-                LOW_PASS -> { b0 = (1 - c) / 2 / a0; b1 = (1 - c) / a0; b2 = b0 }
-                HIGH_PASS -> { b0 = (1 + c) / 2 / a0; b1 = -(1 + c) / a0; b2 = b0 }
-                else -> { b0 = (1 + alpha * a) / a0; b1 = -2 * c / a0; b2 = (1 - alpha * a) / a0 }
-            }
-            a1 = -2 * c / a0
-            a2 = (if (kind == BUMP) 1 - alpha / a else 1 - alpha) / a0
-        }
-
-        fun pass(x: Double): Double {
-            val y = b0 * x + x1
-            x1 = b1 * x - a1 * y + x2
-            x2 = b2 * x - a2 * y
-            return y
-        }
-    }
-
     private fun poles(): List<Pole> = buildList {
-        if (recipe.low > 21) add(Pole(rate, recipe.low, 0.7, HIGH_PASS))
-        if (recipe.high < 19_500) add(Pole(rate, recipe.high, if (recipe.steep) 0.54 else 0.7, LOW_PASS))
-        if (recipe.high < 19_500 && recipe.steep) add(Pole(rate, recipe.high, 1.3, LOW_PASS))
-        if (abs(recipe.bumpDb) > 0.1) add(Pole(rate, recipe.bumpHz, 0.8, BUMP, recipe.bumpDb))
+        if (recipe.low > 21) add(Pole(rate, recipe.low, 0.7, Pole.HIGH_PASS))
+        if (recipe.high < 19_500) add(Pole(rate, recipe.high, if (recipe.steep) 0.54 else 0.7, Pole.LOW_PASS))
+        if (recipe.high < 19_500 && recipe.steep) add(Pole(rate, recipe.high, 1.3, Pole.LOW_PASS))
+        if (abs(recipe.bumpDb) > 0.1) add(Pole(rate, recipe.bumpHz, 0.8, Pole.BUMP, recipe.bumpDb))
     }
 
     private val leftPoles = poles().toTypedArray()
@@ -337,9 +344,6 @@ internal class SceneVoice(private val recipe: SceneRecipe, private val rate: Int
     }
 
     private companion object {
-        const val LOW_PASS = 0
-        const val HIGH_PASS = 1
-        const val BUMP = 2
         const val KNEE = 0.82
         const val ORBIT_SECONDS = 11.0
     }

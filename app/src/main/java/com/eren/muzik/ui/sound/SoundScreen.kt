@@ -3,6 +3,9 @@ package com.eren.muzik.ui.sound
 import com.eren.muzik.ui.components.PercentSlider
 import com.eren.muzik.ui.settings.Item
 import com.eren.muzik.haptics.BassTuning
+import com.eren.muzik.player.HearingProfile
+import com.eren.muzik.player.RoomPlace
+import com.eren.muzik.player.RoomTuning
 import com.eren.muzik.player.SceneTuning
 import com.eren.muzik.mix.MixMode
 import androidx.compose.material3.TextButton
@@ -88,6 +91,7 @@ class SoundViewModel(app: Application) : AndroidViewModel(app) {
 
     init {
         viewModelScope.launch { _tuning.value = container.settings.sound.first() }
+        viewModelScope.launch { container.settings.room.collect { if (savingRoom?.isActive != true) _room.value = it } }
     }
 
     fun set(tuning: SoundTuning) {
@@ -119,6 +123,26 @@ class SoundViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { container.settings.setScene(value) }
     }
 
+    // Parmak gezerken ses hemen, kayıt biraz sonra değişir.
+    private val _room = MutableStateFlow<RoomTuning?>(null)
+    val room: StateFlow<RoomTuning?> = _room
+    private var savingRoom: Job? = null
+    fun setRoom(value: RoomTuning) {
+        _room.value = value
+        if (savingRoom?.isActive == true) return
+        savingRoom = viewModelScope.launch {
+            do {
+                val now = _room.value ?: return@launch
+                container.settings.setRoom(now)
+                delay(70)
+            } while (_room.value != now)
+        }
+    }
+
+    val hearing: StateFlow<HearingProfile> = container.settings.hearing.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HearingProfile())
+    val playing: StateFlow<Boolean> = container.playing
+    fun togglePlay() = container.playerConnection.togglePlay()
+
     val treble: StateFlow<Boolean> = container.settings.treble.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
     val trebleFrom: StateFlow<Int?> = container.trebleFrom
     fun setTreble(on: Boolean) {
@@ -136,11 +160,17 @@ class SoundViewModel(app: Application) : AndroidViewModel(app) {
 /** Eşitleyici ve çalma hızı. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun SoundScreen(onBack: () -> Unit, /** Bas titreşiminin ayar sayfası. */ onBass: () -> Unit, viewModel: SoundViewModel = viewModel()) = PageColumn(stringResource(R.string.sound_title), onBack) {
+fun SoundScreen(onBack: () -> Unit, /** Bas titreşiminin ayar sayfası. */ onBass: () -> Unit, onRoom: () -> Unit, onHearing: () -> Unit, viewModel: SoundViewModel = viewModel()) = PageColumn(stringResource(R.string.sound_title), onBack) {
     val tuning = viewModel.tuning.collectAsStateWithLifecycle().value ?: return@PageColumn
     val speed by viewModel.speed.collectAsStateWithLifecycle()
     val haptics = rememberHaptics()
     Column(Modifier.padding(horizontal = 16.dp), Arrangement.spacedBy(18.dp)) {
+        val room by viewModel.room.collectAsStateWithLifecycle()
+        val hearing by viewModel.hearing.collectAsStateWithLifecycle()
+        Column(Modifier.clip(RoundedCornerShape(24.dp)), Arrangement.spacedBy(2.dp)) {
+            Item(stringResource(R.string.room_title), room?.place?.takeIf { it != RoomPlace.OFF }?.let { stringResource(R.string.room_now, stringResource(it.look.name)) } ?: stringResource(R.string.room_item), onRoom)
+            Item(stringResource(R.string.hearing_title), stringResource(if (hearing.on) R.string.hearing_on else if (hearing.tested) R.string.hearing_off else R.string.hearing_item), onHearing)
+        }
         val scene by viewModel.scene.collectAsStateWithLifecycle()
         Text(stringResource(R.string.scene_title), style = MaterialTheme.typography.titleMedium)
         SceneChoice(scene, viewModel::setScene)

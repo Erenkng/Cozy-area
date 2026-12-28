@@ -537,6 +537,7 @@ internal fun TabletPlayer(
                     line(if (sleepOn) R.drawable.ic_moon_filled else R.drawable.ic_moon, stringResource(R.string.sleep_timer), actions.openSleep),
                     line(R.drawable.ic_smart, stringResource(R.string.radio_from_song), actions.mix),
                     line(R.drawable.ic_playlist_add, stringResource(R.string.add_to_playlist), actions.addToPlaylist),
+                    line(R.drawable.ic_search, stringResource(R.string.covers_find), actions.covers),
                     line(R.drawable.ic_headphones, stringResource(R.string.open_artist), actions.openArtist),
                     line(R.drawable.ic_library, stringResource(R.string.open_album), actions.openAlbum),
                     line(R.drawable.ic_effect, stringResource(R.string.scene_title), actions.openScene),

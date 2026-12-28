@@ -85,6 +85,7 @@ import com.eren.muzik.artist.WebArtistSource
 import com.eren.muzik.artist.onlineFlow
 import com.eren.muzik.catalog.AppleCharts
 import com.eren.muzik.catalog.CatalogRepo
+import com.eren.muzik.catalog.CoverFinder
 import com.eren.muzik.catalog.DeezerCatalog
 import com.eren.muzik.core.Clock
 import com.eren.muzik.data.CollectionRepo
@@ -295,6 +296,7 @@ class AppContainer(private val context: Context) {
     /** Oynatıcının okuduğu yer. */
     @get:OptIn(UnstableApi::class)
     val playbackSources: PlaybackSources by lazy { PlaybackSources(context, { saving().quality((if (isMetered()) settings.mobileQuality else settings.wifiQuality).first()) }, { videoLocator.videoId(it) }, { videoLocator.known(it) }) { audioResolver } }
+    val coverFinder by lazy { CoverFinder(deezer, LrcLib(http)) }
     val lyricsRepo by lazy { LyricsRepo(database.lyricsDao(), LrcLib(http), clock) { settings.findLyrics.first() } }
     private val deezer = DeezerCatalog(http)
     val catalogRepo by lazy { CatalogRepo(deezer, AppleCharts(http), database.youTubeDao(), clock) }

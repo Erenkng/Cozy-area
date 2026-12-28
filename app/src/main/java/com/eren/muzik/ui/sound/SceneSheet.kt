@@ -44,6 +44,7 @@ import com.eren.muzik.player.SoundScene
 import com.eren.muzik.ui.components.PercentSlider
 import com.eren.muzik.ui.components.SongSheet
 import com.eren.muzik.ui.gesture.rememberHaptics
+import com.eren.muzik.ui.settings.Item
 import com.eren.muzik.ui.motion.Motion
 import com.eren.muzik.ui.theme.BrandInk
 import kotlin.math.PI
@@ -78,10 +79,11 @@ private val SoundScene.note
 
 /** Ses efektleri: dokunulan hemen duyulur, panel açık kalır ki denenebilsin. */
 @Composable
-internal fun SceneSheet(tuning: SceneTuning, onChange: (SceneTuning) -> Unit, onDismiss: () -> Unit) = SongSheet(onDismiss) {
+internal fun SceneSheet(tuning: SceneTuning, onChange: (SceneTuning) -> Unit, onRoom: () -> Unit, onDismiss: () -> Unit) = SongSheet(onDismiss) {
     Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(16.dp, 0.dp, 16.dp, 16.dp), Arrangement.spacedBy(14.dp)) {
         Text(stringResource(R.string.scene_title), Modifier.padding(6.dp, 0.dp), style = MaterialTheme.typography.titleMedium)
         SceneChoice(tuning, onChange)
+        Column(Modifier.clip(RoundedCornerShape(24.dp))) { Item(stringResource(R.string.room_title), stringResource(R.string.room_item), onRoom) }
     }
 }
 

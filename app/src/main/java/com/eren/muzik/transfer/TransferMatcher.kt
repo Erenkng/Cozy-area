@@ -40,5 +40,8 @@ object TransferMatcher {
 
     fun key(title: String, artist: String): String = TextKey.norm(base(title)) + "|" + names(artist).firstOrNull().orEmpty()
 
+    /** Aynı kişi mi: ortak çalışmalarda biri tutsa yeter. */
+    fun sameArtist(a: String, b: String): Boolean = names(b).let { other -> names(a).any { it in other } }
+
     private fun names(artist: String): List<String> = artist.split(SPLIT).map(TextKey::norm).filter { it.isNotEmpty() }
 }

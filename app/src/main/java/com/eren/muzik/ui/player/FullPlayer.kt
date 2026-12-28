@@ -165,6 +165,8 @@ data class PlayerActions(
     val openDj: () -> Unit,
     val openArtist: () -> Unit,
     val openAlbum: () -> Unit,
+    /** Başka sanatçılardaki yorumları. */
+    val covers: () -> Unit,
     val neverPlay: () -> Unit,
 
     /** Yalnız çevrimiçi şarkıda. */
@@ -427,6 +429,7 @@ fun FullPlayer(
                                 MenuLine(R.drawable.ic_volume, stringResource(R.string.sound_title)) { growing.close(); actions.openSound() },
                                 MenuLine(R.drawable.ic_quality, stringResource(R.string.file_info)) { growing.open(Growing.QUALITY) },
                                 MenuLine(R.drawable.ic_playlist_add, stringResource(R.string.add_to_playlist)) { growing.close(); actions.addToPlaylist() },
+                                MenuLine(R.drawable.ic_search, stringResource(R.string.covers_find)) { growing.close(); actions.covers() },
                                 MenuLine(R.drawable.ic_headphones, stringResource(R.string.open_artist)) { growing.close(); actions.openArtist() },
                                 MenuLine(R.drawable.ic_library, stringResource(R.string.open_album)) { growing.close(); actions.openAlbum() },
                                 MenuLine(R.drawable.ic_remove, stringResource(if (song.neverPlay) R.string.allow_play else R.string.never_play)) { growing.close(); actions.neverPlay() },

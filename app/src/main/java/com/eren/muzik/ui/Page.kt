@@ -25,6 +25,20 @@ sealed interface Page {
         override fun save() = "m:$id"
     }
 
+    /** Şarkının başka sanatçılardaki yorumları. */
+    data class Covers(val title: String, val artist: String?) : Page {
+        override fun save() = "k:$title\u001F${artist.orEmpty()}"
+    }
+
+    /** Oda taklidi. */
+    data object Room : Page {
+        override fun save() = "room"
+    }
+
+    data object Hearing : Page {
+        override fun save() = "hearing"
+    }
+
     /** Kullanıcının indirme kaynakları. */
     data object Sources : Page {
         override fun save() = "sources"
@@ -130,7 +144,10 @@ sealed interface Page {
             text.startsWith("m:") -> Mix(text.drop(2))
             text.startsWith("t:") -> Transfer(text.drop(2))
             text.startsWith("x:") -> text.drop(2).split(',').mapNotNull(String::toLongOrNull).let { if (it.size == 3) MixEdit(it[0], it[1], it[2]) else Settings }
+            text.startsWith("k:") -> text.drop(2).split('\u001F').let { Covers(it[0], it.getOrNull(1)?.ifEmpty { null }) }
             text == "n:" -> Share
+            text == "room" -> Room
+            text == "hearing" -> Hearing
             text.startsWith("s:") -> SettingsPart.entries.find { it.name == text.drop(2) }?.let(::Setting) ?: Settings
             text == "dj" -> Dj
             text == "map" -> Map
