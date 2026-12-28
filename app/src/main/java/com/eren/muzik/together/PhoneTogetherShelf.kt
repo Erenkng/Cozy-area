@@ -1,5 +1,12 @@
 package com.eren.muzik.together
 
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
+import android.graphics.BitmapFactory
+import android.graphics.Bitmap
+import java.io.ByteArrayOutputStream
+import java.io.File
+import com.eren.muzik.share.NextSong
 import com.eren.muzik.data.LibraryRepo
 import com.eren.muzik.data.PlayableSong
 import com.eren.muzik.share.ShareFile
@@ -13,7 +20,7 @@ import java.io.InputStream
 import kotlin.math.abs
 
 /** Telefondaki dosyalar; çevrimiçi şarkının tamamı önbellekteyse o da dosya gibi gönderilir. */
-class PhoneTogetherShelf(private val library: LibraryRepo, private val share: ShareLibrary, private val saved: () -> SavedAudio) : TogetherShelf {
+class PhoneTogetherShelf(private val library: LibraryRepo, private val share: ShareLibrary, private val saved: () -> SavedAudio, /** Şarkının küçük kapağı. */ private val art: (coverKey: String) -> File) : TogetherShelf {
     override suspend fun song(id: Long): Pair<ShareSong, ShareFile?>? {
         val song = library.playable(listOf(id)).firstOrNull() ?: return null
         val described = share.offer(listOf(ShareChoice(song.title, listOf(id)))).first.songs.firstOrNull()
@@ -41,6 +48,16 @@ class PhoneTogetherShelf(private val library: LibraryRepo, private val share: Sh
     }
 
     override suspend fun free(): Long = share.free()
+
+    override suspend fun brief(ids: List<Long>): Map<Long, NextSong> = withContext(Dispatchers.IO) {
+        library.playable(ids).associate { song -> song.id to NextSong(song.title, song.artist, song.durationMs, guest = false, song.coverKey?.takeIf { it.isNotEmpty() }?.let { tiny(art(it)) }) }
+    }
+
+    /** Sırada 46 dp görünür; bütün sıra birkaç on kilobayt tutsun. */
+    private fun tiny(file: File): ByteArray? {
+        val image = BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inSampleSize = 2 }) ?: return null
+        return ByteArrayOutputStream().also { image.compress(Bitmap.CompressFormat.JPEG, 78, it) }.toByteArray().takeIf { it.size <= NextSong.MOST_ART }
+    }
 
     override suspend fun mine(song: ShareSong): String? {
         if (song.size <= 0 || song.onlineKey != null) return null
