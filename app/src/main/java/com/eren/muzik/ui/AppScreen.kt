@@ -1,5 +1,10 @@
 package com.eren.muzik.ui
 
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.EnterTransition
+import com.eren.muzik.ui.motion.segment
+import com.eren.muzik.ui.tablet.HingeLight
 import com.eren.muzik.ui.gesture.Haptics
 import com.eren.muzik.player.PlayerConnection
 import com.eren.muzik.data.ShuffleMode
@@ -997,14 +1002,16 @@ fun AppScreen(
             val mainNow by rememberUpdatedState(main)
             val page = remember { movableContentOf { mainNow() } }
             val spreads = tablet != null && lyricsOpen && now.song != null
-            val spread = animateFloatAsState(if (spreads) 1f else 0f, Motion.colorFlow(), label = "yayılma")
+            val spread = animateFloatAsState(if (spreads) 1f else 0f, if (Motion.enabled) tween(if (tablet == TabletShape.TABLETOP) 1_100 else 720, easing = LinearEasing) else snap(), label = "yayılma")
+            // Telefon masaya konarken oynatıcı zaten yayılmışsa duruşun geçişiyle kalkar.
+            val turn = { if (tablet == TabletShape.TABLETOP) minOf(spread.value, unfold.amount.value) else spread.value }
             val view = StageView.shown(stageView, tablet)
             val showView = { next: StageView -> haptics.click(); stageView = next }
             val closeStage = { haptics.click(); lyricsOpen = false }
             if (tablet == null) Box(Modifier.fillMaxSize().closing(unfold, leftHanded)) { page() } else TabletFrame(
                 tablet, leftHanded, unfold, { spread.value }, spreads,
                 ground = { now.song?.let { StageGround(it, now.isPlaying, player.beatMeter, beatPercent) } },
-                desk = { now.song?.let { DeskPlayer(it, now, queueState.currentIndex, view, lyrics, translation, beatPercent, { position }, { connection.positionMs }, haptics, playerActions(it), showView, closeStage) } },
+                desk = { now.song?.let { DeskPlayer(it, now, queueState.currentIndex, view, lyrics, translation, beatPercent, { position }, { connection.positionMs }, haptics, playerActions(it), turn, showView, closeStage) } },
                 touched = { fold.side = it },
                 tabs = { wide -> CompositionLocalProvider(LocalTabletShape provides tablet) { ThumbTabs(tab, accent(), if (lyricsOpen) ({ lyricsOpen = false }) else if (pages.isNotEmpty()) ::goBack else null, wide, Page.Settings.save() in stacks[tab], ::settings, onDj, djOn, ::select) } },
                 player = { place ->
@@ -1013,15 +1020,16 @@ fun AppScreen(
                     TabletPlayer(song, now, queueState, player::song, { position }, { connection.positionMs }, leftHanded, view.takeIf { spreads }, { spread.value }, sleepPlan != null, rememberSleepMinutes(player.sleepTimer, sleepPlan), sleepPlan == SleepPlan.EndOfSong, deck, haptics, saying, song?.let(::playerActions), (lyrics to translation).takeIf { showLyricLine }, unfold, place)
                 },
             ) {
-                Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - spread.value }.drawWithContent { if (spread.value < 1f) drawContent() }) { page() }
-                AnimatedVisibility(spreads, enter = fadeIn(Motion.colorFlow()), exit = fadeOut(Motion.colorFlow())) {
+                Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - segment(spread.value, 0f, 0.4f) }.drawWithContent { if (spread.value < 0.4f) drawContent() }) { page() }
+                AnimatedVisibility(spreads, enter = EnterTransition.None, exit = fadeOut(tween(if (Motion.enabled) 720 else 0, easing = LinearEasing))) {
                     now.song?.let { song ->
                         PlayerStage(
-                            view, tablet, song, now.isPlaying, lyrics, translation, { connection.positionMs }, beatPercent, leftHanded, saying, showLyricLine, playerActions(song), unfold, showView, closeStage,
+                            view, tablet, song, now.isPlaying, lyrics, translation, { connection.positionMs }, beatPercent, leftHanded, saying, showLyricLine, playerActions(song), unfold, turn, showView, closeStage,
                         ) { place -> AppQueue(player, connection, now, listName, playContext == DJ, haptics, ::saveQueue, place, onDismiss = null) }
                     }
                 }
             }
+            if (tablet == TabletShape.BOOK && unfold.fromPhone || tablet == TabletShape.TABLETOP) HingeLight(unfold, tablet == TabletShape.TABLETOP, accent())
             FlyingRecord(unfold, now.song)
         }
         val spotifyAnswer by library.spotifyAnswer.collectAsStateWithLifecycle()

@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.tablet
 
+import com.eren.muzik.ui.motion.segment
 import androidx.compose.ui.layout.onSizeChanged
 import android.content.pm.PackageManager
 import com.eren.muzik.ui.player.skipTaps
@@ -230,7 +231,7 @@ private fun rememberBook(): Boolean = mediaQuery { windowPosture.folds.any { it.
 @Composable
 internal fun TabletFrame(shape: TabletShape, left: Boolean, unfold: Unfold, /** Oynatıcı bütün ekrana ne kadar yayıldı, 0-1; çizerken okunur. */ spread: () -> Float, isSpread: Boolean, /** İki yarının arkasındaki tek zemin. */ ground: @Composable () -> Unit,
     /** Masada, yayılmışken alt yarı. */ desk: @Composable () -> Unit, touched: (Fold.Side) -> Unit, tabs: @Composable (wide: Boolean) -> Unit, player: @Composable (Modifier) -> Unit, content: @Composable () -> Unit) {
-    Box(Modifier.fillMaxSize().graphicsLayer { alpha = spread() }.drawWithContent { if (spread() > 0f) drawContent() }) { if (isSpread || spread() > 0f) ground() }
+    Box(Modifier.fillMaxSize().pours(spread) { unfold.placed }) { if (isSpread || spread() > 0f) ground() }
     when (shape) {
         TabletShape.WIDE -> Row(Modifier.fillMaxSize().touches(touched)) {
             val side = @Composable { Box(Modifier.width(TabsWidth).fillMaxHeight().landingTabs(unfold), Alignment.BottomCenter) { tabs(false) } }
@@ -245,7 +246,7 @@ internal fun TabletFrame(shape: TabletShape, left: Boolean, unfold: Unfold, /** 
         ) {
             val now = @Composable { player(Modifier.weight(1f).padding(Gap, topInset(), Gap, Gap + bottomInset()).fillMaxHeight()) }
             if (left) now()
-            Box(Modifier.weight(1f).fillMaxHeight().settling(unfold, if (left) -1 else 1).clipToBounds()) {
+            Box(Modifier.weight(1f).fillMaxHeight().swings(if (left) Hinge.LEFT else Hinge.RIGHT) { if (unfold.fromPhone) segment(unfold.amount.value, 0.04f, 0.72f) else 1f }.clipToBounds()) {
                 content()
                 // İçerik yüzen sekmelerin altında keskin bitmez, zemine karışır.
                 Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(wideTabsHeight() + 28.dp).graphicsLayer { alpha = 1f - spread() }.background(Brush.verticalGradient(0f to Color.Transparent, 0.75f to MaterialTheme.colorScheme.background)))

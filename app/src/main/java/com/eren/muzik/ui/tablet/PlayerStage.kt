@@ -1,5 +1,12 @@
 package com.eren.muzik.ui.tablet
 
+import com.eren.muzik.ui.motion.segment
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.Canvas
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
+import androidx.compose.runtime.SideEffect
 import com.eren.muzik.ui.theme.ReadableColor
 import com.eren.muzik.player.BeatMeter
 import com.eren.muzik.ui.player.rememberBeatFlow
@@ -51,8 +58,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -117,12 +122,16 @@ internal fun PlayerStage(
     lyricLine: Boolean,
     actions: PlayerActions,
     unfold: Unfold,
+    /** Ne kadar açıldı; çizerken okunur. */
+    turn: () -> Float,
     onView: (StageView) -> Unit,
     onClose: () -> Unit,
     queue: @Composable (Modifier) -> Unit,
 ) = BoxWithConstraints(
     // Altında kalan sayfaya dokunulmasın.
-    Modifier.fillMaxSize().pointerInput(Unit) {}.padding(top = topInset()),
+    Modifier.fillMaxSize().pointerInput(Unit) {}
+        // Plak kapağının iç yüzü gibi menteşeden açılır; masada üst yarı ayağa kalkar.
+        .swings(if (shape == TabletShape.TABLETOP || shape == TabletShape.PORTRAIT) Hinge.BOTTOM else if (left) Hinge.LEFT else Hinge.RIGHT, turn).padding(top = topInset()),
 ) {
     val desk = shape == TabletShape.TABLETOP
     val bar = if (desk) 0.dp else StageBar + Gap * 2 + if (shape == TabletShape.PORTRAIT) 0.dp else bottomInset()
@@ -130,7 +139,7 @@ internal fun PlayerStage(
     CompositionLocalProvider(LocalContentColor provides Color.White) {
         Crossfade(view, Modifier.fillMaxSize(), Motion.fade(), label = "sahne") { now ->
             when (now) {
-                StageView.COVER -> StageCover(song, isPlaying, lyrics, translation, liveMs, saying, lyricLine, actions, unfold)
+                StageView.COVER -> StageCover(song, isPlaying, lyrics, translation, liveMs, saying, lyricLine, actions, unfold, turn)
                 StageView.LYRICS -> Box(Modifier.fillMaxSize()) {
                     val end = with(LocalDensity.current) { (room - bar).toPx() }
                     LyricsPanel(
@@ -160,6 +169,7 @@ internal fun PlayerStage(
 @Composable
 private fun StageCover(
     song: PlayableSong, isPlaying: Boolean, lyrics: LyricsView, translation: TranslationView, liveMs: () -> Long, saying: DjSaying?, lyricLine: Boolean, actions: PlayerActions, unfold: Unfold,
+    turn: () -> Float,
 ) = BoxWithConstraints(Modifier.fillMaxSize().padding(24.dp, Gap, 24.dp, 20.dp)) {
     val speaking = animateFloatAsState(if (saying != null) 1f else 0f, Motion.colorFlow(), label = "dj")
     var last by remember { mutableStateOf(saying) }
@@ -167,15 +177,39 @@ private fun StageCover(
     val sings = lyricLine && lyrics.saved?.lyrics != null
     val aside = sings && maxWidth >= maxHeight * 1.7f
     val side = minOf(if (sings && !aside) maxHeight - LineHigh else maxHeight, maxWidth).coerceAtLeast(96.dp)
-    val density = LocalDensity.current
+    // Yarı daha dönerken ölçülen yer yanlış olurdu; uçan plak hesaplanan yere iner.
+    val top = topInset() + Gap
+    val center = if (aside) DpOffset(24.dp + side / 2, top + maxHeight / 2) else DpOffset(24.dp + maxWidth / 2, top + (maxHeight - side - if (sings) LineHigh else 0.dp) / 2 + side / 2)
+    SideEffect { unfold.inPanel = null; unfold.placed = CoverSpot(center, side) }
+    val out by animateFloatAsState(if (isPlaying) 1f else 0f, if (Motion.enabled) spring(dampingRatio = 0.72f, stiffness = 60f) else snap(), label = "plak")
+    // Kapak yerleşince plak çıkar.
+    val peek = { out * segment(turn(), 0.72f, 1f) }
+    val spin = rememberCoverClock(isPlaying)
+    val ink = song.coverColor?.let { Color(ReadableColor.ambient(it)) } ?: Color(0xFF26262B)
     val cover = @Composable {
         val covers = LocalCovers.current
-        AnimatedContent(
-            song, Modifier.size(side).onGloballyPositioned {
-                val at = it.positionInRoot()
-                unfold.inPanel = null
-                unfold.placed = with(density) { CoverSpot(DpOffset(at.x.toDp() + side / 2, at.y.toDp() + side / 2), side) }
+        Box(
+            Modifier.graphicsLayer {
+                // Plak yana çıkınca ikisi birlikte ortada kalsın.
+                if (!aside) translationX = -side.toPx() * PEEK / 2 * peek()
+                // Uçan plak inene kadar kapak görünmez.
+                if (unfold.from != null && unfold.running) alpha = segment(unfold.amount.value, 0.66f, 0.86f)
             },
+        ) {
+        Box(Modifier.size(side).graphicsLayer { translationX = side.toPx() * PEEK * peek() }.padding(side * 0.03f)) {
+            Canvas(Modifier.fillMaxSize()) {
+                val radius = size.minDimension / 2
+                drawCircle(Color(0xFF0B0B0D), radius)
+                for (i in 0..9) drawCircle(Color.White.copy(alpha = if (i % 3 == 0) 0.10f else 0.05f), radius * (0.46f + i * 0.055f), style = Stroke(1.dp.toPx()))
+                // Işık plağın üstünde durur, plak altında döner.
+                drawCircle(Brush.sweepGradient(0f to Color.Transparent, 0.10f to Color.White.copy(alpha = 0.16f), 0.2f to Color.Transparent, 0.5f to Color.Transparent, 0.6f to Color.White.copy(alpha = 0.16f), 0.7f to Color.Transparent, 1f to Color.Transparent), radius)
+                drawCircle(ink, radius * 0.4f)
+            }
+            Cover(song.coverKey, song.coverColor, Modifier.align(Alignment.Center).size(side * 0.36f).graphicsLayer { rotationZ = spin.value * 72f % 360f }, shape = CircleShape)
+            Box(Modifier.align(Alignment.Center).size(8.dp).background(Color(0xFF0B0B0D), CircleShape))
+        }
+        AnimatedContent(
+            song, Modifier.size(side),
             contentKey = { it.coverKey ?: it.id },
             transitionSpec = { (fadeIn(Motion.colorFlow()) + scaleIn(Motion.colorFlow(), 0.94f)) togetherWith (fadeOut(Motion.colorFlow()) + scaleOut(Motion.colorFlow(), 1.04f)) }, label = "kapak",
         ) { shown ->
@@ -184,10 +218,11 @@ private fun StageCover(
                 shown.coverKey?.let { AsyncImage(covers.large(it), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
             }
         }
+        }
     }
     val line = @Composable { place: Modifier -> LiveLyric(lyrics, translation, liveMs, isPlaying, actions.toggleLyrics, place, big = aside, place = if (aside) Alignment.CenterStart else Alignment.TopStart) }
     Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - speaking.value }, Alignment.Center) {
-        if (aside) Row(Modifier.fillMaxSize(), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) { cover(); line(Modifier.weight(1f).height(minOf(side, 220.dp))) }
+        if (aside) Row(Modifier.fillMaxSize(), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) { cover(); line(Modifier.graphicsLayer { translationX = side.toPx() * PEEK * peek() }.padding(end = side * PEEK).weight(1f).height(minOf(side, 220.dp))) }
         else Column(horizontalAlignment = Alignment.CenterHorizontally) { cover(); if (sings) line(Modifier.width(side + 40.dp).height(LineHigh)) }
     }
     if (speaking.value > 0f) (saying ?: last)?.let { DjStage(it, saying != null, speaking, Modifier.fillMaxSize()) }
@@ -207,6 +242,7 @@ internal fun DeskPlayer(
     liveMs: () -> Long,
     haptics: Haptics,
     actions: PlayerActions,
+    turn: () -> Float,
     onView: (StageView) -> Unit,
     onClose: () -> Unit,
 ) = BoxWithConstraints(Modifier.fillMaxSize().padding(24.dp, 16.dp, 24.dp, Gap + bottomInset())) {
@@ -216,20 +252,21 @@ internal fun DeskPlayer(
     val beside = play * 0.8f
     CompositionLocalProvider(LocalContentColor provides Color.White) {
         Column(Modifier.align(Alignment.Center).widthIn(max = 720.dp).fillMaxSize(), Arrangement.SpaceBetween, Alignment.CenterHorizontally) {
-            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().dropsIn(turn, 0.18f, 0.6f), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
                 SongTitle(song, now, index, actions.openArtist, Modifier.weight(1f))
                 LikeButton(song.id, song.liked, Color.White, onClick = { haptics.confirm(); actions.like() }, modifier = Modifier.size(56.dp))
             }
-            ProgressLine(positionMs, song.durationMs, Color.White, actions.seek, Modifier.fillMaxWidth())
+            ProgressLine(positionMs, song.durationMs, Color.White, actions.seek, Modifier.fillMaxWidth().dropsIn(turn, 0.28f, 0.7f))
+            // Düğmeler ortadan kenarlara doğru sırayla gelir.
             Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                Toggle(R.drawable.ic_shuffle, if (now.shuffle) R.string.shuffle_on else R.string.shuffle_off, now.shuffle, click(actions.shuffle))
-                IconAction(R.drawable.ic_previous, stringResource(R.string.previous), click(actions.previous), size = beside, iconSize = beside * 0.66f)
-                PlayButton(now.isPlaying, Color.Transparent, Color.White, play, click(actions.toggle), connecting = now.connecting)
-                IconAction(R.drawable.ic_next, stringResource(R.string.next), click(actions.next), size = beside, iconSize = beside * 0.66f)
+                Box(Modifier.dropsIn(turn, 0.58f, 0.96f)) { Toggle(R.drawable.ic_shuffle, if (now.shuffle) R.string.shuffle_on else R.string.shuffle_off, now.shuffle, click(actions.shuffle)) }
+                Box(Modifier.dropsIn(turn, 0.48f, 0.88f)) { IconAction(R.drawable.ic_previous, stringResource(R.string.previous), click(actions.previous), size = beside, iconSize = beside * 0.66f) }
+                Box(Modifier.dropsIn(turn, 0.38f, 0.8f)) { PlayButton(now.isPlaying, Color.Transparent, Color.White, play, click(actions.toggle), connecting = now.connecting) }
+                Box(Modifier.dropsIn(turn, 0.48f, 0.88f)) { IconAction(R.drawable.ic_next, stringResource(R.string.next), click(actions.next), size = beside, iconSize = beside * 0.66f) }
                 val repeat = when (now.repeat) { RepeatMode.OFF -> R.string.repeat_off; RepeatMode.ALL -> R.string.repeat_all; RepeatMode.ONE -> R.string.repeat_one }
-                Toggle(if (now.repeat == RepeatMode.ONE) R.drawable.ic_repeat_one else R.drawable.ic_repeat, repeat, now.repeat != RepeatMode.OFF, click(actions.repeat))
+                Box(Modifier.dropsIn(turn, 0.58f, 0.96f)) { Toggle(if (now.repeat == RepeatMode.ONE) R.drawable.ic_repeat_one else R.drawable.ic_repeat, repeat, now.repeat != RepeatMode.OFF, click(actions.repeat)) }
             }
-            Row(Modifier.fillMaxWidth().height(StageBar), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().height(StageBar).dropsIn(turn, 0.62f, 1f), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) { CloseStage(onClose) }
                 StageTabs(StageView.entries, view, onView)
                 Box(Modifier.weight(1f), Alignment.CenterEnd) { LyricTools(view, lyrics, translation, beatPercent, liveMs, actions) }
@@ -276,6 +313,8 @@ internal fun StageGround(song: PlayableSong, isPlaying: Boolean, beat: BeatMeter
     LiquidGround(rememberMeshColors(song.coverKey, song.coverColor, exact = true, atOnce = true), song.id, rememberCoverClock(isPlaying), rememberBeatFlow(beat, beatPercent, isPlaying)) { 1f }
 }
 
+/** Plağın kapağından çıkan payı. */
+private const val PEEK = 0.38f
 private val StageBar = 56.dp
 private val StageCorner = RoundedCornerShape(28.dp)
 

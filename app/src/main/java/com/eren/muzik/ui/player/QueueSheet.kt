@@ -109,7 +109,7 @@ internal fun ColumnScope.QueueBody(
     onSave: () -> Unit,
     /** Çalan şarkının kalanı. */
     leftMs: Long = 0,
-    list: Modifier,
+    modifier: Modifier,
     compact: Boolean = false,
     onStill: (Boolean) -> Unit,
 ) {
@@ -145,7 +145,7 @@ internal fun ColumnScope.QueueBody(
             Text(stringResource(R.string.queue_save), Modifier.padding(start = 10.dp))
         }
     }
-    LazyColumn(Modifier.fillMaxWidth().then(list), reorder.list, userScrollEnabled = !still) {
+    LazyColumn(modifier.fillMaxWidth(), reorder.list, userScrollEnabled = !still) {
         val current = queue.current
         if (current != null) {
             heading("now") { stringResource(R.string.queue_now) }
