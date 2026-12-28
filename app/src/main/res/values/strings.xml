@@ -736,6 +736,10 @@
     <string name="fact_format">Biçim</string>
     <string name="fact_played">Çalınma</string>
     <string name="fact_times">%1$d kez</string>
+    <string name="column_title">Ad</string>
+    <string name="column_artist">Sanatçı</string>
+    <string name="column_album">Albüm</string>
+    <string name="column_time">Süre</string>
     <string name="look_title">Büyük ekran düzeni</string>
     <string name="look_pages">Yan yana sayfalar</string>
     <string name="look_pages_note">Geldiğin sayfa da açtığın sayfa da önünde. Çalan şarkı kenarda bekler.</string>

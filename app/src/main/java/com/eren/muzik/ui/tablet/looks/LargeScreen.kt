@@ -13,6 +13,8 @@ internal fun LargeScreen(look: LargeLook, parts: LookParts, dj: (@Composable (Mo
     if (parts.shape == TabletShape.TABLETOP) return Desk(parts, dj)
     when (look) {
         LargeLook.PAGES -> PagesLook(parts)
+        LargeLook.SLEEVE -> SleeveLook(parts)
+        LargeLook.ROW -> RowLook(parts)
         else -> PagesLook(parts)
     }
 }
@@ -20,5 +22,8 @@ internal fun LargeScreen(look: LargeLook, parts: LookParts, dj: (@Composable (Mo
 /** Sayfanın altında düzenin örttüğü yer; listeler bu kadar boşlukla biter. */
 internal val LargeLook.bottomSpace: Dp get() = when (this) {
     LargeLook.PAGES -> 8.dp
+    // Sayfa kapağın üstünde biter; geniş tablette sekmelerin altında kalır.
+    LargeLook.SLEEVE -> 90.dp
+    LargeLook.ROW -> 16.dp
     else -> 8.dp
 }

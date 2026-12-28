@@ -228,7 +228,7 @@ private fun PlayerSheet(parts: LookParts, wide: Dp, high: Dp, fromFull: Boolean,
         ) { LookCover(parts, cover, side, melts = true) }
         Box(Modifier.fillMaxSize().shown(words)) {
             Row(Modifier.align(Alignment.BottomStart).padding(start = 20.dp, end = 8.dp, bottom = 284.dp - 24.dp + bottom).fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
-                Names(parts, MaterialTheme.typography.headlineMedium, MaterialTheme.typography.bodyLarge, Modifier.weight(1f).from(4.dp))
+                Names(parts, lookTitle(), MaterialTheme.typography.bodyLarge, Modifier.weight(1f).from(4.dp))
                 Box(Modifier.from(33.dp)) { LikeKey(parts) }
             }
             ProgressLine(parts.positionMs, song.durationMs, Color.White, actions.seek, Modifier.align(Alignment.BottomCenter).padding(bottom = 206.dp - 12.dp + bottom).fillMaxWidth().padding(horizontal = 20.dp).from(4.dp))
@@ -279,7 +279,7 @@ private fun EdgeKeys(parts: LookParts, high: Dp, alpha: () -> Float, morph: (() 
     key(276.dp, false) { LikeKey(parts) }
     key(220.dp, false) { IconAction(R.drawable.ic_previous, stringResource(R.string.previous), parts.click(actions.previous), tint = Color.White) }
     key(164.dp, true) { IconAction(R.drawable.ic_next, stringResource(R.string.next), parts.click(actions.next), tint = Color.White) }
-    key(108.dp, true) { PlayButton(parts.now.isPlaying, Color.Transparent, Color.White, 48.dp, parts.click(actions.toggle), connecting = parts.now.connecting) }
+    key(108.dp, true) { PlayButton(parts.now.isPlaying, Color.White, Color.Black, 38.dp, parts.click(actions.toggle), connecting = parts.now.connecting) }
     key(52.dp, false) { IconAction(R.drawable.ic_back, stringResource(R.string.now_playing), parts.click { parts.listen(true) }, tint = Color.White) }
 }
 

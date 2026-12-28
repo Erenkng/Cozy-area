@@ -972,7 +972,8 @@ fun AppScreen(
                     } else Spacer(Modifier.height(look.bottomSpace + bottomInset()))
                 }
                 // Çubukların önünde: arkalarındaki bulanıklık yukarı taşar, altta kalan bildirimin yarısını örtüyordu.
-                Box(Modifier.fillMaxSize().padding(bottom = bottomSpace)) {
+                // Yan yana sayfalarda bildirim kıvrımın üstüne gelmez, açık sayfada durur.
+                Box(Modifier.fillMaxSize().padding(start = strip?.page ?: 0.dp, bottom = bottomSpace)) {
                     Column(Modifier.align(Alignment.BottomCenter), horizontalAlignment = Alignment.CenterHorizontally) {
                         AnimatedVisibility(
                             together != null && pages.lastOrNull() != Page.Together.save(), Modifier.padding(bottom = 8.dp),
@@ -1042,7 +1043,7 @@ fun AppScreen(
                     sleepPlan != null, rememberSleepMinutes(player.sleepTimer, sleepPlan), sleepPlan == SleepPlan.EndOfSong, haptics, tab, Page.Settings.save() in stacks[tab], djOn,
                     listening = playerOpen && now.song != null, listen = { playerOpen = it; if (!it) lyricsOpen = false },
                     view = StageView.shown(stageView, tablet).takeIf { lyricsOpen && now.song != null }, show = { view -> showStage(view) },
-                    onTab = ::select, onDj, onSettings = ::settings, onBack = if (pages.isNotEmpty()) ::goBack else null, opening, page, touchedBehind = { behindTouched = it },
+                    onTab = ::select, onDj, onSettings = ::settings, onBack = if (pages.isNotEmpty()) ::goBack else null, opening, page, touchedBehind = { behindTouched = it }, listName = listName, jump = { haptics.click(); connection.jumpTo(it) },
                 ) { place -> AppQueue(player, connection, now, listName, playContext == DJ, haptics, ::saveQueue, place, onDismiss = null) }
                 Box(
                     Modifier.fillMaxSize().pointerInput(Unit) {
