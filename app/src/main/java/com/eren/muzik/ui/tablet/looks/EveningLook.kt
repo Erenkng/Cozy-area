@@ -93,11 +93,12 @@ internal fun EveningLook(parts: LookParts) = BoxWithConstraints(Modifier.fillMax
     fun top(): Float = if (fromMini) lerp(high.value - 154f, final, p()) else if (fromFull) lerp(0f, final, p()) else final
     if (song != null && actions != null) Box(Modifier.at(x, 0.dp, column, maxHeight).clipToBounds()) {
         Crossfade(edits, Modifier.fillMaxSize(), if (Motion.enabled) tween(260) else snap(), label = "sıra") { editing ->
-            if (editing) QueueStage(parts, Modifier.padding(12.dp, topInset() + 4.dp, 12.dp, 0.dp).fillMaxWidth().height((final.dp - topInset() - 60.dp).coerceAtLeast(120.dp)).padding(top = 48.dp))
+            if (editing) QueueStage(parts, Modifier.padding(start = 12.dp, top = Head, end = 12.dp).fillMaxWidth().height((final.dp - Head).coerceAtLeast(120.dp)))
             else Times(parts, column, final.dp, Modifier.graphicsLayer { translationY = (top() - final).dp.toPx() })
         }
         Header(parts, edits, Modifier.fillMaxWidth().shown { if (opening.moves) segment(p(), 0.75f, 1f) else 1f })
     }
+    if (fromFull && opening.running) Box(Modifier.width(x).fillMaxHeight().shown { 1f - segment(p(), 0.2f, 0.8f) }.background(parts.tone))
     // Sayfa açılırken sütunun üstünden sola kayar.
     val leftWide = if (wide && parts.view == StageView.LYRICS) x / 2 else x
     val glides = { segment(p(), 0f, 0.65f) }
@@ -123,28 +124,36 @@ internal fun EveningLook(parts: LookParts) = BoxWithConstraints(Modifier.fillMax
     val pill = with(LocalDensity.current) { { Rect((half + 12.dp - x).toPx(), (high.value - 154f - final).dp.toPx(), (half + 350.dp - x).toPx(), (high.value - 98f - final).dp.toPx()) } }
     val late = { if (fromMini) segment(p(), 0.6f, 0.92f) else 1f }
     Box(
-        Modifier.at(x, final.dp, column, block.dp + low).graphicsLayer { if (fromFull) translationY = (top() - final).dp.toPx(); clip = !fromMini }.then(if (fromMini) Modifier.grows(tone, pill, 28.dp, p) else Modifier.background(tone)),
+        Modifier.at(x, final.dp, column, if (fromFull && opening.running) high + low else block.dp + low).graphicsLayer { if (fromFull) translationY = (top() - final).dp.toPx(); clip = !fromMini }.then(if (fromMini) Modifier.grows(tone, pill, 28.dp, p) else Modifier.background(tone)),
     ) {
         Box(Modifier.size(column).then(if (fromMini) Modifier.swells(half + 18.dp - x, (high.value - 148f - final).dp, 44.dp, column) { segment(p(), 0f, 0.85f) } else if (fromFull) Modifier.graphicsLayer { translationY = 48.dp.toPx() * (1f - p()) } else Modifier)) { LookCover(parts, cover, column) }
         val bottom = block
         Box(Modifier.fillMaxSize().shown { if (fromMini) segment(p(), 0.35f, 0.65f) else if (fromFull) segment(p(), 0.1f, 0.5f) else 1f }.veil(tone, { bottom - 340f }) { bottom - 110f })
-        Box(Modifier.fillMaxWidth().height(block.dp)) {
+        // Telefonda yazılar kapağın altındaydı; bloğa onunla birlikte iner.
+        Box(Modifier.fillMaxWidth().height(block.dp).then(if (fromFull) Modifier.comes(0.dp, 268.dp, p) else Modifier)) {
             Row(Modifier.align(Alignment.BottomStart).padding(start = 24.dp, end = 12.dp, bottom = if (edits) 146.dp else 150.dp).fillMaxWidth().shown(late), verticalAlignment = Alignment.CenterVertically) {
                 Names(parts, if (edits) lookName() else lookTitle(), MaterialTheme.typography.bodyLarge, Modifier.weight(1f), lines = if (edits) 1 else 2)
                 ViewKey(parts, StageView.LYRICS)
                 LikeKey(parts)
             }
             ProgressLine(parts.positionMs, song.durationMs, Color.White, actions.seek, Modifier.align(Alignment.BottomCenter).padding(bottom = 88.dp).fillMaxWidth().padding(horizontal = 24.dp).shown(late))
-            Row(
-                Modifier.align(Alignment.BottomCenter).padding(bottom = 18.dp).fillMaxWidth().padding(horizontal = 12.dp).graphicsLayer { if (fromFull) translationY = (612f - 728f + 392f).dp.toPx() * 0f },
-                Arrangement.SpaceBetween, Alignment.CenterVertically,
-            ) {
-                Box(Modifier.shown(late)) { ShuffleKey(parts) }
-                Transport(parts, 76.dp, 56.dp, 4.dp)
-                Box(Modifier.shown(late)) { RepeatKey(parts) }
+            Row(Modifier.align(Alignment.BottomCenter).padding(bottom = 32.dp).fillMaxWidth().padding(horizontal = 12.dp).shown(late), Arrangement.SpaceBetween) {
+                ShuffleKey(parts)
+                RepeatKey(parts)
             }
         }
     }
+    // Çalma düğmeleri blokla kırpılmaz: açılışın her anında görünür ve basılır.
+    Transport(
+        parts, 76.dp, 56.dp, 4.dp,
+        Modifier.at(x + column / 2 - 98.dp, high - 94.dp, 196.dp, 76.dp).graphicsLayer {
+            if (fromMini) {
+                lerp(0.6f, 1f, p()).let { scaleX = it; scaleY = it }
+                translationX = (half + 322.dp - x - column / 2).toPx() * (1f - p())
+                translationY = -70.dp.toPx() * (1f - segment(p(), 0.4f, 1f))
+            } else if (fromFull) translationY = -116.dp.toPx() * (1f - p())
+        },
+    )
 }
 
 /** Tepede: müzik kaçta biter. Yanında uyku, sırayı düzenleme ve üç nokta. */
@@ -198,7 +207,7 @@ private fun Times(parts: LookParts, column: Dp, bottom: Dp, modifier: Modifier) 
             ) {
                 Text(if (steady) clockAfter(start, now) else "--:--", Modifier.width(46.dp), if (steady) parts.accent else MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"), maxLines = 1)
                 Column(Modifier.weight(1f)) {
-                    if (index == 0) Text(stringResource(R.string.up_next), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
+                    if (index == 0) Text(stringResource(R.string.evening_next), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
                     Text(entry.song.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     if (index != 0) Text(entry.song.artist.orEmpty(), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }

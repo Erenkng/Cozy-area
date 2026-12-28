@@ -172,7 +172,7 @@ internal fun RulerLook(parts: LookParts) = BoxWithConstraints(Modifier.fillMaxSi
                 if (fromFull) translationY = -116.dp.toPx() * (1f - segment(p(), 0f, 0.85f))
                 alpha = if (fromFull) 1f else segment(p(), 0.25f, 0.45f)
             }
-        }, onSeeking = { at, speed -> seeking = at; fine = speed },
+        }, words = { if (opening.moves) segment(p(), 0.8f, 1f) else 1f }, onSeeking = { at, speed -> seeking = at; fine = speed },
     )
     val keys = if (wide) 400.dp else half - 52.dp
     Crossfade(extra, Modifier.at(20.dp, desk + 136.dp, minOf(half - 36.dp, 400.dp), 60.dp).then(if (fromMini) Modifier.comes(half - 8.dp, (-2).dp) { segment(p(), 0f, 0.5f) } else if (fromFull) Modifier.shown(late) else Modifier), Motion.fade(), label = "tuşlar") { more ->
@@ -182,20 +182,20 @@ internal fun RulerLook(parts: LookParts) = BoxWithConstraints(Modifier.fillMaxSi
             }
         } else Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
             TabsRow(parts, Modifier.weight(1f).fillMaxHeight(), back = false)
-            IconAction(R.drawable.ic_shuffle, stringResource(R.string.ruler_more), parts.click { extra = true }, size = 44.dp, iconSize = 22.dp, tint = Color.White.copy(alpha = 0.72f))
+            IconAction(R.drawable.ic_more, stringResource(R.string.ruler_more), parts.click { extra = true }, size = 44.dp, iconSize = 22.dp, tint = Color.White.copy(alpha = 0.72f))
         }
     }
     RulerKeys(
         parts, Modifier.at(window - 28.dp - keys, desk + 136.dp, keys, 60.dp).graphicsLayer {
             if (fromMini) { translationX = (half + 322.dp - (window - 28.dp - keys / 2)).toPx() * (1f - segment(p(), 0f, 0.6f)); translationY = -72.dp.toPx() * (1f - segment(p(), 0f, 0.6f)) }
             if (fromFull) translationY = -118.dp.toPx() * (1f - p())
-        }, ground = { if (opening.moves) segment(p(), 0.2f, 0.6f) else 1f }, beside = { if (fromMini) segment(p(), 0.6f, 0.9f) else 1f },
+        }, ground = { if (opening.moves) segment(p(), 0.2f, 0.6f) else 1f }, beside = { if (fromMini) segment(p(), 0.6f, 0.9f) else 1f }, grow = { if (fromMini) segment(p(), 0.2f, 0.7f) else 1f },
     )
 }
 
 /** Önceki, çal, sonraki: düz tuşlar, beyaz olan yalnız çal. */
 @Composable
-internal fun RulerKeys(parts: LookParts, modifier: Modifier, ground: () -> Float = { 1f }, beside: () -> Float = { 1f }) = Row(modifier, Arrangement.spacedBy(8.dp)) {
+internal fun RulerKeys(parts: LookParts, modifier: Modifier, ground: () -> Float = { 1f }, beside: () -> Float = { 1f }, /** Çal tuşunun beyazı mini oynatıcının düğmesinden büyür. */ grow: () -> Float = { 1f }) = Row(modifier, Arrangement.spacedBy(8.dp)) {
     val actions = parts.actions ?: return@Row
     val shape = RoundedCornerShape(16.dp)
     @Composable
@@ -204,8 +204,13 @@ internal fun RulerKeys(parts: LookParts, modifier: Modifier, ground: () -> Float
     ) { androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(icon), stringResource(label), Modifier.size(30.dp), Color.White) }
     flat(1f, R.drawable.ic_previous, R.string.previous, parts.click(actions.previous))
     val label = stringResource(if (parts.now.isPlaying) R.string.pause else R.string.play)
-    Box(Modifier.weight(2f).fillMaxHeight().clip(shape).drawBehind { drawRect(Color.White) }.clickable(onClickLabel = label, onClick = parts.click(actions.toggle)), Alignment.Center) {
-        PlayButton(parts.now.isPlaying, Color.White, Color.Black, 60.dp, parts.click(actions.toggle), connecting = parts.now.connecting)
+    Box(Modifier.weight(2f).fillMaxHeight().clip(shape).drawBehind {
+            val t = grow()
+            val wide = lerp(44.dp.toPx(), size.width, t)
+            val tall = lerp(44.dp.toPx(), size.height, t)
+            drawRoundRect(Color.White, Offset((size.width - wide) / 2, (size.height - tall) / 2), Size(wide, tall), CornerRadius(lerp(22.dp.toPx(), 16.dp.toPx(), t)))
+        }.clickable(onClickLabel = label, onClick = parts.click(actions.toggle)), Alignment.Center) {
+        PlayButton(parts.now.isPlaying, Color.White, Color.Black, 44.dp, parts.click(actions.toggle), connecting = parts.now.connecting)
     }
     flat(1f, R.drawable.ic_next, R.string.next, parts.click(actions.next))
 }
@@ -215,7 +220,7 @@ internal fun RulerKeys(parts: LookParts, modifier: Modifier, ground: () -> Float
  * çıktıkça hassaslaşır. Dalga daha hesaplanmadıysa uydurulmaz, düz çentik çizilir. Söz satırları üstünde birer işarettir.
  */
 @Composable
-internal fun Ruler(parts: LookParts, modifier: Modifier, onSeeking: (Long?, Float) -> Unit = { _, _ -> }) {
+internal fun Ruler(parts: LookParts, modifier: Modifier, /** Süre yazıları; çizgi uzarken ezilmesin diye en son belirir. */ words: () -> Float = { 1f }, onSeeking: (Long?, Float) -> Unit = { _, _ -> }) {
     val song = parts.song ?: return
     val length = song.durationMs.coerceAtLeast(1)
     val peaks = parts.peaks
@@ -283,11 +288,11 @@ internal fun Ruler(parts: LookParts, modifier: Modifier, onSeeking: (Long?, Floa
             val text = measurer.measure(formatTime(second * 1_000L), style)
             if (x + text.size.width < size.width - end.size.width - 12.dp.toPx()) {
                 drawRect(Color.White.copy(alpha = 0.4f), Offset(x, base + 3.dp.toPx()), Size(1.dp.toPx(), 5.dp.toPx()))
-                drawText(text, topLeft = Offset(if (second == 0) 0f else x - text.size.width / 2, base + 8.dp.toPx()))
+                drawText(text, alpha = words(), topLeft = Offset(if (second == 0) 0f else x - text.size.width / 2, base + 8.dp.toPx()))
             }
             second += every
         }
-        drawText(end, topLeft = Offset(size.width - end.size.width, base + 8.dp.toPx()))
+        drawText(end, alpha = words(), topLeft = Offset(size.width - end.size.width, base + 8.dp.toPx()))
         drawRoundRect(Color.White, Offset(size.width * now - bar / 2, base - high - 4.dp.toPx()), Size(bar, high + 8.dp.toPx()), CornerRadius(bar / 2))
     }
 }

@@ -144,7 +144,7 @@ internal fun RowLook(parts: LookParts) = BoxWithConstraints(Modifier.fillMaxSize
             translationY = (y - 38f).dp.toPx()
         },
     )
-    Crossfade(state, Modifier.fillMaxSize().shown { if (fromMini) segment(p(), 0.55f, 0.95f) else 1f }, if (Motion.enabled) tween(260) else snap(), label = "satır yazıları") { now ->
+    Crossfade(state, Modifier.fillMaxSize().shown { if (fromMini) segment(p(), 0.82f, 1f) else 1f }, if (Motion.enabled) tween(260) else snap(), label = "satır yazıları") { now ->
         Box(Modifier.fillMaxSize()) {
             when (now) {
                 RowState.DOCKED -> {
@@ -227,9 +227,9 @@ private fun RowTable(parts: LookParts, window: Dp, high: Dp) = Box(Modifier.fill
         }
     }
     LazyColumn(
-        Modifier.offset(y = head).fillMaxWidth().height(high - RowBar - head), list,
+        Modifier.offset(y = head).fillMaxWidth().height(high - 136.dp + RowLine - head), list,
         // Açık satır hep aynı yerde: ilk şarkı da oraya iner.
-        contentPadding = PaddingValues(top = high - 136.dp - RowOpen - head, bottom = 56.dp),
+        contentPadding = PaddingValues(top = high - 136.dp - RowOpen - head, bottom = RowLine),
     ) {
         itemsIndexed(items, key = { _, item -> item.id }) { index, item ->
             if (index == current) Spacer(Modifier.fillMaxWidth().height(RowOpen)) else SongLine(parts, item, columns)

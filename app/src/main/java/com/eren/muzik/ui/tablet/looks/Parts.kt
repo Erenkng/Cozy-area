@@ -22,8 +22,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredHeight
-import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.width
@@ -344,14 +342,15 @@ internal fun LookCover(parts: LookParts, cover: CoverPagerState, side: Dp, modif
     var last by remember { mutableStateOf(parts.saying) }
     LaunchedEffect(parts.saying) { if (parts.saying != null) last = parts.saying }
     val full = MeltTop + side + MeltHeight
-    Box((if (melts) modifier.offset(y = -MeltTop).size(side, full) else modifier.size(side)).clipToBounds()) {
+    // Kapağın kendisi [MeltTop] kadar aşağıda durur; kare düzende o pay ve alttaki dışarıda kalıp kırpılır.
+    Box(if (melts) modifier.size(side).wrapContentHeight(Alignment.Top, unbounded = true).offset(y = -MeltTop).size(side, full) else modifier.size(side).clipToBounds()) {
         Box(
-            (if (melts) Modifier.fillMaxSize() else Modifier.align(Alignment.TopCenter).offset(y = -MeltTop).requiredSize(side, full).wrapContentHeight(Alignment.Top)).skipTaps(taps, if (side >= 200.dp && parts.saying == null) actions.seekStep else 0) { seconds ->
+            (if (melts) Modifier.fillMaxSize() else Modifier.fillMaxSize().wrapContentHeight(Alignment.Top, unbounded = true).offset(y = -MeltTop).size(side, full)).skipTaps(taps, if (side >= 200.dp && parts.saying == null) actions.seekStep else 0) { seconds ->
                 parts.haptics.click()
                 actions.seek((parts.liveMs() + seconds * 1_000L).coerceIn(0, song.durationMs))
             }.graphicsLayer { alpha = 1f - speaking.value },
         ) {
-            MixingCovers(cover, parts.queue, song, parts.songOf, side, narrow = false, { if (melts) 1f else 0f }, Modifier.requiredHeight(full)) { _, _ -> }
+            MixingCovers(cover, parts.queue, song, parts.songOf, side, narrow = false, { if (melts) 1f else 0f }, Modifier) { _, _ -> }
             SkipShow(taps)
         }
         if (speaking.value > 0f) (parts.saying ?: last)?.let { DjStage(it, parts.saying != null, speaking, Modifier.fillMaxSize()) }

@@ -13,6 +13,7 @@ import com.eren.muzik.ui.tablet.StageView
 import com.eren.muzik.ui.tablet.LargeLook
 import com.eren.muzik.ui.tablet.rememberOpening
 import com.eren.muzik.ui.tablet.looks.LargeScreen
+import com.eren.muzik.ui.tablet.looks.LookQuestion
 import com.eren.muzik.ui.tablet.looks.LooksScreen
 import com.eren.muzik.ui.tablet.looks.LookParts
 import com.eren.muzik.ui.tablet.looks.PageStrip
@@ -1093,6 +1094,11 @@ fun AppScreen(
         party?.let { NewYearShow(it) { party = null } }
         CameraLight(rememberFriendLight(friends, allMeeting, quiet || listening, together) { open(Page.Together) })
     } }
+    // Güncellemeden sonra büyük ekranda ilk açılış: beş düzenden biri seçilir.
+    if (tablet != null && tablet != TabletShape.TABLETOP && chosenLook == null) {
+        BackHandler { library.setLargeLook(LargeLook.USUAL) }
+        LookQuestion(now.song, library::setLargeLook)
+    }
     // Kapak düzenleyici her şeyin üstünde, bütün ekranda.
     val coverTouch by library.coverTouch.collectAsStateWithLifecycle()
     var lastStudio by remember { mutableStateOf(studio) }

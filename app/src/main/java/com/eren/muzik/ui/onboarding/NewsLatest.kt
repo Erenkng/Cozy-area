@@ -1,5 +1,13 @@
 package com.eren.muzik.ui.onboarding
 
+import androidx.compose.animation.core.tween
+import kotlinx.coroutines.launch
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.runtime.rememberCoroutineScope
+import com.eren.muzik.ui.tablet.looks.rememberLookInk
+import com.eren.muzik.ui.tablet.looks.lookClock
+import com.eren.muzik.ui.tablet.looks.LookPicture
+import com.eren.muzik.ui.tablet.LargeLook
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -416,5 +424,52 @@ internal fun DeviceShow(big: Boolean) {
         drawPath(fill, Brush.verticalGradient(listOf(ink.copy(alpha = 0.34f), Color.Transparent), box.top, box.bottom))
         drawPath(path, ink, style = Stroke(5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
         for (i in 0..7) drawCircle(Color.White, 5.5.dp.toPx(), at(i))
+    }
+}
+
+/** Gösterilen düzen; elle seçilmezse sırayla değişir. */
+private object LookPlay {
+    var index by mutableIntStateOf(0)
+    var held by mutableStateOf(false)
+}
+
+/** Beş düzen sırayla: telefon açılır, oynatıcı açılır, kapanır. */
+@Composable
+internal fun LooksShow(covers: List<SongListItem>, big: Boolean) = BoxWithConstraints(Modifier.fillMaxSize(), Alignment.TopCenter) {
+    val time = lookClock()
+    val song = covers.firstOrNull { it.coverKey != null }
+    val ink = rememberLookInk(song?.coverKey, song?.coverColor)
+    LaunchedEffect(LookPlay.held) {
+        if (LookPlay.held) return@LaunchedEffect
+        while (true) {
+            delay(8_000)
+            LookPlay.index = (LookPlay.index + 1) % LargeLook.entries.size
+        }
+    }
+    val wide = minOf(maxWidth - 44.dp, maxHeight * (if (big) 0.46f else 0.33f))
+    AnimatedContent(LargeLook.entries[LookPlay.index], Modifier.padding(top = maxHeight * 0.115f), transitionSpec = { fadeIn(tween(320)) togetherWith fadeOut(tween(200)) }, label = "düzen") { look ->
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            LookPicture(look, ink, time, 0f, Modifier.width(wide))
+            Text(stringResource(look.label), color = Color.White, style = MaterialTheme.typography.titleMedium)
+        }
+    }
+}
+
+/** Gösterilen düzeni burada seçme ve ötekine geçme. */
+@Composable
+internal fun LookChoice() {
+    val container = (LocalContext.current.applicationContext as MuzikApp).container
+    val chosen by container.settings.largeLook.collectAsStateWithLifecycle(null)
+    val scope = rememberCoroutineScope()
+    val haptics = rememberHaptics()
+    val look = LargeLook.entries[LookPlay.index]
+    val on = chosen == look
+    val colors = ButtonDefaults.buttonColors(Color(News.LOOKS.color).copy(alpha = 0.24f), Color.White)
+    Button({ haptics.confirm(); LookPlay.held = true; scope.launch { container.settings.setLargeLook(look) } }, Modifier.heightIn(min = 50.dp), shape = CircleShape, colors = colors) {
+        if (on) Icon(painterResource(R.drawable.ic_check), null, Modifier.padding(end = 8.dp).size(18.dp))
+        Text(stringResource(if (on) R.string.look_picked else R.string.look_pick), style = MaterialTheme.typography.titleSmall)
+    }
+    Button({ haptics.click(); LookPlay.held = true; LookPlay.index = (LookPlay.index + 1) % LargeLook.entries.size }, Modifier.heightIn(min = 50.dp), shape = CircleShape, colors = colors) {
+        Icon(painterResource(R.drawable.ic_forward), stringResource(R.string.look_next), Modifier.size(18.dp))
     }
 }

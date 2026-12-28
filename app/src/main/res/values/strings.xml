@@ -544,6 +544,13 @@
     <string name="ready_line_force">Çizginin gücü</string>
     <string name="ready_speck_force">Parçacığın gücü</string>
     <string name="ready_hue">Renk tonu</string>
+    <string name="news_looks">Katlanabilir baştan tasarlandı.</string>
+    <string name="news_looks_text">Beş ayrı düzen, katlanabilir telefonlar ve tabletler için. Beğendiğini seç; Ayarlar, Görünüm’den hep değiştirebilirsin.</string>
+    <string-array name="news_looks_points">
+        <item>Beş düzen|Yan yana sayfalar, tam kapak, açılan satır, akşam planı ve cetvel.</item>
+        <item>Açılış elini izler|Telefonu açarken durursan animasyon da durur, geri kapatırsan geri gelir.</item>
+        <item>Masada da|Yarı katlayıp koyunca üstte sözler, altta iri düğmeler.</item>
+    </string-array>
     <string name="news_device">Her kulaklığın kendi sesi.</string>
     <string name="news_device_text">Kulaklığını, arabanı, hoparlörünü birbirinden ayırır. Takınca onun ekolayzırına ve kulak testine kendiliğinden geçer.</string>
     <string-array name="news_device_points">
@@ -746,6 +753,7 @@
     <string name="evening_paused">Duraklatıldı</string>
     <string name="evening_last">Bu şarkıdan sonra</string>
     <string name="evening_empty">Buradan sonrası boş.</string>
+    <string name="evening_next">Sıradaki</string>
     <string name="evening_edit">Sırayı düzenle</string>
     <string name="evening_done">Düzenlemeyi bitir</string>
     <string name="ruler">Şarkının neresinde olduğu</string>
@@ -754,6 +762,12 @@
     <string name="ruler_fine">hassas</string>
     <string name="ruler_finest">çok hassas</string>
     <string name="ruler_more">Karıştır, tekrar, ses çıkışı, uyku</string>
+    <string name="look_about">Katlanabilir telefon açıkken ve tablette geçerli. Kapalı telefonun ekranı değişmez.</string>
+    <string name="look_question">Büyük ekranın nasıl olsun?</string>
+    <string name="look_question_about">Birine dokun, hemen açılsın. Sonra Ayarlar, Görünüm’den değiştirebilirsin.</string>
+    <string name="look_pick">Bunu seç</string>
+    <string name="look_picked">Seçildi</string>
+    <string name="look_next">Sonraki düzen</string>
     <string name="look_title">Büyük ekran düzeni</string>
     <string name="look_pages">Yan yana sayfalar</string>
     <string name="look_pages_note">Geldiğin sayfa da açtığın sayfa da önünde. Çalan şarkı kenarda bekler.</string>
