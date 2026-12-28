@@ -17,7 +17,7 @@ Item {
         cellWidth: Math.floor(width / columns); cellHeight: cellWidth - 12 + 58
         boundsBehavior: Flickable.StopAtBounds
         activeFocusOnTab: true
-        ScrollBar.vertical: ScrollBar { width: 10; padding: 2; contentItem: Rectangle { radius: 3; color: "#33FFFFFF" } }
+        ScrollBar.vertical: ScrollBar { visible: size < 1; width: 10; padding: 2; contentItem: Rectangle { radius: 3; color: "#33FFFFFF" } }
         header: Column { width: grid.width; topPadding: 10; bottomPadding: 18
             Text { text: page.title; color: Theme.text; font { pixelSize: 28; weight: 700; letterSpacing: -0.3 } }
             Text { text: grid.count + (page.kind === "album" ? " albüm" : page.kind === "artist" ? " sanatçı" : " klasör"); color: Theme.text3; font.pixelSize: 13 } }

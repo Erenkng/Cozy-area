@@ -59,6 +59,7 @@ Rectangle {
                 readonly property bool group: side.page === "group"
                 readonly property var g: side.window.group
                 width: parent ? parent.width : 0
+                visible: side.app.total > 0
                 height: group ? 164 : words.height + 58
                 Cover { visible: h.group; y: 12; width: 128; height: 128; key: h.g.cover; radius: h.g.kind === "artist" ? 64 : 12; empty: h.g.kind === "artist" ? "artist" : h.g.kind === "folder" ? "folder" : "album" }
                 Column {

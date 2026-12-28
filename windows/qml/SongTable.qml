@@ -44,7 +44,7 @@ Item {
         reuseItems: true
         cacheBuffer: 600
         headerPositioning: ListView.InlineHeader
-        ScrollBar.vertical: ScrollBar { width: 10; padding: 2; contentItem: Rectangle { radius: 3; color: parent.hovered || parent.pressed ? "#66FFFFFF" : "#33FFFFFF" } }
+        ScrollBar.vertical: ScrollBar { visible: size < 1; width: 10; padding: 2; contentItem: Rectangle { radius: 3; color: parent.hovered || parent.pressed ? "#66FFFFFF" : "#33FFFFFF" } }
         // Fare tekerleği hızlı ve yumuşak; Flickable'ın sürüklemesi farede kapalı.
         interactive: false
         WheelHandler { acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad; onWheel: e => { const step = e.pixelDelta.y !== 0 ? e.pixelDelta.y : e.angleDelta.y * 0.9; const low = list.originY, high = Math.max(low, list.originY + list.contentHeight - list.height); glide.to = Math.max(low, Math.min(high, (glide.running ? glide.to : list.contentY) - step)); if (e.pixelDelta.y !== 0) { glide.stop(); list.contentY = glide.to } else glide.restart() } }

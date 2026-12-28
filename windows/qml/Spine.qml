@@ -9,7 +9,8 @@ Rectangle {
     property real waveHeight
     property bool leftTime: true
     readonly property var app: Theme.app
-    readonly property real head: app.duration > 0 ? Math.min(1, app.position / app.duration) * waveHeight : 0
+    /** Çeyrek piksele yuvarlanır: ekran yalnız görünen bir şey değişince yeniden çizilir. */
+    readonly property real head: app.duration > 0 ? Math.round(Math.min(1, app.position / app.duration) * waveHeight * 4) / 4 : 0
     color: Theme.spine
     Rectangle { x: -1; width: 1; height: parent.height; color: "#12FFFFFF" }
 

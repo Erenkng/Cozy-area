@@ -155,7 +155,7 @@ ScanResult Library::scan(const QStringList &roots, const std::atomic_bool &stop,
         for (const auto &root : roots) {
             if (!QFileInfo(root).isDir()) continue;
             reachable += QDir::cleanPath(root) + u'/';
-            QDirIterator it(root, QDir::Files | QDir::Readable, QDirIterator::Subdirectories);
+            QDirIterator it(root, QDir::Files | QDir::Readable, QDirIterator::Subdirectories | QDirIterator::FollowSymlinks);
             while (it.hasNext() && !stop) { const QFileInfo info = it.nextFileInfo(); const QString path = QDir::cleanPath(info.absoluteFilePath()); if (MediaInfo::plays(info.fileName()) && !seen.contains(path)) { seen += path; files += info; } }
         }
         result.found = int(files.size());

@@ -15,7 +15,7 @@ Item {
         boundsBehavior: Flickable.StopAtBounds
         activeFocusOnTab: true
         currentIndex: -1
-        ScrollBar.vertical: ScrollBar { width: 10; padding: 2; contentItem: Rectangle { radius: 3; color: "#33FFFFFF" } }
+        ScrollBar.vertical: ScrollBar { visible: size < 1; width: 10; padding: 2; contentItem: Rectangle { radius: 3; color: "#33FFFFFF" } }
         header: Column { x: page.pad; width: list.width - 2 * page.pad; topPadding: 10; bottomPadding: 14
             Text { text: page.app.queue.count > 0 ? "Bitiş " + page.app.endsAt : "Sıra"; color: Theme.text; font { pixelSize: 24; weight: 700; letterSpacing: -0.3 } }
             Text { text: page.app.queue.count > 0 ? page.app.queueLength : "Buradan sonrası boş. Bir listeden çal ya da sağ tıkla, Sıraya ekle."; width: parent.width; wrapMode: Text.WordWrap; color: Theme.text3; font.pixelSize: 13 } }
