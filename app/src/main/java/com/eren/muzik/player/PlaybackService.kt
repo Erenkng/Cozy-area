@@ -376,7 +376,8 @@ class PlaybackService : MediaLibraryService() {
         val songs = container.songDao
         // Konuk telefon iki şarkıyı üst üste çalamaz; birlikte dinlerken şarkılar art arda gelir.
         // Karışımı hazırlamak iki şarkıyı dinleyip hesaplamak demektir; pil tasarrufunun son derecelerinde yapılmaz.
-        val alone = combine(container.together.state, container.power) { it, power -> it?.leads != true && power.mixes }.distinctUntilChanged()
+        // Oda açıkken de karışmaz: iki şarkı üst üste binince yankılar birbirine girer. Ayar değişmez, oda kapanınca geri gelir.
+        val alone = combine(container.together.state, container.power, container.settings.room) { it, power, room -> it?.leads != true && power.mixes && !room.on }.distinctUntilChanged()
         val modes = combine(container.settings.mixMode, alone) { mode, alone -> if (alone) mode else MixMode.OFF }
         // Mix'i açık bir çalma listesi çalıyorsa ayar ne olursa olsun karışır, elle kurulan geçişler kullanılır.
         val list = queue.state.map { state -> state.context?.takeIf { it.type == CollectionType.PLAYLIST.dbName }?.id?.toLongOrNull() }.distinctUntilChanged()

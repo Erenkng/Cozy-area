@@ -650,6 +650,18 @@ Eren "gerçeğe yakın, matematiksel, bilimsel" dedi; 0.46.0'ın elle ayarlı ya
 
 Denetim: aynı odalar bağımsız Pyroomacoustics 0.11.1 ile (görüntü kaynağı ve ışın izleme) çözüldü. Sönme süresi 500-2000 Hz'de banyo, oturma odası, araba, kulüp ve kubbede genellikle %15 içinde; konser salonunda onunki %15-40 uzun çıktı, tek dinleme noktasında sonuç da oynuyor. Dolu Viyana Musikverein'de ölçülen 2,0 saniyeye (Beranek) göre salonun eşyası ayarlandı. Öteki yerlerin eşya miktarı ve pürüzü tahmindir, belirli bir gerçek mekânın ölçümü değildir.
 
+**Oda değişirken ses** (0.49.1; `RoomSound`, `RoomChangeTest`)
+
+Eren "geçişte ses çok patlıyor" dedi. Ölçüldü: yeni odanın ses ayarı eski odanın süren yankısıyla çarpılıyordu, geçişte 6,7 dB sıçrıyordu; küçük odanın bası da sesi tavana dayayıp kesiyordu (arabada, köşede örneklerin %70'i).
+
+- Her oda kendi ses ayarıyla erir (`RoomKernel.level` çekirdekle gider). Doğrudan sesin gecikmesi kaydırılmaz, eskisinden yenisine erir.
+- `SameLoudness`: çıkan ses girenle aynı yükseklikte tutulur; çabuk kısılır, ağır açılır.
+- `PeakLimiter`: tepeyi 5 ms önceden görüp yumuşakça kısar, kesmez. Kulak düzeltmesi de bunu kullanır; kesen `limit` kalktı.
+- Küçük odanın rezonansı en çok 0,45 saniyede söner; malzeme tabloları en derin basın yutulmasını eksik verir. Banyoda perdenin payı arttı.
+- Sonuç: 90 geçişin en kötüsü iki odanın yükseğinden 1,6 dB fazla, tavanda kesilen örnek yok.
+
+**Oda ve DJ geçişi:** oda açıkken şarkılar karışmaz (`PlaybackService.watchMix`), listenin kendi mix'i de. Ayar değişmez, oda kapanınca kendiliğinden geri gelir; Ses ve hız sayfası bunu yazar.
+
 **Birlikte dinlemenin başlangıcı** (`ShareMeeting.ask`): iki taraf da isteyince her biri kendi isteğini göndermeden odayı açmaz. Açarsa ilk iletiler isteği geçer, karşıdaki onları atar. `TogetherTest` bunu işlemci doluyken 60 kez dener.
 
 **Efektlerin yanındaki odalar** (`RoomShelf`): en çok üç oda, yeri ve etkisiyle. Hiç dokunulmadıysa banyo, kulüp, konser salonu. "Kapalı" odayı da kapatır.

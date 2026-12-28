@@ -551,3 +551,13 @@ Katlanabilirde bak:
 2. Oynatıcı tam açıkken aç; kapak yerini kaybetmeden büyümeli.
 3. Yarı katlayıp masaya koy: üstte sözler, altta iri düğmeler.
 4. Ayarlar, Görünüm, Büyük ekran düzeni'nden beşini de dene.
+
+## 0.49.1: oda geçişi (28.12.2026)
+
+- **Geçti (birim test):** bütün oda geçişlerinde ses iki odanın yükseğini 2,5 dB'den fazla aşmaz (ölçülen en kötüsü 1,6 dB); hızlı hızlı gezerken de; oda açıkken tepe tavanı aşmaz; sınırlayıcı kısık sese dokunmaz.
+- **Denenemedi:** gerçek kulaklıkla dinleme; oda açılınca DJ geçişinin durması ve kapanınca dönmesi telefonda.
+
+Telefonda bak:
+
+1. Kulaklıkla, basları güçlü bir şarkıda odaları hızlı hızlı gez. Patlama ya da cızırtı var mı?
+2. Oda açıkken bir şarkının bitmesini bekle: karışmadan sıradakine geçmeli. Odayı kapat, sonraki geçiş karışmalı.

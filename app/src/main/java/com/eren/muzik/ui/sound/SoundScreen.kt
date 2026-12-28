@@ -331,12 +331,14 @@ private fun LevelPart(viewModel: SoundViewModel) = Column(verticalArrangement = 
 @Composable
 private fun MixPart(viewModel: SoundViewModel) = Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
     val mix by viewModel.mix.collectAsStateWithLifecycle()
+    val room by viewModel.room.collectAsStateWithLifecycle()
+    val waits = room?.on == true && mix != MixMode.OFF
     val haptics = rememberHaptics()
     Text(stringResource(R.string.mix_title), style = MaterialTheme.typography.titleMedium)
     Row(Modifier.fillMaxWidth().selectableGroup(), Arrangement.spacedBy(6.dp)) {
         MixMode.entries.forEach { mode -> Choice(stringResource(mode.label), mode == mix, Modifier.weight(1f)) { haptics.click(); viewModel.setMix(mode) } }
     }
-    Text(stringResource(R.string.mix_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Text(stringResource(if (waits) R.string.mix_waits else R.string.mix_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 private val MixMode.label: Int
