@@ -9,6 +9,7 @@ import android.graphics.Paint
 import android.graphics.RenderNode
 import android.graphics.RuntimeShader
 import android.graphics.Shader
+import androidx.core.graphics.withTranslation
 import com.eren.muzik.ui.player.LIQUID_GROUND
 import com.eren.muzik.ui.player.eye
 
@@ -49,16 +50,12 @@ class WallPainter {
             node.setPosition(0, 0, (wide / 2).toInt() + 1, height / 2 + 1)
             node.beginRecording().apply { scale(0.5f, 0.5f); drawRect(0f, 0f, wide, height.toFloat(), paint) }
             node.endRecording()
-            canvas.save()
-            canvas.translate(left, 0f)
-            canvas.scale(2f, 2f)
-            canvas.drawRenderNode(node)
-            canvas.restore()
+            canvas.withTranslation(left, 0f) {
+                scale(2f, 2f)
+                drawRenderNode(node)
+            }
         } else {
-            canvas.save()
-            canvas.translate(left, 0f)
-            canvas.drawRect(0f, 0f, wide, height.toFloat(), paint)
-            canvas.restore()
+            canvas.withTranslation(left, 0f) { drawRect(0f, 0f, wide, height.toFloat(), paint) }
         }
         if (tuning.style == WallStyle.RECORD) label(canvas, width, height, scene, cover)
         if (tuning.shade > 0) canvas.drawColor(Color.argb((tuning.shade * 1.9f).toInt().coerceAtMost(255), 0, 0, 0))
