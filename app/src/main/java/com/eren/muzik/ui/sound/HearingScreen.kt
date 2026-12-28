@@ -36,6 +36,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -161,7 +162,7 @@ private fun HearingTake(output: Output, onDone: (HearingProfile?) -> Unit) {
     var turn by remember { mutableIntStateOf(0) }
     var taps by remember { mutableIntStateOf(0) }
     var early by remember { mutableStateOf(false) }
-    var tappedAt by remember { mutableStateOf(0L) }
+    var tappedAt by remember { mutableLongStateOf(0L) }
     var works by remember { mutableStateOf(true) }
     // Ses yarıya alınır, bitince eski yerine döner; ekran sönmez.
     DisposableEffect(Unit) {
