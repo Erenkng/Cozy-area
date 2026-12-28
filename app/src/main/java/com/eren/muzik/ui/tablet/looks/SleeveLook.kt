@@ -142,13 +142,13 @@ private fun FoldSleeve(parts: LookParts, window: Dp, high: Dp, low: Dp) {
     val bar = { if (fromMini) segment(p(), 0.65f, 0.95f) else 1f }
     ProgressLine(
         parts.positionMs, song.durationMs, Color.White, actions.seek,
-        Modifier.at(28.dp, high - 142.dp, window - 56.dp, 60.dp).drawWithContent {
-            // Gezinirken süre yazmaz: altında sekmeler var.
-            clipRect(bottom = lerp(28.dp.toPx(), size.height, segment(up.value, 0.5f, 1f))) { this@drawWithContent.drawContent() }
-        }.shown(bar).graphicsLayer {
+        Modifier.at(28.dp, high - 142.dp, window - 56.dp, 60.dp).shown(bar).graphicsLayer {
             translationY = if (fromFull) -133.dp.toPx() * (1f - p()) else 0f
             // Telefonda çizgi yalnız sağ yarıdaydı.
             if (fromFull) { transformOrigin = TransformOrigin(1f, 0.5f); scaleX = lerp(314.dp / (window - 56.dp), 1f, p()) }
+        }.drawWithContent {
+            // Gezinirken süre yazmaz: altında sekmeler var.
+            clipRect(top = -size.height, bottom = lerp(34.dp.toPx(), size.height, segment(up.value, 0.5f, 1f))) { this@drawWithContent.drawContent() }
         },
     )
     if (browses) ComingTabs(

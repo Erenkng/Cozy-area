@@ -271,6 +271,8 @@ private fun EdgeKeys(parts: LookParts, high: Dp, alpha: () -> Float, morph: (() 
             if (always) {
                 // Mini oynatıcının düğmesi kenardaki yerine kayar.
                 translationX = lerp((-19).dp.toPx(), 0f, segment(t, 0f, 0.5f))
+                // Mini oynatıcıda yan yanaydılar; üst üste ancak kenara varınca dururlar.
+                if (up > 108.dp) this.alpha = segment(t, 0.35f, 0.65f)
                 translationY = lerp((up - 108.dp).toPx() * (16f / 56f) - 18.dp.toPx(), 0f, t)
             } else this.alpha = segment(t, 0.45f, 0.85f)
         },

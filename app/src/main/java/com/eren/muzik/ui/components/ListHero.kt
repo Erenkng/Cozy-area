@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.components
 
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -182,10 +183,10 @@ fun ListHero(
 /** Karıştır, Çal hapı ve [extra]. */
 @Composable
 fun HeroButtons(colors: ListColors, enabled: Boolean, onPlay: () -> Unit, onShuffle: () -> Unit, modifier: Modifier = Modifier, extra: @Composable () -> Unit) {
-    Row(modifier.padding(top = 18.dp, bottom = 20.dp), Arrangement.spacedBy(18.dp), Alignment.CenterVertically) {
+    Row(modifier.padding(16.dp, 18.dp, 16.dp, 20.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
         RoundAction(R.drawable.ic_shuffle, stringResource(R.string.shuffle_play), enabled, onShuffle)
         Button(
-            onPlay, Modifier.snowyCard("çal", 27.dp, 8.dp).size(176.dp, 54.dp), enabled, CircleShape,
+            onPlay, Modifier.weight(1f, fill = false).snowyCard("çal", 27.dp, 8.dp).widthIn(max = 176.dp).fillMaxWidth().height(54.dp), enabled, CircleShape,
             ButtonDefaults.buttonColors(Color.White, colors.ground, Color.White.copy(alpha = 0.3f), colors.ground),
         ) {
             Icon(painterResource(R.drawable.ic_play), null, Modifier.size(20.dp))

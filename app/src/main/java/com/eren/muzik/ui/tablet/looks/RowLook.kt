@@ -163,7 +163,7 @@ internal fun RowLook(parts: LookParts) = BoxWithConstraints(Modifier.fillMaxSize
                 }
                 RowState.LIST -> {
                     val y = high - 136.dp - RowOpen
-                    Row(Modifier.at(half + 24.dp, y + 20.dp, half - 40.dp, 96.dp).then(if (fromFull) Modifier.comes(0.dp, high - 330.dp - y, p) else Modifier)) {
+                    Row(Modifier.at(half + 24.dp, y + 20.dp, half - 40.dp, 96.dp).then(if (fromFull) Modifier.comes(0.dp, high - 362.dp - y, p) else Modifier)) {
                         Names(parts, lookTitle(), MaterialTheme.typography.bodyLarge, Modifier.weight(1f))
                         LikeKey(parts)
                         MoreKey(parts)
