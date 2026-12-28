@@ -9,6 +9,11 @@ import com.eren.muzik.R
 enum class News(
     val since: Int, val color: Long, @param:DrawableRes val icon: Int, @param:StringRes val title: Int, @param:StringRes val text: Int, @param:ArrayRes val points: Int, val icons: List<Int>,
 ) {
+    WALL(65, 0xFFFF8FB8, R.drawable.ic_image, R.string.news_wall, R.string.news_wall_text, R.array.news_wall_points, listOf(R.drawable.ic_palette, R.drawable.ic_effect, R.drawable.ic_battery)),
+    ROOM(64, 0xFF7FE3F0, R.drawable.ic_volume, R.string.news_room, R.string.news_room_text, R.array.news_room_points, listOf(R.drawable.ic_grid, R.drawable.ic_target, R.drawable.ic_effect)),
+    HEARING(64, 0xFF8FC4FF, R.drawable.ic_headphones, R.string.news_hearing, R.string.news_hearing_text, R.array.news_hearing_points, listOf(R.drawable.ic_check, R.drawable.ic_quality, R.drawable.ic_eye_off)),
+    COVERS(64, 0xFFFFC36B, R.drawable.ic_search, R.string.news_covers, R.string.news_covers_text, R.array.news_covers_points, listOf(R.drawable.ic_more, R.drawable.ic_lyrics, R.drawable.ic_sort)),
+    JAM(63, 0xFFC9A0FF, R.drawable.ic_together, R.string.news_jam, R.string.news_jam_text, R.array.news_jam_points, listOf(R.drawable.ic_queue, R.drawable.ic_heart, R.drawable.ic_settings)),
     SPOTIFY(60, 0xFF7BE0A4, R.drawable.ic_library, R.string.news_spotify, R.string.news_spotify_text, R.array.news_spotify_points, listOf(R.drawable.ic_heart, R.drawable.ic_check, R.drawable.ic_library)),
     TOUCHES(59, 0xFF8BE8A4, R.drawable.ic_battery, R.string.news_touches, R.string.news_touches_text, R.array.news_touches_points, listOf(R.drawable.ic_battery, R.drawable.ic_headphones, R.drawable.ic_search)),
     LIST_MIX(58, 0xFF7FD6FF, R.drawable.ic_sort, R.string.news_list_mix, R.string.news_list_mix_text, R.array.news_list_mix_points, listOf(R.drawable.ic_effect, R.drawable.ic_smart, R.drawable.ic_target)),

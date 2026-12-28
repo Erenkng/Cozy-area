@@ -238,6 +238,7 @@ private fun Heading(item: News, index: Int, count: Int) {
     Text(stringResource(R.string.news_new, index + 1, count), color = Color(item.color), style = MaterialTheme.typography.labelLarge)
     Text(stringResource(item.title), Modifier.semantics { heading() }, Color.White, style = MaterialTheme.typography.headlineLarge.copy(fontSize = 34.sp, lineHeight = 38.sp, letterSpacing = (-0.8).sp))
     Text(stringResource(item.text), color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.bodyLarge)
+    if (item == News.ROOM) RoomListen()
 }
 
 @Composable
