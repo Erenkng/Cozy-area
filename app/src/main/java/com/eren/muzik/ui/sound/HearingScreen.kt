@@ -136,7 +136,7 @@ private val Output.onEars get() = kind == OutputKind.HEADPHONES || kind == Outpu
 private fun HearingIntro(output: Output, trouble: Int, onStart: () -> Unit) {
     if (trouble != 0) Text(stringResource(trouble), Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Color.White.copy(alpha = 0.12f)).padding(16.dp), style = MaterialTheme.typography.bodyMedium)
     Head(R.string.hearing_intro, R.string.hearing_intro_text)
-    listOf(R.drawable.ic_headphones to R.string.hearing_tip_wear, R.drawable.ic_volume to R.string.hearing_tip_volume, R.drawable.ic_moon to R.string.hearing_tip_quiet, R.drawable.ic_target to R.string.hearing_tip_tap).forEach { (icon, text) ->
+    listOf(R.drawable.ic_headphones to R.string.hearing_tip_wear, R.drawable.ic_moon to R.string.hearing_tip_quiet, R.drawable.ic_target to R.string.hearing_tip_tap).forEach { (icon, text) ->
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
             Box(Modifier.size(44.dp).background(Color.White.copy(alpha = 0.12f), CircleShape), Alignment.Center) { Icon(painterResource(icon), null, Modifier.size(22.dp), tint = Color.White) }
             Text(stringResource(text), style = MaterialTheme.typography.bodyLarge)

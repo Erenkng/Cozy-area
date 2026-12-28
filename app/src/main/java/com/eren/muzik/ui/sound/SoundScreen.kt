@@ -88,6 +88,9 @@ class SoundViewModel(app: Application) : AndroidViewModel(app) {
     val tuning: StateFlow<SoundTuning?> = _tuning
     val speed: StateFlow<Float> = container.playerConnection.speed
     private var saving: Job? = null
+    private val _room = MutableStateFlow<RoomTuning?>(null)
+    val room: StateFlow<RoomTuning?> = _room
+    private var savingRoom: Job? = null
 
     init {
         viewModelScope.launch { _tuning.value = container.settings.sound.first() }
@@ -123,10 +126,7 @@ class SoundViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { container.settings.setScene(value) }
     }
 
-    // Parmak gezerken ses hemen, kayıt biraz sonra değişir.
-    private val _room = MutableStateFlow<RoomTuning?>(null)
-    val room: StateFlow<RoomTuning?> = _room
-    private var savingRoom: Job? = null
+    /** Parmak gezerken ses hemen, kayıt biraz sonra değişir. */
     fun setRoom(value: RoomTuning) {
         _room.value = value
         if (savingRoom?.isActive == true) return

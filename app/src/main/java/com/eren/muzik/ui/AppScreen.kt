@@ -913,8 +913,8 @@ fun AppScreen(
                         val liquidClock = rememberCoverClock(flows, restMs = 24)
                         val liquidBeat = rememberBeatFlow(player.beatMeter, beatPercent, flows || festive && now.isPlaying, restMs = 24)
                         SideEffect { snow.pulse = { liquidBeat.pulse.floatValue } }
-                        // Birlikte dinleme sayfasının kendi düğmeleri var; mini oynatıcıda aynıları iki kez durmasın.
-                        val hidesMini = together != null && pages.lastOrNull() == Page.Together.save()
+                        // Birlikte dinlemenin ve kulak testinin kendi çalma düğmeleri var; mini oynatıcıda aynıları iki kez durmasın.
+                        val hidesMini = together != null && pages.lastOrNull() == Page.Together.save() || pages.lastOrNull() == Page.Hearing.save()
                         FloatingBars(
                             now.song.takeIf { !hidesMini }, tab, accent, liquid, liquidClock, liquidBeat, sheet, backdrop, ::select, onDj, djOn, pages.lastOrNull() == Page.Dj.save(),
                             mini = { place ->
