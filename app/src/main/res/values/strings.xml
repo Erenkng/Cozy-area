@@ -881,7 +881,7 @@
     <string name="hearing_early">Az önce ses yoktu, yalnız duyunca dokun</string>
     <string name="hearing_silence">Duymuyorsan bekle. Bazen bilerek sessiz kalırım.</string>
     <string name="hearing_unsteady">Bu ölçüm pek tutarlı çıkmadı: aynı sesi ikinci soruşumda farklı cevap verdin ya da ses yokken bastın. Uygulamadan önce sessiz bir yerde yeniden ölçmeni öneririm.</string>
-    <string name="hearing_method">Eşikler kliniklerdeki işitme testinin adımlarıyla (ISO 8253-1) bulunur, açma miktarı işitme cihazlarında kullanılan NAL-R formülüyle hesaplanır. Telefonun ses düzeyi ölçülü olmadığı için genel bir işitme kaybını göstermez; yalnız sesler ve kulaklar arasındaki farkı gösterir.</string>
+    <string name="hearing_method">Eşikler kliniklerdeki işitme testinin adımlarıyla (ISO 8253) bulunur, açma miktarı işitme cihazlarında kullanılan NAL-R formülüyle hesaplanır. Telefonun ses düzeyi ölçülü olmadığı için genel bir işitme kaybını göstermez; yalnız sesler ve kulaklar arasındaki farkı gösterir.</string>
     <string name="hearing_word_even">İki kulağın dengeli duyuyor</string>
     <string name="hearing_word_left">Sağ kulağın bazı sesleri daha geç duyuyor</string>
     <string name="hearing_word_right">Sol kulağın bazı sesleri daha geç duyuyor</string>
