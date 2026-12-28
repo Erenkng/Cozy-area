@@ -72,7 +72,7 @@ import kotlin.math.sin
  * dolar; biten satır yukarı süzülüp bulanıklaşır. Sözsüz arada üç nokta nefes alır. Dokununca bütün söz açılır.
  */
 @Composable
-internal fun LiveLyric(view: LyricsView, translation: TranslationView, liveMs: () -> Long, isPlaying: Boolean, onOpen: () -> Unit, modifier: Modifier = Modifier) {
+internal fun LiveLyric(view: LyricsView, translation: TranslationView, liveMs: () -> Long, isPlaying: Boolean, onOpen: () -> Unit, modifier: Modifier = Modifier, /** Masadayken uzaktan okunur. */ big: Boolean = false, place: Alignment = Alignment.BottomStart) {
     val saved = view.saved
     val lyrics = saved?.lyrics?.takeIf { it.timed } ?: return
     val rows = remember(lyrics, saved.translation, translation.on, translation.first) { lyricRows(lyrics, saved.translation?.takeIf { translation.on }, translation.first) }
@@ -94,11 +94,11 @@ internal fun LiveLyric(view: LyricsView, translation: TranslationView, liveMs: (
         } while (true)
     }
     val source = remember { MutableInteractionSource() }
-    BoxWithConstraints(modifier.fillMaxWidth().clickable(source, null, onClickLabel = stringResource(R.string.lyrics_open), role = Role.Button, onClick = onOpen).padding(horizontal = 20.dp), Alignment.BottomStart) {
+    BoxWithConstraints(modifier.fillMaxWidth().clickable(source, null, onClickLabel = stringResource(R.string.lyrics_open), role = Role.Button, onClick = onOpen).padding(horizontal = 20.dp), place) {
         val room = maxHeight - LyricBleed * 2
         AnimatedContent(
             // Aynı söz tekrarlansa da yeni satırdır.
-            rows.getOrNull(active)?.let { active to it }, contentKey = { it?.first }, contentAlignment = Alignment.BottomStart, label = "söz satırı",
+            rows.getOrNull(active)?.let { active to it }, contentKey = { it?.first }, contentAlignment = place, label = "söz satırı",
             // Hareketin hepsi satırın kendi çiziminde; burada yalnız giden, sönene dek ekranda tutulur.
             transitionSpec = { EnterTransition.None togetherWith ExitTransition.KeepUntilTransitionsFinished using SizeTransform(clip = false) { _, _ -> snap() } },
         ) { shown ->
@@ -117,7 +117,7 @@ internal fun LiveLyric(view: LyricsView, translation: TranslationView, liveMs: (
                 row.line == null -> Dots(row, fades) { time }
                 else -> Column(fades) {
                     val under = if (row.back != null) BackRoom else 0.dp
-                    SungLine(row.line, row.endMs, room - under) { time }
+                    SungLine(row.line, row.endMs, room - under, big = big) { time }
                     row.back?.let { SungLine(it, row.endMs, BackRoom, small = true) { time } }
                 }
             }
@@ -127,7 +127,7 @@ internal fun LiveLyric(view: LyricsView, translation: TranslationView, liveMs: (
 
 /** Yeri [room] kadardır: sığana dek küçülür, yine sığmazsa söylendikçe satır satır yukarı kayar. Söz hiç kesilmez. */
 @Composable
-private fun SungLine(line: LyricLine, endMs: Long, room: Dp, /** Arka ses. */ small: Boolean = false, time: () -> Long) {
+private fun SungLine(line: LyricLine, endMs: Long, room: Dp, /** Arka ses. */ small: Boolean = false, big: Boolean = false, time: () -> Long) {
     val arrive = remember { Animatable(0f) }
     LaunchedEffect(Unit) { arrive.animateTo(1f, tween(if (Motion.enabled) 620 else 120, easing = LinearEasing)) }
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
@@ -150,8 +150,8 @@ private fun SungLine(line: LyricLine, endMs: Long, room: Dp, /** Arka ses. */ sm
     val top by animateFloatAsState(first.toFloat(), if (Motion.enabled) spring(dampingRatio = 0.9f, stiffness = 120f) else snap(), label = "kayma")
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val wide = constraints.maxWidth
-        val style = remember(line, wide, roomPx, density) {
-            val styles = (if (small) SMALL_SIZES else if (line.text.length > 46) SIZES.drop(1) else SIZES).map { LyricStyle.copy(fontSize = it.sp, lineHeight = (it + if (small) 3 else 6).sp, letterSpacing = (-0.3).sp) }
+        val style = remember(line, wide, roomPx, density, big) {
+            val styles = (if (small) SMALL_SIZES else if (big) BIG_SIZES else if (line.text.length > 46) SIZES.drop(1) else SIZES).map { LyricStyle.copy(fontSize = it.sp, lineHeight = (it + if (small) 3 else 6).sp, letterSpacing = (-0.3).sp) }
             styles.firstOrNull { measurer.measure(line.text, it, constraints = Constraints(maxWidth = wide)).size.height <= roomPx + 1 } ?: styles.last()
         }
         Text(
@@ -232,5 +232,6 @@ private val BackRoom = 20.dp
 
 private val SIZES = listOf(23, 19, 17, 15)
 private val SMALL_SIZES = listOf(15, 13)
+private val BIG_SIZES = listOf(38, 32, 27, 23, 19)
 private const val EARLY_MS = 220L
 private val WORD = Regex("\\S+\\s*")

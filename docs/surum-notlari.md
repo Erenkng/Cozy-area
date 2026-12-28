@@ -1,5 +1,9 @@
 Android 16 ya da yenisi, 64 bit ARM telefon ve tablet için.
 
+- **Katlanabilirde yayılan oynatıcı (0.44.0):** söz ya da sıra düğmesine basınca oynatıcı iki yarıya birden yayılır: bir yanda kapak ve kadran, öteki yanda sözler ya da sıra, arkada tek zemin. Tablette de.
+- **Masada (0.44.0):** çalarken yarı açıp masaya koyunca oynatıcı kıvrımdan katlanır; üstte kapak ve iri söz, altta uzaktan basılan büyük düğmeler. Kaldırınca kaldığın yere döner.
+- **Açılış ve masa animasyonları (0.44.0):** telefonu açınca sayfa kitap gibi menteşeden döner, kıvrımdan şarkının renginde ışık geçer. Oynatıcı yayılırken renk kapaktan bütün ekrana dökülür. Masada üst yarı ayağa kalkar, düğmeler kıvrımdan sırayla gelir, plak kapağından çıkıp çaldıkça döner.
+- **Geniş açılan telefonlar (0.44.0):** Galaxy Z Fold 8 gibi 4:3 ekranlarda sayfalar tam kıvrımdan bölünür; yazı ve kartlar kıvrıma gelmez.
 - **Uzun sözler (0.43.1):** kapaktaki söz satırı yerine sığmayınca kesiliyor, sözcükleri sağ kenarda üst üste biniyordu. Artık küçülür, yine sığmazsa söylendikçe kayar. Tam ekranda da çok uzun satırın altı bulanığa girmez.
 - **Gerçek ses türü (0.43.1):** Opus indirmelerde kabının adı “OGG” yazıyordu, artık OPUS yazar. Dosyalar aynı, yeniden indirmen gerekmez.
 - **Spotify hesabı (0.43.0):** Spotify Premium’un varsa hesabını bağla; beğendiklerin ve bütün listelerin tek seferde gelsin, 100 şarkı sınırı olmadan. İzni Spotify’ın kendi sayfasında verirsin, uygulama yalnız okur. Alttaki artı, Listeni getir.

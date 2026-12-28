@@ -54,16 +54,12 @@ val LocalFold = staticCompositionLocalOf { Fold() }
 private const val WHITE = 0xFFFFFFFF.toInt()
 private const val NIGHT = 0xFF17171A.toInt()
 
-/**
- * Alttan yaylanarak çıkan panel, çalan şarkının renginde. İçeriği arkasından gelir. İçeriği kadar yer kaplar; yarım
- * açılıp sonra yer değiştirmez.
- */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+/** Çalan şarkının renkleriyle koyu zemin; panellerde ve oynatıcının yayılan yarısında. */
 @Composable
-fun SongSheet(onDismiss: () -> Unit, gesturesEnabled: Boolean = true, content: @Composable ColumnScope.() -> Unit) {
+fun WithSongColors(/** Renkli zeminin üstünde: düğmeler ve taşınan satır kendi rengini değil zemininkini alır. */ glass: Boolean = false, content: @Composable () -> Unit) {
     val song = LocalSongColor.current
     val old = MaterialTheme.colorScheme
-    val colors = remember(song, old) {
+    val colors = remember(song, old, glass) {
         val base = ReadableColor.mix(NIGHT, ReadableColor.background(song ?: 0xFF4A4946.toInt()), 0.62)
         fun lifted(amount: Double) = Color(ReadableColor.mix(base, WHITE, amount))
         old.copy(
@@ -72,9 +68,19 @@ fun SongSheet(onDismiss: () -> Unit, gesturesEnabled: Boolean = true, content: @
             // Vurgu: şarkının renginin beyaza yakın hali, koyu zeminde okunur.
             primary = Color(ReadableColor.mix(song ?: WHITE, WHITE, 0.72)), onPrimary = Color(base),
             secondaryContainer = lifted(0.18), onSecondaryContainer = Color.White,
-        )
+        ).let { if (glass) it.copy(surfaceContainerHighest = Color.White.copy(alpha = 0.18f), secondaryContainer = Color.White.copy(alpha = 0.18f), primary = Color.White) else it }
     }
-    MaterialTheme(colors, if (Motion.enabled) MotionScheme.expressive() else MotionScheme.standard(), MaterialTheme.shapes, MaterialTheme.typography) {
+    MaterialTheme(colors, if (Motion.enabled) MotionScheme.expressive() else MotionScheme.standard(), MaterialTheme.shapes, MaterialTheme.typography) { content() }
+}
+
+/**
+ * Alttan yaylanarak çıkan panel, çalan şarkının renginde. İçeriği arkasından gelir. İçeriği kadar yer kaplar; yarım
+ * açılıp sonra yer değiştirmez.
+ */
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun SongSheet(onDismiss: () -> Unit, gesturesEnabled: Boolean = true, content: @Composable ColumnScope.() -> Unit) {
+    WithSongColors {
         // Açıldığı yan, açıkken değişmesin.
         SinkBehind()
         val fold = LocalFold.current

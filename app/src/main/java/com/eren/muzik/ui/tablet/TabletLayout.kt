@@ -1,5 +1,8 @@
 package com.eren.muzik.ui.tablet
 
+import com.eren.muzik.ui.motion.segment
+import androidx.compose.ui.layout.onSizeChanged
+import android.content.pm.PackageManager
 import com.eren.muzik.ui.player.skipTaps
 import com.eren.muzik.ui.player.rememberSkipTaps
 import com.eren.muzik.ui.player.rememberOutput
@@ -165,8 +168,12 @@ internal enum class TabletShape {
     TABLETOP;
 
     companion object {
-        /** Ölçüler dp. [tabletop] kıvrım yatay ve yarı açık, [book] kıvrım dikey ve yarı açık. */
-        fun of(width: Float, height: Float, tabletop: Boolean, book: Boolean): TabletShape? = when {
+        /**
+         * Ölçüler dp. [tabletop] kıvrım yatay ve yarı açık, [book] kıvrım dikey ve yarı açık. [upright] ortadan dikey bir kıvrım
+         * geçiyor, düz dursa da: 4:3 açılan geniş katlanabilir tablet sanılırsa sayfalar kıvrımdan bölünmez.
+         */
+        fun of(width: Float, height: Float, tabletop: Boolean, book: Boolean, upright: Boolean = false): TabletShape? = when {
+            upright && width >= 660 && height >= 520 -> BOOK
             minOf(width, height) < 600 -> null
             tabletop -> TABLETOP
             // Kareye yakın geniş ekran yalnız katlanabilirlerde vardır; ikiye bölününce iki yan da telefon eninde kalır.
@@ -189,7 +196,20 @@ internal fun rememberTabletShape(): TabletShape? {
     val size = LocalWindowInfo.current.containerSize
     val tabletop = rememberTabletop()
     val book = rememberBook()
-    return with(LocalDensity.current) { TabletShape.of(size.width.toDp().value, size.height.toDp().value, tabletop, book) }
+    val upright = rememberUpright()
+    return with(LocalDensity.current) { TabletShape.of(size.width.toDp().value, size.height.toDp().value, tabletop, book, upright) }
+}
+
+/** Pencerenin ortasından dikey kıvrım geçiyor mu? Sistem kıvrımı bildirmezse menteşesi olan geniş ekranda öyle sayılır. */
+@OptIn(ExperimentalMediaQueryApi::class)
+@Composable
+private fun rememberUpright(): Boolean {
+    val context = LocalContext.current
+    val hinge = remember { context.packageManager.hasSystemFeature(PackageManager.FEATURE_SENSOR_HINGE_ANGLE) }
+    val size = LocalWindowInfo.current.containerSize
+    val folds = mediaQuery { windowPosture.folds.isNotEmpty() }
+    val vertical = mediaQuery { windowPosture.folds.any { it.orientation == UiMediaScope.FoldOrientation.Vertical } }
+    return vertical || hinge && !folds && size.width > size.height * 1.22f
 }
 
 /** Kıvrım yatay ve ekran yarı açık mı? */
@@ -209,7 +229,9 @@ private fun rememberBook(): Boolean = mediaQuery { windowPosture.folds.any { it.
  * [unfold] katlanabilir açılırken geçiş.
  */
 @Composable
-internal fun TabletFrame(shape: TabletShape, left: Boolean, unfold: Unfold, touched: (Fold.Side) -> Unit, tabs: @Composable (wide: Boolean) -> Unit, player: @Composable (Modifier) -> Unit, content: @Composable () -> Unit) {
+internal fun TabletFrame(shape: TabletShape, left: Boolean, unfold: Unfold, /** Oynatıcı bütün ekrana ne kadar yayıldı, 0-1; çizerken okunur. */ spread: () -> Float, isSpread: Boolean, /** İki yarının arkasındaki tek zemin. */ ground: @Composable () -> Unit,
+    /** Masada, yayılmışken alt yarı. */ desk: @Composable () -> Unit, touched: (Fold.Side) -> Unit, tabs: @Composable (wide: Boolean) -> Unit, player: @Composable (Modifier) -> Unit, content: @Composable () -> Unit) {
+    Box(Modifier.fillMaxSize().pours(spread) { unfold.placed }) { if (isSpread || spread() > 0f) ground() }
     when (shape) {
         TabletShape.WIDE -> Row(Modifier.fillMaxSize().touches(touched)) {
             val side = @Composable { Box(Modifier.width(TabsWidth).fillMaxHeight().landingTabs(unfold), Alignment.BottomCenter) { tabs(false) } }
@@ -224,17 +246,19 @@ internal fun TabletFrame(shape: TabletShape, left: Boolean, unfold: Unfold, touc
         ) {
             val now = @Composable { player(Modifier.weight(1f).padding(Gap, topInset(), Gap, Gap + bottomInset()).fillMaxHeight()) }
             if (left) now()
-            Box(Modifier.weight(1f).fillMaxHeight().settling(unfold, if (left) -1 else 1).clipToBounds()) {
+            Box(Modifier.weight(1f).fillMaxHeight().swings(if (left) Hinge.LEFT else Hinge.RIGHT, shaded = true) { if (unfold.fromPhone) segment(unfold.amount.value, 0.04f, 0.72f) else 1f }.clipToBounds()) {
                 content()
                 // İçerik yüzen sekmelerin altında keskin bitmez, zemine karışır.
-                Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(wideTabsHeight() + 28.dp).background(Brush.verticalGradient(0f to Color.Transparent, 0.75f to MaterialTheme.colorScheme.background)))
+                Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(wideTabsHeight() + 28.dp).graphicsLayer { alpha = 1f - spread() }.background(Brush.verticalGradient(0f to Color.Transparent, 0.75f to MaterialTheme.colorScheme.background)))
                 // Dış kenara yaslı: kıvrıma yakın düğmeye uzanmak zordur.
-                Box(Modifier.align(if (left) Alignment.BottomEnd else Alignment.BottomStart).landingTabs(unfold).padding(horizontal = Gap)) { tabs(true) }
+                // Oynatıcı yayılınca sekmelerin yerini onun düğmeleri alır.
+                androidx.compose.animation.AnimatedVisibility(!isSpread, Modifier.align(if (left) Alignment.BottomEnd else Alignment.BottomStart), enter = fadeIn(Motion.fade()), exit = fadeOut(Motion.fade())) { Box(Modifier.landingTabs(unfold).padding(horizontal = Gap)) { tabs(true) } }
             }
             if (!left) now()
         }
         TabletShape.PORTRAIT, TabletShape.TABLETOP -> Column(Modifier.fillMaxSize()) {
             Box(Modifier.weight(1f).fillMaxWidth().settling(unfold, 0).clipToBounds()) { content() }
+            if (shape == TabletShape.TABLETOP && isSpread) return@Column Box(Modifier.weight(1f).fillMaxWidth()) { desk() }
             Row(
                 Modifier.fillMaxWidth().then(if (shape == TabletShape.TABLETOP) Modifier.weight(1f) else Modifier.height(DialSize + Gap * 2 + bottomInset())),
                 verticalAlignment = Alignment.Bottom,
@@ -265,7 +289,7 @@ internal fun bottomInset(): Dp = WindowInsets.navigationBars.asPaddingValues().c
 
 /** Paneller saatin altında başlar; yazı ve kapak onunla üst üste binmez. */
 @Composable
-private fun topInset(): Dp = WindowInsets.statusBars.asPaddingValues().calculateTopPadding().coerceAtLeast(Gap)
+internal fun topInset(): Dp = WindowInsets.statusBars.asPaddingValues().calculateTopPadding().coerceAtLeast(Gap)
 
 /** Alt köşede sekmeler; açık sayfa varsa en uçta geri. Alt alta 76 x 68 ve sonda Ayarlar; [wide] ise yan yana, Ayarlar sığmaz. */
 @Composable
@@ -312,7 +336,9 @@ internal fun TabletPlayer(
     positionMs: () -> Long,
     liveMs: () -> Long,
     left: Boolean,
-    lyricsOpen: Boolean,
+    /** Öteki yarıda açık olan; yayılmamışsa null. */
+    stage: StageView?,
+    spread: () -> Float,
     sleepOn: Boolean,
     /** Uykuya kalan dakika; kurulu değilse ya da şarkı sonundaysa null. */
     sleepMinutes: Int?,
@@ -341,7 +367,7 @@ internal fun TabletPlayer(
         cover.mix, (queue.currentIndex + 1).takeIf { it in queue.items.indices } ?: -1, queue.items.getOrNull(queue.currentIndex + 1)?.id, song?.durationMs ?: 0, now.isPlaying,
         allowed = song != null && now.repeat != RepeatMode.ONE && !sleepAtEnd, liveMs,
     )
-    BoxWithConstraints(modifier.revealing(unfold).clip(RoundedCornerShape(PanelCorner)).drawBehind { drawRect(background.value) }) {
+    BoxWithConstraints(modifier.revealing(unfold).clip(RoundedCornerShape(PanelCorner)).drawBehind { drawRect(background.value, alpha = 1f - spread()) }) {
         if (song == null || actions == null) {
             Column(Modifier.fillMaxSize().padding(24.dp), Arrangement.spacedBy(20.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
                 Canvas(Modifier.size(140.dp)) { drawRecord(center, size.minDimension / 2, plain) }
@@ -356,7 +382,7 @@ internal fun TabletPlayer(
         val taps = rememberSkipTaps()
         val clock = rememberCoverClock(now.isPlaying)
         val tall = maxHeight > maxWidth
-        Ambient(cover, { page -> queue.items.getOrNull(page)?.let { covers[it.id] } }, song.coverKey, Modifier)
+        Ambient(cover, { page -> queue.items.getOrNull(page)?.let { covers[it.id] } }, song.coverKey, Modifier.graphicsLayer { alpha = 1f - spread() })
         val panel = maxWidth
         // Kadranın yanı adı alacak kadar genişse ad oraya iner, kapağa yer kalır.
         val beside = tall && panel >= 500.dp
@@ -388,6 +414,8 @@ internal fun TabletPlayer(
                 { place -> PanelPill(output.kind.icon, listOfNotNull(output.name ?: stringResource(R.string.audio_output), output.battery?.let { "%$it" }).joinToString(" "), place) { card = PanelCard.OUTPUT } },
                 if (!sleepOn) null else { place -> PanelPill(R.drawable.ic_moon_filled, sleepMinutes?.let { stringResource(R.string.minutes_short, it) } ?: stringResource(R.string.sleep_timer), place, actions.openSleep) },
             )
+            // Ad ve rozetler iki sıraya taşınca söz satırı onların üstüne çıkar.
+            var foot by remember { mutableStateOf(0.dp) }
             val speaking = animateFloatAsState(if (saying != null) 1f else 0f, Motion.colorFlow(), label = "dj")
             var last by remember { mutableStateOf(saying) }
             LaunchedEffect(saying) { if (saying != null) last = saying }
@@ -417,8 +445,8 @@ internal fun TabletPlayer(
                 (saying ?: last)?.takeIf { speaking.value > 0f }?.let {
                     DjStage(it, saying != null, speaking, Modifier.fillMaxWidth().height(MeltTop + side + MeltHeight - above))
                 }
-                val lineSlot = Modifier.align(Alignment.BottomStart).padding(bottom = if (beside) 0.dp else 72.dp - LyricBleed).height(66.dp + LyricBleed * 2)
-                if (lyricLine != null && !lyricsOpen && saying == null) LiveLyric(
+                val lineSlot = Modifier.align(Alignment.BottomStart).padding(bottom = if (beside) (foot - (this@BoxWithConstraints.maxHeight - (MeltTop + side + MeltHeight - above))).coerceAtLeast(0.dp) else 72.dp - LyricBleed).height(66.dp + LyricBleed * 2)
+                if (lyricLine != null && stage != StageView.LYRICS && saying == null) LiveLyric(
                     lyricLine.first, lyricLine.second, liveMs, now.isPlaying, actions.toggleLyrics,
                     lineSlot.graphicsLayer { alpha = 1f - speaking.value },
                 )
@@ -426,7 +454,8 @@ internal fun TabletPlayer(
                 if (!beside) words(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(60.dp).padding(start = 20.dp, end = 18.dp))
             }
             if (beside) Column(
-                Modifier.align(if (left) Alignment.BottomEnd else Alignment.BottomStart).width(panel - DialSize).padding(start = if (left) 0.dp else 20.dp, end = if (left) 20.dp else 0.dp, bottom = 20.dp),
+                Modifier.align(if (left) Alignment.BottomEnd else Alignment.BottomStart).width(panel - DialSize).padding(start = if (left) 0.dp else 20.dp, end = if (left) 20.dp else 0.dp, bottom = 20.dp)
+                    .onSizeChanged { foot = with(density) { it.height.toDp() } + 20.dp },
                 Arrangement.spacedBy(18.dp),
             ) {
                 FlowRow(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp)) {
@@ -447,7 +476,7 @@ internal fun TabletPlayer(
                 ) { infos.forEachIndexed { i, info -> info(Modifier.widthIn(max = panel - (if (infos.size - i == 1) 238 else if (infos.size - i == 2) 210 else 160).dp)) } }
                 // Dik tablette kapakla kadranın arası boş kalırdı.
                 val gap = maxHeight - (MeltTop + side + MeltHeight + 60.dp) - DialSize
-                if (gap >= 200.dp) NextUp(queue, songOf, ((gap - 64.dp) / 60.dp).toInt().coerceIn(1, 5), actions.openQueue, Modifier.align(Alignment.TopStart).padding(top = MeltTop + side + MeltHeight + 68.dp))
+                if (gap >= 200.dp && stage != StageView.QUEUE) NextUp(queue, songOf, ((gap - 64.dp) / 60.dp).toInt().coerceIn(1, 5), actions.openQueue, Modifier.align(Alignment.TopStart).padding(top = MeltTop + side + MeltHeight + 68.dp))
             } else if (deck == null) Row(Modifier.align(if (left) Alignment.TopEnd else Alignment.TopStart).padding(14.dp), Arrangement.spacedBy(8.dp)) { infos.forEach { it(Modifier) } }
             val making = LocalMaking.current
             AnimatedVisibility(mixing.on || making != null, Modifier.align(if (left) Alignment.TopStart else Alignment.TopEnd).padding(22.dp), enter = fadeIn(Motion.defaultEffects()), exit = fadeOut(Motion.fade())) {
@@ -460,14 +489,19 @@ internal fun TabletPlayer(
                     positionMs, song.durationMs, left, actions.seek,
                     play = { PlayButton(now.isPlaying, Color.Transparent, Color.White, 100.dp, click(actions.toggle), connecting = now.connecting) },
                     around = listOf(
-                        { IconAction(R.drawable.ic_queue, stringResource(R.string.queue), actions.openQueue, size = DialButton) },
+                        {
+                            IconAction(
+                                R.drawable.ic_queue, stringResource(R.string.queue), actions.openQueue,
+                                if (stage == StageView.QUEUE) Modifier.background(Color.White, CircleShape) else Modifier, size = DialButton, tint = if (stage == StageView.QUEUE) Color.Black else Color.White,
+                            )
+                        },
                         { IconAction(R.drawable.ic_previous, stringResource(R.string.previous), click(actions.previous), size = DialButton, iconSize = 36.dp) },
                         { LikeButton(song.id, song.liked, Color.White, onClick = { haptics.confirm(); actions.like() }, modifier = Modifier.size(DialButton)) },
                         { IconAction(R.drawable.ic_next, stringResource(R.string.next), click(actions.next), size = DialButton, iconSize = 36.dp) },
                         {
                             IconAction(
-                                R.drawable.ic_lyrics, stringResource(if (lyricsOpen) R.string.lyrics_close else R.string.lyrics_open), actions.toggleLyrics,
-                                if (lyricsOpen) Modifier.background(Color.White, CircleShape) else Modifier, size = DialButton, tint = if (lyricsOpen) Color.Black else Color.White,
+                                R.drawable.ic_lyrics, stringResource(if (stage == StageView.LYRICS) R.string.lyrics_close else R.string.lyrics_open), actions.toggleLyrics,
+                                if (stage == StageView.LYRICS) Modifier.background(Color.White, CircleShape) else Modifier, size = DialButton, tint = if (stage == StageView.LYRICS) Color.Black else Color.White,
                             )
                         },
                     ),
@@ -557,43 +591,7 @@ private fun Clock(positionMs: () -> Long, durationMs: Long, modifier: Modifier) 
     Text(formatTime(durationMs), style = digits, color = Color.White.copy(alpha = 0.6f))
 }
 
-/** Sözler sayfanın yerinde, geniş; kadran ve sekmeler yerinde kalır. Söz düğmeleri kadranın yanındaki alt köşede. */
-@Composable
-internal fun LyricsStage(
-    song: PlayableSong,
-    isPlaying: Boolean,
-    lyrics: LyricsView,
-    translation: TranslationView,
-    liveMs: () -> Long,
-    beat: BeatMeter,
-    beatPercent: Int,
-    left: Boolean,
-    actions: PlayerActions,
-    /** Altta sekmelere bırakılan yer. */
-    bottom: Dp = 0.dp,
-) = BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(top = topInset(), bottom = Gap + bottom).clip(RoundedCornerShape(PanelCorner)).background(Color(ReadableColor.ambient(song.coverColor ?: MaterialTheme.colorScheme.surfaceVariant.toArgb())))) {
-    CompositionLocalProvider(LocalContentColor provides Color.White) {
-        LiquidGround(rememberMeshColors(song.coverKey, song.coverColor, exact = true, atOnce = true), song.id, rememberCoverClock(isPlaying), rememberBeatFlow(beat, beatPercent, isPlaying)) { 1f }
-        LyricsPanel(
-            lyrics, translation, liveMs, isPlaying, actions.seek, actions.lyrics, above = maxHeight * 0.3f, bottomPx = { constraints.maxHeight.toFloat() },
-            Modifier.fillMaxSize().padding(horizontal = ((maxWidth - 720.dp) / 2).coerceAtLeast(12.dp)),
-        )
-        val saved = lyrics.saved
-        if (saved?.lyrics != null) {
-            Row(
-                Modifier.align(if (left) Alignment.BottomStart else Alignment.BottomEnd).padding(14.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.28f)).padding(6.dp),
-                Arrangement.spacedBy(4.dp),
-            ) {
-                TranslateButton(translation, actions.lyrics.translate)
-                LyricsMenu(saved, translation, beatPercent, liveMs, actions.lyrics)
-            }
-        }
-        LanguageBloom(translation, MaterialTheme.colorScheme.surfaceContainerHighest, actions.lyrics.downloadLanguages, actions.lyrics.dismissLanguages)
-        Spacer(Modifier)
-    }
-}
-
-private val Gap = 12.dp
+internal val Gap = 12.dp
 internal val TabsWidth = 112.dp
 private val PanelCorner = 36.dp
 private val PanelPad = 14.dp

@@ -1,5 +1,20 @@
 package com.eren.muzik.ui
 
+import com.eren.muzik.ui.tablet.underPour
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.EnterTransition
+import com.eren.muzik.ui.motion.segment
+import com.eren.muzik.ui.tablet.HingeLight
+import com.eren.muzik.ui.gesture.Haptics
+import com.eren.muzik.player.PlayerConnection
+import com.eren.muzik.data.ShuffleMode
+import com.eren.muzik.player.NowPlaying
+import com.eren.muzik.ui.player.QueueBody
+import com.eren.muzik.ui.tablet.DeskPlayer
+import com.eren.muzik.ui.tablet.StageGround
+import com.eren.muzik.ui.tablet.PlayerStage
+import com.eren.muzik.ui.tablet.StageView
 import com.eren.muzik.ui.care.AlbumTidyScreen
 import com.eren.muzik.ui.transfer.SpotifyScreen
 import com.eren.muzik.core.songAsText
@@ -129,7 +144,6 @@ import com.eren.muzik.ui.tablet.ThumbTabs
 import com.eren.muzik.ui.tablet.TabletShape
 import com.eren.muzik.ui.tablet.TabletPlayer
 import com.eren.muzik.ui.tablet.TabletFrame
-import com.eren.muzik.ui.tablet.LyricsStage
 import com.eren.muzik.data.PlayableSong
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.Spacer
@@ -318,6 +332,8 @@ fun AppScreen(
     val beatPercent by player.beatPercent.collectAsStateWithLifecycle()
     var lyricsOpen by rememberSaveable { mutableStateOf(false) }
     var queueOpen by rememberSaveable { mutableStateOf(false) }
+    /** Büyük ekranda yayılan oynatıcının ([lyricsOpen]) öteki yarısında duran. */
+    var stageView by rememberSaveable { mutableStateOf(StageView.LYRICS) }
     var sleepOpen by rememberSaveable { mutableStateOf(false) }
     var sceneOpen by rememberSaveable { mutableStateOf(false) }
     /** Kapağı düzenlenen çalma listesi. */
@@ -350,13 +366,14 @@ fun AppScreen(
     var addingToPlaylist by remember { mutableStateOf<List<Long>?>(null) }
     var position by remember { mutableLongStateOf(connection.positionMs) }
     val sheet = rememberPlayerSheetState()
+    val haptics = rememberHaptics()
     val leftHanded by library.leftHanded.collectAsStateWithLifecycle()
     val showLyricLine by library.lyricLine.collectAsStateWithLifecycle()
     val fold = remember { Fold() }
     val density = LocalDensity.current
     val screen = with(density) { LocalWindowInfo.current.containerSize.toSize().toDpSize() }
     // Sözler açıkken kapanan ekranda sözler sürer; kapağın ineceği yer görünmez.
-    val unfold = rememberUnfold(tablet, screen, carry = now.song != null && !(tablet == null && lyricsOpen)) {
+    val unfold = rememberUnfold(tablet, screen, carry = now.song != null && !(tablet == null && lyricsOpen && stageView == StageView.LYRICS)) {
         with(density) {
             // Tam ekran oynatıcı açıksa oradan, değilse mini oynatıcıdan kalkar.
             if (sheet.progress > 0.5f) CoverSpot(DpOffset(screen.width / 2, MeltTop + screen.width / 2), screen.width)
@@ -371,14 +388,32 @@ fun AppScreen(
         fold.tabletop = tablet == TabletShape.TABLETOP
         if (tablet != null) sheet.collapse()
         // Sözlere bakarken kapatılan katlanabilirde oynatıcı dış ekranda sürer.
-        else if (wasTablet && lyricsOpen && now.song != null) sheet.expand()
+        else if (wasTablet && lyricsOpen && now.song != null) {
+            sheet.expand()
+            // Sıraya ya da kapağa bakılıyorduysa dış ekranda kapak görünür.
+            lyricsOpen = stageView == StageView.LYRICS
+        }
         wasTablet = tablet != null
     }
-    // Masaya konunca üst yarıda sözler, alt yarıda kadran; söz sonradan bulunursa da.
-    LaunchedEffect(tablet, lyrics.saved?.lyrics != null) { if (tablet == TabletShape.TABLETOP && now.isPlaying && lyrics.saved?.lyrics != null) lyricsOpen = true }
+    // Masaya konunca oynatıcı kıvrımdan ikiye katlanır: üstte kapak, altta iri düğmeler. Kaldırınca kaldığı yere dönülür.
+    var deskOpened by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(tablet) {
+        if (tablet == TabletShape.TABLETOP && now.song != null && now.isPlaying && !lyricsOpen && pages.lastOrNull() != Page.Dj.save()) {
+            stageView = StageView.COVER
+            lyricsOpen = true
+            deskOpened = true
+        } else if (tablet != TabletShape.TABLETOP) {
+            if (deskOpened && stageView == StageView.COVER) lyricsOpen = false
+            deskOpened = false
+            stageView = StageView.shown(stageView, tablet)
+        }
+    }
+    fun showStage(view: StageView) {
+        haptics.click()
+        if (lyricsOpen && stageView == view) lyricsOpen = false else { stageView = view; lyricsOpen = true }
+    }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
-    val haptics = rememberHaptics()
     val queueState by player.queueState.collectAsStateWithLifecycle()
     var flight by remember { mutableStateOf<Flight?>(null) }
     var arrivals by remember { mutableIntStateOf(0) }
@@ -585,6 +620,13 @@ fun AppScreen(
         open(Page.Collection(CollectionRef(CollectionType.ALBUM, album.toString()))); sheet.collapse()
     }
 
+    /** Bütün sırayı yeni çalma listesi yapar. */
+    fun saveQueue(topic: String?) {
+        val ids = queueState.items.map { it.songId }.distinct()
+        val name = listOfNotNull(topic ?: listName, java.time.LocalDate.now().format(java.time.format.DateTimeFormatter.ofPattern("d MMMM", java.util.Locale.getDefault()))).joinToString(" · ")
+        haptics.confirm()
+        collections.create(name, ids) { id -> tell(resources.getString(R.string.queue_saved, name), R.string.queue_open) { open(Page.Collection(CollectionRef(CollectionType.PLAYLIST, id.toString()))) } }
+    }
     fun playerActions(song: PlayableSong) = PlayerActions(
         toggle = connection::togglePlay,
         next = connection::next,
@@ -593,7 +635,7 @@ fun AppScreen(
         like = player::toggleLiked,
         shuffle = connection::toggleShuffle,
         repeat = connection::cycleRepeat,
-        openQueue = { queueOpen = true },
+        openQueue = { if (tablet == null) queueOpen = true else showStage(StageView.QUEUE) },
         openSleep = { sleepOpen = true },
         dj = if (playContext == DJ) player::changeDj else null,
         openSound = { open(Page.Sound); sheet.collapse() },
@@ -613,7 +655,7 @@ fun AppScreen(
         },
         collapse = sheet::collapse,
         showItem = { connection.jumpTo(it, play = false) },
-        toggleLyrics = { haptics.click(); lyricsOpen = !lyricsOpen },
+        toggleLyrics = { if (tablet == null) { haptics.click(); lyricsOpen = !lyricsOpen } else showStage(StageView.LYRICS) },
         lyrics = LyricsActions(
             search = player::searchLyrics,
             nextVersion = { player.nextLyrics { tell(resources.getString(R.string.lyrics_no_other)) } },
@@ -960,22 +1002,35 @@ fun AppScreen(
             // Katlanabilir açılıp kapanınca sayfa yeni yerine taşınır, baştan kurulmaz: liste kaldığı yerde kalır.
             val mainNow by rememberUpdatedState(main)
             val page = remember { movableContentOf { mainNow() } }
+            val spreads = tablet != null && lyricsOpen && now.song != null
+            val spread = animateFloatAsState(if (spreads) 1f else 0f, if (Motion.enabled) tween(if (tablet == TabletShape.TABLETOP) 1_150 else 820, easing = LinearEasing) else snap(), label = "yayılma")
+            // Telefon masaya konarken oynatıcı zaten yayılmışsa duruşun geçişiyle kalkar.
+            val turn = { if (tablet == TabletShape.TABLETOP) minOf(segment(spread.value, 0.12f, 1f), unfold.amount.value) else segment(spread.value, 0.3f, 1f) }
+            val view = StageView.shown(stageView, tablet)
+            val showView = { next: StageView -> haptics.click(); stageView = next }
+            val closeStage = { haptics.click(); lyricsOpen = false }
             if (tablet == null) Box(Modifier.fillMaxSize().closing(unfold, leftHanded)) { page() } else TabletFrame(
-                tablet, leftHanded, unfold, { fold.side = it },
+                tablet, leftHanded, unfold, { spread.value }, spreads,
+                ground = { now.song?.let { StageGround(it, now.isPlaying, player.beatMeter, beatPercent) } },
+                desk = { now.song?.let { DeskPlayer(it, now, queueState.currentIndex, view, lyrics, translation, beatPercent, { position }, { connection.positionMs }, haptics, playerActions(it), turn, showView, closeStage) } },
+                touched = { fold.side = it },
                 tabs = { wide -> CompositionLocalProvider(LocalTabletShape provides tablet) { ThumbTabs(tab, accent(), if (lyricsOpen) ({ lyricsOpen = false }) else if (pages.isNotEmpty()) ::goBack else null, wide, Page.Settings.save() in stacks[tab], ::settings, onDj, djOn, ::select) } },
                 player = { place ->
                     val song = now.song
                     val deck: (@Composable (Modifier) -> Unit)? = if (tablet == TabletShape.TABLETOP && pages.lastOrNull() == Page.Dj.save() && !lyricsOpen) ({ DjDeck(it) }) else null
-                    TabletPlayer(song, now, queueState, player::song, { position }, { connection.positionMs }, leftHanded, lyricsOpen, sleepPlan != null, rememberSleepMinutes(player.sleepTimer, sleepPlan), sleepPlan == SleepPlan.EndOfSong, deck, haptics, saying, song?.let(::playerActions), (lyrics to translation).takeIf { showLyricLine }, unfold, place)
+                    TabletPlayer(song, now, queueState, player::song, { position }, { connection.positionMs }, leftHanded, view.takeIf { spreads }, { spread.value }, sleepPlan != null, rememberSleepMinutes(player.sleepTimer, sleepPlan), sleepPlan == SleepPlan.EndOfSong, deck, haptics, saying, song?.let(::playerActions), (lyrics to translation).takeIf { showLyricLine }, unfold, place)
                 },
             ) {
-                page()
-                AnimatedVisibility(lyricsOpen && now.song != null, enter = fadeIn(Motion.colorFlow()), exit = fadeOut(Motion.colorFlow())) {
+                Box(Modifier.fillMaxSize().underPour({ spread.value }, { unfold.placed }, screen)) { page() }
+                AnimatedVisibility(spreads, enter = EnterTransition.None, exit = fadeOut(tween(if (Motion.enabled) 420 else 0, easing = LinearEasing))) {
                     now.song?.let { song ->
-                        LyricsStage(song, now.isPlaying, lyrics, translation, { connection.positionMs }, player.beatMeter, beatPercent, leftHanded, playerActions(song), when (tablet) { TabletShape.BOOK -> wideTabsHeight(); TabletShape.WIDE -> bottomInset(); else -> 0.dp })
+                        PlayerStage(
+                            view, tablet, song, now.isPlaying, lyrics, translation, { connection.positionMs }, beatPercent, leftHanded, saying, showLyricLine, playerActions(song), unfold, turn, showView, closeStage,
+                        ) { place -> AppQueue(player, connection, now, listName, playContext == DJ, haptics, ::saveQueue, place, onDismiss = null) }
                     }
                 }
             }
+            if (tablet == TabletShape.BOOK && unfold.fromPhone || tablet == TabletShape.TABLETOP) HingeLight(unfold, tablet == TabletShape.TABLETOP, accent())
             FlyingRecord(unfold, now.song)
         }
         val spotifyAnswer by library.spotifyAnswer.collectAsStateWithLifecycle()
@@ -1111,25 +1166,24 @@ fun AppScreen(
         if (djOpen) DjSheet(onStage = { djOpen = false; sheet.collapse(); open(Page.Dj) }, onDismiss = { djOpen = false })
         if (sceneOpen) SceneSheet(scene, library::setScene) { sceneOpen = false }
         if (sleepOpen) SleepSheet(player.sleepTimer, sleepPlan, sleepMelts, library::setSleepMelts, now.isPlaying, onDismiss = { sleepOpen = false })
-        if (queueOpen) {
-            val queue by player.queue.collectAsStateWithLifecycle()
-            val shuffleMode by player.shuffle.collectAsStateWithLifecycle()
-            val dj by player.dj.collectAsStateWithLifecycle()
-            val topic = dj.title.takeIf { playContext == DJ }
-            QueueSheet(
-                queue, now.isPlaying, listName, topic, shuffleMode, { haptics.click(); connection.shuffleAs(it) }, { connection.jumpTo(it) }, connection::removeFromQueue, player::moveUpcoming,
-                onSave = {
-                    val ids = queueState.items.map { it.songId }.distinct()
-                    val name = listOfNotNull(topic ?: listName, java.time.LocalDate.now().format(java.time.format.DateTimeFormatter.ofPattern("d MMMM", java.util.Locale.getDefault()))).joinToString(" · ")
-                    haptics.confirm()
-                    queueOpen = false
-                    collections.create(name, ids) { id -> tell(resources.getString(R.string.queue_saved, name), R.string.queue_open) { open(Page.Collection(CollectionRef(CollectionType.PLAYLIST, id.toString()))) } }
-                },
-                onDismiss = { queueOpen = false },
-                leftMs = ((now.song?.durationMs ?: 0) - connection.positionMs).coerceAtLeast(0),
-            )
-        }
+        if (queueOpen) AppQueue(player, connection, now, listName, playContext == DJ, haptics, { queueOpen = false; saveQueue(it) }, Modifier) { queueOpen = false }
     }
+}
+
+/** Sıra: telefonda alttan açılan panel, büyük ekranda oynatıcının öteki yarısı ([onDismiss] null). */
+@Composable
+private fun AppQueue(
+    player: PlayerViewModel, connection: PlayerConnection, now: NowPlaying, listName: String, isDj: Boolean, haptics: Haptics, onSave: (topic: String?) -> Unit, modifier: Modifier, onDismiss: (() -> Unit)?,
+) {
+    val queue by player.queue.collectAsStateWithLifecycle()
+    val shuffleMode by player.shuffle.collectAsStateWithLifecycle()
+    val dj by player.dj.collectAsStateWithLifecycle()
+    val topic = dj.title.takeIf { isDj }
+    val left = ((now.song?.durationMs ?: 0) - connection.positionMs).coerceAtLeast(0)
+    val shuffle = { mode: ShuffleMode? -> haptics.click(); connection.shuffleAs(mode) }
+    val jump = { id: Long -> connection.jumpTo(id) }
+    if (onDismiss != null) QueueSheet(queue, now.isPlaying, listName, topic, shuffleMode, shuffle, jump, connection::removeFromQueue, player::moveUpcoming, { onSave(topic) }, onDismiss, left)
+    else Column(modifier) { QueueBody(queue, now.isPlaying, listName, topic, shuffleMode, shuffle, jump, connection::removeFromQueue, player::moveUpcoming, { onSave(topic) }, left, Modifier.weight(1f), compact = true) {} }
 }
 
 private fun SongListItem.toVideo(): YouTubeVideo? = onlineKey?.let { key ->

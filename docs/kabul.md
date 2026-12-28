@@ -465,3 +465,14 @@ Gerçek parmak olaylarıyla, önce eski sonra yeni kodda denendi.
 | Opus dosya OPUS yazar, eski indirmeler taramada düzelir | Geçti (birim test) |
 
 - Denenemedi: telefondaki gerçek dosyada etiketin değişmesi.
+
+## 0.44.0: yayılan oynatıcı (28.12.2026)
+
+| Ölçüt | Sonuç |
+| --- | --- |
+| 4:3 açılan katlanabilir kıvrımdan bölünür, aynı ölçüdeki tablet bölünmez | Geçti (birim test, ekran görüntüsü 816 x 616) |
+| Söz ve sıra öteki yarıda, tek zeminde; kapatınca sayfa geri gelir | Geçti (ekran görüntüsü: 816 x 616, 750 x 832, 1280 x 800, 800 x 1280) |
+| Açılış, yayılma ve masa animasyonları; çalarken masaya konunca kendiliğinden yayılır | Geçti (kare kare ekran görüntüsü; akıcılığı telefonda denenmedi) |
+| Masada üstte kapak, söz ya da sıra; altta iri düğmeler | Geçti (ekran görüntüsü: 832 x 750, 616 x 816) |
+
+- Denenemedi: gerçek katlanabilir. Kıvrım ve yarı açık duruş bilgisayarda taklit edildi; kıvrım düzken sistemin onu bildirdiği ve geçişin akıcılığı yalnız telefonda anlaşılır.
