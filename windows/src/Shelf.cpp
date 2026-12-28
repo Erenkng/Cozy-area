@@ -210,7 +210,9 @@ bool Shelf::did(const QJsonObject &message) {
     if (waitingRev.isEmpty() || message["rev"].toString() != waitingRev || !message["ok"].toBool()) return false;
     waitingRev.clear();
     for (const auto &v : message["made"].toArray()) {
-        const qint64 pc = v.toArray()[0].toInteger(), id = v.toArray()[1].toInteger();
+        const QJsonArray pair = v.toArray();
+        const qint64 pc = pair.at(0).toInteger(), id = pair.at(1).toInteger();
+        if (pc <= 0 || id <= 0) continue;
         for (auto &l : waiting.lists) if (l.pc == pc) l.phone = id;
         for (auto &one : all) if (one.id == pc) { one.phone = id; keep(one); }
     }

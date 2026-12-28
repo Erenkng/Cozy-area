@@ -10,6 +10,7 @@
 #include "Shelf.h"
 #include <QSignalSpy>
 #include <QJsonArray>
+#include <QJsonDocument>
 #include "Sync.h"
 #include "Text.h"
 #include "Tone.h"
@@ -286,7 +287,12 @@ private slots:
         QCOMPARE(ops[0].toObject()["songs"].toArray(), QJsonArray{10});
         QCOMPARE(ops[1].toObject(), (QJsonObject{{"k", "like"}, {"id", 10}, {"on", true}}));
         QVERIFY(!shelf.did({{"rev", "eski"}, {"ok", true}}));
-        QVERIFY(shelf.did({{"rev", "r1"}, {"ok", true}, {"made", QJsonArray{QJsonArray{mine, 6}}}}));
+        // Köşeli ayraç içinde tek dizi derleyiciye göre başka okunur; eklenerek kurulur.
+        QJsonArray made;
+        made.append(QJsonArray{mine, 6});
+        made.append(7);
+        made.append(QJsonArray());
+        QVERIFY(shelf.did({{"rev", "r1"}, {"ok", true}, {"made", made}}));
         // Telefondan yeni hal: hiçbir şey değişmemeli.
         const QJsonArray both{QJsonObject{{"id", 5}, {"name", "Gece"}, {"songs", QJsonArray{11, 10}}}, QJsonObject{{"id", 6}, {"name", "Yol"}, {"songs", QJsonArray{10}}}};
         met = shelf.meet({{"rev", "r2"}, {"lists", both}, {"likes", QJsonArray{10, 11}}}, {1});
@@ -313,6 +319,20 @@ private slots:
         Shelf again(lib);
         again.load();
         QCOMPARE(again.songsOf(mine), (QList<qint64>{2, 1}));
+    }
+    void brokenMessagesDoNoHarm() {
+        QTemporaryDir place;
+        Library lib(place.path());
+        QVERIFY(lib.open());
+        Shelf shelf(lib);
+        shelf.load();
+        shelf.create("Yol");
+        for (const char *text : {"{}", R"({"songs":7,"lists":{},"likes":"x"})", R"({"songs":[1,[],[2],[-3,"a"],["x","y","z"],[4,"Ad",7,null,"uzun"],{}],"lists":[1,[],{"id":-2,"name":"a"},{"id":5},{"id":6,"name":"Gece","songs":[4,4,99,"4",null]}],"likes":[4,99,null,"x"],"rev":3})", R"({"rev":"r","lists":[{"id":6,"name":"","songs":{}}]})"}) {
+            shelf.meet(QJsonDocument::fromJson(text).object(), {5, -4});
+            shelf.did(QJsonDocument::fromJson(R"({"rev":"r","ok":true,"made":[null,[],[1],["a","b"],{"0":1}]})").object());
+        }
+        QVERIFY(shelf.lists().size() >= 1);
+        QVERIFY(shelf.away().size() <= 1);
     }
     void linkPairsOnlyWithConsent() {
         Pretend phone(47'941, "tel", "Ada", -5, QByteArray(40'000, 'x'));
