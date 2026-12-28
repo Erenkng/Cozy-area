@@ -435,6 +435,15 @@ class SettingsStore(private val store: DataStore<Preferences>) : DjPrefs {
     val deviceBook: Flow<DeviceBook> = read(DEVICE_BOOK, DeviceBook::restore)
     suspend fun forgetDevice(key: String) { store.edit { it[DEVICE_BOOK] = DeviceBook.restore(it[DEVICE_BOOK]).forget(key).save() } }
 
+    /** Kulak testi sonucunu siler; [key] null ise bütün aygıtlarınkini. Şu ankinin sonucu ayrı da durur, o da gider. */
+    suspend fun clearHearing(key: String?) {
+        store.edit {
+            val book = DeviceBook.restore(it[DEVICE_BOOK])
+            it[DEVICE_BOOK] = book.clearHearing(key).save()
+            if (key == null || key == book.current) it.remove(HEARING)
+        }
+    }
+
     /** Ses başka aygıta geçti: eskisinin ayarları saklanır, yenisininki gelir; ikisi tek yazmada. */
     suspend fun moveDevice(device: SoundDevice, now: Long) {
         store.edit {

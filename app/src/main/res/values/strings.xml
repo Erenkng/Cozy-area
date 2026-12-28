@@ -970,6 +970,11 @@
     <string name="hearing_device">%1$s ile ölçüldü. Her kulaklık kendi ölçümünü ister; ötekini takınca bir kez de onunla ölç.</string>
     <string name="hearing_again">Yeniden ölç</string>
     <string name="hearing_forget">Sonucu sil</string>
+    <string name="hearing_saved">Kayıtlı sonuçlar</string>
+    <string name="hearing_clear_one">%1$s sonucunu sil</string>
+    <string name="hearing_clear_all">Bütün sonuçları sil</string>
+    <string name="hearing_clear_ask">Bütün kulaklıkların kulak testi sonuçları silinir, geri gelmez. Ekolayzır ayarların kalır.</string>
+    <string name="hearing_clear_yes">Sil</string>
     <string name="hearing_low">Kalın</string>
     <string name="hearing_mid">Orta</string>
     <string name="hearing_high">İnce</string>

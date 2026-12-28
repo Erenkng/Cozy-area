@@ -72,6 +72,22 @@ class DeviceBookTest {
     }
 
     @Test
+    fun `kulak testi sonucu silinir, ekolayzir kalir`() {
+        var book = DeviceBook().move(buds, vocal, tested("Buds"), 1).first
+        // Taşınırken verilen, o ana dek çalan aygıtın sesidir.
+        book = book.move(car, vocal, tested("Buds"), 2).first
+        book = book.move(phone, bass, tested("Araba"), 3).first
+        assertEquals(2, book.sounds.count { it.hearing.tested })
+        val one = book.clearHearing(buds.key)
+        assertFalse(one.find(buds.key)!!.hearing.tested)
+        assertEquals(vocal, one.find(buds.key)!!.sound)
+        assertTrue(one.find(car.key)!!.hearing.tested)
+        assertTrue(book.clearHearing(null).sounds.none { it.hearing.tested })
+        // Silinen, kulaklık yeniden takılınca geri gelmez.
+        assertFalse(one.move(buds, bass, none, 4).second.hearing.tested)
+    }
+
+    @Test
     fun `yazilir ve okunur, bozuk satir atlanir`() {
         val odd = SoundDevice("Mutfak; hoparlör|2", SoundDevice.Kind.OTHER)
         var book = DeviceBook().move(odd, bass, tested("Mutfak; hoparlör|2"), 7).first

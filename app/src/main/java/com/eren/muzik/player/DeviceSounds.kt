@@ -52,7 +52,7 @@ class DeviceSounds(private val context: Context, private val settings: SettingsS
                 }
             }
         }
-        scope.launch {
+        scope.launch(Dispatchers.Default) {
             combine(_device, settings.deviceSounds) { device, on -> device.takeIf { on } }.collectLatest { device -> if (device != null) settings.moveDevice(device, clock.wallMs()) }
         }
     }

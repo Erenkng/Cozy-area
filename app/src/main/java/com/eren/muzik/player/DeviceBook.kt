@@ -39,6 +39,9 @@ data class DeviceBook(val current: String? = null, val sounds: List<DeviceSound>
     /** Şu an kullanılan unutulmaz. */
     fun forget(key: String): DeviceBook = if (key == current) this else copy(sounds = sounds.filter { it.device.key != key })
 
+    /** Kulak testi sonucu silinir, ekolayzır kalır; [key] null ise bütün aygıtlardan. */
+    fun clearHearing(key: String?): DeviceBook = copy(sounds = sounds.map { if (key == null || it.device.key == key) it.copy(hearing = HearingProfile()) else it })
+
     fun save(): String = (listOf(current.orEmpty()) + sounds.map { one ->
         listOf(one.device.kind.name, clean(one.device.name), one.usedAt.toString(), one.sound.save(), clean(one.hearing.save())).joinToString("\t")
     }).joinToString("\n")
