@@ -607,6 +607,27 @@ Eren yirmi seçenekten on ikisini seçti (1, 2, 3, 4, 5, 7, 12, 13, 15, 16, 17, 
 - **Sayfalar sekme başına tutulur** (`PageStacks`); aynı sekmeye yeniden basmak yığını boşaltır.
 - **Sayfa geçişi:** yeni sayfa kurulduktan iki kare sonra kayar; kayan sayfa `CompositingStrategy.Offscreen` ile tek resimdir, alttaki sayfanın bulanıklığı bir kez alınan küçük resimdir. Sayfa renkleri (`rememberListColors`) saklanır ve ilk gelişte akmadan yerine oturur. `rememberCoverShade` ve gezinmenin rengi çizerken okunur; şarkı değişince ekran yeniden kurulmaz.
 
+## 0.46.0: oda taklidi, kulak testi, cover bulma (28.12.2026)
+
+**Oda taklidi** (`RoomSound`, `SpaceProcessor`, `ui/sound/RoomScreen`, çizimler `RoomArt`)
+
+- Oda bir dikdörtgendir: önde iki hoparlör, içinde dinleyen. Doğrudan ses ve duvardan en çok iki kez dönen sesler görüntü kaynağı yöntemiyle bulunur; uzaklık gecikmeyi ve gücü, yön iki kulağın farkını verir. Arkadan gelen yankı sekiz gecikmeli bir ağdır (Householder), uzunluğu ve sönmesi yere göredir.
+- Her yerde aynı yükseklikte duyulur. Yer değişince yankı kesilmez, yalnız yansımalar 70 ms'de kayar; oda değişince eskisi yenisine 200 ms'de erir.
+- Ses efektlerinden ayrıdır ve onlardan sonra gelir: önce çalan alet, sonra oda. Sürüklemenin düğme karşılığı Önde, Ortada, Arkada, Solda, Sağda.
+
+**Kulak testi** (`Hearing`, `TestTone`, `ui/sound/HearingScreen`)
+
+- Her kulağa eşitleyicinin yedi bandında saf ses. Sessizlikten 4 dB adımla yükselir, duyulunca 12 dB inip 2 dB adımla yeniden sorulur; iki sonuç 6 dB'den ayrıysa üçüncü kez. Sessizlik rastgele uzundur, erken dokunuş sayılmaz.
+- Telefon ve kulaklık ölçülü olmadığı için desibelin kendisi değil biçimi kullanılır: ISO 389-8 eğrisinden sapma, iki kulağın ortak orta sesine göre. Kulaklığın kendi eksiği de böylece işe katılır.
+- Sapmanın en çok 0,6'sı, en çok 9 dB açılır. İki kulak aynı kadar kısılır ki aradaki fark bozulmasın. 60 Hz ölçülmez; hiç duyulmayan 14 kHz zorlanmaz.
+- Yalnız kulaklıkta uygulanır. Test sırasında ses yarıya alınır, bitince geri konur. Sonuç yalnız telefonda durur, yedeğe girmez. Doktor testi olmadığı ekranda yazar.
+
+**Cover'larını bul** (`CoverFinder`, `ui/chart/CoversScreen`)
+
+- Deezer'da aynı adlı şarkılar aranır, asıl söyleyen çıkarılır. LRCLIB'deki sözler karşılaştırılır: ayrı sözcüklerin yüzde 60'ı ortaksa aynı beste, yüzde 42'den azı ortaksa başka şarkıdır ve elenir. Gerçek örneklerde aynı beste 0,9 üstünde, başka şarkı 0,35 altında çıktı.
+- Sözü bulunamayan "Emin olamadıklarım" başlığında durur; "kesin" denmez. Dışarı giden yalnız şarkının ve sanatçının adıdır. MusicBrainz denendi, sık sık meşgul döndüğü için kullanılmadı.
+- Yalnız kullanıcı isteyince ağa çıkar.
+
 ## 0.45.0: birlikte dinle, ortak sıra (28.12.2026)
 
 Eren "Spotify ve Apple karışımı" istedi. Apple'dan kapağın rengiyle dolan sayfa ve duraklayınca küçülen kapak; Spotify Jam'den ortak sıra, ekleyenin adı ve ev sahibinin izni.

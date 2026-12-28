@@ -1,5 +1,8 @@
 Android 16 ya da yenisi, 64 bit ARM telefon ve tablet için.
 
+- **Oda taklidi (0.46.0):** şarkı banyoda, arabada, kulüpte, kubbe altında, stadyumda çalıyormuş gibi gelir; dokuz yer var. Planda kendini sürükle: öne, arkaya, köşeye geçtikçe ses değişir. Ses efektleriyle birlikte de çalışır.
+- **Kulak testi (0.46.0):** üç dakikada her kulağının hangi sesleri geç duyduğu ölçülür, müzik ona göre açılır. Yalnız kulaklıkta çalışır. Sonuç telefonundan çıkmaz.
+- **Cover’larını bul (0.46.0):** şarkının üç noktasından başka sanatçılardaki halleri. Sözler karşılaştırılır, aynı adlı başka şarkılar elenir; akustik, canlı, enstrümantal diye ayrılır.
 - **Birlikte dinle yenilendi (0.45.0):** kapağın renkleri bütün sayfaya yayılır, duraklayınca kapak küçülür. İki kişinin sesi ilerleme çizgisinde iki dalgadır; eşlenince tek dalga olur.
 - **Ortak sıra (0.45.0):** ikiniz de şarkı eklersiniz, kimin eklediği yanında yazar. Arkadaşının eklediği şarkı senin kitaplığında ya da katalogda bulunur.
 - **Tepkiler ve izin (0.45.0):** bastığın tepki iki telefonda birden uçuşur. Müziği seçen, karşısındakinin çalma düğmelerini açıp kapatabilir. Bunlar için iki telefonda da 0.45.0 olmalı; eskisiyle yalnız birlikte dinlenir.

@@ -102,7 +102,7 @@ Zamanlayıcı biterken müzik kesilmez; ağırlaşır, uzaklaşır ve kaybolur. 
 
 ### Güzel küçük şeyler
 
-Eşit ses yüksekliği · Ekolayzır ve ses zenginleştirme · Eski MP3 çalar, plak, kaset ve sahne sesleri · Beş çeşit karıştırma · Yan yana iki telefonda birlikte dinleme · Telefonları yaklaştırıp şarkı gönderme · Android Auto · Ana ekran araçları · Kış ve yılbaşı görünümü · Tek dosyalık yedek
+Eşit ses yüksekliği · Ekolayzır ve ses zenginleştirme · Eski MP3 çalar, plak, kaset ve sahne sesleri · Banyodan stadyuma oda taklidi · Kulağına göre ses · Şarkının cover’larını bulma · Beş çeşit karıştırma · Yan yana iki telefonda birlikte dinleme · Telefonları yaklaştırıp şarkı gönderme · Android Auto · Ana ekran araçları · Kış ve yılbaşı görünümü · Tek dosyalık yedek
 
 ## Kurulum
 
