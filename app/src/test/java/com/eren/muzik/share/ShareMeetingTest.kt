@@ -191,10 +191,13 @@ class ShareMeetingTest {
     @Test
     fun `iletiler aynen okunur, bozugu gecmez`() {
         val offer = ShareMessage.Offer(ShareOffer(listOf(ShareList("A \"b\"", listOf(0, 1))), listOf(ShareSong("Bir", null, "Albüm", 5, 9, "flac"), ShareSong("İki", "X", null, 5, 0, "", "deezer/1"))))
-        for (message in listOf(offer, ShareMessage.Want, ShareMessage.Need(listOf(1, 2)), ShareMessage.File(1, 5_000_000_00, 3), ShareMessage.Got(1, 2, 3))) {
+        for (message in listOf(offer, ShareMessage.Want, ShareMessage.Need(listOf(1, 2)), ShareMessage.File(1, 5_000_000_00, 3), ShareMessage.Got(1, 2, 3), ShareMessage.React(5), ShareMessage.Rules(false), ShareMessage.Added("Ad", true), ShareMessage.Add(ShareSong("İki", "X", null, 5, 0, "", "deezer/1")))) {
             assertEquals(message, ShareTalk.decode(com.eren.muzik.net.Json.parse(ShareTalk.encode(message))))
         }
-        for (bad in listOf("""{"t":"file","song":1,"size":-1,"cover":0}""", """{"t":"offer","lists":[{"name":"a","songs":[4]}],"songs":[{"title":"a","size":1}]}""", """{"t":"x"}""")) {
+        val line = ShareTalk.decode(com.eren.muzik.net.Json.parse(ShareTalk.encode(ShareMessage.Line(listOf(NextSong("Bir", null, 5, true, byteArrayOf(1, 2)), NextSong("İki", "X", 6, false)))))) as ShareMessage.Line
+        assertEquals(listOf("Bir null 5 true 2", "İki X 6 false null"), line.songs.map { "${it.title} ${it.artist} ${it.durationMs} ${it.guest} ${it.art?.size}" })
+        assertEquals("yeni sürümün iletisi konuşmayı koparmaz", ShareMessage.Unknown, ShareTalk.decode(com.eren.muzik.net.Json.parse("""{"t":"yarinki"}""")))
+        for (bad in listOf("""{"t":"file","song":1,"size":-1,"cover":0}""", """{"t":"offer","lists":[{"name":"a","songs":[4]}],"songs":[{"title":"a","size":1}]}""", """{"x":1}""", """{"t":"react","k":99}""")) {
             org.junit.Assert.assertThrows(java.io.IOException::class.java) { ShareTalk.decode(com.eren.muzik.net.Json.parse(bad)) }
         }
     }

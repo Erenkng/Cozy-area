@@ -902,10 +902,12 @@ fun AppScreen(
                         val liquidClock = rememberCoverClock(flows, restMs = 24)
                         val liquidBeat = rememberBeatFlow(player.beatMeter, beatPercent, flows || festive && now.isPlaying, restMs = 24)
                         SideEffect { snow.pulse = { liquidBeat.pulse.floatValue } }
+                        // Birlikte dinleme sayfasının kendi düğmeleri var; mini oynatıcıda aynıları iki kez durmasın.
+                        val hidesMini = together != null && pages.lastOrNull() == Page.Together.save()
                         FloatingBars(
-                            now.song, tab, accent, liquid, liquidClock, liquidBeat, sheet, backdrop, ::select, onDj, djOn, pages.lastOrNull() == Page.Dj.save(),
+                            now.song.takeIf { !hidesMini }, tab, accent, liquid, liquidClock, liquidBeat, sheet, backdrop, ::select, onDj, djOn, pages.lastOrNull() == Page.Dj.save(),
                             mini = { place ->
-                                AnimatedVisibility(now.song != null, enter = expandVertically(Motion.defaultSpatial()) + fadeIn(Motion.fade())) {
+                                AnimatedVisibility(now.song != null && !hidesMini, enter = expandVertically(Motion.defaultSpatial()) + fadeIn(Motion.fade())) {
                                     val song = now.song ?: return@AnimatedVisibility
                                     MiniPlayer(
                                         song, now, { position },
@@ -943,7 +945,7 @@ fun AppScreen(
                         AnimatedVisibility(
                             together != null && pages.lastOrNull() != Page.Together.save(), Modifier.padding(bottom = 8.dp),
                             enter = fadeIn(Motion.defaultEffects()) + scaleIn(Motion.defaultSpatial(), 0.8f), exit = fadeOut(Motion.fade()),
-                        ) { together?.let { TogetherPill(it.peer, it.sync, Modifier) { open(Page.Together) } } }
+                        ) { together?.let { TogetherPill(it, friends, Modifier) { open(Page.Together) } } }
                         SnackbarHost(snackbar) { data ->
                             GlassNotice(data, backdrop)
                         }

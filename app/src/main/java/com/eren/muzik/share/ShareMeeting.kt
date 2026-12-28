@@ -60,7 +60,8 @@ interface ShareLibrary {
 
 /** Bağlanan iki telefonun birlikte dinlediği yer. Çağrılar aynı iş parçacığındandır. */
 interface ListenRoom {
-    fun open(leads: Boolean, peer: Peer, talk: ShareTalk)
+    /** [version] karşıdakinin dili; daha söylemediyse null. */
+    fun open(leads: Boolean, peer: Peer, talk: ShareTalk, version: StateFlow<Int?>)
 
     /** Dinleme sürerken gelen her ileti. */
     suspend fun hear(message: ShareMessage, talk: ShareTalk)
@@ -231,7 +232,7 @@ class ShareMeeting(
     private fun listen(leads: Boolean) {
         val now = _state.value ?: return
         val talk = talk ?: return
-        room?.open(leads, now.peer, talk)
+        room?.open(leads, now.peer, talk, version)
         step(ShareStep.Listening(leads))
     }
 

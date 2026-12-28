@@ -1,5 +1,7 @@
 package com.eren.muzik
 
+import com.eren.muzik.transfer.TransferTrack
+import com.eren.muzik.share.ShareSong
 import com.eren.muzik.stream.TransferWork
 import com.eren.muzik.stream.SpotifyImport
 import com.eren.muzik.transfer.SpotifyAccount
@@ -449,8 +451,11 @@ class AppContainer(private val context: Context) {
                     TogetherKey.NEXT -> playerConnection.next()
                     TogetherKey.PREVIOUS -> playerConnection.previous()
                 }
+
+                override suspend fun add(song: ShareSong) =
+                    transferWork.one(TransferTrack(song.title, song.artist.orEmpty(), song.durationMs), song.onlineKey)?.also(playerConnection::addToQueue)
             },
-            PhoneTogetherShelf(libraryRepo, shareLibrary) { playbackSources }, File(context.cacheDir, "birlikte"), nowUs = { SystemClock.elapsedRealtimeNanos() / 1_000 },
+            PhoneTogetherShelf(libraryRepo, shareLibrary, { playbackSources }, coverStore::small), File(context.cacheDir, "birlikte"), nowUs = { SystemClock.elapsedRealtimeNanos() / 1_000 },
             object : TogetherFriends {
                 override suspend fun card() = friendBook.card()
                 override suspend fun meet(theirs: ShareMessage.Card, mine: ShareMessage.Card) = friendBook.meet(theirs, mine)

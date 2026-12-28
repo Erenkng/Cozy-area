@@ -1,5 +1,6 @@
 package com.eren.muzik.stream
 
+import java.io.IOException
 import com.eren.muzik.catalog.CatalogRepo
 import com.eren.muzik.data.CollectionRepo
 import com.eren.muzik.data.LibraryRepo
@@ -46,6 +47,16 @@ class TransferWork(private val library: LibraryRepo, private val catalog: Catalo
         return rows
     }
 
+    /** Tek şarkı: kitaplıkta, yoksa katalogda, o da olmazsa [key] ile çevrimiçi. Kitaplıktaki kimliği; bulunamazsa null. */
+    suspend fun one(wanted: TransferTrack, key: String?): Long? {
+        val row = try { match(listOf(wanted)) { _, _ -> }.single() } catch (_: IOException) { TransferRow(wanted) }
+        row.owned?.let { return it.id }
+        val video = row.online ?: key?.takeIf(KEY::matches)?.let { YouTubeVideo(it, wanted.title, wanted.artist, null, wanted.durationMs) } ?: return null
+        val ids = online.save(listOf(video))
+        online.smallCovers(listOf(video), ids)
+        return ids.single()
+    }
+
     /** Bulunamazsa null; bağlantı koparsa IOException, yoksa bütün liste "bulunamadı" görünürdü. */
     private suspend fun find(wanted: TransferTrack): YouTubeVideo? {
         val query = "${TransferMatcher.base(wanted.title)} ${wanted.artist.substringBefore(',')}".trim()
@@ -68,5 +79,8 @@ class TransferWork(private val library: LibraryRepo, private val catalog: Catalo
 
     private companion object {
         const val TOGETHER = 5
+
+        /** Katalog şarkısı ya da video. */
+        val KEY = Regex("deezer/\\d{1,20}|[A-Za-z0-9_-]{11}")
     }
 }

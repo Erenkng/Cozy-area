@@ -476,3 +476,14 @@ Gerçek parmak olaylarıyla, önce eski sonra yeni kodda denendi.
 | Masada üstte kapak, söz ya da sıra; altta iri düğmeler | Geçti (ekran görüntüsü: 832 x 750, 616 x 816) |
 
 - Denenemedi: gerçek katlanabilir. Kıvrım ve yarı açık duruş bilgisayarda taklit edildi; kıvrım düzken sistemin onu bildirdiği ve geçişin akıcılığı yalnız telefonda anlaşılır.
+
+## 0.45.0: birlikte dinle, ortak sıra (28.12.2026)
+
+| Ölçüt | Sonuç |
+| --- | --- |
+| Ortak sıra iki telefonda aynı; konuk ekler, bulunamayan söylenir | Geçti (birim test, gerçek soketle iki taraf) |
+| Tepki iki tarafta görünür; izin kapanınca konuğun düğmesi sayılmaz | Geçti (birim test, gerçek soketle iki taraf) |
+| Bozuk ileti geçmez, yeni sürümün iletisi konuşmayı koparmaz | Geçti (birim test) |
+| Buluşma, önder, konuk, ekleme, ayarlar ve küçük hap | Geçti (ekran görüntüsü: 384 x 832 ve 1280 x 800) |
+
+- Denenemedi: gerçek iki telefon, eski sürümlü telefonla bağlanma.

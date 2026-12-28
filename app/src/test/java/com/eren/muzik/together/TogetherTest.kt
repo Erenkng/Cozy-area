@@ -1,5 +1,9 @@
 package com.eren.muzik.together
 
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.channels.Channel
+import com.eren.muzik.share.ShareMessage
+import com.eren.muzik.share.NextSong
 import com.eren.muzik.player.Origin
 import com.eren.muzik.player.QueueItem
 import com.eren.muzik.player.QueueState
@@ -87,6 +91,11 @@ class TogetherTest {
         var since = ms()
         val pressed = ArrayList<TogetherKey>()
         val at get() = if (playing.value) base + ms() - since else base
+        override suspend fun add(song: ShareSong): Long? {
+            if (song.title == "Yok") return null
+            queue.value = queue.value.let { it.copy(items = it.items.take(it.currentIndex + 1) + QueueItem(90, 9, 1.5, Origin.USER) + it.items.drop(it.currentIndex + 1)) }
+            return 9
+        }
         override fun head() = Head(queue.value.current!!.id, at.toLong(), playing.value, 1f)
         override fun press(key: TogetherKey) {
             pressed += key
@@ -120,6 +129,7 @@ class TogetherTest {
         override suspend fun song(id: Long) = files[id]?.let { ShareSong("Şarkı $id", "S", null, 180_000, it.size.toLong(), "mp3") to ShareFile(it.size.toLong(), { it.inputStream() }, ByteArray(200_000) { 5 }) }
         override suspend fun mine(song: ShareSong) = null
         override suspend fun free() = Long.MAX_VALUE / 4
+        override suspend fun brief(ids: List<Long>) = ids.associateWith { NextSong("Şarkı $it", "S", 180_000, false, byteArrayOf(1)) }
     }
 
     private val files = (1L..3L).associateWith { id -> ByteArray(900_000 * id.toInt()) { (it * id).toByte() } }
@@ -164,6 +174,38 @@ class TogetherTest {
         withTimeout(5_000) { guest.meeting.state.first { it == null } }
         assertNull(guest.room.state.value)
         assertTrue(guest.speaker.closed)
+    }
+
+    @Test
+    fun `ortak siraya konuk da ekler, tepki ikisinde gorunur, izin kapaninca dugmeler susar`() = runBlocking {
+        val leader = Phone(host = true, 0, "Önder")
+        val guest = Phone(host = false, 5_000_000, "Konuk")
+        withContext(main) { listOf(leader, guest).forEach { it.meeting.wantsTogether = true; it.meeting.connect() } }
+        fun List<NextSong>.names() = map { it.title + if (it.guest) "*" else "" }
+        assertEquals(listOf("Şarkı 2", "Şarkı 3"), guest.until { it?.next?.size == 2 }!!.next.names())
+        val answers = Channel<ShareMessage.Added>(Channel.UNLIMITED)
+        val cheers = Channel<Reaction>(Channel.UNLIMITED)
+        val watch = listOf(scope.launch { guest.room.added.collect(answers::send) }, scope.launch { leader.room.reactions.collect(cheers::send) })
+        withContext(main) {
+            guest.room.ask(ShareSong("Dokuz", "S", null, 180_000, 0, ""))
+            guest.room.ask(ShareSong("Yok", null, null, 1, 0, ""))
+            guest.room.react(2)
+        }
+        assertEquals(listOf(true, false), withTimeout(5_000) { listOf(answers.receive().found, answers.receive().found) })
+        assertEquals(false, withTimeout(5_000) { cheers.receive() }.mine)
+        for (phone in listOf(leader, guest)) assertEquals(listOf("Şarkı 9*", "Şarkı 2", "Şarkı 3"), phone.until { it?.next?.size == 3 && it.next.any(NextSong::guest) }!!.next.names())
+
+        withContext(main) { leader.room.allowKeys(false) }
+        guest.until { it?.guestKeys == false }
+        withContext(main) { guest.room.press(TogetherKey.NEXT) }
+        delay(300)
+        assertTrue(leader.deck.pressed.isEmpty())
+        withContext(main) { leader.room.allowKeys(true) }
+        guest.until { it?.guestKeys == true }
+        withContext(main) { guest.room.press(TogetherKey.NEXT) }
+        guest.until { it?.next?.size == 2 }
+        assertEquals(listOf(TogetherKey.NEXT), leader.deck.pressed.toList())
+        watch.forEach { it.cancel() }
     }
 
     @Test

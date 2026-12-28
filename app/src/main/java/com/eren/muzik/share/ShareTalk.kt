@@ -71,11 +71,37 @@ sealed interface ShareMessage {
     /** Konuk aynı anda mı çalıyor? */
     data class Tuned(val on: Boolean) : ShareMessage
 
+    /** Önderin sıradakileri; konuk da görsün. */
+    data class Line(val songs: List<NextSong>) : ShareMessage
+
+    /** Konuk sıraya şarkı ekletir. Dosyası gitmez; önder kendi kitaplığında ya da katalogda bulur. */
+    data class Add(val song: ShareSong) : ShareMessage
+
+    /** Eklenmek istenen bulundu mu? */
+    data class Added(val title: String, val found: Boolean) : ShareMessage
+
+    /** İki ekranda birden uçuşan tepki; [kind] tepkilerdeki yeri. */
+    data class React(val kind: Int) : ShareMessage
+
+    /** Konuk çalma düğmelerini kullanabilir mi? */
+    data class Rules(val keys: Boolean) : ShareMessage
+
+    /** Daha yeni bir sürümün dediği; anlaşılmaz ama konuşmayı bozmaz. */
+    data object Unknown : ShareMessage
+
     /** Birlikte dinlemeye başlayınca iki taraf da kendini tanıtır; bundan sonra yakındayken birbirlerini bulurlar. [half] ortak anahtarın yarısı. */
     class Card(val id: String, val name: String, val color: Int, val presence: String, val half: String, val photo: ByteArray?) : ShareMessage {
         companion object {
             const val MOST_PHOTO = 60_000
         }
+    }
+}
+
+/** Ortak sıradaki şarkı. [guest]: konuk ekledi. [art] küçük kapak. */
+class NextSong(val title: String, val artist: String?, val durationMs: Long, val guest: Boolean, val art: ByteArray? = null) {
+    companion object {
+        const val MOST = 25
+        const val MOST_ART = 24_000
     }
 }
 
@@ -168,8 +194,9 @@ class ShareTalk(input: InputStream, output: OutputStream, private val secret: St
         const val MOST_COVER = 4_000_000
         const val CHUNK = 128 * 1024
 
-        /** 2: birlikte dinleme. */
-        const val VERSION = 2
+        /** 2: birlikte dinleme. 3: ortak sıra, tepkiler, düğme izni. */
+        const val VERSION = 3
+        const val REACTIONS = 6
         private const val MOST_SONGS = 5_000
         private const val MOST_SIZE = 2_000_000_000L
         private const val MOST_JSON = 8_000_000
@@ -197,6 +224,14 @@ class ShareTalk(input: InputStream, output: OutputStream, private val secret: St
             is ShareMessage.Pong -> """{"t":"pong","id":${message.id},"us":${message.atUs}}"""
             is ShareMessage.Press -> """{"t":"press","key":${Json.quote(message.key.name)}}"""
             is ShareMessage.Card -> """{"t":"card","id":${Json.quote(message.id)},"name":${Json.quote(message.name)},"color":${message.color},"key":${Json.quote(message.presence)},"half":${Json.quote(message.half)},"photo":${Json.quote(message.photo?.let(Base64.getEncoder()::encodeToString))}}"""
+            is ShareMessage.Line -> message.songs.joinToString(",", """{"t":"line","songs":[""", "]}") {
+                """{"title":${Json.quote(it.title)},"artist":${Json.quote(it.artist)},"ms":${it.durationMs},"guest":${if (it.guest) 1 else 0},"art":${Json.quote(it.art?.let(Base64.getEncoder()::encodeToString))}}"""
+            }
+            is ShareMessage.Add -> """{"t":"add","song":${encode(message.song)}}"""
+            is ShareMessage.Added -> """{"t":"added","title":${Json.quote(message.title)},"ok":${if (message.found) 1 else 0}}"""
+            is ShareMessage.React -> """{"t":"react","k":${message.kind}}"""
+            is ShareMessage.Rules -> """{"t":"rules","keys":${if (message.keys) 1 else 0}}"""
+            ShareMessage.Unknown -> """{"t":"?"}"""
             is ShareMessage.Tuned -> """{"t":"tuned","on":${if (message.on) 1 else 0}}"""
         }
 
@@ -230,16 +265,20 @@ class ShareTalk(input: InputStream, output: OutputStream, private val secret: St
             "press" -> ShareMessage.Press(TogetherKey.entries.find { it.name == json.text("key") } ?: bad())
             "card" -> ShareMessage.Card(
                 json.hex("id", 16), json.text("name")?.clean()?.take(24) ?: bad(), json.int("color") ?: bad(), json.hex("key", 64), json.hex("half", 64),
-                json.text("photo")?.let { text ->
-                    try {
-                        Base64.getDecoder().decode(text).takeIf { it.size <= ShareMessage.Card.MOST_PHOTO }
-                    } catch (_: IllegalArgumentException) {
-                        bad()
-                    }
-                },
+                json.bytes("photo", ShareMessage.Card.MOST_PHOTO),
             )
             "tuned" -> ShareMessage.Tuned(json.int("on") == 1)
-            else -> bad()
+            "line" -> ShareMessage.Line(
+                json.objects("songs").take(NextSong.MOST).map {
+                    NextSong(it.text("title")?.clean() ?: bad(), it.text("artist")?.clean(), it.long("ms")?.coerceIn(0, 86_400_000) ?: 0, it.int("guest") == 1, it.bytes("art", NextSong.MOST_ART))
+                },
+            )
+            "add" -> ShareMessage.Add(song(json.obj("song") ?: bad(), least = 0))
+            "added" -> ShareMessage.Added(json.text("title")?.clean() ?: bad(), json.int("ok") == 1)
+            "react" -> ShareMessage.React(json.int("k")?.takeIf { it in 0 until REACTIONS } ?: bad())
+            "rules" -> ShareMessage.Rules(json.int("keys") == 1)
+            null -> bad()
+            else -> ShareMessage.Unknown
         }
 
         private fun offer(json: JsonObject): ShareMessage {
@@ -256,6 +295,15 @@ class ShareTalk(input: InputStream, output: OutputStream, private val secret: St
                 if (key != null && least > 0) 0 else json.long("size")?.takeIf { it in least..MOST_SIZE } ?: bad(),
                 json.text("ext").orEmpty().lowercase(), key,
             )
+        }
+
+        /** Çok büyükse null, bozuksa hata. */
+        private fun JsonObject.bytes(name: String, most: Int): ByteArray? = text(name)?.let { text ->
+            try {
+                Base64.getDecoder().decode(text).takeIf { it.size <= most }
+            } catch (_: IllegalArgumentException) {
+                bad()
+            }
         }
 
         private fun JsonObject.hex(name: String, length: Int): String = text(name)?.takeIf { it.length == length && it.all { c -> c in '0'..'9' || c in 'a'..'f' } } ?: bad()

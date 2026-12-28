@@ -1,5 +1,12 @@
 package com.eren.muzik.together
 
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.channels.BufferOverflow
+import com.eren.muzik.player.Origin
+import com.eren.muzik.share.NextSong
 import kotlinx.coroutines.CompletableDeferred
 import com.eren.muzik.friends.Friend
 import com.eren.muzik.data.OnlineUri
@@ -46,6 +53,9 @@ interface TogetherDeck {
     val playing: StateFlow<Boolean>
     fun head(): Head?
     fun press(key: TogetherKey)
+
+    /** Konuğun istediği şarkıyı bulup sıraya ekler; bulunan şarkının kimliği, yoksa null. */
+    suspend fun add(song: ShareSong): Long? = null
 }
 
 class SpeakerTrack(val number: Int, val uri: String, val song: ShareSong, val cover: ByteArray?)
@@ -82,6 +92,9 @@ interface TogetherShelf {
 
     /** Telefondaki boş yer, bayt. */
     suspend fun free(): Long
+
+    /** Sırada gösterilecek ad ve küçük kapak. */
+    suspend fun brief(ids: List<Long>): Map<Long, NextSong> = emptyMap()
 }
 
 /** Birlikte dinleyenlerin birbirini tanıması. */
@@ -108,7 +121,18 @@ data class TogetherState(
     val held: Boolean = false,
     /** Konuğun elle verdiği kayma: kulaklığın gecikmesi için. */
     val delayMs: Int = 0,
-)
+    /** Karşıdaki ortak sırayı ve tepkileri biliyor. */
+    val rich: Boolean = false,
+    /** Ortak sıra: sıradakiler, kimin eklediğiyle. */
+    val next: List<NextSong> = emptyList(),
+    /** Konuk çalma düğmelerini kullanabilir. */
+    val guestKeys: Boolean = true,
+) {
+    val mayPress get() = leads || guestKeys
+}
+
+/** [mine] bu telefonda basıldı. */
+class Reaction(val kind: Int, val mine: Boolean)
 
 /**
  * Birlikte dinleme. Önder her zamanki gibi çalar; çalanı ve sıradakini konuğa gönderir, saniyede birkaç kez nerede
@@ -130,11 +154,19 @@ class Together(
     private var life: CoroutineScope? = null
     private var talk: ShareTalk? = null
 
-    override fun open(leads: Boolean, peer: Peer, talk: ShareTalk) {
+    private val _reactions = MutableSharedFlow<Reaction>(extraBufferCapacity = 12, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+    val reactions: SharedFlow<Reaction> = _reactions
+
+    /** Konuğun eklediği bulundu mu; konukta kendi isteğinin cevabı, önderde konuğun eklediği. */
+    private val _added = MutableSharedFlow<ShareMessage.Added>(extraBufferCapacity = 4, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+    val added: SharedFlow<ShareMessage.Added> = _added
+
+    override fun open(leads: Boolean, peer: Peer, talk: ShareTalk, version: StateFlow<Int?>) {
         close()
         this.talk = talk
         _state.value = TogetherState(leads, peer)
         val life = CoroutineScope(scope.coroutineContext + SupervisorJob(scope.coroutineContext.job)).also { life = it }
+        life.launch { version.collect { v -> _state.update { it?.copy(rich = (v ?: 1) >= RICH) } } }
         if (leads) lead(life) else follow(life)
         if (friends != null) life.launch {
             val mine = friends.card()
@@ -153,6 +185,7 @@ class Together(
         card = CompletableDeferred()
         numbers.clear()
         sent.clear()
+        marks.value = emptySet()
         near = emptySet()
         speaker?.close()
         speaker = null
@@ -165,7 +198,25 @@ class Together(
     /** İki telefonda da çalar: önderde doğrudan, konukta öndere söylenir. */
     fun press(key: TogetherKey) {
         val now = _state.value ?: return
+        if (!now.mayPress && !now.held) return
         if (now.leads) deck.press(key) else if (now.held) speaker?.resume() else life?.launch { say(ShareMessage.Press(key)) }
+    }
+
+    fun react(kind: Int) {
+        if (_state.value == null) return
+        _reactions.tryEmit(Reaction(kind, mine = true))
+        if (_state.value?.rich == true) life?.launch { say(ShareMessage.React(kind)) }
+    }
+
+    /** Konukta: önderin sırasına şarkı ekletir. */
+    fun ask(song: ShareSong) {
+        if (_state.value?.let { !it.leads && it.rich } == true) life?.launch { say(ShareMessage.Add(song)) }
+    }
+
+    /** Önderde: konuk düğmeleri kullanabilsin mi? Şarkı eklemek hep serbesttir. */
+    fun allowKeys(on: Boolean) {
+        if (_state.value?.leads != true) return
+        _state.update { it?.copy(guestKeys = on) }
     }
 
     /** Konukta: başka uygulamanın aldığı ses geri istenir. */
@@ -188,7 +239,8 @@ class Together(
         if (message is ShareMessage.Card) {
             val card = card
             life?.launch { friends?.meet(message, card.await())?.let { friend -> _state.update { it?.copy(friend = friend) } } }
-        } else if (_state.value?.leads == true) hearGuest(message) else hearLeader(message, bytes)
+        } else if (message is ShareMessage.React) _reactions.tryEmit(Reaction(message.kind, mine = false))
+        else if (_state.value?.leads == true) hearGuest(message) else hearLeader(message, bytes)
     }
 
     // Önder
@@ -199,11 +251,16 @@ class Together(
     /** Çalan ve sıradaki; başkasının gönderilmesi yarıda bırakılır. */
     private var near = emptySet<Int>()
     private var wanted = Channel<Int>(Channel.UNLIMITED)
+    private var asked = Channel<ShareSong>(MOST_ASKED, BufferOverflow.DROP_LATEST)
+
+    /** Konuğun ekledikleri, şarkı kimliğiyle. */
+    private val marks = MutableStateFlow<Set<Long>>(emptySet())
 
     private fun number(item: Long) = numbers.getOrPut(item) { numbers.size + 1 }
 
     private fun lead(life: CoroutineScope) {
         wanted = Channel(Channel.UNLIMITED)
+        asked = Channel(MOST_ASKED, BufferOverflow.DROP_LATEST)
         life.launch {
             deck.queue.map { listOfNotNull(it.current, it.items.getOrNull(it.currentIndex + 1)).map(QueueItem::id) to it }.distinctUntilChanged { a, b -> a.first == b.first }.collectLatest { (ids, queue) ->
                 near = ids.mapTo(HashSet(), ::number)
@@ -228,6 +285,23 @@ class Together(
             }
         }
         life.launch { for (number in wanted) deliver(number) }
+        // Ortak sıra: değiştikçe iki ekranda da yenilenir.
+        life.launch {
+            combine(deck.queue.map { it.items.drop(it.currentIndex + 1).take(NextSong.MOST) }.distinctUntilChanged(), marks, ::Pair).collectLatest { (items, marked) ->
+                val known = shelf.brief(items.map { it.songId }.distinct())
+                val next = items.mapNotNull { item -> known[item.songId]?.let { NextSong(it.title, it.artist, it.durationMs, item.origin == Origin.USER && item.songId in marked, it.art) } }
+                _state.update { it?.copy(next = next) }
+            }
+        }
+        life.launch { state.filterNotNull().filter { it.rich }.map { it.next }.distinctUntilChanged { a, b -> a === b }.collectLatest { say(ShareMessage.Line(it)) } }
+        life.launch { state.filterNotNull().filter { it.rich }.map { it.guestKeys }.distinctUntilChanged().collect { say(ShareMessage.Rules(it)) } }
+        life.launch {
+            for (song in asked) {
+                val id = deck.add(song)
+                if (id != null) marks.update { it + id }
+                ShareMessage.Added(song.title, id != null).let { say(it); _added.tryEmit(it) }
+            }
+        }
     }
 
     private suspend fun beat() {
@@ -241,7 +315,8 @@ class Together(
         when (message) {
             is ShareMessage.Ping -> say(ShareMessage.Pong(message.id, nowUs()))
             is ShareMessage.Fetch -> wanted.trySend(message.number)
-            is ShareMessage.Press -> deck.press(message.key)
+            is ShareMessage.Press -> if (_state.value?.guestKeys == true) deck.press(message.key)
+            is ShareMessage.Add -> asked.trySend(message.song)
             is ShareMessage.Tuned -> _state.update { it?.copy(sync = if (message.on) Sync.TOGETHER else Sync.TUNING) }
             else -> Unit
         }
@@ -289,20 +364,20 @@ class Together(
     private var clocks = ClockMatch()
     private var brain = SyncBrain()
     private val pings = HashMap<Int, Long>()
-    private var asked = 0
+    private var pinged = 0
 
     private fun follow(life: CoroutineScope) {
         clocks = ClockMatch()
         brain = SyncBrain()
-        asked = 0
+        pinged = 0
         val speaker = makeSpeaker(::press).also { speaker = it }
         life.launch { speaker.held.collect { held -> _state.update { it?.copy(held = held) } } }
         life.launch {
             while (true) {
-                pings[++asked] = nowUs()
-                say(ShareMessage.Ping(asked))
-                pings.remove(asked - 20)
-                delay(if (asked < 10) 120 else 2_000)
+                pings[++pinged] = nowUs()
+                say(ShareMessage.Ping(pinged))
+                pings.remove(pinged - 20)
+                delay(if (pinged < 10) 120 else 2_000)
             }
         }
         life.launch {
@@ -329,6 +404,9 @@ class Together(
                 if (changed) turn()
             }
             is ShareMessage.Track -> meet(message)
+            is ShareMessage.Line -> _state.update { it?.copy(next = message.songs) }
+            is ShareMessage.Rules -> _state.update { it?.copy(guestKeys = message.keys) }
+            is ShareMessage.Added -> _added.tryEmit(message)
             is ShareMessage.Chunk -> bytes?.let { store(message, it) }
             else -> Unit
         }
@@ -459,6 +537,8 @@ class Together(
         const val TUNE_MS = 150L
         const val SOON_MS = 1_500L
         const val KEPT = 3
+        const val RICH = 3
+        const val MOST_ASKED = 10
         const val MOST_DELAY_MS = 500
         const val SPARE_BYTES = 80_000_000L
     }

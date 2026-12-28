@@ -607,6 +607,15 @@ Eren yirmi seçenekten on ikisini seçti (1, 2, 3, 4, 5, 7, 12, 13, 15, 16, 17, 
 - **Sayfalar sekme başına tutulur** (`PageStacks`); aynı sekmeye yeniden basmak yığını boşaltır.
 - **Sayfa geçişi:** yeni sayfa kurulduktan iki kare sonra kayar; kayan sayfa `CompositingStrategy.Offscreen` ile tek resimdir, alttaki sayfanın bulanıklığı bir kez alınan küçük resimdir. Sayfa renkleri (`rememberListColors`) saklanır ve ilk gelişte akmadan yerine oturur. `rememberCoverShade` ve gezinmenin rengi çizerken okunur; şarkı değişince ekran yeniden kurulmaz.
 
+## 0.45.0: birlikte dinle, ortak sıra (28.12.2026)
+
+Eren "Spotify ve Apple karışımı" istedi. Apple'dan kapağın rengiyle dolan sayfa ve duraklayınca küçülen kapak; Spotify Jam'den ortak sıra, ekleyenin adı ve ev sahibinin izni.
+
+- **Dil 3** (`ShareTalk.VERSION`): `Line` (sıradaki en çok 25 şarkı, küçük kapaklarıyla), `Add` ve `Added` (konuk ekletir, önder cevaplar), `React`, `Rules`. Yalnız iki taraf da 3 ise gönderilir (`TogetherState.rich`); 2 konuşan telefonla eskisi gibi dinlenir. Anlaşılmayan yeni ileti artık konuşmayı koparmaz (`Unknown`).
+- **Konuğun eklediği** dosya olarak gitmez: önder adını kitaplığında, yoksa katalogda bulur (`TransferWork.one`), sırasına koyar. Karşıdan gelen çevrimiçi kimlik biçimi denetlenir, bekleyen istek en çok 10'dur.
+- **İzin** önderde uygulanır; konuğun düğmesi yalnız kapalı görünmez, bastığı da sayılmaz.
+- Sayfa `TogetherLive`, buluşma `TogetherScreen`, ekleme `TogetherAdd`. Bu sayfadayken mini oynatıcı gizlenir: aynı düğmeler iki kez dururdu.
+
 ## 0.44.0: yayılan oynatıcı (28.12.2026)
 
 Eren üç örneği harmanlattı: Apple Music'in iki yarıya yayılan oynatıcısı, Samsung ve Apple'ın "ekran kıvrımdan bölünür" kuralı, Google'ın masada üstte görüntü altta düğme düzeni.

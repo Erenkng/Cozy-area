@@ -1,5 +1,9 @@
 Android 16 ya da yenisi, 64 bit ARM telefon ve tablet için.
 
+- **Birlikte dinle yenilendi (0.45.0):** kapağın renkleri bütün sayfaya yayılır, duraklayınca kapak küçülür. İki kişinin sesi ilerleme çizgisinde iki dalgadır; eşlenince tek dalga olur.
+- **Ortak sıra (0.45.0):** ikiniz de şarkı eklersiniz, kimin eklediği yanında yazar. Arkadaşının eklediği şarkı senin kitaplığında ya da katalogda bulunur.
+- **Tepkiler ve izin (0.45.0):** bastığın tepki iki telefonda birden uçuşur. Müziği seçen, karşısındakinin çalma düğmelerini açıp kapatabilir. Bunlar için iki telefonda da 0.45.0 olmalı; eskisiyle yalnız birlikte dinlenir.
+- **Buluşma sayfası (0.45.0):** arkadaşların çevrende döner, yanında olan yaklaşıp parlar; dokununca çağrılır.
 - **Katlanabilirde yayılan oynatıcı (0.44.0):** söz ya da sıra düğmesine basınca oynatıcı iki yarıya birden yayılır: bir yanda kapak ve kadran, öteki yanda sözler ya da sıra, arkada tek zemin. Tablette de.
 - **Masada (0.44.0):** çalarken yarı açıp masaya koyunca oynatıcı kıvrımdan katlanır; üstte kapak ve iri söz, altta uzaktan basılan büyük düğmeler. Kaldırınca kaldığın yere döner.
 - **Açılış ve masa animasyonları (0.44.0):** telefonu açınca sayfa kitap gibi menteşeden döner, kıvrımdan şarkının renginde ışık geçer. Oynatıcı yayılırken renk kapaktan bütün ekrana dökülür. Masada üst yarı ayağa kalkar, düğmeler kıvrımdan sırayla gelir, plak kapağından çıkıp çaldıkça döner.
