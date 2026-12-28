@@ -65,7 +65,7 @@ class DeviceSounds(private val context: Context, private val settings: SettingsS
         fun moves(device: Flow<SoundDevice?>, on: Flow<Boolean>): Flow<SoundDevice> = combine(device, on) { one, wanted -> one.takeIf { wanted } }.distinctUntilChanged().filterNotNull()
     }
 
-    @SuppressLint("InlinedApi")
+    @SuppressLint("InlinedApi", "SwitchIntDef")
     private fun read(audio: AudioManager): SoundDevice {
         val music = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).build()
         val found = audio.getAudioDevicesForAttributes(music).firstOrNull()
