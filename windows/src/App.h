@@ -4,7 +4,9 @@
 #include "Lyrics.h"
 #include "Models.h"
 #include "Peaks.h"
+#include "Link.h"
 #include "Queue.h"
+#include "Shelf.h"
 #include "Tone.h"
 #include <QObject>
 #include <QTimer>
@@ -24,6 +26,15 @@ class App : public QObject {
     Q_PROPERTY(QStringList folders READ folders NOTIFY foldersChanged)
     Q_PROPERTY(bool scanning READ scanning NOTIFY scanChanged)
     Q_PROPERTY(QString scanText READ scanText NOTIFY scanChanged)
+
+    /** Çalma listeleri: id, name, count. */
+    Q_PROPERTY(QVariantList lists READ lists NOTIFY listsChanged)
+    /** Eşleşilmiş telefon: name, color, photo, connected, at (son eşitlenme); yoksa boş. */
+    Q_PROPERTY(QVariantMap phone READ phone NOTIFY phoneChanged)
+    /** Ev ağındaki telefonlar: id, name, model, color, photo. */
+    Q_PROPERTY(QVariantList guests READ guests NOTIFY guestsChanged)
+    Q_PROPERTY(QString asking READ asking NOTIFY askingChanged)
+    Q_PROPERTY(QString askCode READ askCode NOTIFY askingChanged)
 
     Q_PROPERTY(bool hasSong READ hasSong NOTIFY songChanged)
     Q_PROPERTY(qint64 songId READ songId NOTIFY songChanged)
@@ -60,7 +71,12 @@ public:
     SongModel *songs() { return &songModel; }
     GroupModel *groups() { return &groupModel; }
     QueueModel *queue() { return &queueModel; }
-    int total() const { return int(all.size()); }
+    int total() const { return here; }
+    QVariantList lists() const;
+    QVariantMap phone() const;
+    QVariantList guests() const;
+    QString asking() const { return link ? link->asking() : QString(); }
+    QString askCode() const { return link ? link->code() : QString(); }
     QStringList folders() const { return library.folders(); }
     bool scanning() const { return scanRunning; }
     QString scanText() const { return scanNote; }
@@ -112,6 +128,19 @@ public:
     Q_INVOKABLE void dropFromQueue(qint64 item);
     Q_INVOKABLE void show(const QString &kind, const QString &key = {}, const QString &search = {});
     Q_INVOKABLE void showGroups(const QString &kind, const QString &search = {});
+    /** [song] sıfırsa seçili şarkılar. */
+    Q_INVOKABLE qint64 newList(const QString &name, qint64 song = 0, bool withSongs = false);
+    Q_INVOKABLE void addToList(qint64 list, qint64 song = 0);
+    Q_INVOKABLE void takeFromList(qint64 list, qint64 song = 0);
+    Q_INVOKABLE void moveInList(qint64 list, qint64 song, int by);
+    Q_INVOKABLE void renameList(qint64 list, const QString &name);
+    Q_INVOKABLE void deleteList(qint64 list);
+    /** Telefon bağlama sayfası açık mı. */
+    Q_INVOKABLE void findPhones(bool on);
+    Q_INVOKABLE void askPhone(const QString &id) { if (link) link->ask(id); }
+    Q_INVOKABLE void cancelAsk() { if (link) link->cancel(); }
+    Q_INVOKABLE void forgetPhone();
+    Q_INVOKABLE void syncNow();
     Q_INVOKABLE void addFolder(const QUrl &folder);
     Q_INVOKABLE void removeFolder(const QString &folder);
     Q_INVOKABLE void rescan();
@@ -120,6 +149,7 @@ public:
     Q_INVOKABLE void set(const QString &key, const QString &value) { library.set(key, value); }
     Q_INVOKABLE void showFile(qint64 song) const;
     Q_INVOKABLE void copyName(qint64 song) const;
+    Q_INVOKABLE qint64 songMs(qint64 song) const { return all.value(song).durationMs; }
     Q_INVOKABLE QVariantMap info(qint64 song) const;
 
 signals:
@@ -135,11 +165,21 @@ signals:
     void lineChanged();
     void volumeChanged();
     void queueChanged();
+    void listsChanged();
+    void phoneChanged();
+    void guestsChanged();
+    void askingChanged();
+    /** Telefon onayladı: ışık iner. */
+    void linked();
     /** Altta kısa süre görünen bilgi. */
     void said(const QString &text);
 
 private:
     void reload();
+    void startLink();
+    void phoneSaid(const QJsonObject &message);
+    void listsTouched(bool tell = true);
+    QList<qint64> picked(qint64 song) const { return song ? QList<qint64>{song} : songModel.chosen(); }
     void begin(const QList<qint64> &ids, std::optional<qint64> tapped, bool shuffled);
     /** Durum değişti: motorun sıradaki şarkısı ve ekran. */
     void queueMoved();
@@ -152,6 +192,10 @@ private:
     QList<QueueSong> known(const QList<qint64> &ids) const;
 
     Library library;
+    Shelf shelf;
+    std::unique_ptr<Link> link;
+    int here = 0;
+    bool linkedNow = false;
     Peaks waves;
     Engine engine;
     QueueRules rules;

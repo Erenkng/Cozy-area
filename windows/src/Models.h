@@ -3,6 +3,7 @@
 #include "Queue.h"
 #include <QAbstractListModel>
 #include <QSet>
+#include <functional>
 
 /** Bir listenin satırları: süzülmüş, sıralanmış şarkılar ve seçim. Şarkıların kendisi [App] içindedir. */
 class SongModel : public QAbstractListModel {
@@ -13,7 +14,7 @@ class SongModel : public QAbstractListModel {
     Q_PROPERTY(QString sortKey READ sortKey NOTIFY changed)
     Q_PROPERTY(bool descending READ descending NOTIFY changed)
 public:
-    enum Role { IdRole = Qt::UserRole, TitleRole, ArtistRole, AlbumRole, CoverRole, TimeRole, AddedRole, PlaysRole, LikedRole, MissingRole, SelectedRole };
+    enum Role { IdRole = Qt::UserRole, TitleRole, ArtistRole, AlbumRole, CoverRole, TimeRole, AddedRole, PlaysRole, LikedRole, MissingRole, AwayRole, SelectedRole };
     using QAbstractListModel::QAbstractListModel;
 
     int rowCount(const QModelIndex & = {}) const override { return int(rows.size()); }
@@ -21,7 +22,9 @@ public:
     QHash<int, QByteArray> roleNames() const override;
 
     void setSource(const QHash<qint64, Song> *all) { this->all = all; }
-    /** [kind]: songs, liked, album, artist, folder. */
+    /** Çalma listesinin kendi sırası. */
+    void setLists(std::function<QList<qint64>(qint64)> order) { this->order = std::move(order); }
+    /** [kind]: songs, liked, album, artist, folder, list. */
     void show(const QString &kind, const QString &key, const QString &search);
     void refresh();
     /** Yalnız şarkının satırı değişti (beğeni, sayı). */
@@ -51,6 +54,7 @@ private:
     void rebuild(bool keepPicks);
     void paint();
     const QHash<qint64, Song> *all = nullptr;
+    std::function<QList<qint64>(qint64)> order;
     QList<qint64> rows;
     QSet<qint64> marks;
     int anchor = 0;
@@ -69,6 +73,7 @@ public:
     QVariant data(const QModelIndex &index, int role) const override;
     QHash<int, QByteArray> roleNames() const override { return {{Qt::UserRole, "key"}, {Qt::UserRole + 1, "title"}, {Qt::UserRole + 2, "detail"}, {Qt::UserRole + 3, "cover"}, {Qt::UserRole + 4, "songs"}}; }
     void build(const QHash<qint64, Song> &songs, const QString &kind, const QString &search);
+    void buildLists(const QList<struct SongList> &lists, const QHash<qint64, Song> &songs, const QString &search);
     int count() const { return int(groups.size()); }
     static QString albumKey(const Song &song) { return song.album + QChar(0x1F) + song.folder; }
 signals:
