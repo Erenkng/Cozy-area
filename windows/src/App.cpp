@@ -17,6 +17,9 @@
 #include <QStandardPaths>
 #include <QThreadPool>
 #include <QtConcurrentRun>
+#ifdef Q_OS_WIN
+#include <windows.h>
+#endif
 
 App::App(const QString &dir, bool silent, QObject *parent) : QObject(parent), library(dir), waves(dir + QStringLiteral("/dalga")), engine(silent) {
     songModel.setSource(&all);
@@ -65,6 +68,16 @@ bool App::start() {
     saveTimer.start();
     rescan();
     return true;
+}
+
+bool App::motion() const {
+#ifdef Q_OS_WIN
+    BOOL on = TRUE;
+    SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &on, 0);
+    return on;
+#else
+    return true;
+#endif
 }
 
 QString App::coverDir() const { return QUrl::fromLocalFile(library.coverDir()).toString() + u'/'; }

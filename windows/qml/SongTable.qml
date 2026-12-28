@@ -48,7 +48,7 @@ Item {
         // Fare tekerleği hızlı ve yumuşak; Flickable'ın sürüklemesi farede kapalı.
         interactive: false
         WheelHandler { acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad; onWheel: e => { const step = e.pixelDelta.y !== 0 ? e.pixelDelta.y : e.angleDelta.y * 0.9; const low = list.originY, high = Math.max(low, list.originY + list.contentHeight - list.height); glide.to = Math.max(low, Math.min(high, (glide.running ? glide.to : list.contentY) - step)); if (e.pixelDelta.y !== 0) { glide.stop(); list.contentY = glide.to } else glide.restart() } }
-        NumberAnimation { id: glide; target: list; property: "contentY"; duration: 160; easing.type: Easing.OutCubic }
+        NumberAnimation { id: glide; target: list; property: "contentY"; duration: Theme.ms(190); easing.type: Easing.OutCubic }
         header: Item {
             width: list.width; height: top.height + (table.two ? 8 : 29)
             Loader { id: top; x: table.pad; width: list.width - 2 * table.pad; sourceComponent: table.head }
@@ -92,7 +92,8 @@ Item {
             Accessible.name: title + ", " + artist
             Rectangle {
                 x: table.pad; width: parent.width - 2 * table.pad; height: parent.height; radius: 7
-                color: item.picked ? Qt.alpha(Theme.accent, 0.17) : item.hot ? Theme.hover : "transparent"
+                color: item.picked ? Qt.alpha(Theme.accent, 0.17) : item.hot ? Theme.hover : Qt.alpha(Theme.hover, 0)
+                Behavior on color { ColorAnimation { duration: Theme.ms(110) } }
                 border.width: list.activeFocus && list.currentIndex === item.index ? 1 : 0; border.color: "#80FFFFFF"
             }
             Row {

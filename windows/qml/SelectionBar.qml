@@ -8,7 +8,7 @@ Rectangle {
     color: "#2E2E34"; border.color: "#1AFFFFFF"
     opacity: open ? 1 : 0; visible: opacity > 0
     transform: Translate { y: (1 - bar.opacity) * 24 }
-    Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+    Behavior on opacity { NumberAnimation { duration: Theme.ms(220); easing.type: Easing.OutCubic } }
     Row {
         id: row
         x: 16; height: parent.height; spacing: 2

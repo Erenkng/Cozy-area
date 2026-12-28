@@ -44,6 +44,15 @@ Rectangle {
 
     Loader {
         id: body
+        // Sayfa değişince içerik kısa bir yoldan yerine oturur.
+        readonly property string place: side.page + side.window.group.key
+        onPlaceChanged: enter.restart()
+        transform: Translate { id: slip }
+        ParallelAnimation {
+            id: enter
+            NumberAnimation { target: body; property: "opacity"; from: 0; to: 1; duration: Theme.ms(220); easing.type: Easing.OutQuad }
+            NumberAnimation { target: slip; property: "y"; from: 12; to: 0; duration: Theme.ms(340); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.soft }
+        }
         y: side.lib ? 84 : 48; width: parent.width; height: parent.height - y
         sourceComponent: side.page === "queue" ? queue : side.page === "folders" ? folders : ["albums", "artists", "dirs"].includes(side.page) ? groups : songs
     }

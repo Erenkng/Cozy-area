@@ -161,9 +161,19 @@ QVariant QueueModel::data(const QModelIndex &index, int role) const {
 
 void QueueModel::set(const QList<Row> &fresh, const QHash<qint64, Song> *all) {
     this->all = all;
-    // Sıra aynıysa yalnız saatler tazelenir ki kaydırma ve sürükleme bozulmasın.
-    const bool same = fresh.size() == rows.size() && std::equal(fresh.begin(), fresh.end(), rows.begin(), [](const Row &a, const Row &b) { return a.item == b.item; });
-    if (same) { rows = fresh; if (!rows.isEmpty()) emit dataChanged(index(0), index(int(rows.size()) - 1)); }
+    const auto same = [](const Row &a, const Row &b) { return a.item == b.item; };
+    // Baştan ve sondan aynı kalanlar ayrılır; ortada yalnız çıkan, giren ya da yer değiştiren varsa liste kayarak uyar.
+    int head = 0, tail = 0;
+    const int a = int(rows.size()), b = int(fresh.size());
+    while (head < a && head < b && same(rows[head], fresh[head])) head++;
+    while (tail < a - head && tail < b - head && same(rows[a - 1 - tail], fresh[b - 1 - tail])) tail++;
+    const int gone = a - head - tail, come = b - head - tail;
+    if (!gone && !come) rows = fresh;
+    else if (!come) { beginRemoveRows({}, head, head + gone - 1); rows = fresh; endRemoveRows(); }
+    else if (!gone) { beginInsertRows({}, head, head + come - 1); rows = fresh; endInsertRows(); }
+    else if (gone == come && same(rows[head], fresh[head + come - 1])) { beginMoveRows({}, head, head, {}, head + gone); rows = fresh; endMoveRows(); }
+    else if (gone == come && same(rows[head + gone - 1], fresh[head])) { beginMoveRows({}, head + gone - 1, head + gone - 1, {}, head); rows = fresh; endMoveRows(); }
     else { beginResetModel(); rows = fresh; endResetModel(); }
+    if (!rows.isEmpty()) emit dataChanged(index(0), index(int(rows.size()) - 1));
     emit changed();
 }

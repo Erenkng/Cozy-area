@@ -16,9 +16,14 @@ QtObject {
     property color songGround: app ? app.ground : "#1B1B20"
     property color spine: app ? app.spine : "#26262C"
     property color accent: app ? app.accent : "#F5F5F7"
-    readonly property int quick: 140
-    readonly property int calm: 280
-    Behavior on songGround { ColorAnimation { duration: 420; easing.type: Easing.OutCubic } }
-    Behavior on spine { ColorAnimation { duration: 420; easing.type: Easing.OutCubic } }
-    Behavior on accent { ColorAnimation { duration: 420; easing.type: Easing.OutCubic } }
+    /** Windows'ta animasyonlar kapalıysa burada da kapanır. */
+    readonly property bool motion: !app || app.motion
+    function ms(n) { return motion ? n : 0 }
+    readonly property int quick: ms(140)
+    readonly property int calm: ms(280)
+    /** Ortak eğri: hemen başlar, uzun ve yumuşak durur; sekmez. */
+    readonly property var soft: [0.22, 0.8, 0.2, 1, 1, 1]
+    Behavior on songGround { ColorAnimation { duration: theme.ms(620); easing.type: Easing.InOutQuad } }
+    Behavior on spine { ColorAnimation { duration: theme.ms(620); easing.type: Easing.InOutQuad } }
+    Behavior on accent { ColorAnimation { duration: theme.ms(620); easing.type: Easing.InOutQuad } }
 }

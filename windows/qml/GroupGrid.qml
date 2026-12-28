@@ -37,7 +37,7 @@ Item {
                 Rectangle { anchors.fill: parent; radius: page.kind === "artist" ? width / 2 : 10; color: "transparent"; border.width: 2; border.color: "#FFFFFF"; visible: grid.activeFocus && grid.currentIndex === cell.index }
                 Rectangle {
                     anchors { right: parent.right; bottom: parent.bottom; margins: 10 } width: 40; height: 40; radius: 20; color: Theme.text
-                    opacity: hover.hovered ? 1 : 0; Behavior on opacity { NumberAnimation { duration: 120 } }
+                    opacity: hover.hovered ? 1 : 0; Behavior on opacity { NumberAnimation { duration: Theme.ms(160) } } transform: Translate { y: hover.hovered ? 0 : 6; Behavior on y { NumberAnimation { duration: Theme.ms(220); easing.type: Easing.OutCubic } } }
                     Icon { anchors.centerIn: parent; name: "play"; size: 22; color: "#141416" }
                     TapHandler { enabled: hover.hovered; onTapped: page.app.playGroup(page.kind, cell.key) }
                 }

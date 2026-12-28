@@ -42,6 +42,8 @@ class App : public QObject {
     Q_PROPERTY(bool synced READ synced NOTIFY lyricsChanged)
     Q_PROPERTY(bool translated READ translated NOTIFY lyricsChanged)
 
+    /** Windows ayarlarında "Animasyon efektleri" açık mı? */
+    Q_PROPERTY(bool motion READ motion CONSTANT)
     Q_PROPERTY(bool playing READ playing NOTIFY playingChanged)
     Q_PROPERTY(qint64 position READ position NOTIFY positionChanged)
     Q_PROPERTY(int line READ line NOTIFY lineChanged)
@@ -81,6 +83,7 @@ public:
     bool synced() const { return words.synced; }
     bool translated() const;
 
+    bool motion() const;
     bool playing() const { return engine.playing(); }
     qint64 position() const { return qMin(engine.positionMs(), duration()); }
     int line() const { return lineNow; }

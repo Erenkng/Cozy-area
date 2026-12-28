@@ -37,7 +37,8 @@ Item {
     }
     onWidthChanged: Qt.callLater(place, false)
     onWideChanged: Qt.callLater(place, false)
-    onLinesChanged: { off = 0; Qt.callLater(place, false) }
+    onLinesChanged: { off = 0; Qt.callLater(place, false); arrive.restart() }
+    NumberAnimation { id: arrive; target: view; property: "opacity"; from: 0; to: 1; duration: Theme.ms(420); easing.type: Easing.OutQuad }
     Component.onCompleted: Qt.callLater(place, false)
     Connections { target: view.app; function onLineChanged() { view.place(true) } }
 
@@ -58,8 +59,9 @@ Item {
                 readonly property real big: measure.implicitWidth <= view.room ? 1 : Math.max(view.room / measure.implicitWidth, Math.min(view.sizes[0] * 0.72, 30) / view.sizes[0])
                 width: label.width; height: label.height
                 transformOrigin: Item.Left
-                Behavior on y { enabled: view.moving; NumberAnimation { duration: 380; easing.type: Easing.OutCubic } }
-                Behavior on scale { enabled: view.moving; NumberAnimation { duration: 380; easing.type: Easing.OutCubic } }
+                // Dalga gibi: söylenen satırdan uzaktakiler biraz sonra kayar.
+                Behavior on y { enabled: view.moving; SequentialAnimation { PauseAnimation { duration: Theme.ms(Math.min(7, row.far) * 18) } NumberAnimation { duration: Theme.ms(520); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.soft } } }
+                Behavior on scale { enabled: view.moving; NumberAnimation { duration: Theme.ms(460); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.soft } }
                 Text { id: measure; visible: false; text: row.modelData.text; font: label.font }
                 Text {
                     id: label
@@ -72,10 +74,10 @@ Item {
                     text: { if (sung < 0) return row.modelData.text; const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;"); const w = row.modelData.words; const a = w.slice(0, sung).map(x => esc(x.text)).join(" "), b = w.slice(sung).map(x => esc(x.text)).join(" "); return a + (a && b ? " " : "") + (b ? "<font color=\"#85F5F5F7\">" + b + "</font>" : "") }
                     color: Theme.text
                     opacity: row.active ? 1 : hover.hovered ? 0.95 : row.far === 1 ? 0.72 : 0.5
-                    Behavior on opacity { NumberAnimation { duration: 260 } }
+                    Behavior on opacity { NumberAnimation { duration: Theme.ms(380); easing.type: Easing.OutQuad } }
                     font { pixelSize: view.sizes[0]; weight: row.active ? 700 : 600; letterSpacing: -0.3 }
                 }
-                Text { visible: !view.beside && row.active && text !== ""; y: label.height + 2; width: view.room; text: row.modelData.translation; elide: Text.ElideRight; color: Theme.text; opacity: 0.85; font.pixelSize: view.sizes[1] }
+                Text { visible: opacity > 0; opacity: !view.beside && row.active && text !== "" ? 0.85 : 0; Behavior on opacity { NumberAnimation { duration: Theme.ms(300) } } y: label.height + 2; width: view.room; text: row.modelData.translation; elide: Text.ElideRight; color: Theme.text; font.pixelSize: view.sizes[1] }
                 Text {
                     visible: view.beside
                     x: view.side / row.scale; anchors.verticalCenter: parent.verticalCenter
@@ -90,7 +92,7 @@ Item {
     }
     WheelHandler { enabled: view.app.synced; onWheel: e => { view.off = Math.max(-4000, Math.min(4000, view.off + e.angleDelta.y * 0.7)); back.restart() } }
     Timer { id: back; interval: 3500; onTriggered: view.off = 0 }
-    Behavior on off { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+    Behavior on off { NumberAnimation { duration: Theme.ms(260); easing.type: Easing.OutCubic } }
 
     // Zamansız söz ve sözsüz şarkı.
     ScrollView {

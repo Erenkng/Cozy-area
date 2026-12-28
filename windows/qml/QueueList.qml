@@ -8,6 +8,8 @@ Item {
     readonly property real pad: width <= 560 ? 20 : 32
     property int from: -1
     property int to: -1
+    /** Elle bırakılan satır zaten yerinde; bir daha kaydırılmaz. */
+    property bool dropped: false
     ListView {
         id: list
         anchors.fill: parent
@@ -20,6 +22,10 @@ Item {
             Text { text: page.app.queue.count > 0 ? "Bitiş " + page.app.endsAt : "Sıra"; color: Theme.text; font { pixelSize: 24; weight: 700; letterSpacing: -0.3 } }
             Text { text: page.app.queue.count > 0 ? page.app.queueLength : "Buradan sonrası boş. Bir listeden çal ya da sağ tıkla, Sıraya ekle."; width: parent.width; wrapMode: Text.WordWrap; color: Theme.text3; font.pixelSize: 13 } }
         footer: Item { width: 1; height: 40 }
+        remove: Transition { NumberAnimation { property: "opacity"; to: 0; duration: Theme.ms(160) } }
+        add: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.ms(260) } }
+        displaced: Transition { enabled: !page.dropped; NumberAnimation { property: "y"; duration: Theme.ms(320); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.soft } NumberAnimation { property: "opacity"; to: 1; duration: Theme.ms(120) } }
+        move: Transition { enabled: !page.dropped; NumberAnimation { property: "y"; duration: Theme.ms(320); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.soft } }
         delegate: Item {
             id: item
             required property int index
@@ -34,7 +40,7 @@ Item {
                 DragHandler {
                     id: drag
                     target: null; xAxis.enabled: false
-                    onActiveChanged: { if (active) { page.from = item.index; page.to = item.index } else { const a = page.from, b = page.to; page.from = -1; if (b >= 0 && a !== b) page.app.moveInQueue(a, b); page.to = -1 } }
+                    onActiveChanged: { if (active) { page.from = item.index; page.to = item.index } else { const a = page.from, b = page.to; page.from = -1; if (b >= 0 && a !== b) { page.dropped = true; page.app.moveInQueue(a, b); Qt.callLater(() => page.dropped = false) } page.to = -1 } }
                     onActiveTranslationChanged: if (active) page.to = Math.max(0, Math.min(list.count - 1, page.from + Math.round(activeTranslation.y / 48)))
                 } }
             Cover { x: page.pad + 24; width: 36; height: 36; anchors.verticalCenter: parent.verticalCenter; key: item.model.cover }

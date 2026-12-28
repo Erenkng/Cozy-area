@@ -18,6 +18,8 @@ AbstractButton {
         Behavior on color { ColorAnimation { duration: 90 } }
     }
     contentItem: Item {
+        scale: button.down ? 0.88 : 1
+        Behavior on scale { NumberAnimation { duration: Theme.ms(130); easing.type: Easing.OutCubic } }
         Icon { anchors.centerIn: parent; name: button.name; size: button.size; color: button.on ? Theme.accent : button.hovered || button.strong ? Theme.text : Theme.text2 }
     }
     Tip { visible: button.hovered && button.text !== ""; text: button.text }

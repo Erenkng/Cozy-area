@@ -39,7 +39,9 @@ void Wave::paint(QPainter *p) {
             level = 0;
             for (int k = from; k < to && k < peaks.size(); k++) level = std::max<double>(level, peaks[k]);
         }
-        const double width = std::max(4.0, level * (w - 32));
+        // Açılırken her çubuk üsttekinden biraz sonra büyür.
+        const double turn = std::clamp((grown * 1.6 - 0.6 * i / n), 0.0, 1.0), ease = 1 - std::pow(1 - turn, 3);
+        const double width = std::max(4.0, level * (w - 32) * ease);
         p->setBrush(y + 1 < head ? accent : rest);
         p->drawRoundedRect(QRectF((w - width) / 2, y, width, 3), 1.5, 1.5);
     }

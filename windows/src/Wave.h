@@ -10,6 +10,8 @@ class Wave : public QQuickPaintedItem {
     Q_PROPERTY(double duration MEMBER duration NOTIFY changed)
     Q_PROPERTY(double position READ getPosition WRITE setPosition NOTIFY moved)
     Q_PROPERTY(QColor accent MEMBER accent NOTIFY changed)
+    /** 0-1: dalga yukarıdan aşağı açılır. */
+    Q_PROPERTY(double grown MEMBER grown NOTIFY changed)
 public:
     explicit Wave(QQuickItem *parent = nullptr);
     void paint(QPainter *painter) override;
@@ -20,7 +22,7 @@ signals:
     void moved();
 private:
     QList<float> peaks;
-    double duration = 0, position = 0;
+    double duration = 0, position = 0, grown = 1;
     int drawn = -1;
     QColor accent;
 };

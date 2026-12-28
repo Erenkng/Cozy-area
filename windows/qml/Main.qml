@@ -19,8 +19,9 @@ Window {
     readonly property int spineW: width < 1100 ? 72 : 88
     readonly property real sideW: single ? width - spineW : wide ? width - spineW - (width < 1100 ? 300 : 360) : Math.max(380, Math.min(width - spineW - 380, wanted > 0 ? wanted : width < 1100 ? 436 : 432))
     readonly property bool big: !single && sideW > 640
+    /** İlk çizimden sonra; açılışta düzen erimeden kurulur. */
+    property bool shown: false
     readonly property real top0: Math.round(big ? Math.max(226, Math.min(268, height * 0.3)) : Math.max(236, Math.min(304, height * 0.34)))
-    readonly property real waveH: height - top0 - 50
 
     width: 1440; height: 900
     minimumWidth: 480; minimumHeight: 560
@@ -70,19 +71,24 @@ Window {
         wanted = Number(app.setting("side", "0"))
         x = Screen.virtualX + (Screen.desktopAvailableWidth - width) / 2; y = Screen.virtualY + (Screen.desktopAvailableHeight - height) / 2
         refresh()
+        Qt.callLater(() => window.shown = true)
     }
     onClosing: { if (visibility !== Window.Maximized) app.set("window", Math.round(width) + "x" + Math.round(height)); app.set("side", String(Math.round(wanted))) }
 
     WindowFrame { id: frame; window: window; minimize: caps.minimize; maximize: caps.maximize; close: caps.close }
     // Boş yerinden tutulan başlık çubuğu.
     component Bar: Item { height: 48; DragHandler { target: null; onActiveChanged: if (active) window.startSystemMove() } TapHandler { onDoubleTapped: frame.toggleMaximized() } }
-    Timer { id: settle; interval: 340; onTriggered: slide.enabled = false }
+    Timer { id: settle; interval: 520; onTriggered: slide.enabled = false }
 
     Item {
         id: stage
         anchors.fill: parent
         property real side: window.sideW
-        Behavior on side { id: slide; enabled: false; NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
+        Behavior on side { id: slide; enabled: false; NumberAnimation { duration: Theme.ms(440); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.soft } }
+        property real top0: window.top0
+        Behavior on top0 { enabled: slide.enabled; NumberAnimation { duration: Theme.ms(440); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.soft } }
+        opacity: window.shown ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: Theme.ms(320); easing.type: Easing.OutQuad } }
         LibrarySide {
             id: library
             window: window
@@ -97,9 +103,9 @@ Window {
             window: window
             visible: !window.single || window.songOpen
             x: window.width - width; width: window.single ? window.width - window.spineW : stage.side; height: parent.height
-            wide: window.big
-            top0: window.top0
-            head: spine.head
+            wantWide: window.big
+            top0: stage.top0
+            head: spine.shown
             Bar { width: parent.width; z: 0 }
             Row { x: window.single ? 12 : 8; y: 8; z: 2; spacing: 2
                 PillButton { visible: window.single; text: "Kitaplık"; onClicked: window.songOpen = false }
@@ -109,7 +115,7 @@ Window {
             id: spine
             window: window
             x: window.single ? 0 : window.width - stage.side - width; width: window.spineW; height: parent.height
-            top0: window.top0; waveHeight: window.waveH
+            top0: stage.top0; waveHeight: window.height - stage.top0 - 50
             Bar { width: parent.width; z: -1 }
             IconButton { visible: window.single && !window.songOpen; anchors.horizontalCenter: parent.horizontalCenter; y: 10; name: "lyr"; strong: true; text: "Çalan şarkı ve sözleri"; onClicked: window.songOpen = true }
             // Ayraç.
