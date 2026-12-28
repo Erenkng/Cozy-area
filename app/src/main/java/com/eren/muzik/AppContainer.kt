@@ -71,6 +71,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import com.eren.muzik.transfer.PlaylistReader
 import com.eren.muzik.translate.DeepL
 import com.eren.muzik.player.BeatMeter
+import com.eren.muzik.player.DeviceSounds
 import com.eren.muzik.artist.CatalogArtist
 import com.eren.muzik.data.ReleaseInfo
 import android.content.Context
@@ -287,6 +288,9 @@ class AppContainer(private val context: Context) {
 
     /** Ekran görünürken oynatıcı bağlantısını widget bırakmasın. */
     var screenOpen = false
+
+    /** Her kulaklığın kendi sesi. */
+    val deviceSounds by lazy { DeviceSounds(context, settings, clock, appScope) }
 
     /** Çalan sesin vuruşları; söz ekranının zemini bununla kabarır. */
     val beatMeter = BeatMeter()

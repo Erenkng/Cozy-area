@@ -39,6 +39,7 @@ internal object SettingsFind {
         SettingEntry(R.string.dj_volume, R.string.dj_volume_note, null, SettingEntry.Extra.DJ), SettingEntry(R.string.dj_jessica, R.string.dj_jessica_ready, null, SettingEntry.Extra.DJ),
         SettingEntry(R.string.dj_voice, R.string.dj_voice_note, null, SettingEntry.Extra.DJ), SettingEntry(R.string.dj_taste, R.string.dj_settings, null, SettingEntry.Extra.DJ),
         SettingEntry(R.string.profile_title, R.string.profile_detail, null, SettingEntry.Extra.PROFILE),
+        SettingEntry(R.string.device_sounds, R.string.device_own, null, SettingEntry.Extra.SOUND),
         SettingEntry(R.string.room_title, R.string.room_item, null, SettingEntry.Extra.SOUND), SettingEntry(R.string.hearing_title, R.string.hearing_item, null, SettingEntry.Extra.SOUND),
         SettingEntry(R.string.scene_title, R.string.scene_about, null, SettingEntry.Extra.SOUND),
         SettingEntry(R.string.mix_title, R.string.mix_note, null, SettingEntry.Extra.SOUND), SettingEntry(R.string.speed_title, R.string.speed_note, null, SettingEntry.Extra.SOUND),

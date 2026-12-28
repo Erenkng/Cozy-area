@@ -9,6 +9,7 @@ import com.eren.muzik.R
 enum class News(
     val since: Int, val color: Long, @param:DrawableRes val icon: Int, @param:StringRes val title: Int, @param:StringRes val text: Int, @param:ArrayRes val points: Int, val icons: List<Int>,
 ) {
+    DEVICE(66, 0xFF8BE8C4, R.drawable.ic_headphones, R.string.news_device, R.string.news_device_text, R.array.news_device_points, listOf(R.drawable.ic_refresh, R.drawable.ic_quality, R.drawable.ic_settings)),
     WALL(65, 0xFFFF8FB8, R.drawable.ic_image, R.string.news_wall, R.string.news_wall_text, R.array.news_wall_points, listOf(R.drawable.ic_palette, R.drawable.ic_effect, R.drawable.ic_battery)),
     ROOM(64, 0xFF7FE3F0, R.drawable.ic_volume, R.string.news_room, R.string.news_room_text, R.array.news_room_points, listOf(R.drawable.ic_grid, R.drawable.ic_target, R.drawable.ic_effect)),
     HEARING(64, 0xFF8FC4FF, R.drawable.ic_headphones, R.string.news_hearing, R.string.news_hearing_text, R.array.news_hearing_points, listOf(R.drawable.ic_check, R.drawable.ic_quality, R.drawable.ic_eye_off)),
@@ -37,6 +38,9 @@ enum class News(
     GLASS(38, 0xFFA9D8FF, R.drawable.ic_grid, R.string.news_glass, R.string.news_glass_text, R.array.news_glass_points, listOf(R.drawable.ic_grid, R.drawable.ic_more, R.drawable.ic_close)),
     DJ(37, 0xFFE7A0FF, R.drawable.ic_volume, R.string.news_dj, R.string.news_dj_text, R.array.news_dj_points, listOf(R.drawable.ic_heart, R.drawable.ic_refresh, R.drawable.ic_search)),
     LYRIC(37, 0xFFFFE08A, R.drawable.ic_lyrics, R.string.news_lyric, R.string.news_lyric_text, R.array.news_lyric_points, listOf(R.drawable.ic_lyrics, R.drawable.ic_play, R.drawable.ic_translate));
+
+    /** Sahnesi ekranın üst yarısını doldurur; ötekiler küçüktür, ortaya indirilir. */
+    val big: Boolean get() = since >= 63
 
     companion object {
         val latest = entries.maxOf { it.since }
