@@ -92,7 +92,7 @@ class TogetherTest {
         val pressed = ArrayList<TogetherKey>()
         val at get() = if (playing.value) base + ms() - since else base
         override suspend fun add(song: ShareSong): Long? {
-            if (song.title == "Yok") return null
+            if (song.title.startsWith("Yok")) return null
             queue.value = queue.value.let { it.copy(items = it.items.take(it.currentIndex + 1) + QueueItem(90, 9, 1.5, Origin.USER) + it.items.drop(it.currentIndex + 1)) }
             return 9
         }
@@ -192,6 +192,11 @@ class TogetherTest {
             guest.room.react(2)
         }
         assertEquals(listOf(true, false), withTimeout(5_000) { listOf(answers.receive().found, answers.receive().found) })
+        // Art arda istenenler istendiği sırayla cevaplanır.
+        repeat(10) {
+            withContext(main) { repeat(4) { i -> guest.room.ask(ShareSong("Yok $i", null, null, 1, 0, "")) } }
+            assertEquals(List(4) { i -> "Yok $i" }, withTimeout(5_000) { List(4) { answers.receive().title } })
+        }
         assertEquals(false, withTimeout(5_000) { cheers.receive() }.mine)
         for (phone in listOf(leader, guest)) assertEquals(listOf("Şarkı 9*", "Şarkı 2", "Şarkı 3"), phone.until { it?.next?.size == 3 && it.next.any(NextSong::guest) }!!.next.names())
 

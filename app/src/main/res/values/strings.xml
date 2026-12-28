@@ -864,7 +864,7 @@
     <string name="hearing_on">Müzik kulağına göre ayarlı</string>
     <string name="hearing_off">Ölçüldü, şu an kapalı</string>
     <string name="hearing_intro">Müzik senin kulağına göre çalsın</string>
-    <string name="hearing_intro_text">Her kulağının hangi sesleri geç duyduğunu bulup müzikte onları açacağım. 5-6 dakika sürer. Ses düzeyini ben ayarlarım, bitince eskisine döner.</string>
+    <string name="hearing_intro_text">Her kulağının hangi sesleri geç duyduğunu bulup müzikte onları açacağım. 5–6 dakika sürer. Ses düzeyini ben ayarlarım, bitince eskisine döner.</string>
     <string name="hearing_tip_wear">Kulaklığını tak, sağı ve solu doğru olsun</string>
     <string name="hearing_tip_quiet">Sessiz bir yerde ol. Gürültü engellemen varsa aç</string>
     <string name="hearing_tip_tap">Çok hafif de olsa her duyduğunda dokun</string>
