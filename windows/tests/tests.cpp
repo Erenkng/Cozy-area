@@ -6,7 +6,9 @@
 #include "Queue.h"
 #include "Link.h"
 #include "Secure.h"
+#include "Pretend.h"
 #include "Shelf.h"
+#include <QSignalSpy>
 #include <QJsonArray>
 #include "Sync.h"
 #include "Text.h"
@@ -311,6 +313,44 @@ private slots:
         Shelf again(lib);
         again.load();
         QCOMPARE(again.songsOf(mine), (QList<qint64>{2, 1}));
+    }
+    void linkPairsOnlyWithConsent() {
+        Pretend phone(47'941, "tel", "Ada", -5, QByteArray(40'000, 'x'));
+        Link link("pc", "Ev", nullptr, 47'941);
+        QSignalSpy paired(&link, &Link::paired), refused(&link, &Link::refused), gone(&link, &Link::forgotten);
+        // Kimse aramıyorken telefon görünmez.
+        QTest::qWait(300);
+        QCOMPARE(link.guests().size(), 0);
+        link.setOpen(true);
+        QTRY_COMPARE_WITH_TIMEOUT(link.guests().size(), 1, 6'000);
+        QCOMPARE(link.guests()[0].photo.size(), 40'000);
+        link.ask("tel");
+        QTRY_COMPARE(phone.asked, QString("Ev"));
+        QCOMPARE(phone.code(), link.code());
+        phone.reject();
+        QTRY_COMPARE(refused.size(), 1);
+        QVERIFY(!link.connected() && link.asking().isEmpty());
+        // Sorulmadan gelen "evet" bir şey getirmez.
+        phone.approve();
+        QTest::qWait(150);
+        QVERIFY(!link.connected());
+        link.ask("tel");
+        QTRY_COMPARE(phone.asked, QString("Ev"));
+        phone.approve();
+        QTRY_VERIFY(link.connected());
+        QCOMPARE(paired.size(), 1);
+        QCOMPARE(paired[0][1].toByteArray(), phone.secret);
+        link.setOpen(false);
+        // Kopunca kendiliğinden ve sormadan.
+        phone.leave();
+        QTRY_VERIFY(!link.connected());
+        QTRY_VERIFY_WITH_TIMEOUT(link.connected(), 8'000);
+        QVERIFY(phone.asked.isEmpty());
+        // Başka sırlı bilgisayar aynı kimliği söylese de giremez.
+        Link thief("pc", "Yabancı", nullptr, 47'941);
+        thief.setPaired("tel", QByteArray(64, 'a'));
+        QTest::qWait(600);
+        QVERIFY(!thief.connected());
     }
     void secretsMatchAndTamperingShows() {
         const Secure::Pair a, b;

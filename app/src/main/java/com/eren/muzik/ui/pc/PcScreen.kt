@@ -85,12 +85,11 @@ private fun Allow() {
     val context = LocalContext.current
     var asked by remember { mutableIntStateOf(0) }
     val ask = rememberLauncherForActivityResult(RequestMultiplePermissions()) { asked++ }
-    val missing = remember(asked) {
-        listOfNotNull(Manifest.permission.POST_NOTIFICATIONS, Manifest.permission.ACCESS_LOCAL_NETWORK.takeIf { Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN }).filter { context.checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
-    }
+    val network = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN) Manifest.permission.ACCESS_LOCAL_NETWORK else null
+    val missing = remember(asked) { listOfNotNull(Manifest.permission.POST_NOTIFICATIONS, network).filter { context.checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED } }
     if (missing.isEmpty()) return
     Column(Modifier.fillMaxWidth().padding(16.dp, 6.dp), Arrangement.spacedBy(10.dp)) {
-        Text(stringResource(if (Manifest.permission.ACCESS_LOCAL_NETWORK in missing) R.string.pc_permission else R.string.pc_permission_note), Modifier.padding(horizontal = 8.dp), MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(stringResource(if (network in missing) R.string.pc_permission else R.string.pc_permission_note), Modifier.padding(horizontal = 8.dp), MaterialTheme.colorScheme.onSurfaceVariant)
         Button({ ask.launch(missing.toTypedArray()) }, Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = CircleShape, colors = ButtonDefaults.buttonColors(Color.White, BrandInk)) { Text(stringResource(R.string.friends_find)) }
     }
 }

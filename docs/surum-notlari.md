@@ -1,5 +1,6 @@
 Android 16 ya da yenisi, 64 bit ARM telefon ve tablet için.
 
+- **Bilgisayarınla bağlan (0.50.0):** Windows için Müzik’te profilini seç, telefonunda ekranın üstünden ışık inince Onayla. Listelerin ve beğenilerin iki yerde aynı kalır; yalnız aynı Wi-Fi’de ve şifreli. Ayarlar, Bilgisayar.
 - **Oda değişirken ses patlamıyor (0.49.1):** geçişte ses sıçramaz, küçük odalarda bas cızırdamaz, odalar birbirine yakın yükseklikte çalar.
 - **Oda açıkken DJ geçişi bekler (0.49.1):** şarkılar birbirine karışmaz; odayı kapatınca geçiş kendiliğinden geri gelir.
 - **Büyük ekran için beş düzen (0.49.0):** katlanabilir telefon açıkken ve tablette Yan yana sayfalar, Tam kapak, Açılan satır, Akşam planı ya da Cetvel. İlk açılışta seçersin, Ayarlar, Görünüm’den değiştirirsin. Kapalı telefonun ekranı aynı.
