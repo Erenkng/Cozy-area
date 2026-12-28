@@ -43,6 +43,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
@@ -67,7 +68,9 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
@@ -128,7 +131,7 @@ fun NewsScreen(news: List<News>, covers: List<SongListItem>, onDone: () -> Unit)
         // Düğmeler yazıların olduğu yarıda durur; kıvrımın üstüne hiçbir şey gelmez.
         val corner = when (layout) { NewsLayout.TALL -> Alignment.BottomCenter; NewsLayout.SIDES -> Alignment.BottomEnd; NewsLayout.HALVES -> Alignment.BottomStart }
         val share = if (layout == NewsLayout.TALL) 1f else 0.5f
-        Box(Modifier.align(corner).fillMaxWidth(share).height(if (layout == NewsLayout.HALVES) 110.dp else 150.dp).background(Brush.verticalGradient(0f to Color.Transparent, 0.55f to MaterialTheme.colorScheme.background)))
+        Box(Modifier.align(corner).fillMaxWidth(share).height(if (layout == NewsLayout.HALVES) 110.dp else if (layout == NewsLayout.TALL) 112.dp else 150.dp).background(Brush.verticalGradient(0f to Color.Transparent, 0.55f to MaterialTheme.colorScheme.background)))
         Row(Modifier.align(corner).barBottom().widthIn(max = 620.dp).fillMaxWidth(share).padding(24.dp, 0.dp, 24.dp, 18.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             AnimatedVisibility(step > 0) {
                 IconAction(R.drawable.ic_back, stringResource(R.string.back), { go(step - 1) }, Modifier.background(Color.White.copy(alpha = 0.14f), CircleShape), tint = Color.White, size = 58.dp)
@@ -151,7 +154,11 @@ private fun Contents(news: List<News>, covers: List<SongListItem>, layout: NewsL
     val tile = maxWidth.coerceAtMost(560.dp) * 0.3f
     val wide = constraints.maxWidth
     Column(
-        Modifier.fillMaxWidth(if (layout == NewsLayout.SIDES) 0.5f else 1f).height(when (layout) { NewsLayout.TALL -> maxHeight * 0.58f; NewsLayout.SIDES -> maxHeight; NewsLayout.HALVES -> maxHeight / 2 }).clipToBounds().clearAndSetSemantics { }.drawWithContent { drawContent(); drawRect(Brush.verticalGradient(0f to ground.copy(alpha = 0.55f), 0.35f to Color.Transparent, 1f to ground)) }
+        Modifier.fillMaxWidth(if (layout == NewsLayout.SIDES) 0.5f else 1f).height(when (layout) { NewsLayout.TALL -> maxHeight * 0.58f; NewsLayout.SIDES -> maxHeight; NewsLayout.HALVES -> maxHeight / 2 }).clipToBounds().clearAndSetSemantics { }.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
+                drawContent()
+                // Kapaklar üstte ve altta akan zemine erir; kenar çizgisi kalmaz.
+                drawRect(Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.5f), 0.3f to Color.Black, 0.55f to Color.Black.copy(alpha = 0.5f), 1f to Color.Transparent), blendMode = BlendMode.DstIn)
+            }
             .wrapContentSize(Alignment.TopStart, unbounded = true).graphicsLayer { val near = 1f - open.value; rotationZ = -9f - 7f * near; translationX = -tile.toPx(); translationY = -tile.toPx() * 0.25f; scaleX = 1f + 0.55f * near; scaleY = scaleX; alpha = (open.value * 2f).coerceAtMost(1f) },
         Arrangement.spacedBy(12.dp),
     ) {
@@ -168,9 +175,9 @@ private fun Contents(news: List<News>, covers: List<SongListItem>, layout: NewsL
         NewsLayout.SIDES -> Modifier.align(Alignment.TopEnd).fillMaxWidth(0.5f).fillMaxHeight()
         NewsLayout.HALVES -> Modifier.align(Alignment.BottomStart).fillMaxWidth().height(maxHeight / 2)
     }
-    val top = when (layout) { NewsLayout.TALL -> maxHeight * 0.34f; NewsLayout.SIDES -> 96.dp; NewsLayout.HALVES -> 14.dp }
+    val top = when (layout) { NewsLayout.TALL -> maxHeight * 0.29f; NewsLayout.SIDES -> 96.dp; NewsLayout.HALVES -> 14.dp }
     Column(place.verticalScroll(rememberScrollState()).barBottom().padding(24.dp, top, 24.dp, 96.dp)) {
-        Text(stringResource(R.string.news_all), Modifier.semantics { heading() }, Color.White, style = (if (layout == NewsLayout.HALVES) MaterialTheme.typography.headlineLarge else MaterialTheme.typography.displayMedium).copy(fontWeight = FontWeight.ExtraBold, letterSpacing = (-1.5).sp))
+        Text(stringResource(R.string.news_all), Modifier.semantics { heading() }, Color.White, style = (if (layout == NewsLayout.HALVES) MaterialTheme.typography.headlineLarge else MaterialTheme.typography.headlineLarge.copy(fontSize = 50.sp, lineHeight = 54.sp)).copy(fontWeight = FontWeight.ExtraBold, letterSpacing = (-1.5).sp))
         Text(pluralStringResource(R.plurals.news_all_text, news.size, news.size), Modifier.padding(top = 6.dp, bottom = 18.dp), Color.White.copy(alpha = 0.78f), style = MaterialTheme.typography.bodyLarge)
         news.forEachIndexed { i, item ->
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).clickable(role = Role.Button) { onOpen(i) }.heightIn(min = 64.dp).padding(6.dp, 7.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
@@ -233,13 +240,15 @@ private fun Story(item: News, index: Int, count: Int, covers: List<SongListItem>
                         scaleY = small
                     },
             ) { NewsShow(item, covers, big = true) }
-            Column(Modifier.align(Alignment.BottomCenter).widthIn(max = 620.dp).fillMaxWidth().heightIn(max = high).barTop().padding(top = 48.dp).verticalScroll(rememberScrollState()), Arrangement.Bottom) {
+            // Gölge kaydırılan alanın dışında çizilir ki üstü kesilmesin.
+            val dark = ground.copy(alpha = if (item.big) 0.88f else 0.30f + 0.5f * lift)
+            Column(
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth().heightIn(max = high).drawBehind { drawRect(Brush.verticalGradient(0f to Color.Transparent, 1f to dark, endY = 190.dp.toPx())) }
+                    .wrapContentWidth().widthIn(max = 620.dp).fillMaxWidth().barTop().padding(top = 60.dp).verticalScroll(rememberScrollState()),
+                Arrangement.Bottom,
+            ) {
                 Column(
-                    Modifier.fillMaxWidth().drawBehind {
-                        val soft = 90.dp.toPx()
-                        val dark = ground.copy(alpha = if (item.big) 0.86f else 0.30f + 0.5f * lift)
-                        drawRect(Brush.verticalGradient(0f to Color.Transparent, 1f to dark, startY = -soft, endY = soft), Offset(-size.width, -soft), Size(size.width * 3, size.height + soft))
-                    }.barBottom().padding(24.dp, 8.dp, 24.dp, 100.dp),
+                    Modifier.fillMaxWidth().barBottom().padding(24.dp, 8.dp, 24.dp, 112.dp),
                     Arrangement.spacedBy(10.dp),
                 ) {
                     Heading(item, index, count, away)
@@ -287,7 +296,7 @@ private fun Heading(item: News, index: Int, count: Int, away: () -> Float) {
     Text(stringResource(R.string.news_new, index + 1, count), drift(0.10f), Color(item.color), style = MaterialTheme.typography.labelLarge)
     Text(
         stringResource(item.title), drift(0.24f).semantics { heading() }, Color.White,
-        style = MaterialTheme.typography.displaySmall.copy(fontSize = 40.sp, lineHeight = 43.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-1.2).sp),
+        style = MaterialTheme.typography.headlineLarge.copy(fontSize = 40.sp, lineHeight = 43.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-1.2).sp),
     )
     Text(stringResource(item.text), drift(0.40f), Color.White.copy(alpha = 0.84f), style = MaterialTheme.typography.bodyLarge)
 }

@@ -4,6 +4,12 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.yield
 import org.junit.Test
 
 class DeviceBookTest {
@@ -85,6 +91,25 @@ class DeviceBookTest {
         assertTrue(book.clearHearing(null).sounds.none { it.hearing.tested })
         // Silinen, kulaklık yeniden takılınca geri gelmez.
         assertFalse(one.move(buds, bass, none, 4).second.hearing.tested)
+    }
+
+    @Test
+    fun `ayar yazilinca yeniden tasinmaz, yalniz aygit ya da anahtar degisince`() = runBlocking {
+        val on = MutableSharedFlow<Boolean>(replay = 1)
+        val device = MutableStateFlow<SoundDevice?>(null)
+        val moved = mutableListOf<SoundDevice>()
+        val job = launch(Dispatchers.Unconfined) { DeviceSounds.moves(device, on).collect(moved::add) }
+        on.emit(true)
+        device.value = buds
+        // DataStore her yazmada aynı değeri yeniden verir.
+        repeat(20) { on.emit(true); yield() }
+        yield()
+        assertEquals(listOf(buds), moved)
+        on.emit(false); yield(); yield()
+        on.emit(true); yield(); yield()
+        device.value = car; yield(); yield()
+        assertEquals(listOf(buds, buds, car), moved)
+        job.cancel()
     }
 
     @Test

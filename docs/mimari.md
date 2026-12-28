@@ -607,6 +607,22 @@ Eren yirmi seçenekten on ikisini seçti (1, 2, 3, 4, 5, 7, 12, 13, 15, 16, 17, 
 - **Sayfalar sekme başına tutulur** (`PageStacks`); aynı sekmeye yeniden basmak yığını boşaltır.
 - **Sayfa geçişi:** yeni sayfa kurulduktan iki kare sonra kayar; kayan sayfa `CompositingStrategy.Offscreen` ile tek resimdir, alttaki sayfanın bulanıklığı bir kez alınan küçük resimdir. Sayfa renkleri (`rememberListColors`) saklanır ve ilk gelişte akmadan yerine oturur. `rememberCoverShade` ve gezinmenin rengi çizerken okunur; şarkı değişince ekran yeniden kurulmaz.
 
+## 0.48.0: her kulaklığın kendi sesi, tam ekran Yenilikler (28.12.2026)
+
+**Her kulaklığın kendi sesi** (`DeviceBook`, `DeviceSounds`)
+
+- Aygıt, Android'in verdiği ad ve türdür (`getAudioDevicesForAttributes`); adresi okunmaz. En çok 20 aygıt hatırlanır.
+- Geçerli ekolayzır ve kulak testi yine `sound` ve `hearing` anahtarlarında durur. Aygıt değişince ikisi tek yazmada eskisinin kaydına konur, yenisininki yerine gelir (`moveDevice`).
+- Yeni aygıt o anki ekolayzırla başlar; kulak testi taşınmaz, çünkü ölçüm kulaklığın kendisine de bağlıdır.
+- DataStore her yazmada bütün ayarları yeniden verir. Taşıma bu yüzden `distinctUntilChanged` arkasındadır (`moves`): ilk hali kendi yazdığını duyup durmadan yazıyordu.
+- Aygıt kayıtları yedeğe girmez (içinde kulak testi var); yalnız aç kapa girer.
+
+**Yenilikler** (`NewsScreen`, `NewsStage`, `NewsLatest`)
+
+- Gösteri sürerken sistem çubukları gizlenir (`HidesBars`), bitince geri gelir; boşlukları yine ayrılır ki bir şey sıçramasın.
+- Bütün sayfaların arkasında tek bir akan zemin (`NewsGround`) kaydırdıkça renk değiştirir. Telefonda sahne ekranı doldurur, maddeler "Ayrıntılar"ın içindedir; yatay tablette ve masa modunda maddeler hep görünür.
+- Oda taklidinin sesli denemesi artık sürekli çalar ve parmağı izler (`RoomDemo`, akış kipinde). Düğme karşılığı: "Başka yere geç"; dokunulmazsa kendi gezer.
+
 ## 0.47.0: canlı duvar kâğıdı (28.12.2026)
 
 `ui/wallpaper`: `WallService` (sistemin bağlandığı servis), `WallScene` (anın durumu, Android'siz), `WallPainter` (çizim), `WallShaders`, `WallFeed` (şarkının renkleri ve kapağı), `WallScreen` (ayar sayfası; önizleme aynı `WallPainter` ile çizilir).

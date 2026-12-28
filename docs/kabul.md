@@ -514,3 +514,15 @@ Gerçek parmak olaylarıyla, önce eski sonra yeni kodda denendi.
 | Güncellemeden sonra beş yenilik kendi örneğiyle gösterilir, oda taklidi sesli denenir | Geçti (ekran görüntüsü; ses üretimi birim test) |
 
 - Denenemedi: gerçek telefonda duvar kâğıdı olarak seçilmesi, kilit ekranı, sayfalar arası kayma, pil etkisi, Samsung'un çift dokunuşu.
+
+## 0.48.0: her kulaklığın kendi sesi, tam ekran Yenilikler (28.12.2026)
+
+| Ölçüt | Sonuç |
+| --- | --- |
+| Aygıt değişince ekolayzır ve kulak testi onunkine döner; test başka kulaklığa taşınmaz | Geçti (birim test) |
+| Ayar yazmak yeni bir taşıma başlatmaz | Geçti (birim test; önce bozuktu, düzeltildi) |
+| Kulak testi sonucu tek tek ve topluca silinir, ekolayzır kalır | Geçti (birim test) |
+| Sesli oda örneği her yerde duyulur, gezerken çıtlamaz | Geçti (birim test) |
+| Yenilikler, ses sayfası | Geçti (ekran görüntüsü: 384 x 832 ve 1280 x 800) |
+
+- Denenemedi: gerçek kulaklık değiştirme, çubukların gerçek telefonda gizlenmesi, parmakla gezerken sesin gecikmesi.

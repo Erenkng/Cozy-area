@@ -15,11 +15,14 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 
 /** Sesin çıktığı aygıtı izler ve ayarları ona göre değiştirir ([DeviceBook]). Oynatıcı ya da ses sayfası açılınca başlar. */
@@ -53,8 +56,13 @@ class DeviceSounds(private val context: Context, private val settings: SettingsS
             }
         }
         scope.launch(Dispatchers.Default) {
-            combine(_device, settings.deviceSounds) { device, on -> device.takeIf { on } }.collectLatest { device -> if (device != null) settings.moveDevice(device, clock.wallMs()) }
+            moves(_device, settings.deviceSounds).collect { settings.moveDevice(it, clock.wallMs()) }
         }
+    }
+
+    internal companion object {
+        /** Ayarların her yazılışı haber verir: yalnız aygıt ya da anahtar değişince taşınır, yoksa kendi yazdığını duyup durmadan yazardı. */
+        fun moves(device: Flow<SoundDevice?>, on: Flow<Boolean>): Flow<SoundDevice> = combine(device, on) { one, wanted -> one.takeIf { wanted } }.distinctUntilChanged().filterNotNull()
     }
 
     @SuppressLint("InlinedApi")
