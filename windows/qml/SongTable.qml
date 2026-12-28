@@ -105,8 +105,8 @@ Item {
                 Cover { width: table.two ? 32 : 24; height: width; anchors.verticalCenter: parent.verticalCenter; key: item.cover; radius: table.two ? 5 : 4 }
                 Column {
                     width: table.cName - (table.two ? 8 : 0); anchors.verticalCenter: parent.verticalCenter
-                    Text { width: parent.width; text: item.title; elide: Text.ElideRight; color: item.missing ? Theme.text3 : item.current ? Theme.accent : Theme.text; font.weight: item.current ? 600 : 400 }
-                    Text { visible: table.two || item.missing; width: parent.width; text: item.missing ? "Dosyası yerinde yok" : item.artist; elide: Text.ElideRight; color: Theme.text3; font.pixelSize: 12 }
+                    Text { width: parent.width; text: item.missing && !table.two ? item.title + "  · dosyası yerinde yok" : item.title; elide: Text.ElideRight; color: item.missing ? Theme.text3 : item.current ? Theme.accent : Theme.text; font.weight: item.current ? 600 : 400 }
+                    Text { visible: table.two; width: parent.width; text: item.missing ? "Dosyası yerinde yok" : item.artist; elide: Text.ElideRight; color: Theme.text3; font.pixelSize: 12 }
                 }
                 Text { visible: !table.two; width: table.cArtist; anchors.verticalCenter: parent.verticalCenter; text: item.artist; elide: Text.ElideRight; color: Theme.text2 }
                 Text { visible: table.wAlbum; width: table.cAlbum; anchors.verticalCenter: parent.verticalCenter; text: item.album; elide: Text.ElideRight; color: Theme.text2 }

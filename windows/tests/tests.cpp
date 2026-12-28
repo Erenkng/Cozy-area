@@ -6,7 +6,6 @@
 #include "Queue.h"
 #include "Text.h"
 #include "Tone.h"
-#include <QPainter>
 #include <QSet>
 #include <QSignalSpy>
 #include <QTemporaryDir>
@@ -122,7 +121,7 @@ private slots:
         for (int hue = 0; hue < 360; hue += 15) for (int light : {60, 128, 220}) {
             QImage image(60, 60, QImage::Format_RGB32);
             image.fill(QColor::fromHsl(hue, 220, light));
-            QPainter(&image).fillRect(0, 0, 60, 20, QColor::fromHsl((hue + 150) % 360, 200, 140));
+            for (int y = 0; y < 20; y++) for (int x = 0; x < 60; x++) image.setPixelColor(x, y, QColor::fromHsl((hue + 150) % 360, 200, 140));
             const Tone t = Tone::of(image);
             QVERIFY(Tone::contrast(t.ground, QColor("#F5F5F7")) > 12);
             QVERIFY(Tone::contrast(t.accent, t.ground) > 4.5);
@@ -239,5 +238,5 @@ private slots:
         lib.setFolders({music}); QCOMPARE(lib.folders(), QStringList{music});
     }
 };
-QTEST_GUILESS_MAIN(Tests)
+QTEST_MAIN(Tests)
 #include "tests.moc"

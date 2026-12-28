@@ -71,7 +71,9 @@ QString App::coverDir() const { return QUrl::fromLocalFile(library.coverDir()).t
 
 void App::reload() {
     all.clear();
-    for (const Song &s : library.songs()) all.insert(s.id, s);
+    const QStringList roots = library.folders();
+    // Listeden çıkarılan klasörün şarkıları görünmez ama kaydı durur; klasör geri eklenince beğenileriyle döner.
+    for (const Song &s : library.songs()) if (!s.missing || std::any_of(roots.begin(), roots.end(), [&](const QString &root) { return s.path.startsWith(root + u'/'); })) all.insert(s.id, s);
     songModel.refresh();
     if (!groupKind.isEmpty()) groupModel.build(all, groupKind, groupSearch);
     emit libraryChanged();
