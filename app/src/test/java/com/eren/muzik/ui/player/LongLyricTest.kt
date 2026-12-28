@@ -12,9 +12,9 @@ class LongLyricTest {
 
     @Test
     fun `uzun satir alttaki bulaniga tasmaz, usttekine girmez`() {
-        // Alan 1000: bulanık 800'de başlar, üstteki 200'de biter.
+        // Alan 1000: bulanık 760'ta başlar, üstteki 200'de biter.
         assertEquals("kısa satır yerinde", 0f, tallLift(200, above = 400f, end = 1_000f))
-        assertEquals(100f, tallLift(500, above = 400f, end = 1_000f))
+        assertEquals(140f, tallLift(500, above = 400f, end = 1_000f))
         assertEquals(200f, tallLift(900, above = 400f, end = 1_000f))
     }
 }

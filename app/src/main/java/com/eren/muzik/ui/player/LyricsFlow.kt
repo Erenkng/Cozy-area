@@ -211,8 +211,8 @@ internal fun FlowingLyrics(lyrics: Lyrics, translation: List<String>?, swapped: 
             var placed = -2
             var browsing = false
             var gliding = false
-            // Yeri bilinmeden konan satır, ölçülünce yerine oturtulur.
-            var settle = false
+            // Uzun satırın yeri, satır ölçülünce ya da denetimler açılıp kapanınca değişir; o zaman kayarak düzelir.
+            var lifted = 0f
             var last = 0L
             while (true) {
                 // Ayarlar açıkken sözler durur; kapanınca söylenen satırdan sürer.
@@ -237,10 +237,7 @@ internal fun FlowingLyrics(lyrics: Lyrics, translation: List<String>?, swapped: 
                     if (placed == -2 || !Motion.enabled && (target != placed || browsing)) {
                         list.requestScrollToItem(target)
                         springs.jump()
-                        settle = true
-                    } else if (settle && item != null && target == placed) {
-                        list.dispatchRawDelta(item.offset + lift)
-                        settle = false
+                        lifted = 0f
                     } else if (browsing || target != placed && (item == null || abs(item.offset) > screen * 0.8f)) {
                         // Elle gezildi ya da şarkı sarıldı: satıra kayarak dönülür.
                         springs.jump()
@@ -248,7 +245,10 @@ internal fun FlowingLyrics(lyrics: Lyrics, translation: List<String>?, swapped: 
                     } else if (target != placed && !gliding && item != null) {
                         val next = rows.getOrNull(target + 1)?.startMs ?: Long.MAX_VALUE
                         springs.move(list.dispatchRawDelta(item.offset + lift), target, (next - time).coerceIn(0, 60_000), now)
+                    } else if (item != null && !gliding && abs(lift - lifted) > 2f) {
+                        if (Motion.enabled) gliding = true else list.dispatchRawDelta(item.offset + lift)
                     }
+                    if (item != null) lifted = lift
                     placed = target
                     browsing = false
                     if (gliding && shown.isNotEmpty()) {
@@ -427,7 +427,7 @@ internal val BackStyle = LyricStyle.copy(fontSize = 19.sp, lineHeight = 24.sp, l
 private const val FAR_ROWS = 24
 
 /** Çok uzun satır alttaki bulanığa taşmasın diye ne kadar yukarıda durur; üstteki bulanığa da girmez. */
-internal fun tallLift(height: Int, above: Float, end: Float): Float = (above + height - end * 0.8f).coerceIn(0f, (above - end * 0.2f).coerceAtLeast(0f))
+internal fun tallLift(height: Int, above: Float, end: Float): Float = (above + height - end * 0.76f).coerceIn(0f, (above - end * 0.2f).coerceAtLeast(0f))
 
 /** Dolan kenarın yumuşaklığı. */
 private val SOFT = 22.dp
