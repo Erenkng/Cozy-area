@@ -4,6 +4,9 @@
 #include "Media.h"
 #include "Peaks.h"
 #include "Queue.h"
+#include "Link.h"
+#include "Secure.h"
+#include "Sync.h"
 #include "Text.h"
 #include "Tone.h"
 #include <QSet>
@@ -206,6 +209,69 @@ private slots:
         e.load({9, dir.filePath("yok.flac")}, 0, true);
         QTRY_COMPARE_WITH_TIMEOUT(failed.size(), 1, 2000);
         QCOMPARE(failed[0][0].toLongLong(), 9);
+    }
+
+    void syncAddsFromBothSides() {
+        // Ortak: a b c. Bilgisayar d ekledi, telefon b'yi çıkarıp e ekledi.
+        const auto s = Sync::songs({-1, -2, -3}, {-1, -2, -3, 4}, {-1, -3, -5});
+        QCOMPARE(QSet<qint64>(s.begin(), s.end()), (QSet<qint64>{-1, -3, 4, -5}));
+        // Bilgisayarın dizilişi korunur.
+        QCOMPARE(Sync::songs({-1, -2, -3}, {-3, -1, -2}, {-1, -2, -3}), (QList<qint64>{-3, -1, -2}));
+        QCOMPARE(Sync::songs({-1, -2, -3}, {-1, -2, -3}, {-2, -1, -3}), (QList<qint64>{-2, -1, -3}));
+        // Telefonda bulunamayan şarkı kaybolmaz.
+        QCOMPARE(Sync::songs({-1, 7}, {-1, 7}, {-1}), (QList<qint64>{-1, 7}));
+    }
+    void syncMeetsWithoutLosingAnything() {
+        const Sync::Side pc{{{1, 0, "Yol", {5, -2}}, {2, 0, QStringLiteral("Gece"), {6}}}, {5}}, phone{{{0, 10, "yol", {-1, -2}}, {0, 11, QStringLiteral("Sabah"), {-3}}}, {-1}};
+        const auto r = Sync::merge({}, pc, phone);
+        QCOMPARE(r.dropped.size(), 0);
+        QCOMPARE(r.both.lists.size(), 3);
+        QCOMPARE(r.both.lists[0].pc, 1); QCOMPARE(r.both.lists[0].phone, 10);
+        QCOMPARE(QSet<qint64>(r.both.lists[0].songs.begin(), r.both.lists[0].songs.end()), (QSet<qint64>{5, -2, -1}));
+        QCOMPARE(r.both.likes, (QSet<qint64>{5, -1}));
+        // İkinci kez: hiçbir şey değişmedi, telefona iş çıkmaz.
+        Sync::Side base = r.both;
+        for (auto &l : base.lists) if (!l.phone) l.phone = 12;
+        for (int i = 0; i < base.lists.size(); i++) if (!base.lists[i].pc) base.lists[i].pc = 3;
+        Sync::Side again = base;
+        for (auto &l : again.lists) { l.pc = 0; l.songs.removeIf([](qint64 x) { return x > 0; }); }
+        again.likes = {-1};
+        const auto calm = Sync::merge(base, base, again);
+        QCOMPARE(calm.phone.size(), 0); QCOMPARE(calm.dropped.size(), 0);
+        QCOMPARE(calm.both.lists.size(), 3); QCOMPARE(calm.both.likes, base.likes);
+    }
+    void syncDeletesOnlyWhatNobodyTouched() {
+        const Sync::Side base{{{1, 10, "A", {-1}}, {2, 11, "B", {-2}}, {3, 12, "C", {-3}}, {4, 13, "D", {-4}}}, {-1, -2}};
+        // Bilgisayar A ile B'yi, telefon C ile D'yi sildi; B telefonda, D bilgisayarda değişmişti.
+        const Sync::Side pc{{{3, 12, "C", {-3}}, {4, 13, "D", {-4, -9}}}, {-2}}, phone{{{0, 10, "A", {-1}}, {0, 11, "B", {-2, -8}}}, {-1, -2, -7}};
+        const auto r = Sync::merge(base, pc, phone);
+        QCOMPARE(r.dropped, QList<qint64>{3});
+        QStringList names;
+        for (const auto &l : r.both.lists) names += l.name;
+        names.sort();
+        QCOMPARE(names, (QStringList{"B", "D"}));
+        QCOMPARE(r.both.likes, (QSet<qint64>{-2, -7}));
+        int drops = 0, news = 0, unlikes = 0;
+        for (const auto &op : r.phone) { drops += op.kind == Sync::Op::Drop && op.id == 10; news += op.kind == Sync::Op::New && op.id == 4; unlikes += op.kind == Sync::Op::Like && op.id == -1 && !op.on; }
+        QCOMPARE(drops, 1); QCOMPARE(news, 1); QCOMPARE(unlikes, 1); QCOMPARE(r.phone.size(), 3);
+    }
+    void secretsMatchAndTamperingShows() {
+        const Secure::Pair a, b;
+        QCOMPARE(a.open().size(), 65);
+        QCOMPARE(a.agree(b.open()), b.agree(a.open()));
+        QCOMPARE(a.agree(b.open()).size(), 32);
+        QByteArray wrong = b.open();
+        wrong[40] = char(wrong[40] ^ 1);
+        QVERIFY(a.agree(wrong).isEmpty());
+        // NIST örneği: boş anahtar, ilk sayaç.
+        const QByteArray key(32, 0);
+        QCOMPARE(Secure::seal(key, 0, QByteArray(16, 0)).toHex(), QByteArray("cea7403d4d606b6e074ec5d3baf39d18d0d1c8a799996bf0265b98b5d48ab919"));
+        QByteArray sealed = Secure::seal(key, 7, "liste");
+        QCOMPARE(*Secure::unseal(key, 7, sealed), QByteArray("liste"));
+        QVERIFY(!Secure::unseal(key, 8, sealed));
+        sealed[1] = char(sealed[1] ^ 4);
+        QVERIFY(!Secure::unseal(key, 7, sealed));
+        QCOMPARE(Secure::unlock(Secure::lock("sır")), QByteArray("sır"));
     }
 
     void scanKeepsEverythingWhenFilesVanish() {

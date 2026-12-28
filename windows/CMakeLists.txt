@@ -24,9 +24,17 @@ endforeach()
 # Arayüzü bilmeyen kısım; denemeler de bunu kullanır.
 qt_add_library(core STATIC
   src/Media.h src/Media.cpp src/Lyrics.h src/Lyrics.cpp src/Queue.h src/Queue.cpp src/Text.h src/Text.cpp
-  src/Peaks.h src/Peaks.cpp src/Library.h src/Library.cpp src/Tone.h src/Tone.cpp src/Engine.h src/Engine.cpp)
+  src/Peaks.h src/Peaks.cpp src/Library.h src/Library.cpp src/Tone.h src/Tone.cpp src/Engine.h src/Engine.cpp
+  src/Sync.h src/Sync.cpp src/Secure.h src/Secure.cpp src/Link.h src/Link.cpp)
 target_include_directories(core PUBLIC src ${FFMPEG_INCLUDE})
-target_link_libraries(core PUBLIC Qt6::Core Qt6::Gui Qt6::Sql Qt6::Multimedia Qt6::Concurrent ${FFMPEG_LIBS})
+target_link_libraries(core PUBLIC Qt6::Core Qt6::Network Qt6::Gui Qt6::Sql Qt6::Multimedia Qt6::Concurrent ${FFMPEG_LIBS})
+# Şifreleme: Windows'ta kendi kitaplığı, denemede OpenSSL.
+if(WIN32)
+  target_link_libraries(core PUBLIC bcrypt crypt32)
+else()
+  find_package(OpenSSL REQUIRED COMPONENTS Crypto)
+  target_link_libraries(core PUBLIC OpenSSL::Crypto)
+endif()
 if(MSVC)
   target_compile_options(core PUBLIC /utf-8 /W3 /permissive-)
   target_compile_definitions(core PUBLIC _USE_MATH_DEFINES NOMINMAX WIN32_LEAN_AND_MEAN)
