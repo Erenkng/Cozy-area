@@ -1,5 +1,7 @@
 Android 16 ya da yenisi, 64 bit ARM telefon ve tablet için.
 
+- **Canlı duvar kâğıdı (0.47.0):** telefonunun arka planı çalan şarkının renklerinde akar, vuruşla kıpırdar; şarkı değişince yeni renkler yayılır. Beş görünüm: Sıvı, İpek, Kuzey ışığı, Nabız ve ortasında şarkının kapağıyla dönen Plak. Ayarlar, Görünüm’den seçilir.
+- **Duvar kâğıdının ayarları (0.47.0):** koyuluk, müzik dururken de akma, boş yere çift dokununca çalma. Yalnız ekrana bakarken çizilir, müzik durunca ve pil tasarrufunda durur.
 - **Oda taklidi (0.46.0):** şarkı banyoda, arabada, kulüpte, kubbe altında, stadyumda çalıyormuş gibi gelir; dokuz yer var. Planda kendini sürükle: öne, arkaya, köşeye geçtikçe ses değişir. Ses efektleriyle birlikte de çalışır.
 - **Kulak testi (0.46.0):** kliniklerdeki işitme testinin adımlarıyla (ISO 8253-1) her kulağının hangi sesleri geç duyduğu ölçülür, müzik işitme cihazlarında kullanılan NAL-R formülüyle ona göre açılır. Yalnız kulaklıkta çalışır. Sonuç telefonundan çıkmaz.
 - **Cover’larını bul (0.46.0):** şarkının üç noktasından başka sanatçılardaki halleri. Sözler karşılaştırılır, aynı adlı başka şarkılar elenir; akustik, canlı, enstrümantal diye ayrılır.

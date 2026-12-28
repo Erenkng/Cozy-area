@@ -501,3 +501,15 @@ Gerçek parmak olaylarıyla, önce eski sonra yeni kodda denendi.
 | Sayfalar | Geçti (ekran görüntüsü: 384 x 832 ve 1280 x 800) |
 
 - Denenemedi: gerçek kulaklıkta oda sesi, gerçek kulakla test, telefonda pil etkisi.
+
+## 0.47.0: canlı duvar kâğıdı (28.12.2026)
+
+| Ölçüt | Sonuç |
+| --- | --- |
+| Müzik durunca akış yavaşlar ve kare çizimi biter; uzun aradan sonra sıçramaz | Geçti (birim test) |
+| Şarkı değişince renk geçer, vuruş kabartır, dokunuş halkası biter | Geçti (birim test) |
+| Pil tasarrufunda akmaz | Geçti (birim test) |
+| Beş görünüm, dururken ve vuruşta, dört ayrı renkle | Geçti (gölgelendiriciler bilgisayarda çizilip bakıldı) |
+| Ayar sayfası | Geçti (ekran görüntüsü) |
+
+- Denenemedi: gerçek telefonda duvar kâğıdı olarak seçilmesi, kilit ekranı, sayfalar arası kayma, pil etkisi, Samsung'un çift dokunuşu.

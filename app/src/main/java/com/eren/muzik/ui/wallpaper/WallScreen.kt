@@ -143,8 +143,8 @@ fun WallScreen(onBack: () -> Unit, viewModel: WallViewModel = viewModel()) = Pag
                     Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally,
                 ) {
                     val painter = remember { WallPainter() }
-                    Canvas(Modifier.size(78.dp, 128.dp).clip(RoundedCornerShape(14.dp))) { wall(painter, view, tuning.copy(style = style, shade = 0), song.cover) }
-                    Text(stringResource(style.label), Modifier.width(78.dp).padding(bottom = 4.dp), style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center, maxLines = 1)
+                    Canvas(Modifier.size(74.dp, 112.dp).clip(RoundedCornerShape(14.dp))) { wall(painter, view, tuning.copy(style = style, shade = 0), song.cover) }
+                    Text(stringResource(style.label), Modifier.width(74.dp).padding(bottom = 4.dp), style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center, maxLines = 1)
                 }
             }
         }
@@ -210,16 +210,16 @@ private fun Phone(view: WallView, tuning: WallTuning, cover: Bitmap?) = Box(Modi
     val painter = remember { WallPainter() }
     val locale = LocalLocale.current.platformLocale
     val shape = RoundedCornerShape(34.dp)
-    Box(Modifier.width(196.dp).aspectRatio(0.468f).border(3.dp, Color(0xFF3A3A40), shape).padding(3.dp).clip(RoundedCornerShape(31.dp))) {
+    Box(Modifier.width(158.dp).aspectRatio(0.468f).border(3.dp, Color(0xFF3A3A40), shape).padding(3.dp).clip(RoundedCornerShape(31.dp))) {
         Canvas(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { view.scene.touch(it.x, it.y); view.frame.intValue++ } }) { wall(painter, view, tuning, cover) }
-        Column(Modifier.align(Alignment.TopCenter).padding(top = 34.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm", locale)), color = Color.White, style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.SemiBold))
-            Text(LocalDate.now().format(DateTimeFormatter.ofPattern("d MMMM EEEE", locale)), color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp))
+        Column(Modifier.align(Alignment.TopCenter).padding(top = 26.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm", locale)), color = Color.White, style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.SemiBold))
+            Text(LocalDate.now().format(DateTimeFormatter.ofPattern("d MMMM EEEE", locale)), color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp))
         }
         Column(Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp), Arrangement.spacedBy(14.dp)) {
             repeat(2) { row ->
-                Row(horizontalArrangement = Arrangement.spacedBy(13.dp)) {
-                    repeat(4) { Box(Modifier.size(28.dp).background(Color.White.copy(alpha = if (row == 1) 0.34f else 0.22f), RoundedCornerShape(9.dp))) }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    repeat(4) { Box(Modifier.size(23.dp).background(Color.White.copy(alpha = if (row == 1) 0.34f else 0.22f), RoundedCornerShape(9.dp))) }
                 }
             }
         }
