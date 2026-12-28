@@ -188,6 +188,22 @@ abstract class CollectionDao {
     open suspend fun reorder(playlistId: Long, songIds: List<Long>) =
         songIds.forEachIndexed { index, songId -> setPosition(playlistId, songId, index + 1.0) }
 
+    /** Listeyi [songIds] yapar; kalan şarkının eklenme zamanı korunur. Liste bu arada silindiyse dokunulmaz. */
+    @Transaction
+    open suspend fun replace(playlistId: Long, songIds: List<Long>, now: Long) {
+        if (!hasPlaylist(playlistId)) return
+        val keep = songIds.toHashSet()
+        songsOf(playlistId).filter { it !in keep }.chunked(500).forEach { removeSongs(playlistId, it) }
+        songIds.forEachIndexed { index, song -> if (insertSong(PlaylistSongEntity(playlistId, song, index + 1.0, now)) == -1L) setPosition(playlistId, song, index + 1.0) }
+        touch(playlistId, now)
+    }
+
+    @Query("SELECT EXISTS(SELECT 1 FROM playlists WHERE id = :id)")
+    protected abstract suspend fun hasPlaylist(id: Long): Boolean
+
+    @Query("SELECT song_id FROM playlist_songs WHERE playlist_id = :id")
+    protected abstract suspend fun songsOf(id: Long): List<Long>
+
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     protected abstract suspend fun insertSong(song: PlaylistSongEntity): Long
 

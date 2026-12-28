@@ -3,40 +3,44 @@
 #include <QCryptographicHash>
 #include <QJsonDocument>
 #include <QNetworkDatagram>
+#include <QNetworkInterface>
+#include <QNetworkProxy>
 #include <QtEndian>
 
 static constexpr int MOST = 32'000'000;
 class LinkKeys { public: Secure::Pair pair; };
 
 static QByteArray sha(const QByteArray &bytes) { return QCryptographicHash::hash(bytes, QCryptographicHash::Sha256); }
+static QByteArray json(const QJsonObject &o) { return QJsonDocument(o).toJson(QJsonDocument::Compact); }
 
-LinkLine::LinkLine(QTcpSocket *socket, const QString &id, std::function<QByteArray(const QString &)> secretOf, QObject *parent) : QObject(parent), socket(socket), id(id), secretOf(std::move(secretOf)), keys(new LinkKeys) {
-    socket->setParent(this);
-    socket->setSocketOption(QAbstractSocket::LowDelayOption, 1);
-    connect(socket, &QTcpSocket::readyRead, this, &LinkLine::read);
-    connect(socket, &QTcpSocket::disconnected, this, &LinkLine::close);
-    connect(socket, &QTcpSocket::errorOccurred, this, &LinkLine::close);
+LinkLine::LinkLine(const QHostAddress &at, quint16 port, const QString &id, const QString &phone, const QByteArray &secret, QObject *parent) : QObject(parent), at(at), id(id), phone(phone), secret(secret), keys(new LinkKeys) {
+    connect(&socket, &QTcpSocket::readyRead, this, &LinkLine::read);
+    connect(&socket, &QTcpSocket::disconnected, this, &LinkLine::close);
+    connect(&socket, &QTcpSocket::errorOccurred, this, &LinkLine::close);
     // Tanışma uzarsa, sonra da telefon susarsa kapanır.
     silence.setSingleShot(true);
     connect(&silence, &QTimer::timeout, this, &LinkLine::close);
-    silence.start(12'000);
+    connect(&beat, &QTimer::timeout, this, [this] { send({{"t", "ping"}}); });
+    silence.start(8'000);
+    socket.setProxy(QNetworkProxy::NoProxy);
+    socket.connectToHost(at, port);
 }
 
 void LinkLine::close() {
     if (done) return;
     done = true;
-    socket->disconnectFromHost();
+    socket.disconnectFromHost();
     emit closed();
 }
 
 void LinkLine::frame(const QByteArray &bytes) {
     QByteArray head(4, 0);
     qToBigEndian(quint32(bytes.size()), head.data());
-    socket->write(head + bytes);
+    socket.write(head + bytes);
 }
 
 void LinkLine::read() {
-    buffer += socket->readAll();
+    buffer += socket.readAll();
     while (!done && buffer.size() >= 4) {
         const quint32 size = qFromBigEndian<quint32>(buffer.constData());
         if (size < 1 || size > quint32(step < 2 ? 4'000 : MOST)) { close(); return; }
@@ -52,34 +56,34 @@ void LinkLine::take(const QByteArray &bytes) {
         // Telefon önce selamının özetini verir; bizim anahtarımızı görünce kendininkini değiştiremez.
         if (bytes.size() != 32) { close(); return; }
         promise = bytes;
-        mine = QJsonDocument(QJsonObject{{"v", 2}, {"id", id}, {"key", QString::fromLatin1(keys->pair.open().toBase64())}, {"n", QString::fromLatin1(Secure::random(32).toBase64())}}).toJson(QJsonDocument::Compact);
+        mine = json({{"v", 2}, {"id", id}, {"key", QString::fromLatin1(keys->pair.open().toBase64())}, {"n", QString::fromLatin1(Secure::random(32).toBase64())}, {"known", known()}});
         frame(mine);
         step = 1;
+        // Telefon bu kimliği tanımıyorsa burada kapatır.
+        stranger = known();
         return;
     }
     if (step == 1) {
         const auto hello = QJsonDocument::fromJson(bytes).object();
         const QByteArray shared = keys->pair.agree(QByteArray::fromBase64(hello["key"].toString().toLatin1()));
-        phone = hello["id"].toString().left(64);
-        if (sha(bytes) != promise || hello["v"].toInt() != 2 || shared.isEmpty() || phone.isEmpty()) { close(); return; }
-        const QByteArray secret = hello["known"].toBool() ? secretOf(phone) : QByteArray();
-        if (hello["known"].toBool() && secret.isEmpty()) { close(); return; }
-        trusted = !secret.isEmpty();
+        if (sha(bytes) != promise || hello["v"].toInt() != 2 || shared.isEmpty() || hello["id"].toString() != phone) { close(); return; }
         master = Secure::hmac(shared + secret, sha(bytes + mine));
         up = Secure::hmac(master, "telefondan");
         down = Secure::hmac(master, "bilgisayardan");
         keys.reset();
         step = 2;
         silence.start(45'000);
+        beat.start(15'000);
         return;
     }
     const auto plain = Secure::unseal(up, received++, bytes);
     if (!plain) { close(); return; }
+    stranger = false;
     silence.start(45'000);
     emit heard(QJsonDocument::fromJson(*plain).object());
 }
 
-void LinkLine::send(const QJsonObject &message) { if (step == 2 && !done) frame(Secure::seal(down, sent++, QJsonDocument(message).toJson(QJsonDocument::Compact))); }
+void LinkLine::send(const QJsonObject &message) { if (step == 2 && !done) frame(Secure::seal(down, sent++, json(message))); }
 
 QString LinkLine::code() const {
     if (master.isEmpty()) return {};
@@ -88,51 +92,58 @@ QString LinkLine::code() const {
 }
 QByteArray LinkLine::lasting() const { return Secure::hmac(master, "sır").toHex(); }
 
-Link::Link(const QString &id, const QString &name, QObject *parent, quint16 finder) : QObject(parent), id(id), name(name), finder(finder) {
-    connect(&server, &QTcpServer::newConnection, this, &Link::welcome);
-    connect(&door, &QUdpSocket::readyRead, this, &Link::answer);
+Link::Link(const QString &id, const QString &name, QObject *parent, quint16 port) : QObject(parent), id(id), name(name), port(port) {
+    connect(&ear, &QUdpSocket::readyRead, this, &Link::answers);
+    connect(&turn, &QTimer::timeout, this, &Link::search);
 }
 
-void Link::listen() {
-    const bool wanted = looking || !pairedId.isEmpty();
-    if (wanted == server.isListening()) return;
-    if (wanted) {
-        server.listen(QHostAddress::AnyIPv4);
-        door.bind(QHostAddress::AnyIPv4, finder, QUdpSocket::ShareAddress | QUdpSocket::ReuseAddressHint);
-    } else {
-        server.close();
-        door.close();
-    }
-}
-
-void Link::setPaired(const QString &phone, const QByteArray &key) { pairedId = phone; secret = key; listen(); }
+void Link::setPaired(const QString &phone, const QByteArray &key) { pairedId = phone; secret = key; strangers = 0; round = 0; if (!phone.isEmpty() && !live) search(); }
 
 void Link::setOpen(bool open) {
     if (looking == open) return;
     looking = open;
-    listen();
-    if (!open) { cancel(); for (const auto &guest : near.values()) if (guest.line != live) guest.line->close(); }
+    round = 0;
+    if (open) { search(); return; }
+    cancel();
+    for (const auto &guest : near.values()) if (guest.line != live) guest.line->close();
 }
 
-void Link::answer() {
-    while (door.hasPendingDatagrams()) {
-        const auto asked = door.receiveDatagram(64);
-        if (asked.data() != "MUZIK-NEREDE/2") continue;
-        door.writeDatagram(asked.makeReply(QJsonDocument(QJsonObject{{"app", "muzik-pc"}, {"name", name}, {"id", id}, {"port", server.serverPort()}, {"open", looking}}).toJson(QJsonDocument::Compact)));
+void Link::search() {
+    const bool wanted = looking || (!pairedId.isEmpty() && !live);
+    if (!wanted) { turn.stop(); return; }
+    // Yeni telefon aranırken sık; eşleşilmiş telefon yokken seyrek.
+    turn.start(looking ? 1'200 : round < 20 ? 3'000 : 10'000);
+    if (ear.state() != QAbstractSocket::BoundState) ear.bind(QHostAddress::AnyIPv4, 0);
+    static const QByteArray ask = "MUZIK-NEREDE/3";
+    if (!last.isNull()) ear.writeDatagram(ask, last, port);
+    // Bazı modemler yayını telefona iletmez: ev ağındaki adreslere tek tek de sorulur.
+    const bool each = round++ % (looking ? 4 : 10) == 1;
+    for (const auto &card : QNetworkInterface::allInterfaces()) {
+        if (!(card.flags() & QNetworkInterface::IsUp)) continue;
+        for (const auto &one : card.addressEntries()) {
+            bool four = false;
+            const quint32 v = one.ip().toIPv4Address(&four);
+            if (!four) continue;
+            if (one.ip().isLoopback()) { ear.writeDatagram(ask, one.ip(), port); continue; }
+            if (!(v >> 24 == 10 || v >> 20 == 0xAC1 || v >> 16 == 0xC0A8 || v >> 16 == 0xA9FE)) continue;
+            if (!one.broadcast().isNull()) ear.writeDatagram(ask, one.broadcast(), port);
+            if (each) for (quint32 i = 1; i < 255; i++) if (const quint32 to = (v & 0xFFFFFF00) | i; to != v) ear.writeDatagram(ask, QHostAddress(to), port);
+        }
     }
 }
 
-static bool home(QHostAddress a) {
-    bool four = false;
-    const quint32 v = a.toIPv4Address(&four);
-    return a.isLoopback() || (four && (v >> 24 == 10 || v >> 20 == 0xAC1 || v >> 16 == 0xC0A8 || v >> 16 == 0xA9FE));
-}
-
-void Link::welcome() {
-    while (QTcpSocket *socket = server.nextPendingConnection()) {
-        // İnternetten gelen hiç kabul edilmez.
-        if (!home(socket->peerAddress()) || near.size() > 20) { socket->abort(); socket->deleteLater(); continue; }
-        auto *line = new LinkLine(socket, id, [this](const QString &phone) { return phone == pairedId ? secret : QByteArray(); }, this);
+void Link::answers() {
+    while (ear.hasPendingDatagrams()) {
+        const auto packet = ear.receiveDatagram(600);
+        const auto o = QJsonDocument::fromJson(packet.data()).object();
+        const QString phone = o["id"].toString().left(64);
+        const int door = o["port"].toInt();
+        if (o["app"].toString() != QLatin1String("muzik") || phone.isEmpty() || door < 1 || door > 65'535 || lines.contains(phone) || lines.size() > 12) continue;
+        // Bağı telefonda kaldırılmış telefon, yeniden aranırken yeni sayılır.
+        const bool ours = phone == pairedId && !(looking && strangers > 0);
+        if (!ours && !looking) continue;
+        auto *line = new LinkLine(packet.senderAddress(), quint16(door), id, phone, ours ? secret : QByteArray(), this);
+        lines.insert(phone, line);
         connect(line, &LinkLine::heard, this, [this, line](const QJsonObject &message) { hear(line, message); });
         connect(line, &LinkLine::closed, this, [this, line] { drop(line); });
     }
@@ -142,34 +153,41 @@ void Link::hear(LinkLine *line, const QJsonObject &message) {
     const QString type = message["t"].toString(), phone = line->phoneId();
     if (type == QLatin1String("me")) {
         const auto clean = [](QString text) { text.removeIf([](QChar c) { return c.unicode() < 32; }); return text.trimmed().left(40); };
-        Guest guest{phone, clean(message["name"].toString()), clean(message["phone"].toString()), message["color"].toInt(), QByteArray::fromBase64(message["photo"].toString().toLatin1()).left(400'000), line};
+        const Guest guest{phone, clean(message["name"].toString()), clean(message["phone"].toString()), message["color"].toInt(), QByteArray::fromBase64(message["photo"].toString().toLatin1()), line};
+        if (guest.photo.size() > 200'000) { line->close(); return; }
         if (line->known()) {
-            setLive(line);
+            strangers = 0;
+            live = line;
+            last = line->address();
             line->send({{"t", "paired"}});
+            emit seen(guest);
+            emit connectedChanged();
             return;
         }
         if (!looking) { line->close(); return; }
-        if (const auto old = near.constFind(phone); old != near.cend() && old->line != line) { LinkLine *before = old->line; near.remove(phone); before->close(); }
         near.insert(phone, guest);
         emit guestsChanged();
         return;
     }
     if (type == QLatin1String("yes") && phone == asked && near.contains(phone)) {
-        const Guest guest = near.take(phone);
+        Guest guest = near.take(phone);
         asked.clear();
-        const QByteArray fresh = line->lasting();
-        setPaired(phone, fresh);
+        LinkLine *before = live;
+        live = line;
+        last = line->address();
+        setPaired(phone, line->lasting());
+        if (before) before->close();
         line->send({{"t", "paired"}});
-        setLive(line);
-        emit paired(phone, guest.name.isEmpty() ? guest.phone : guest.name, fresh);
+        emit paired(phone, secret);
+        emit seen(guest);
         emit askingChanged();
         emit guestsChanged();
+        emit connectedChanged();
         return;
     }
     if (type == QLatin1String("no") && phone == asked) {
-        const QString who = near.value(phone).name;
         asked.clear();
-        emit refused(who);
+        emit refused();
         emit askingChanged();
         return;
     }
@@ -178,27 +196,22 @@ void Link::hear(LinkLine *line, const QJsonObject &message) {
     if (type != QLatin1String("ping")) emit heard(message);
 }
 
-void Link::setLive(LinkLine *line) {
-    if (live == line) return;
-    LinkLine *before = live;
-    live = line;
-    if (before) before->close();
-    emit connectedChanged();
-}
-
 void Link::drop(LinkLine *line) {
-    if (live == line) { live = nullptr; emit connectedChanged(); }
-    if (const auto it = near.constFind(line->phoneId()); it != near.cend() && it->line == line) {
-        near.erase(it);
+    lines.remove(line->phoneId());
+    if (line->strange()) strangers++;
+    if (near.contains(line->phoneId())) {
+        near.remove(line->phoneId());
         if (asked == line->phoneId()) { asked.clear(); emit askingChanged(); }
         emit guestsChanged();
     }
+    if (live == line) { live = nullptr; round = 0; emit connectedChanged(); }
     line->deleteLater();
+    if (!turn.isActive()) turn.start(1'200);
 }
 
 void Link::ask(const QString &phone) {
-    if (!near.contains(phone)) return;
-    if (!asked.isEmpty() && asked != phone) cancel();
+    if (!near.contains(phone) || asked == phone) return;
+    cancel();
     asked = phone;
     near[phone].line->send({{"t", "ask"}, {"name", name}});
     emit askingChanged();
@@ -212,6 +225,7 @@ void Link::cancel() {
 }
 
 void Link::forget() {
-    if (live) { live->send({{"t", "forget"}}); live->close(); }
+    LinkLine *line = live;
     setPaired({}, {});
+    if (line) { line->send({{"t", "forget"}}); line->close(); }
 }

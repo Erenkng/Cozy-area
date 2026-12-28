@@ -89,6 +89,8 @@ internal class LightLook(
     val onAction: () -> Unit = {},
     val dismiss: String? = null,
     val onDismiss: () -> Unit = {},
+    /** İki düğme de yazılı ve kartın altında: onay istenen bağlantılar için. */
+    val reject: Boolean = false,
     val avatar: @Composable () -> Unit,
 )
 
@@ -137,25 +139,30 @@ internal fun CameraLight(look: LightLook?) {
                 .drawBehind { drop(spot.x - left, spot.y - top, spot.radius, now.color, light.value, drop.value) }
                 .graphicsLayer { alpha = segment(drop.value, 0.55f, 0.95f) },
         ) {
-            if (drop.value > 0.3f) Row(
-                Modifier.fillMaxWidth().padding(16.dp, head, 12.dp, 14.dp).semantics { liveRegion = LiveRegionMode.Polite }, Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
+            if (drop.value > 0.3f) Column { Row(
+                Modifier.fillMaxWidth().padding(16.dp, head, 12.dp, if (now.reject) 12.dp else 14.dp).semantics { liveRegion = LiveRegionMode.Polite }, Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
             ) {
                 now.avatar()
                 Column(Modifier.weight(1f)) {
                     Text(now.name, color = Color.White, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(now.said, color = Color.White.copy(alpha = 0.72f), style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
+                if (now.reject) return@Row
                 now.dismiss?.let { IconAction(R.drawable.ic_close, it, now.onDismiss, Modifier.background(Color.White.copy(alpha = 0.14f), CircleShape), tint = Color.White, size = 44.dp, iconSize = 18.dp) }
                 now.action?.let { Small(it, now.onAction) }
             }
+            if (now.reject) Row(Modifier.fillMaxWidth().padding(14.dp, 0.dp, 14.dp, 14.dp), Arrangement.spacedBy(10.dp)) {
+                now.dismiss?.let { Small(it, now.onDismiss, Modifier.weight(1f), quiet = true) }
+                now.action?.let { Small(it, now.onAction, Modifier.weight(1f)) }
+            } }
         }
     }
 }
 
 @Composable
-private fun Small(text: String, onClick: () -> Unit) = Box(
-    Modifier.clip(CircleShape).background(Color.White).clickable(role = Role.Button, onClick = onClick).heightIn(min = 44.dp).padding(horizontal = 16.dp), Alignment.Center,
-) { Text(text, color = BrandInk, style = MaterialTheme.typography.labelLarge, maxLines = 1) }
+private fun Small(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, quiet: Boolean = false) = Box(
+    modifier.clip(CircleShape).background(if (quiet) Color.White.copy(alpha = 0.16f) else Color.White).clickable(role = Role.Button, onClick = onClick).heightIn(min = 44.dp).padding(horizontal = 16.dp), Alignment.Center,
+) { Text(text, color = if (quiet) Color.White else BrandInk, style = MaterialTheme.typography.labelLarge, maxLines = 1) }
 
 /** Deliğin kenarında parlayan halka ve ondan yayılan iki dalga. */
 private fun DrawScope.rings(spot: CameraSpot, color: Color, level: Float, time: Float) {

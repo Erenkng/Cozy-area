@@ -19,6 +19,8 @@
     <uses-permission android:name="android.permission.NFC" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
+    <!-- Ev ağındaki bilgisayarın "neredesin" sorusunu duymak için. -->
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
     <uses-permission
         android:name="android.permission.NEARBY_WIFI_DEVICES"
         android:usesPermissionFlags="neverForLocation" />
@@ -126,6 +128,11 @@
                 android:name="android.service.wallpaper"
                 android:resource="@xml/wallpaper" />
         </service>
+
+        <!-- Bilgisayar isteğinin bildirimindeki Onayla ve Reddet. -->
+        <receiver
+            android:name=".link.LinkAnswer"
+            android:exported="false" />
 
         <!-- Dışa açık olmalı: bildirim, kilit ekranı, kulaklık ve saat buradan bağlanır. Dışarıdan
              yalnız telefondaki müzik dosyaları çaldırılabilir (PlaybackService.onAddMediaItems). -->

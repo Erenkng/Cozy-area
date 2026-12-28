@@ -24,10 +24,16 @@ class FriendsViewModel(app: Application) : AndroidViewModel(app) {
     val book = container.friendBook
     val nearby = container.nearFriends
     val meeting = container.shareMeeting
+    val pc = container.pcLink
+    val pcVisible: StateFlow<Boolean> = container.settings.pcLink.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
     val visible: StateFlow<Boolean> = container.settings.nearFriends.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
 
     fun setVisible(value: Boolean) {
         viewModelScope.launch { container.settings.setNearFriends(value) }
+    }
+
+    fun setPcVisible(value: Boolean) {
+        viewModelScope.launch { container.settings.setPcLink(value) }
     }
 
     fun shownName() = book.shownName()

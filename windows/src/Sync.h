@@ -21,7 +21,7 @@ struct Side { QList<List> lists; QSet<qint64> likes; };
 /** Telefonda yapılacak tek değişiklik. */
 struct Op {
     enum Kind { New, Name, Songs, Drop, Like } kind;
-    /** New: bilgisayardaki liste; Name, Songs, Drop: telefondaki; Like: şarkı. */
+    /** New: bilgisayardaki liste; Name, Songs, Drop: telefondaki; Like: şarkı. Şarkılar hep telefonunkiler. */
     qint64 id = 0;
     QString name;
     QList<qint64> songs;

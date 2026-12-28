@@ -6,11 +6,14 @@
 #include "Queue.h"
 #include "Link.h"
 #include "Secure.h"
+#include "Shelf.h"
+#include <QJsonArray>
 #include "Sync.h"
 #include "Text.h"
 #include "Tone.h"
 #include <QSet>
 #include <QSignalSpy>
+#include <QSqlQuery>
 #include <QTemporaryDir>
 #include <QtTest>
 #include <cmath>
@@ -254,6 +257,60 @@ private slots:
         int drops = 0, news = 0, unlikes = 0;
         for (const auto &op : r.phone) { drops += op.kind == Sync::Op::Drop && op.id == 10; news += op.kind == Sync::Op::New && op.id == 4; unlikes += op.kind == Sync::Op::Like && op.id == -1 && !op.on; }
         QCOMPARE(drops, 1); QCOMPARE(news, 1); QCOMPARE(unlikes, 1); QCOMPARE(r.phone.size(), 3);
+    }
+    void shelfMatchesMergesAndKeepsAwaySongs() {
+        QTemporaryDir place;
+        Library lib(place.path());
+        QVERIFY(lib.open());
+        QSqlQuery q(lib.handle());
+        const auto put = [&](int id, const char *title, const char *artist, int ms) { QVERIFY(q.exec(QStringLiteral("INSERT INTO songs(id,path,size,modified,title,artist,duration_ms,added) VALUES(%1,'/m/%1.mp3',1,1,'%2','%3',%4,1)").arg(id).arg(QString::fromUtf8(title), QString::fromUtf8(artist)).arg(ms))); };
+        put(1, "Işık", "Deniz", 200'000); put(2, "Yalnız Bende", "Ada", 100'000);
+        Shelf shelf(lib);
+        shelf.load();
+        const qint64 mine = shelf.create("Yol", {2, 1});
+        const QJsonArray songs{QJsonArray{10, "ışık", "DENİZ", QJsonValue(), 201'000}, QJsonArray{11, "Telefonda", "Biri", "Albüm", 90'000}};
+        QJsonObject state{{"t", "state"}, {"rev", "r1"}, {"songs", songs}, {"lists", QJsonArray{QJsonObject{{"id", 5}, {"name", "Gece"}, {"songs", QJsonArray{11, 10}}}}}, {"likes", QJsonArray{11}}};
+        auto met = shelf.meet(state, {1});
+        // Telefonun listesi geldi: biri dosyasıyla, öteki "telefonda" diye.
+        QCOMPARE(shelf.lists().size(), 2);
+        const SongList night = shelf.lists()[1];
+        QCOMPARE(night.songs, (QList<qint64>{-11, 1}));
+        QCOMPARE(shelf.away().size(), 1);
+        QCOMPARE(shelf.away()[0].title, QStringLiteral("Telefonda"));
+        QVERIFY(shelf.away()[0].liked);
+        // Telefona: yeni liste yalnız onda olan şarkıyla ve bilgisayardaki beğeni.
+        const auto ops = met.answer["ops"].toArray();
+        QCOMPARE(ops.size(), 2);
+        QCOMPARE(ops[0].toObject()["songs"].toArray(), QJsonArray{10});
+        QCOMPARE(ops[1].toObject(), (QJsonObject{{"k", "like"}, {"id", 10}, {"on", true}}));
+        QVERIFY(!shelf.did({{"rev", "eski"}, {"ok", true}}));
+        QVERIFY(shelf.did({{"rev", "r1"}, {"ok", true}, {"made", QJsonArray{QJsonArray{mine, 6}}}}));
+        // Telefondan yeni hal: hiçbir şey değişmemeli.
+        const QJsonArray both{QJsonObject{{"id", 5}, {"name", "Gece"}, {"songs", QJsonArray{11, 10}}}, QJsonObject{{"id", 6}, {"name", "Yol"}, {"songs", QJsonArray{10}}}};
+        met = shelf.meet({{"rev", "r2"}, {"lists", both}, {"likes", QJsonArray{10, 11}}}, {1});
+        QVERIFY(met.done && !met.changed && met.likes.isEmpty());
+        QCOMPARE(shelf.songsOf(mine), (QList<qint64>{2, 1}));
+        // Şarkının dosyası bilgisayara gelince listede yerine geçer ve telefondan çıkarılmaz.
+        put(3, "telefonda", "biri", 90'500);
+        QHash<qint64, Song> all;
+        for (const Song &s : lib.songs()) all.insert(s.id, s);
+        QCOMPARE(shelf.match(all), QList<qint64>{3});
+        QVERIFY(shelf.match(all).isEmpty());
+        QCOMPARE(shelf.songsOf(night.id), (QList<qint64>{3, 1}));
+        met = shelf.meet({{"rev", "r3"}, {"lists", both}, {"likes", QJsonArray{10, 11}}}, {1, 3});
+        QVERIFY(met.done && met.likes.isEmpty());
+        // Yalnız bilgisayarda olan şarkı telefona inince iki listede de olur.
+        QJsonArray more = songs;
+        more += QJsonArray{12, "Yalnız Bende", "Ada", QJsonValue(), 100'100};
+        met = shelf.meet({{"rev", "r4"}, {"songs", more}, {"lists", both}, {"likes", QJsonArray{10, 11}}}, {1, 3});
+        QCOMPARE(met.answer["ops"].toArray()[0].toObject()["songs"].toArray(), (QJsonArray{12, 10}));
+        QCOMPARE(shelf.songsOf(mine), (QList<qint64>{2, 1}));
+        // Bağ kalkınca listeler durur.
+        shelf.part();
+        QCOMPARE(shelf.lists().size(), 2);
+        Shelf again(lib);
+        again.load();
+        QCOMPARE(again.songsOf(mine), (QList<qint64>{2, 1}));
     }
     void secretsMatchAndTamperingShows() {
         const Secure::Pair a, b;

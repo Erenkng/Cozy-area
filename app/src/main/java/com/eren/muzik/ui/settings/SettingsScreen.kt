@@ -100,6 +100,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.eren.muzik.R
+import com.eren.muzik.ui.pc.PcPart
 import com.eren.muzik.ui.tablet.LargeLook
 import com.eren.muzik.data.DownloadQuality
 import com.eren.muzik.data.OnlineQuality
@@ -120,6 +121,7 @@ enum class SettingsPart(val title: Int, val detail: Int, val icon: Int) {
     ONLINE(R.string.part_online_title, R.string.part_online, R.drawable.ic_download),
     LIBRARY(R.string.part_library_title, R.string.part_library, R.drawable.ic_library),
     SHARE(R.string.share_title, R.string.part_share, R.drawable.ic_share_near),
+    PC(R.string.pc_title, R.string.part_pc, R.drawable.ic_computer),
     UPDATE(R.string.settings_update, R.string.part_update, R.drawable.ic_refresh),
     OTHER(R.string.settings_other, R.string.part_other, R.drawable.ic_settings),
 }
@@ -376,6 +378,7 @@ fun SettingsPartScreen(
                 )
             }
         }
+        SettingsPart.PC -> PcPart()
         SettingsPart.SHARE -> {
             Section(null) {
                 val near by library.nearShare.collectAsStateWithLifecycle()

@@ -51,10 +51,7 @@ Result merge(const Side &base, const Side &pc, const Side &phone) {
         used.insert(c->pc);
         List both{c->pc, p.phone, b && c->name != b->name ? c->name : p.name, songs(b ? b->songs : QList<qint64>(), c->songs, p.songs)};
         if (both.name != p.name) r.phone += Op{Op::Name, p.phone, both.name, {}, false};
-        QSet<qint64> fresh = setOf(both.songs);
-        if (b) fresh.subtract(setOf(b->songs));
-        const bool offer = std::any_of(fresh.begin(), fresh.end(), [](qint64 x) { return x > 0; });
-        if (phoneSongs(both.songs) != p.songs || offer) r.phone += Op{Op::Songs, p.phone, {}, both.songs, false};
+        if (const auto theirs = phoneSongs(both.songs); theirs != p.songs) r.phone += Op{Op::Songs, p.phone, {}, theirs, false};
         r.both.lists += both;
     }
     for (const auto &c : pc.lists) {
@@ -62,7 +59,7 @@ Result merge(const Side &base, const Side &pc, const Side &phone) {
         const List *b = c.phone ? known.value(c.phone) : nullptr;
         // Telefonda silinmiş ve burada dokunulmamış.
         if (b && b->name == c.name && b->songs == c.songs) { r.dropped += c.pc; continue; }
-        r.phone += Op{Op::New, c.pc, c.name, c.songs, false};
+        r.phone += Op{Op::New, c.pc, c.name, phoneSongs(c.songs), false};
         r.both.lists += List{c.pc, 0, c.name, c.songs};
     }
     QSet<qint64> hearts = pc.likes;
@@ -71,7 +68,7 @@ Result merge(const Side &base, const Side &pc, const Side &phone) {
         const bool b = base.likes.contains(x), c = pc.likes.contains(x), p = x > 0 && b ? true : phone.likes.contains(x);
         const bool on = c != b ? c : p;
         if (on) r.both.likes.insert(x);
-        if (on != p && (x < 0 || on)) r.phone += Op{Op::Like, x, {}, {}, on};
+        if (on != p && x < 0) r.phone += Op{Op::Like, x, {}, {}, on};
     }
     return r;
 }

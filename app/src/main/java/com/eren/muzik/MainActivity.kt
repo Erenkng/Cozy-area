@@ -217,6 +217,7 @@ class MainActivity : ComponentActivity() {
         super.onStart()
         frames.start()
         container.screenOpen = true
+        container.pcLink.onScreen.value = true
         container.resumeUpdate()
         container.playerConnection.connect()
     }
@@ -230,6 +231,7 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         frames.stop()
         container.screenOpen = false
+        container.pcLink.onScreen.value = false
         container.playerConnection.release()
         super.onStop()
     }

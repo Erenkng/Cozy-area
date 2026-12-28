@@ -72,6 +72,9 @@ abstract class SongDao {
     @Query("UPDATE songs SET liked = NOT liked WHERE id = :id")
     abstract suspend fun toggleLiked(id: Long)
 
+    @Query("UPDATE songs SET liked = :liked WHERE id = :id")
+    abstract suspend fun setLiked(id: Long, liked: Boolean)
+
     @Query("UPDATE songs SET never_play = NOT never_play WHERE id = :id")
     abstract suspend fun toggleNeverPlay(id: Long)
 

@@ -25,7 +25,8 @@ endforeach()
 qt_add_library(core STATIC
   src/Media.h src/Media.cpp src/Lyrics.h src/Lyrics.cpp src/Queue.h src/Queue.cpp src/Text.h src/Text.cpp
   src/Peaks.h src/Peaks.cpp src/Library.h src/Library.cpp src/Tone.h src/Tone.cpp src/Engine.h src/Engine.cpp
-  src/Sync.h src/Sync.cpp src/Secure.h src/Secure.cpp src/Link.h src/Link.cpp)
+  src/Sync.h src/Sync.cpp src/Secure.h src/Secure.cpp src/Link.h src/Link.cpp
+  src/Shelf.h src/Shelf.cpp)
 target_include_directories(core PUBLIC src ${FFMPEG_INCLUDE})
 target_link_libraries(core PUBLIC Qt6::Core Qt6::Network Qt6::Gui Qt6::Sql Qt6::Multimedia Qt6::Concurrent ${FFMPEG_LIBS})
 # Şifreleme: Windows'ta kendi kitaplığı, denemede OpenSSL.

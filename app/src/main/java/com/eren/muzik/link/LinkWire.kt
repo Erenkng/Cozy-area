@@ -4,7 +4,6 @@ import com.eren.muzik.net.Json
 import com.eren.muzik.net.JsonException
 import java.io.DataInputStream
 import java.io.DataOutputStream
-import java.io.EOFException
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
@@ -46,21 +45,25 @@ class LinkWire(input: InputStream, output: OutputStream) {
     /** Onaylanınca iki tarafın saklayacağı sır. */
     val lasting: String get() = hmac(master, "sır").joinToString("") { "%02x".format(it) }
 
-    /** Telefon tarafı. [secret] eşleşilmişse; değilse boş. Karşının kimliğini döner. */
-    fun greet(id: String, secret: String): String {
+    /** Karşının kimliği; [known] ise eşleşilmiş bilgisayar olduğunu söylüyor. Doğruluğu ilk iletinin açılmasıyla anlaşılır. */
+    data class Met(val id: String, val known: Boolean)
+
+    /** Telefon tarafı. [secretOf] eşleşilmiş bilgisayarın sırrını verir; tanımıyorsa null. */
+    suspend fun greet(id: String, secretOf: suspend (String) -> String?): Met {
         val pair = KeyPairGenerator.getInstance("EC").apply { initialize(ECGenParameterSpec("secp256r1"), SecureRandom()) }.generateKeyPair()
         val nonce = ByteArray(32).also(SecureRandom()::nextBytes)
-        val mine = """{"v":2,"id":${Json.quote(id)},"key":"${encode(raw(pair.public as ECPublicKey))}","n":"${encode(nonce)}","known":${secret.isNotEmpty()}}""".encodeToByteArray()
+        val mine = """{"v":2,"id":${Json.quote(id)},"key":"${encode(raw(pair.public as ECPublicKey))}","n":"${encode(nonce)}"}""".encodeToByteArray()
         // Önce yalnız özet: bilgisayar anahtarını seçerken telefonunkini bilmez, dört rakam denenerek tutturulamaz.
         frame(MessageDigest.getInstance("SHA-256").digest(mine))
         val theirs = unframe(4_000)
-        frame(mine)
         val hello = try {
             Json.parse(theirs.decodeToString())
         } catch (_: JsonException) {
             throw IOException("Başka bir uygulama")
         }
         if (hello.int("v") != 2) throw IOException("Başka sürüm")
+        val met = Met(hello.text("id")?.take(64) ?: throw IOException("Kimliksiz"), hello.bool("known"))
+        val secret = if (met.known) secretOf(met.id) ?: throw IOException("Tanınmıyor") else ""
         val shared = try {
             KeyAgreement.getInstance("ECDH").run {
                 init(pair.private)
@@ -72,17 +75,17 @@ class LinkWire(input: InputStream, output: OutputStream) {
         } catch (_: IllegalArgumentException) {
             throw IOException("Bozuk anahtar")
         }
+        frame(mine)
         val both = MessageDigest.getInstance("SHA-256").digest(mine + theirs)
         master = Mac.getInstance("HmacSHA256").run { init(SecretKeySpec(shared + secret.encodeToByteArray(), "HmacSHA256")); doFinal(both) }
         sending = SecretKeySpec(hmac(master, "telefondan"), "AES")
         receiving = SecretKeySpec(hmac(master, "bilgisayardan"), "AES")
-        return hello.text("id") ?: throw IOException("Kimliksiz")
+        return met
     }
 
     @Synchronized
     fun send(text: String) = frame(cipher(Cipher.ENCRYPT_MODE, sending, sent++).doFinal(text.encodeToByteArray()))
 
-    /** Sır tutmazsa bilgisayar ilk iletide kapatır: [EOFException]. */
     fun read(): String = try {
         cipher(Cipher.DECRYPT_MODE, receiving, received++).doFinal(unframe(MOST)).decodeToString()
     } catch (_: GeneralSecurityException) {
