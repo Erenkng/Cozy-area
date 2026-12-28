@@ -90,13 +90,16 @@ internal fun EveningLook(parts: LookParts) = BoxWithConstraints(Modifier.fillMax
     val block by animateFloatAsState((if (edits) 216.dp else minOf(high / 2, column + 30.dp)).value, glide(), label = "blok")
     val final = high.value - block
     // Çalan bloğun üst kenarı; satırlar ona bağlı gider.
-    fun top(): Float = if (fromMini) lerp(high.value - 154f, final, p()) else if (fromFull) lerp(0f, final, p()) else final
+    fun top(): Float = if (fromMini) lerp(high.value - 154f, final, p()) else if (fromFull) lerp(48f, final, p()) else final
     if (song != null && actions != null) Box(Modifier.at(x, 0.dp, column, maxHeight).clipToBounds()) {
         Crossfade(edits, Modifier.fillMaxSize(), if (Motion.enabled) tween(260) else snap(), label = "sıra") { editing ->
             if (editing) QueueStage(parts, Modifier.padding(start = 12.dp, top = Head, end = 12.dp).fillMaxWidth().height((final.dp - Head).coerceAtLeast(120.dp)))
             else Times(parts, column, final.dp, Modifier.graphicsLayer { translationY = (top() - final).dp.toPx() })
         }
-        Header(parts, edits, Modifier.fillMaxWidth().shown { if (fromFull) segment(p(), 0f, 0.3f) else if (fromMini) segment(p(), 0.6f, 0.95f) else 1f })
+        // Sıra kısaysa başlık boşluğun üstünde kalmaz, en üstteki satıra iner. Zemini hep doludur: satırlar altından geçer.
+        val rows = parts.upcoming.withIndex().sumOf { (i, entry) -> rowHigh(entry.song.durationMs, i).toDouble() }.toFloat()
+        val drop = if (edits || parts.upcoming.isEmpty()) 0f else (final - Head.value - rows).coerceAtLeast(0f)
+        Header(parts, edits, Modifier.fillMaxWidth().graphicsLayer { translationY = drop.dp.toPx() + if (drop > 0f) (top() - final).dp.toPx() else 0f }) { if (fromFull) segment(p(), 0f, 0.3f) else if (fromMini) segment(p(), 0.6f, 0.95f) else 1f }
     }
     if (fromFull && opening.running) Box(Modifier.width(x).fillMaxHeight().shown { 1f - segment(p(), 0.2f, 0.8f) }.background(parts.tone))
     // Sayfa açılırken sütunun üstünden sola kayar.
@@ -126,11 +129,11 @@ internal fun EveningLook(parts: LookParts) = BoxWithConstraints(Modifier.fillMax
     Box(
         Modifier.at(x, final.dp, column, if (fromFull && opening.running) high + low else block.dp + low).graphicsLayer { if (fromFull) translationY = (top() - final).dp.toPx(); clip = !fromMini }.then(if (fromMini) Modifier.grows(tone, pill, 28.dp, p) else Modifier.background(tone)),
     ) {
-        Box(Modifier.size(column).then(if (fromMini) Modifier.swells(half + 18.dp - x, (high.value - 148f - final).dp, 44.dp, column) { segment(p(), 0f, 0.85f) } else if (fromFull) Modifier.graphicsLayer { translationY = 48.dp.toPx() * (1f - p()) } else Modifier)) { LookCover(parts, cover, column) }
+        Box(Modifier.size(column)) { if (fromMini) GrowingCover(parts, half + 12.dp - x, (high.value - 154f - final).dp, column, { segment(p(), 0f, 0.85f) }) { LookCover(parts, cover, column) } else LookCover(parts, cover, column) }
         val bottom = block
         Box(Modifier.fillMaxSize().shown { if (fromMini) segment(p(), 0.35f, 0.65f) else if (fromFull) segment(p(), 0.1f, 0.5f) else 1f }.veil(tone, { bottom - 315f }) { bottom - 105f })
         // Telefonda yazılar kapağın altındaydı; bloğa onunla birlikte iner.
-        Box(Modifier.fillMaxWidth().height(block.dp).then(if (fromFull) Modifier.comes(0.dp, 268.dp, p) else Modifier)) {
+        Box(Modifier.fillMaxWidth().height(block.dp).then(if (fromFull) Modifier.comes(0.dp, 220.dp, p) else Modifier)) {
             Row(Modifier.align(Alignment.BottomStart).padding(start = 24.dp, end = 12.dp, bottom = if (edits) 146.dp else 150.dp).fillMaxWidth().shown(late), verticalAlignment = Alignment.CenterVertically) {
                 Names(parts, if (edits) lookName() else lookTitle(), MaterialTheme.typography.bodyLarge, Modifier.weight(1f), lines = if (edits) 1 else 2)
                 ViewKey(parts, StageView.LYRICS)
@@ -143,6 +146,7 @@ internal fun EveningLook(parts: LookParts) = BoxWithConstraints(Modifier.fillMax
             }
         }
     }
+    if (fromMini) MiniWords(parts, half + 12.dp, high, 0.dp)
     // Çalma düğmeleri blokla kırpılmaz: açılışın her anında görünür ve basılır.
     Transport(
         parts, 76.dp, 56.dp, 4.dp,
@@ -158,7 +162,7 @@ internal fun EveningLook(parts: LookParts) = BoxWithConstraints(Modifier.fillMax
 
 /** Tepede: müzik kaçta biter. Yanında uyku, sırayı düzenleme ve üç nokta. */
 @Composable
-private fun Header(parts: LookParts, edits: Boolean, modifier: Modifier) = Row(modifier.background(MaterialTheme.colorScheme.background).padding(start = 24.dp, top = maxOf(topInset(), 36.dp), end = 8.dp, bottom = 4.dp).height(52.dp), verticalAlignment = Alignment.CenterVertically) {
+private fun Header(parts: LookParts, edits: Boolean, modifier: Modifier, seen: () -> Float) = Row(modifier.background(MaterialTheme.colorScheme.background).shown(seen).padding(start = 24.dp, top = maxOf(topInset(), 36.dp), end = 8.dp, bottom = 4.dp).height(52.dp), verticalAlignment = Alignment.CenterVertically) {
     val now by minute()
     val left = parts.upcoming.sumOf { it.song.durationMs } + ((parts.song?.durationMs ?: 0) - parts.positionMs()).coerceAtLeast(0)
     val sleeps = parts.sleepMinutes
@@ -199,7 +203,7 @@ private fun Times(parts: LookParts, column: Dp, bottom: Dp, modifier: Modifier) 
     val stop = parts.sleepMinutes?.let { it * 60_000L } ?: if (parts.sleepAtEnd) first else null
     LazyColumn(Modifier.fillMaxSize().padding(top = Head), list, reverseLayout = true) {
         itemsIndexed(upcoming, key = { _, entry -> entry.item.id }) { index, entry ->
-            val high = (52 + (entry.song.durationMs / 60_000f - 3) * 8).coerceIn(52f, 88f).dp + if (index == 0) 8.dp else 0.dp
+            val high = rowHigh(entry.song.durationMs, index).dp
             val start = starts.getOrElse(index) { 0L }
             Row(
                 Modifier.animateItem().fillMaxWidth().height(high).padding(top = 1.dp).background(RowGround).clickable(role = Role.Button) { parts.jump(entry.item.id) }.padding(horizontal = 24.dp).graphicsLayer { alpha = if (stop != null && start >= stop) 0.4f else 1f },
@@ -216,6 +220,9 @@ private fun Times(parts: LookParts, column: Dp, bottom: Dp, modifier: Modifier) 
         }
     }
 }
+
+/** Uzun şarkı biraz daha yüksek; en alttaki, sıradaki, bir satır yazı daha taşır. */
+private fun rowHigh(durationMs: Long, index: Int): Float = (52 + (durationMs / 60_000f - 3) * 8).coerceIn(52f, 88f) + if (index == 0) 8f else 0f
 
 /** Saat; dakikada iki kez yenilenir. */
 @Composable

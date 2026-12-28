@@ -30,7 +30,6 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -107,7 +106,7 @@ internal fun RulerLook(parts: LookParts) = BoxWithConstraints(Modifier.fillMaxSi
     if (fromFull && opening.running) Box(Modifier.fillMaxSize().shown { 1f - segment(p(), 0.1f, 0.6f) }.background(tone))
     // Sol ışık: kapağın tonu aşağı doğru koyulaşır; sözler açılınca bütün ene yayılır.
     val glow by animateFloatAsState(if (shown != null && !wide) window.value else split.value, glide(), label = "ışık")
-    Box(Modifier.fillMaxWidth().height(desk).drawBehind { drawRect(Brush.verticalGradient(listOf(ground, tone.copy(alpha = 0.9f))), size = Size(glow.dp.toPx(), size.height), alpha = if (fromMini) segment(p(), 0.4f, 0.9f) else if (fromFull) segment(p(), 0.1f, 0.6f) else 1f) })
+    Box(Modifier.fillMaxWidth().height(desk).drawBehind { drawRect(Brush.verticalGradient(listOf(ground, tone.copy(alpha = 0.9f))), size = Size(if (fromFull && opening.running) size.width else glow.dp.toPx(), size.height), alpha = if (fromMini) segment(p(), 0.4f, 0.9f) else if (fromFull) segment(p(), 0.1f, 0.6f) else 1f) })
     // Sayfa telefonda da sağdaydı: açılırken hiç kıpırdamaz.
     val pane = if (wide && shown != null) (window - split) / 2 else window - split
     val pageSeen by animateFloatAsState(if (shown != null && !wide) 0f else 1f, glide(), label = "sayfa")
@@ -131,6 +130,7 @@ internal fun RulerLook(parts: LookParts) = BoxWithConstraints(Modifier.fillMaxSi
             .then(if (fromMini) Modifier.grows(DeskGround, pill, 28.dp) { segment(p(), 0f, 0.5f) } else if (fromFull) Modifier.comes(0.dp, DeskHigh) { segment(p(), 0f, 0.35f) }.background(DeskGround) else Modifier.background(DeskGround))
             .drawBehind { drawRect(Color(0xFF33333A), size = Size(size.width, 1.dp.toPx()), alpha = if (opening.moves) segment(p(), 0.6f, 0.9f) else 1f) },
     )
+    if (fromMini) MiniWords(parts, half + 12.dp, high, 0.dp)
     val cover = rememberLookCover(parts)
     Box(
         Modifier.at(coverLeft, coverTop, side, side).then(
@@ -138,7 +138,6 @@ internal fun RulerLook(parts: LookParts) = BoxWithConstraints(Modifier.fillMaxSi
             else if (fromFull) Modifier.swells(half - coverLeft, 48.dp - coverTop, half, side) { segment(p(), 0f, 0.6f) } else Modifier,
         ).clip(RoundedCornerShape(16.dp)),
     ) { LookCover(parts, cover, side) }
-    var extra by rememberSaveable { mutableStateOf(false) }
     val late = { if (opening.moves) segment(p(), 0.6f, 0.92f) else 1f }
     val quiet = Color.White.copy(alpha = ReadableColor.SECONDARY_ALPHA)
     var fine by remember { mutableFloatStateOf(1f) }
@@ -149,15 +148,8 @@ internal fun RulerLook(parts: LookParts) = BoxWithConstraints(Modifier.fillMaxSi
     }
     Row(Modifier.at(half + 12.dp, desk + 4.dp, half - 24.dp, 48.dp).shown(late), verticalAlignment = Alignment.CenterVertically) {
         val digits = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum")
-        if (extra) {
-            for ((label, by) in listOf(R.string.ruler_back to -10_000L, R.string.ruler_on to 10_000L)) Text(
-                stringResource(label),
-                Modifier.clip(RoundedCornerShape(14.dp)).clickable(onClick = parts.click { actions.seek((parts.liveMs() + by).coerceIn(0, song.durationMs)) }).padding(12.dp, 12.dp), Color.White, style = MaterialTheme.typography.labelLarge,
-            )
-        } else {
-            Text(formatTime(seeking ?: parts.positionMs()), Modifier.padding(start = 12.dp), Color.White, style = digits)
-            Text(if (seeking != null && fine < 1f) stringResource(if (fine < 0.2f) R.string.ruler_finest else R.string.ruler_fine) else " / " + formatTime(song.durationMs), color = quiet, style = MaterialTheme.typography.bodyMedium, maxLines = 1)
-        }
+        Text(formatTime(seeking ?: parts.positionMs()), Modifier.padding(start = 12.dp), Color.White, style = digits)
+        Text(if (seeking != null && fine < 1f) stringResource(if (fine < 0.2f) R.string.ruler_finest else R.string.ruler_fine) else " / " + formatTime(song.durationMs), color = quiet, style = MaterialTheme.typography.bodyMedium, maxLines = 1)
         Box(Modifier.weight(1f))
         ViewKey(parts, StageView.LYRICS, 44.dp, 22.dp)
         ViewKey(parts, StageView.QUEUE, 44.dp, 22.dp)
@@ -177,21 +169,14 @@ internal fun RulerLook(parts: LookParts) = BoxWithConstraints(Modifier.fillMaxSi
         }, words = { if (opening.moves) segment(p(), 0.8f, 1f) else 1f }, onSeeking = { at, speed -> seeking = at; fine = speed },
     )
     val keys = if (wide) 400.dp else half - 52.dp
-    Crossfade(extra, Modifier.at(20.dp, desk + 136.dp, minOf(half - 36.dp, 400.dp), 60.dp).then(if (fromMini) Modifier.comes(half - 8.dp, (-2).dp) { segment(p(), 0f, 0.5f) } else if (fromFull) Modifier.shown(late) else Modifier), Motion.fade(), label = "tuşlar") { more ->
-        if (more) Row(Modifier.fillMaxSize(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-            for (key in listOf<@Composable () -> Unit>({ ShuffleKey(parts) }, { RepeatKey(parts) }, { OutputKey(parts) }, { SleepKey(parts) }, { IconAction(R.drawable.ic_close, stringResource(R.string.close), parts.click { extra = false }, tint = Color.White) })) {
-                Box(Modifier.size(minOf(56.dp, (half - 68.dp) / 5), 56.dp).background(KeyGround, RoundedCornerShape(16.dp)), Alignment.Center) { key() }
-            }
-        } else Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-            TabsRow(parts, Modifier.weight(1f).fillMaxHeight(), back = false)
-            IconAction(R.drawable.ic_more, stringResource(R.string.ruler_more), parts.click { extra = true }, size = 44.dp, iconSize = 22.dp, tint = Color.White.copy(alpha = 0.72f))
-        }
-    }
+    TabsRow(
+        parts, Modifier.at(20.dp, desk + 136.dp, minOf(half - 36.dp, 400.dp), 60.dp).then(if (fromMini) Modifier.comes(half - 8.dp, (-2).dp) { segment(p(), 0f, 0.5f) } else if (fromFull) Modifier.shown(late) else Modifier), back = false,
+    )
     RulerKeys(
         parts, Modifier.at(window - 28.dp - keys, desk + 136.dp, keys, 60.dp).graphicsLayer {
             if (fromMini) { translationX = (half + 322.dp - (window - 28.dp - keys / 2)).toPx() * (1f - segment(p(), 0f, 0.6f)); translationY = -72.dp.toPx() * (1f - segment(p(), 0f, 0.6f)) }
             if (fromFull) translationY = -118.dp.toPx() * (1f - p())
-        }, ground = { if (opening.moves) segment(p(), 0.2f, 0.6f) else 1f }, beside = { if (fromMini) segment(p(), 0.6f, 0.9f) else 1f }, grow = { if (fromMini) segment(p(), 0.2f, 0.7f) else 1f },
+        }, ground = { if (opening.moves) segment(p(), 0.2f, 0.6f) else 1f }, beside = { if (fromMini) segment(p(), 0.15f, 0.45f) else 1f }, grow = { if (fromMini) segment(p(), 0.2f, 0.7f) else 1f },
     )
 }
 
@@ -212,7 +197,7 @@ internal fun RulerKeys(parts: LookParts, modifier: Modifier, ground: () -> Float
             val tall = lerp(44.dp.toPx(), size.height, t)
             drawRoundRect(Color.White, Offset((size.width - wide) / 2, (size.height - tall) / 2), Size(wide, tall), CornerRadius(lerp(22.dp.toPx(), 16.dp.toPx(), t)))
         }.clickable(onClickLabel = label, onClick = parts.click(actions.toggle)), Alignment.Center) {
-        PlayButton(parts.now.isPlaying, Color.White, Color.Black, 44.dp, parts.click(actions.toggle), connecting = parts.now.connecting)
+        PlayButton(parts.now.isPlaying, Color.White, Color.Black, 58.dp, parts.click(actions.toggle), connecting = parts.now.connecting)
     }
     flat(1f, R.drawable.ic_next, R.string.next, parts.click(actions.next))
 }

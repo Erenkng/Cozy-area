@@ -252,14 +252,18 @@ internal fun SleepKey(parts: LookParts, size: Dp = 48.dp, iconSize: Dp = 24.dp) 
 /** Sesin nereden çıktığı; dokununca seçilir. */
 @Composable
 internal fun OutputKey(parts: LookParts, size: Dp = 48.dp, iconSize: Dp = 24.dp) {
-    var turn by remember { mutableIntStateOf(0) }
     var open by remember { mutableStateOf(false) }
-    val output = rememberOutput(turn)
+    val output = rememberOutput(0)
     IconAction(output.kind.icon, output.name ?: stringResource(R.string.audio_output), parts.click { open = true }, size = size, iconSize = iconSize, tint = Color.White)
-    if (open) SongSheet({ open = false }) {
-        val context = LocalContext.current
-        Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding()) { OutputCard(output, { turn++ }) { open = false; openOutputSwitcher(context) } }
-    }
+    if (open) OutputSheet { open = false }
+}
+
+@Composable
+private fun OutputSheet(onClose: () -> Unit) = SongSheet(onClose) {
+    var turn by remember { mutableIntStateOf(0) }
+    val output = rememberOutput(turn)
+    val context = LocalContext.current
+    Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding()) { OutputCard(output, { turn++ }) { onClose(); openOutputSwitcher(context) } }
 }
 
 /** Üç nokta: oynatıcının bütün seçenekleri. Düzenin dışarıda bıraktığı her şey burada vardır. */
@@ -271,6 +275,8 @@ internal fun MoreKey(parts: LookParts, size: Dp = 48.dp, iconSize: Dp = 24.dp, t
     var menu by remember { mutableStateOf(false) }
     var quality by remember { mutableStateOf(false) }
     IconAction(R.drawable.ic_more, stringResource(R.string.more), parts.click { menu = true }, size = size, iconSize = iconSize, tint = tint)
+    var output by remember { mutableStateOf(false) }
+    if (output) OutputSheet { output = false }
     if (quality) SongSheet({ quality = false }) { Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding()) { QualityCard(song, now.quality) } }
     if (!menu) return
     fun line(icon: Int, text: String, action: () -> Unit) = SheetLine(icon, text, onClick = action)
@@ -281,6 +287,9 @@ internal fun MoreKey(parts: LookParts, size: Dp = 48.dp, iconSize: Dp = 24.dp, t
             line(R.drawable.ic_shuffle, stringResource(if (now.shuffle) R.string.shuffle_on else R.string.shuffle_off), actions.shuffle),
             line(if (now.repeat == RepeatMode.ONE) R.drawable.ic_repeat_one else R.drawable.ic_repeat, stringResource(repeatLabel(now.repeat)), actions.repeat),
             line(if (parts.sleepOn) R.drawable.ic_moon_filled else R.drawable.ic_moon, stringResource(R.string.sleep_timer), actions.openSleep),
+            line(R.drawable.ic_undo, stringResource(R.string.skip_back)) { actions.seek((parts.liveMs() - 10_000L).coerceAtLeast(0)) },
+            line(R.drawable.ic_redo, stringResource(R.string.skip_on)) { actions.seek((parts.liveMs() + 10_000L).coerceAtMost(song.durationMs)) },
+            line(R.drawable.ic_headphones, stringResource(R.string.audio_output)) { output = true },
             line(R.drawable.ic_smart, stringResource(R.string.radio_from_song), actions.mix),
             line(R.drawable.ic_playlist_add, stringResource(R.string.add_to_playlist), actions.addToPlaylist),
             line(R.drawable.ic_search, stringResource(R.string.covers_find), actions.covers),
@@ -387,7 +396,7 @@ internal fun LyricTools(parts: LookParts, modifier: Modifier = Modifier) {
 }
 
 @Composable
-internal fun QueueStage(parts: LookParts, modifier: Modifier) = WithSongColors(glass = true) { parts.queuePanel(modifier) }
+internal fun QueueStage(parts: LookParts, modifier: Modifier) = WithSongColors(glass = true) { parts.queuePanel(modifier.fadesSide(bottom = { 0.06f })) }
 
 /** Sekmelerin birer düğmesi: Ana, Ara, Kitaplık, DJ ve istenirse Ayarlar. */
 internal class LookTab(val icon: Int, val label: Int, val on: Boolean, val onClick: () -> Unit)
@@ -501,6 +510,36 @@ internal fun Modifier.swells(x: Dp, y: Dp, side: Dp, whole: Dp, amount: () -> Fl
     lerp(side / whole, 1f, t).let { scaleX = it; scaleY = it }
     translationX = x.toPx() * (1f - t)
     translationY = y.toPx() * (1f - t)
+}
+
+/** Mini oynatıcının yazısı: yeni yazı gelmeden söner, ikisi üst üste binmez. [from] mini oynatıcının sol kenarı. */
+@Composable
+internal fun MiniWords(parts: LookParts, left: Dp, high: Dp, drift: Dp) {
+    val song = parts.song ?: return
+    if (!parts.opening.running) return
+    val p = parts.opening.amount
+    Column(Modifier.at(left + 62.dp, high - 145.dp, 190.dp, 42.dp).graphicsLayer {
+        alpha = 1f - segment(p(), 0.2f, 0.35f)
+        translationX = drift.toPx() * segment(p(), 0f, 0.6f)
+    }) {
+        Text(song.title, color = Color.White, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(song.artist.orEmpty(), color = Color.White.copy(alpha = 0.7f), style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/**
+ * Büyürken kapak: küçük resim söner, yerini bloğun bütün enini kaplayan kapak alır; yanında boş şerit kalmaz.
+ * [x], [y] mini oynatıcının sol üstü, bloğun köşesine göre.
+ */
+@Composable
+internal fun GrowingCover(parts: LookParts, x: Dp, y: Dp, whole: Dp, amount: () -> Float, cover: @Composable () -> Unit) {
+    Box(Modifier.swells(x, y, 338.dp, whole, amount).graphicsLayer { alpha = segment(amount(), 0.05f, 0.4f) }) { cover() }
+    if (parts.opening.running) SmallCover(parts.song?.coverKey, parts.song?.coverColor, Modifier.at(x + 6.dp, y + 6.dp, 44.dp, 44.dp).graphicsLayer {
+        val t = amount()
+        alpha = 1f - segment(t, 0.05f, 0.35f)
+        translationX = -x.toPx() * t
+        translationY = -y.toPx() * t
+    }, RoundedCornerShape(22.dp))
 }
 
 /** Telefonun sekme çubuğu: açılırken yeni yerine kayar, zemini söner. [amount] yolun payı. */

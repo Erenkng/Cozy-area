@@ -756,12 +756,11 @@
     <string name="evening_next">Sıradaki</string>
     <string name="evening_edit">Sırayı düzenle</string>
     <string name="evening_done">Düzenlemeyi bitir</string>
+    <string name="skip_back">10 saniye geri</string>
+    <string name="skip_on">10 saniye ileri</string>
     <string name="ruler">Şarkının neresinde olduğu</string>
-    <string name="ruler_back">−10 sn</string>
-    <string name="ruler_on">+10 sn</string>
     <string name="ruler_fine">hassas</string>
     <string name="ruler_finest">çok hassas</string>
-    <string name="ruler_more">Karıştır, tekrar, ses çıkışı, uyku</string>
     <string name="look_about">Katlanabilir telefon açıkken ve tablette geçerli. Kapalı telefonun ekranı değişmez.</string>
     <string name="look_question">Büyük ekranın nasıl olsun?</string>
     <string name="look_question_about">Birine dokun, hemen açılsın. Sonra Ayarlar, Görünüm’den değiştirebilirsin.</string>

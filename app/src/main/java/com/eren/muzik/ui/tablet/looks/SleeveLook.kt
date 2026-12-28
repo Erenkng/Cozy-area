@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -116,20 +117,14 @@ private fun FoldSleeve(parts: LookParts, window: Dp, high: Dp, low: Dp) {
                     transformOrigin = TransformOrigin(1f, 0f)
                     lerp(half / side, 1f, p()).let { scaleX = it; scaleY = it }
                     translationY = 48.dp.toPx() * (1f - p())
-                } else if (fromMini) {
-                    val t = segment(p(), 0.08f, 0.6f)
-                    transformOrigin = TransformOrigin(0f, 0f)
-                    lerp(44.dp / side, 1f, t).let { scaleX = it; scaleY = it }
-                    translationX = (half + 18.dp - (window - side)).toPx() * (1f - near())
-                    translationY = (high - 148.dp - lift).toPx() * (1f - near())
                 }
-            }.fadesSide(left = { if (small) 96.dp / side else if (fromFull) 48.dp / side * segment(p(), 0f, 0.1f) * (1f - segment(p(), 0.9f, 1f)) else 0f }, bottom = { if (small) 0.38f else 0f }),
-        ) { LookCover(parts, cover, side) }
+            }.fadesSide(left = { if (small) 96.dp / side else if (fromFull) 48.dp / side * segment(p(), 0f, 0.1f) * (1f - segment(p(), 0.9f, 1f)) else 0f }, bottom = { if (small || side + 200.dp < high) 0.34f else 0f }),
+        ) { if (fromMini) GrowingCover(parts, half + 12.dp - (window - side), high - 154.dp - lift, side, near) { LookCover(parts, cover, side) } else LookCover(parts, cover, side) }
         val veil = { if (fromFull) segment(p(), 0f, 0.45f) else 1f }
         val top = { lerp(-90f, high.value - rise - 140f, up.value) }
         Box(Modifier.fillMaxSize().shown(veil).veil(tone, top) { lerp(152f, high.value - rise + 130f, up.value) })
         if (browses) Box(Modifier.fillMaxWidth().height(SleeveBar).shown { 1f - segment(up.value, 0f, 0.3f) }.clickable(remember { MutableInteractionSource() }, null, onClickLabel = stringResource(R.string.now_playing), onClick = parts.click { parts.listen(true) })) {
-            Names(parts, lookName(), MaterialTheme.typography.bodySmall, Modifier.at(28.dp, 20.dp, half - 52.dp, 48.dp).shown { if (fromMini) segment(p(), 0.4f, 0.75f) else 1f }, lines = 1)
+            Names(parts, lookName(), MaterialTheme.typography.bodySmall, Modifier.at(28.dp, 20.dp, half - 52.dp, 48.dp).shown { if (fromMini) segment(p(), 0.45f, 0.75f) else 1f }, lines = 1)
             Row(Modifier.align(Alignment.TopEnd).padding(16.dp, 16.dp).shown { if (fromMini) segment(p(), 0.6f, 0.9f) else 1f }) {
                 LikeKey(parts)
                 ViewKey(parts, StageView.LYRICS)
@@ -138,11 +133,12 @@ private fun FoldSleeve(parts: LookParts, window: Dp, high: Dp, low: Dp) {
             }
         }
     }
+    if (fromMini) MiniWords(parts, half + 12.dp, high, -(half + 12.dp))
     // Denetimler kapakla kalkmaz: aynı başparmağın altında kalırlar.
     val bar = { if (fromMini) segment(p(), 0.65f, 0.95f) else 1f }
     ProgressLine(
         parts.positionMs, song.durationMs, Color.White, actions.seek,
-        Modifier.at(28.dp, high - 142.dp, window - 56.dp, 60.dp).shown(bar).graphicsLayer {
+        Modifier.at(28.dp, high - 142.dp, window - 56.dp, 74.dp).shown(bar).graphicsLayer {
             translationY = if (fromFull) -133.dp.toPx() * (1f - p()) else 0f
             // Telefonda çizgi yalnız sağ yarıdaydı.
             if (fromFull) { transformOrigin = TransformOrigin(1f, 0.5f); scaleX = lerp(314.dp / (window - 56.dp), 1f, p()) }
@@ -258,7 +254,7 @@ private fun WideSleeve(parts: LookParts, window: Dp, high: Dp, low: Dp) {
 @Composable
 internal fun Spoken(parts: LookParts, modifier: Modifier) = Box(modifier, Alignment.BottomStart) {
     val actions = parts.actions ?: return@Box
-    if (parts.lyricLine && parts.lyrics.saved?.lyrics?.timed == true) LiveLyric(parts.lyrics, parts.translation, parts.liveMs, parts.now.isPlaying, actions.toggleLyrics, Modifier.fillMaxWidth().height(68.dp + LyricBleed * 2), place = Alignment.BottomStart)
+    if (parts.lyricLine && parts.lyrics.saved?.lyrics?.timed == true) LiveLyric(parts.lyrics, parts.translation, parts.liveMs, parts.now.isPlaying, actions.toggleLyrics, Modifier.offset(x = (-20).dp).fillMaxWidth().height(68.dp + LyricBleed * 2), place = Alignment.BottomStart, calm = true)
     else parts.queue.items.getOrNull(parts.queue.currentIndex + 1)?.let { item ->
         val next by remember(item.songId) { parts.songOf(item.songId) }.collectAsStateWithLifecycle(null)
         Column(Modifier.clickable(onClickLabel = stringResource(R.string.queue), onClick = parts.click { parts.show(StageView.QUEUE) }), Arrangement.spacedBy(2.dp)) {

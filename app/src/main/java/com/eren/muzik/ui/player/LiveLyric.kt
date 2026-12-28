@@ -72,7 +72,7 @@ import kotlin.math.sin
  * dolar; biten satır yukarı süzülüp bulanıklaşır. Sözsüz arada üç nokta nefes alır. Dokununca bütün söz açılır.
  */
 @Composable
-internal fun LiveLyric(view: LyricsView, translation: TranslationView, liveMs: () -> Long, isPlaying: Boolean, onOpen: () -> Unit, modifier: Modifier = Modifier, /** Masadayken uzaktan okunur. */ big: Boolean = false, place: Alignment = Alignment.BottomStart) {
+internal fun LiveLyric(view: LyricsView, translation: TranslationView, liveMs: () -> Long, isPlaying: Boolean, onOpen: () -> Unit, modifier: Modifier = Modifier, /** Masadayken uzaktan okunur. */ big: Boolean = false, place: Alignment = Alignment.BottomStart, /** İlk satır hareketsiz durur; sözcükler yalnız sonrakilerde sırayla gelir. */ calm: Boolean = false) {
     val saved = view.saved
     val lyrics = saved?.lyrics?.takeIf { it.timed } ?: return
     val rows = remember(lyrics, saved.translation, translation.on, translation.first) { lyricRows(lyrics, saved.translation?.takeIf { translation.on }, translation.first) }
@@ -80,6 +80,7 @@ internal fun LiveLyric(view: LyricsView, translation: TranslationView, liveMs: (
     val offset by rememberUpdatedState(saved.offsetMs)
     var time by remember(view.songId) { mutableLongStateOf(liveMs() + saved.offsetMs) }
     var active by remember(rows) { mutableIntStateOf(activeRow(rows, time)) }
+    val opening = remember { active }
     val depth = LocalDepth.current
     LaunchedEffect(rows, isPlaying) {
         do {
@@ -117,7 +118,7 @@ internal fun LiveLyric(view: LyricsView, translation: TranslationView, liveMs: (
                 row.line == null -> Dots(row, fades) { time }
                 else -> Column(fades) {
                     val under = if (row.back != null) BackRoom else 0.dp
-                    SungLine(row.line, row.endMs, room - under, big = big) { time }
+                    SungLine(row.line, row.endMs, room - under, big = big, still = calm && shown.first == opening) { time }
                     row.back?.let { SungLine(it, row.endMs, BackRoom, small = true) { time } }
                 }
             }
@@ -127,8 +128,8 @@ internal fun LiveLyric(view: LyricsView, translation: TranslationView, liveMs: (
 
 /** Yeri [room] kadardır: sığana dek küçülür, yine sığmazsa söylendikçe satır satır yukarı kayar. Söz hiç kesilmez. */
 @Composable
-private fun SungLine(line: LyricLine, endMs: Long, room: Dp, /** Arka ses. */ small: Boolean = false, big: Boolean = false, time: () -> Long) {
-    val arrive = remember { Animatable(0f) }
+private fun SungLine(line: LyricLine, endMs: Long, room: Dp, /** Arka ses. */ small: Boolean = false, big: Boolean = false, still: Boolean = false, time: () -> Long) {
+    val arrive = remember { Animatable(if (still) 1f else 0f) }
     LaunchedEffect(Unit) { arrive.animateTo(1f, tween(if (Motion.enabled) 620 else 120, easing = LinearEasing)) }
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
     val measurer = rememberTextMeasurer(cacheSize = 0)

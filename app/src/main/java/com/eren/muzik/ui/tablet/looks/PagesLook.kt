@@ -119,6 +119,8 @@ internal fun PagesLook(parts: LookParts) = BoxWithConstraints(Modifier.fillMaxSi
         val low = bottomInset()
         val edge = { 1f - segment(slide.value, 0.45f, 0.70f) }
         Box(Modifier.width(strip.page).fillMaxHeight().sheet(2)) {
+            // Kenarın zemini baştan bütün boydadır; oynatıcı siyah şeride değil ona oturur.
+            if (fromMini && opening.running) Box(Modifier.fillMaxSize().shown { segment(p(), 0f, 0.3f) }.background(parts.tone))
             PlayerSheet(parts, strip.page, high, fromFull, words = { if (wide) 1f else segment(slide.value, 0.15f, 0.40f) }, morph = if (fromMini) p else null, left = strip.rail + strip.page * 2, half = window / 2)
             if (!wide && slide.value < 0.7f) EdgeKeys(parts, high - low, edge, if (fromMini) p else null)
         }
@@ -192,7 +194,7 @@ private fun PlayerSheet(parts: LookParts, wide: Dp, high: Dp, fromFull: Boolean,
     // Uzun pencerede artan yer kapağın üstüne ve altına dağılır.
     val spare = (high - 804.dp).coerceAtLeast(0.dp)
     val side = minOf(wide, high - 48.dp - 340.dp)
-    val bottom = low + spare * 0.2f
+    val bottom = low + spare * 0.55f
     // Telefonda oynatıcı 42 dp daha genişti; öğeler oradan gelir.
     val back = { if (fromFull) 1f - p() else 0f }
     fun Modifier.from(x: Dp) = graphicsLayer { translationX = x.toPx() * back() }
@@ -214,7 +216,7 @@ private fun PlayerSheet(parts: LookParts, wide: Dp, high: Dp, fromFull: Boolean,
         },
     ) {
         Box(
-            Modifier.offset((wide - side) / 2, 48.dp + spare * 0.6f).size(side).graphicsLayer {
+            Modifier.offset((wide - side) / 2, 48.dp).size(side).graphicsLayer {
                 transformOrigin = TransformOrigin(0f, 0f)
                 val t = morph?.invoke()
                 if (t != null && t < 1f) {

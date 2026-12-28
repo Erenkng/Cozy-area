@@ -28,6 +28,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
@@ -118,6 +119,7 @@ internal fun RowLook(parts: LookParts) = BoxWithConstraints(Modifier.fillMaxSize
         Modifier.offset(y = when (state) { RowState.DOCKED -> high - RowBar - RowDocked; RowState.LIST -> high - 136.dp - RowOpen; RowState.WHOLE -> RowLine }).fillMaxWidth().height(if (state == RowState.DOCKED) RowDocked else if (state == RowState.LIST) RowOpen else high - RowLine * 2)
             .clickable(remember { MutableInteractionSource() }, null, state == RowState.DOCKED, stringResource(R.string.now_playing), onClick = parts.click { parts.listen(true) }),
     )
+    if (fromMini) MiniWords(parts, half + 12.dp, high, -(half + 12.dp))
     val cover = rememberLookCover(parts)
     val biggest = maxOf(whole, RowOpen)
     Box(
@@ -125,7 +127,7 @@ internal fun RowLook(parts: LookParts) = BoxWithConstraints(Modifier.fillMaxSize
             transformOrigin = TransformOrigin(0f, 0f)
             val side = if (fromMini) lerp(44f, picture, p()) else if (fromFull) lerp(half.value, picture, p()) else picture
             (side / biggest.value).let { scaleX = it; scaleY = it }
-            translationX = if (fromMini) (half + 18.dp).toPx() * (1f - p()) else if (fromFull) half.toPx() * (1f - segment(p(), 0f, 0.8f)) else 0f
+            translationX = if (fromMini) (half + 18.dp).toPx() * (1f - p()) else if (fromFull) half.toPx() * (1f - segment(p(), 0f, 0.6f)) else 0f
             translationY = (if (fromMini) lerp(high.value - 148f, top, p()) else if (fromFull) lerp(48f, top, p()) else top).dp.toPx()
         }.fadesSide(right = { 0.36f * segment(picture, RowDocked.value, RowOpen.value) }, bottom = { if (state == RowState.WHOLE) 0.3f * segment(picture, RowOpen.value, maxOf(whole.value, RowOpen.value + 1f)) else 0f }),
     ) { LookCover(parts, cover, biggest) }
@@ -168,7 +170,7 @@ internal fun RowLook(parts: LookParts) = BoxWithConstraints(Modifier.fillMaxSize
                         LikeKey(parts)
                         MoreKey(parts)
                     }
-                    ProgressLine(parts.positionMs, song.durationMs, Color.White, actions.seek, Modifier.at(half + 24.dp, y + 122.dp, half - 52.dp, 60.dp).then(if (fromFull) Modifier.comes(0.dp, 20.dp, p) else Modifier))
+                    ProgressLine(parts.positionMs, song.durationMs, Color.White, actions.seek, Modifier.at(half + 24.dp, y + 122.dp, half - 52.dp, 74.dp).then(if (fromFull) Modifier.comes(0.dp, 20.dp, p) else Modifier))
                     Row(Modifier.at(half + 11.dp, y + 192.dp, half - 26.dp, 48.dp).shown { if (fromFull) segment(p(), 0.6f, 0.9f) else 1f }, Arrangement.SpaceBetween) {
                         ViewKey(parts, StageView.LYRICS)
                         ViewKey(parts, StageView.QUEUE)
@@ -184,7 +186,7 @@ internal fun RowLook(parts: LookParts) = BoxWithConstraints(Modifier.fillMaxSize
                         Names(parts, lookTitle(), MaterialTheme.typography.bodyLarge, Modifier.weight(1f))
                         LikeKey(parts)
                     }
-                    ProgressLine(parts.positionMs, song.durationMs, Color.White, actions.seek, Modifier.at(half + 24.dp, high - 198.dp, half - 52.dp, 60.dp))
+                    ProgressLine(parts.positionMs, song.durationMs, Color.White, actions.seek, Modifier.at(half + 24.dp, high - 198.dp, half - 52.dp, 74.dp))
                     Row(Modifier.at(half + 11.dp, high - 124.dp, half - 26.dp, 48.dp), Arrangement.SpaceBetween) {
                         ViewKey(parts, StageView.LYRICS)
                         ViewKey(parts, StageView.QUEUE)
@@ -235,7 +237,9 @@ private fun RowTable(parts: LookParts, window: Dp, high: Dp) = Box(Modifier.fill
             if (index == current) Spacer(Modifier.fillMaxWidth().height(RowOpen)) else SongLine(parts, item, columns)
         }
     }
-    Box(Modifier.fillMaxWidth().height(head).background(MaterialTheme.colorScheme.background)) {
+    // Çalandan önce az şarkı varsa başlık boşluğun üstünde kalmaz, ilk satırın hemen üstüne iner.
+    val drop by remember(list) { derivedStateOf { list.layoutInfo.let { info -> info.visibleItemsInfo.firstOrNull()?.takeIf { it.index == 0 }?.let { (it.offset - info.viewportStartOffset).coerceAtLeast(0) } ?: 0 } } }
+    Box(Modifier.fillMaxWidth().height(head).graphicsLayer { translationY = drop.toFloat() }.background(MaterialTheme.colorScheme.background)) {
         Row(Modifier.padding(start = 16.dp, top = 40.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             IconAction(R.drawable.ic_back, stringResource(R.string.back), parts.click { parts.listen(false) })
             Text(parts.listName, Modifier.weight(1f).padding(end = 28.dp), style = MaterialTheme.typography.headlineMedium.copy(fontFamily = MaterialTheme.typography.headlineLarge.fontFamily, fontWeight = MaterialTheme.typography.headlineLarge.fontWeight), maxLines = 1, overflow = TextOverflow.Ellipsis)
