@@ -116,6 +116,17 @@ jobs:
           if (Test-Path $exe) { throw 'Kaldırılmadı' }
           if (-not (Test-Path "$env:LOCALAPPDATA\MuzikWindows\muzik.db")) { throw 'Kaldırınca kitaplık da silindi' }
           'Kaldırıldı, veri duruyor.'
+      # Görüntüler küçültülüp kayda da yazılır; dosyayı indiremeyen de bakabilsin.
+      - name: Ekran görüntüleri
+        if: always()
+        run: |
+          Get-ChildItem deneme/*.png -ErrorAction SilentlyContinue | ForEach-Object {
+            $j = "$env:RUNNER_TEMP/$($_.BaseName).jpg"
+            & "$env:FFMPEG_ROOT/bin/ffmpeg.exe" -v error -y -i $_.FullName -vf "scale='min(1100,iw)':-1" -q:v 7 $j
+            $name = $_.BaseName
+            [Convert]::ToBase64String([IO.File]::ReadAllBytes($j), 'InsertLineBreaks') -split "`r?`n" | ForEach-Object { "RESIM $name $_" }
+          }
+          Get-WinEvent -FilterHashtable @{LogName='Application'; ProviderName='Application Error'} -MaxEvents 2 -ErrorAction SilentlyContinue | ForEach-Object { $_.Message }
       - uses: actions/upload-artifact@v4
         if: always()
         with:

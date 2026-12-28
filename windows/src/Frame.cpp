@@ -11,11 +11,15 @@ Frame::~Frame() { if (qApp) qApp->removeNativeEventFilter(this); }
 
 void Frame::setWindow(QQuickWindow *window) {
     if (win == window) return;
+#ifdef Q_OS_WIN
+    // Kimlik önce alınır: pencere oluşurken gelen iletilere yanıt verilseydi pencere kendini yeniden oluştururdu.
+    const HWND handle = window ? reinterpret_cast<HWND>(window->winId()) : nullptr;
+#endif
     win = window;
     emit changed();
 #ifdef Q_OS_WIN
-    if (!win) return;
-    const HWND handle = reinterpret_cast<HWND>(win->winId());
+    handleNow = reinterpret_cast<quintptr>(handle);
+    if (!handle) return;
     // Çerçevesiz pencere Windows'un gölgesini, yerleştirmesini ve canlandırmasını bu biçimlerle geri alır.
     SetWindowLongPtrW(handle, GWL_STYLE, GetWindowLongPtrW(handle, GWL_STYLE) | WS_THICKFRAME | WS_CAPTION | WS_MAXIMIZEBOX | WS_MINIMIZEBOX | WS_SYSMENU);
     const BOOL dark = TRUE;
@@ -51,9 +55,9 @@ void Frame::setHot(int hot, int pressed) {
 
 bool Frame::nativeEventFilter(const QByteArray &type, void *message, qintptr *result) {
 #ifdef Q_OS_WIN
-    if (!win || type != "windows_generic_MSG") return false;
+    if (!win || !handleNow || type != "windows_generic_MSG") return false;
     const auto *msg = static_cast<MSG *>(message);
-    const HWND handle = reinterpret_cast<HWND>(win->winId());
+    const HWND handle = reinterpret_cast<HWND>(handleNow);
     if (msg->hwnd != handle) return false;
     const auto point = [&](LPARAM l) {
         POINT p{GET_X_LPARAM(l), GET_Y_LPARAM(l)};

@@ -32,6 +32,7 @@ void Check::run(App *app, QQuickWindow *window, const QString &dir) {
         step(QStringLiteral("ekran ") + name, !image.isNull() && image.save(dir + u'/' + name + QStringLiteral(".png")), QStringLiteral("%1x%2").arg(image.width()).arg(image.height()));
     };
     const auto page = [&](const QString &name) { QMetaObject::invokeMethod(window, "go", Q_ARG(QVariant, name)); };
+    step(QStringLiteral("açılış"), true, QStringLiteral("%1x%2").arg(window->width()).arg(window->height()));
     step(QStringLiteral("tarama"), until([&] { return !app->scanning(); }, 60'000) && app->total() > 0, [&] { return QStringLiteral("%1 şarkı").arg(app->total()); });
     const bool gpu = window->rendererInterface()->graphicsApi() != QSGRendererInterface::Software;
     step(QStringLiteral("çizim"), true, gpu ? QStringLiteral("ekran kartı, %1").arg(int(window->rendererInterface()->graphicsApi())) : QStringLiteral("yazılım"));

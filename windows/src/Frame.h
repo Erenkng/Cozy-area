@@ -37,5 +37,7 @@ private:
     void setHot(int hot, int pressed);
     QPointer<QQuickWindow> win;
     QPointer<QQuickItem> minimize, maximize, close;
+    /** Windows'un pencere kimliği. Pencere oluşup bittikten sonra bilinir; o ana kadar iletiler Qt'ye kalır. */
+    quintptr handleNow = 0;
     int hotNow = 0, pressedNow = 0;
 };
