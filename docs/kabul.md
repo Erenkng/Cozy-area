@@ -455,3 +455,13 @@ Gerçek parmak olaylarıyla, önce eski sonra yeni kodda denendi.
 | Bağlanırken basılan "Gönder" bir kez gider | Geçti (birim test; düzeltmeden önce kalıyordu) |
 
 - Denenemedi: telefondaki gerçek dosyaların etiketini okuma.
+
+## 0.43.1: uzun söz satırı ve ses türü (28.12.2026)
+
+| Ölçüt | Sonuç |
+| --- | --- |
+| Kapaktaki uzun satır kesilmez, sözcükler üst üste binmez | Geçti (birim test, ekran denemesi) |
+| Tam ekranda uzun satır alttaki bulanığa taşmaz | Geçti (birim test, ekran denemesi) |
+| Opus dosya OPUS yazar, eski indirmeler taramada düzelir | Geçti (birim test) |
+
+- Denenemedi: telefondaki gerçek dosyada etiketin değişmesi.

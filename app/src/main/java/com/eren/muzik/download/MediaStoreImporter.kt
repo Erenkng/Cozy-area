@@ -1,5 +1,6 @@
 package com.eren.muzik.download
 
+import com.eren.muzik.library.codecOf
 import android.content.ContentResolver
 import android.content.ContentUris
 import android.content.ContentValues
@@ -97,7 +98,7 @@ class MediaStoreImporter(private val context: Context, private val library: Libr
     /** Taramanın göreceği değerlerle; yoksa ilk taramada dosya "değişmiş" sayılırdı. */
     private suspend fun draft(id: Long, info: VideoInfo, durationMs: Long): SongDraft = withContext(Dispatchers.IO) {
         val uri = ContentUris.withAppendedId(Media.getContentUri(MediaStore.VOLUME_EXTERNAL), id)
-        val columns = arrayOf(Media.SIZE, Media.DATE_MODIFIED, Media.MIME_TYPE, Media.BITRATE, Media.DATE_ADDED, Media.RELATIVE_PATH, Media.YEAR, Media.TRACK)
+        val columns = arrayOf(Media.SIZE, Media.DATE_MODIFIED, Media.MIME_TYPE, Media.BITRATE, Media.DATE_ADDED, Media.RELATIVE_PATH, Media.YEAR, Media.TRACK, Media.DISPLAY_NAME)
         resolver.query(uri, columns, null, null, null).use { row ->
             val found = row != null && row.moveToFirst()
             SongDraft(
@@ -114,7 +115,7 @@ class MediaStoreImporter(private val context: Context, private val library: Libr
                 folder = (if (found) row.getString(5) else null)?.trimEnd('/') ?: FOLDER,
                 sizeBytes = if (found) row.getLong(0) else 0,
                 modifiedAt = if (found) row.getLong(1) * 1000 else 0,
-                codec = (if (found) row.getString(2) else null)?.substringAfter('/'),
+                codec = if (found) codecOf(row.getString(2), row.getString(8).orEmpty()) else null,
                 bitrate = if (found) row.getInt(3).takeIf { it > 0 } else null,
                 addedAt = if (found) row.getLong(4) * 1000 else System.currentTimeMillis(),
             )

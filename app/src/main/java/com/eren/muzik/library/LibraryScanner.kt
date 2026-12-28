@@ -66,6 +66,10 @@ class LibraryScanner(
         val old = store.folderAlbums().filter { it.mediaUri in suspects && it.mediaUri !in changedUris && !source.hasAlbum(it.mediaUri) }
         if (old.isNotEmpty()) store.dropAlbums(old.map { it.id })
 
+        // Eskiden kabının adıyla ("ogg") yazılmışlar.
+        val opus = files.filter { codecOf(it.mimeType, it.displayName) == "opus" }.mapTo(HashSet()) { it.uri }
+        store.markOpus(known.values.filter { it.mediaUri in opus }.map { it.id })
+
         val reused = drafts.mapNotNullTo(HashSet()) { it.existingId }
         val nowMissing = gone.filter { !it.missing && it.id !in reused }
         store.setMissing(nowMissing.map { it.id }, true)
@@ -122,7 +126,7 @@ class LibraryScanner(
             folder = folder,
             sizeBytes = sizeBytes,
             modifiedAt = modifiedAt,
-            codec = mimeType?.substringAfter('/'),
+            codec = codecOf(mimeType, displayName),
             bitrate = bitrate,
             addedAt = addedAt,
         )

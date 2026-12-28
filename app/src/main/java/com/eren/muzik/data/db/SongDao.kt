@@ -347,6 +347,9 @@ abstract class SongDao {
         }
     }
 
+    @Query("UPDATE songs SET codec = 'opus' WHERE codec = 'ogg' AND id IN (:ids)")
+    abstract suspend fun markOpus(ids: List<Long>)
+
     /** Albüm adı klasör adıyla aynı; LIKE yerine substr, adında % ya da _ olabilir. */
     @Query(
         """SELECT s.id, s.media_uri AS mediaUri FROM songs s JOIN albums al ON al.id = s.album_id WHERE $LOCAL AND s.user_edited = 0 AND s.missing = 0

@@ -1,6 +1,13 @@
 package com.eren.muzik.ui.player
 
-import androidx.compose.ui.text.style.TextOverflow
+import kotlin.math.roundToInt
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.layout
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Column
 import com.eren.muzik.ui.motion.Effects
 import com.eren.muzik.ui.components.LocalDepth
@@ -18,6 +25,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
@@ -86,7 +94,8 @@ internal fun LiveLyric(view: LyricsView, translation: TranslationView, liveMs: (
         } while (true)
     }
     val source = remember { MutableInteractionSource() }
-    Box(modifier.fillMaxWidth().clickable(source, null, onClickLabel = stringResource(R.string.lyrics_open), role = Role.Button, onClick = onOpen).padding(horizontal = 20.dp), Alignment.BottomStart) {
+    BoxWithConstraints(modifier.fillMaxWidth().clickable(source, null, onClickLabel = stringResource(R.string.lyrics_open), role = Role.Button, onClick = onOpen).padding(horizontal = 20.dp), Alignment.BottomStart) {
+        val room = maxHeight - LyricBleed * 2
         AnimatedContent(
             // Aynı söz tekrarlansa da yeni satırdır.
             rows.getOrNull(active)?.let { active to it }, contentKey = { it?.first }, contentAlignment = Alignment.BottomStart, label = "söz satırı",
@@ -107,16 +116,18 @@ internal fun LiveLyric(view: LyricsView, translation: TranslationView, liveMs: (
                 row == null -> Box(Modifier)
                 row.line == null -> Dots(row, fades) { time }
                 else -> Column(fades) {
-                    SungLine(row.line, row.endMs) { time }
-                    row.back?.let { SungLine(it, row.endMs, small = true) { time } }
+                    val under = if (row.back != null) BackRoom else 0.dp
+                    SungLine(row.line, row.endMs, room - under) { time }
+                    row.back?.let { SungLine(it, row.endMs, BackRoom, small = true) { time } }
                 }
             }
         }
     }
 }
 
+/** Yeri [room] kadardır: sığana dek küçülür, yine sığmazsa söylendikçe satır satır yukarı kayar. Söz hiç kesilmez. */
 @Composable
-private fun SungLine(line: LyricLine, endMs: Long, /** Arka ses. */ small: Boolean = false, time: () -> Long) {
+private fun SungLine(line: LyricLine, endMs: Long, room: Dp, /** Arka ses. */ small: Boolean = false, time: () -> Long) {
     val arrive = remember { Animatable(0f) }
     LaunchedEffect(Unit) { arrive.animateTo(1f, tween(if (Motion.enabled) 620 else 120, easing = LinearEasing)) }
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
@@ -125,37 +136,75 @@ private fun SungLine(line: LyricLine, endMs: Long, /** Arka ses. */ small: Boole
     // Sözcük zamanı yoksa da sözcükler sırayla gelir, ama dolma taklidi yapılmaz.
     val words = remember(line) { if (timed) line else line.copy(words = WORD.findAll(line.text).map { LyricWord(line.startMs, it.value) }.toList()) }
     val pieces = remember(layout, words) { layout?.let { wordPieces(it, words, measurer) } }
-    val size = if (small) 15 else if (line.text.length > 46) 19 else 23
-    Text(
-        line.text,
-        Modifier.fillMaxWidth().drawWithContent { pieces?.let { drawArriving(it, words, endMs, timed, time(), arrive.value, if (timed) 1f else if (small) 0.55f else 0.80f) } },
-        style = LyricStyle.copy(fontSize = size.sp, lineHeight = (size + if (small) 3 else 6).sp, letterSpacing = (-0.3).sp),
-        color = Color.White, maxLines = if (small) 1 else Int.MAX_VALUE, overflow = TextOverflow.Ellipsis, onTextLayout = { layout = it },
-    )
+    val density = LocalDensity.current
+    val roomPx = with(density) { room.toPx() }
+    val now by rememberUpdatedState(time)
+    // Kayan satırda görünen ilk sıra.
+    val first by remember(words, endMs, roomPx) {
+        derivedStateOf {
+            val text = layout ?: return@derivedStateOf 0
+            val fits = (roomPx / (text.size.height.toFloat() / text.lineCount) + 0.05f).toInt().coerceAtLeast(1)
+            if (text.lineCount <= fits) 0 else firstShown(sungLine(text, words, timed, endMs, now()), fits, text.lineCount)
+        }
+    }
+    val top by animateFloatAsState(first.toFloat(), if (Motion.enabled) spring(dampingRatio = 0.9f, stiffness = 120f) else snap(), label = "kayma")
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val wide = constraints.maxWidth
+        val style = remember(line, wide, roomPx, density) {
+            val styles = (if (small) SMALL_SIZES else if (line.text.length > 46) SIZES.drop(1) else SIZES).map { LyricStyle.copy(fontSize = it.sp, lineHeight = (it + if (small) 3 else 6).sp, letterSpacing = (-0.3).sp) }
+            styles.firstOrNull { measurer.measure(line.text, it, constraints = Constraints(maxWidth = wide)).size.height <= roomPx + 1 } ?: styles.last()
+        }
+        Text(
+            line.text,
+            Modifier.fillMaxWidth().layout { text, limits ->
+                // Yazı bütünüyle ölçülür, yalnız görünen kadar yer kaplar.
+                val whole = text.measure(limits.copy(minHeight = 0, maxHeight = Constraints.Infinity))
+                layout(whole.width, minOf(whole.height, roomPx.roundToInt())) { whole.place(0, 0) }
+            }.drawWithContent {
+                val text = layout ?: return@drawWithContent
+                val high = text.size.height.toFloat() / text.lineCount
+                pieces?.let { drawArriving(it, words, endMs, timed, time(), arrive.value, if (timed) 1f else if (small) 0.55f else 0.80f, top * high, high, roomPx) }
+            },
+            style = style, color = Color.White, onTextLayout = { layout = it },
+        )
+    }
 }
 
-private fun DrawScope.drawArriving(pieces: List<WordPiece>, line: LyricLine, endMs: Long, timed: Boolean, time: Long, arrive: Float, /** Zamanı bilinmeyen satır dolmaz; söylenmiş gibi parlak durmasın. */ most: Float) {
+/** Söylenen sözcüğün bulunduğu sıra; sözcük zamanı yoksa satırın süresine göre. */
+private fun sungLine(text: TextLayoutResult, line: LyricLine, timed: Boolean, endMs: Long, time: Long): Int {
+    if (!timed) return (text.lineCount * (time - line.startMs).toFloat() / (endMs - line.startMs).coerceAtLeast(1)).toInt().coerceIn(0, text.lineCount - 1)
+    val at = line.words.indexOfLast { it.startMs <= time }.coerceAtLeast(0)
+    return text.getLineForOffset(line.words.take(at).sumOf { it.text.length }.coerceAtMost(text.layoutInput.text.length))
+}
+
+/** [fits] sıra sığarken görünecek ilk sıra: söylenen en üsttedir, sonda boşluk kalmaz. */
+internal fun firstShown(sung: Int, fits: Int, lines: Int): Int = sung.coerceIn(0, (lines - fits).coerceAtLeast(0))
+
+private fun DrawScope.drawArriving(pieces: List<WordPiece>, line: LyricLine, endMs: Long, timed: Boolean, time: Long, arrive: Float, /** Zamanı bilinmeyen satır dolmaz; söylenmiş gibi parlak durmasın. */ most: Float, shift: Float, high: Float, room: Float) {
     val last = pieces.lastOrNull()?.word ?: return
     // Kapağın üstünde de okunsun diye her sözcüğün altında yumuşak gölge.
     val shade = Shadow(Color.Black.copy(alpha = 0.45f), blurRadius = 14.dp.toPx())
     pieces.forEach { piece ->
         val start = if (last == 0) 0f else 0.5f * piece.word / last
         val come = segment(arrive, start, start + 0.5f).let { 1 - (1 - it) * (1 - it) * (1 - it) }
-        if (come <= 0f) return@forEach
+        // Görünen yerin dışına çıkan sıra yarım satır boyunca söner.
+        val y = piece.at.y - shift
+        val seen = minOf(1f + y / (high * 0.5f), 1f + (room - y - high) / (high * 0.5f)).coerceIn(0f, 1f)
+        if (come <= 0f || seen <= 0f) return@forEach
         val word = line.words[piece.word]
         val next = line.words.getOrNull(piece.word + 1)?.startMs ?: endMs
         val span = (minOf(next, word.startMs + 1_600) - word.startMs).coerceAtLeast(120)
         val sung = if (timed) ((time - word.startMs).toFloat() / span).coerceIn(0f, 1f) else 1f
         val part = ((sung - piece.from) / (piece.to - piece.from)).coerceIn(0f, 1f)
-        translate(piece.at.x, piece.at.y + 18.dp.toPx() * (1 - come) - if (timed) 1.dp.toPx() * sung else 0f) {
-            drawText(piece.text, Color.White, alpha = come * if (part >= 1f) most else 0.46f, shadow = shade)
+        translate(piece.at.x, y + 18.dp.toPx() * (1 - come) - if (timed) 1.dp.toPx() * sung else 0f) {
+            drawText(piece.text, Color.White, alpha = seen * come * if (part >= 1f) most else 0.46f, shadow = shade)
             if (part > 0f && part < 1f) {
                 val soft = 18.dp.toPx()
                 val width = piece.text.size.width.toFloat()
                 val edge = lerp(-soft, width, part)
                 val brush = if (piece.rtl) Brush.horizontalGradient(0f to Color.Transparent, 1f to Color.White, startX = width - edge - soft, endX = width - edge)
                 else Brush.horizontalGradient(0f to Color.White, 1f to Color.Transparent, startX = edge, endX = edge + soft)
-                drawText(piece.text, brush, alpha = come, shadow = Shadow.None)
+                drawText(piece.text, brush, alpha = seen * come, shadow = Shadow.None)
             }
         }
     }
@@ -178,5 +227,10 @@ private fun Dots(row: LyricRow, modifier: Modifier, time: () -> Long) = Text(
 /** Bulanıklık ve gölge katmanın kenarında kesilmesin diye satırın üstünde ve altında kalan pay. */
 internal val LyricBleed = 12.dp
 
+/** Arka sesin yeri: tek sıra. */
+private val BackRoom = 20.dp
+
+private val SIZES = listOf(23, 19, 17, 15)
+private val SMALL_SIZES = listOf(15, 13)
 private const val EARLY_MS = 220L
 private val WORD = Regex("\\S+\\s*")

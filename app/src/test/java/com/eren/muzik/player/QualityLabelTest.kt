@@ -28,4 +28,12 @@ class QualityLabelTest {
         assertNull(QualityLabel.of(null, null, null))
         assertEquals("OPUS", QualityLabel.of("opus", null, null)?.format)
     }
+
+    @Test
+    fun `kabin adi degil icindeki sesin adi yazar`() {
+        assertEquals(QualityLabel("OPUS", Kind.LOSSY, 133), QualityLabel.of("ogg", 133_000, AudioQuality(48_000, null, "opus")))
+        assertEquals("OGG", QualityLabel.of("ogg", null, AudioQuality(44_100, null, "vorbis"))?.format)
+        assertEquals(QualityLabel("ALAC", Kind.LOSSLESS, null), QualityLabel.of("mp4", 900_000, AudioQuality(44_100, 16, "alac")))
+        assertEquals("FLAC", QualityLabel.of("flac", null, AudioQuality(44_100, 16, "raw"))?.format)
+    }
 }

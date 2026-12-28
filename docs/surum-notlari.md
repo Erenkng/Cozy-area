@@ -1,5 +1,7 @@
 Android 16 ya da yenisi, 64 bit ARM telefon ve tablet için.
 
+- **Uzun sözler (0.43.1):** kapaktaki söz satırı yerine sığmayınca kesiliyor, sözcükleri sağ kenarda üst üste biniyordu. Artık küçülür, yine sığmazsa söylendikçe kayar. Tam ekranda da çok uzun satırın altı bulanığa girmez.
+- **Gerçek ses türü (0.43.1):** Opus indirmelerde kabının adı “OGG” yazıyordu, artık OPUS yazar. Dosyalar aynı, yeniden indirmen gerekmez.
 - **Spotify hesabı (0.43.0):** Spotify Premium’un varsa hesabını bağla; beğendiklerin ve bütün listelerin tek seferde gelsin, 100 şarkı sınırı olmadan. İzni Spotify’ın kendi sayfasında verirsin, uygulama yalnız okur. Alttaki artı, Listeni getir.
 - **Dağınık albümler (0.43.0):** albüm etiketi olmayan MP3’lerde klasörün adı albüm sanılmıyor. Kitaplık, Albümler, Düzenle’den albümleri birleştir, tek listeye topla ya da kaldır; dosyalar yerinde kalır, geri alabilirsin.
 - **YouTube listeleri dinlenir (0.43.0):** aramada açtığın oynatma listesinde bir şarkıya dokun, indirmeden çalsın; ardından liste sürer. İndirmek istersen her satırda düğmesi var, topluca için “Seçip indir”.

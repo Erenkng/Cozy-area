@@ -607,6 +607,12 @@ Eren yirmi seçenekten on ikisini seçti (1, 2, 3, 4, 5, 7, 12, 13, 15, 16, 17, 
 - **Sayfalar sekme başına tutulur** (`PageStacks`); aynı sekmeye yeniden basmak yığını boşaltır.
 - **Sayfa geçişi:** yeni sayfa kurulduktan iki kare sonra kayar; kayan sayfa `CompositingStrategy.Offscreen` ile tek resimdir, alttaki sayfanın bulanıklığı bir kez alınan küçük resimdir. Sayfa renkleri (`rememberListColors`) saklanır ve ilk gelişte akmadan yerine oturur. `rememberCoverShade` ve gezinmenin rengi çizerken okunur; şarkı değişince ekran yeniden kurulmaz.
 
+## 0.43.1: uzun söz satırı ve ses türü (28.12.2026)
+
+- `LiveLyric`: satır kendine ayrılan yere göre 23, 19, 17, 15 boylarından sığana geçer; hiçbiri sığmazsa yazı bütünüyle ölçülür ve söylenen sıra en üstte kalacak biçimde kayar. Compose'un kısaltması (`Ellipsis`) kullanılmaz: kesilen harflerin yeri satır sonu sayılıyor, sözcük sözcük çizimde üst üste biniyordu.
+- `FlowingLyrics.tallLift`: alttaki bulanığa taşacak uzun satır, üstteki bulanığa girmeden yukarıda durur.
+- `QualityLabel`: ogg, mp4 ve webm kaptır; tür, oynatıcının açtığı sesten okunur. `codecOf`: MediaStore ".opus" dosyasına "ogg" dediği için uzantıya bakılır, eski satırlar taramada düzelir.
+
 ## 0.43.0: Spotify hesabı (27.12.2026)
 
 - **`SpotifyAccount`** (`transfer/`): Spotify'ın resmi giriş yolu, PKCE. Şifre ve gizli anahtar yoktur; kullanıcı Spotify'ın geliştirici sayfasında kendi kaydını açıp Client ID'yi verir (kural: küçük uygulamalarda kaydı açanın Premium olması gerekir). İzinler yalnız okuma. Yenileme izni şifreli saklanır, yedeğe girmez, altı ayda bir biter. Client ID gizli değildir, izin adresinde görünür; giriş ve yenileme izinleri hiçbir adrese yazılmaz.
