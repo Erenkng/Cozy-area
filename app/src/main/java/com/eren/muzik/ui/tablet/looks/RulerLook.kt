@@ -193,9 +193,9 @@ internal fun RulerKeys(parts: LookParts, modifier: Modifier, ground: () -> Float
     val label = stringResource(if (parts.now.isPlaying) R.string.pause else R.string.play)
     Box(Modifier.weight(2f).fillMaxHeight().clip(shape).drawBehind {
             val t = grow()
-            val wide = lerp(44.dp.toPx(), size.width, t)
-            val tall = lerp(44.dp.toPx(), size.height, t)
-            drawRoundRect(Color.White, Offset((size.width - wide) / 2, (size.height - tall) / 2), Size(wide, tall), CornerRadius(lerp(22.dp.toPx(), 16.dp.toPx(), t)))
+            val wide = lerp(58.dp.toPx(), size.width, t)
+            val tall = lerp(58.dp.toPx(), size.height, t)
+            drawRoundRect(Color.White, Offset((size.width - wide) / 2, (size.height - tall) / 2), Size(wide, tall), CornerRadius(lerp(29.dp.toPx(), 16.dp.toPx(), t)))
         }.clickable(onClickLabel = label, onClick = parts.click(actions.toggle)), Alignment.Center) {
         PlayButton(parts.now.isPlaying, Color.White, Color.Black, 58.dp, parts.click(actions.toggle), connecting = parts.now.connecting)
     }

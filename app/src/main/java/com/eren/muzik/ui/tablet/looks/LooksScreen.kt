@@ -11,10 +11,12 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -31,6 +33,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
@@ -66,38 +69,44 @@ internal fun LooksScreen(chosen: LargeLook, song: PlayableSong?, onChoose: (Larg
 
 /** Güncellemeden sonra büyük ekranda ilk açılışta sorulur. */
 @Composable
-internal fun LookQuestion(song: PlayableSong?, onChoose: (LargeLook) -> Unit) = Box(
+internal fun LookQuestion(song: PlayableSong?, onChoose: (LargeLook) -> Unit) = Surface(
     // Altındaki sayfaya dokunulmasın.
-    Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).pointerInput(Unit) {}, Alignment.TopCenter,
+    Modifier.fillMaxSize().pointerInput(Unit) {}, color = MaterialTheme.colorScheme.background,
 ) {
-    Column(Modifier.widthIn(max = 1_100.dp).fillMaxWidth().verticalScroll(rememberScrollState()).safeDrawingPadding().padding(20.dp, 28.dp), Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) {
+    Column(Modifier.verticalScroll(rememberScrollState()).safeDrawingPadding().padding(24.dp, 24.dp), Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) {
         Text(stringResource(R.string.look_question), style = MaterialTheme.typography.headlineLarge, textAlign = TextAlign.Center)
-        Text(stringResource(R.string.look_question_about), Modifier.padding(bottom = 12.dp), MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
-        LookGrid(null, song, Modifier, onChoose)
+        Text(stringResource(R.string.look_question_about), Modifier.padding(bottom = 14.dp), MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
+        LookGrid(null, song, Modifier.widthIn(max = 1_200.dp), onChoose)
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+/** Kartların hepsi aynı boydadır; son sıra eksikse ortalanır. */
 @Composable
-private fun LookGrid(chosen: LargeLook?, song: PlayableSong?, modifier: Modifier, onChoose: (LargeLook) -> Unit) {
+private fun LookGrid(chosen: LargeLook?, song: PlayableSong?, modifier: Modifier, onChoose: (LargeLook) -> Unit) = BoxWithConstraints(modifier.fillMaxWidth()) {
     val time = lookClock()
     val ink = rememberLookInk(song?.coverKey, song?.coverColor)
     val haptics = rememberHaptics()
-    FlowRow(modifier.fillMaxWidth().selectableGroup(), Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally), Arrangement.spacedBy(12.dp)) {
-        LargeLook.entries.forEachIndexed { i, look ->
-            val on = look == chosen
-            val shape = RoundedCornerShape(28.dp)
-            Column(
-                Modifier.widthIn(min = 150.dp, max = 320.dp).weight(1f).clip(shape).background(Color.White.copy(alpha = if (on) 0.16f else 0.07f)).then(if (on) Modifier.border(2.dp, Color.White, shape) else Modifier)
-                    .selectable(on, role = Role.RadioButton) { haptics.confirm(); onChoose(look) }.padding(14.dp),
-                Arrangement.spacedBy(6.dp),
-            ) {
-                LookPicture(look, ink, time, i * 0.12f, Modifier.fillMaxWidth())
-                Row(Modifier.padding(top = 6.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-                    Text(stringResource(look.label), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                    if (on) Icon(painterResource(R.drawable.ic_check), null, Modifier.background(Color.White, CircleShape).padding(3.dp).size(14.dp), BrandInk)
+    val count = if (maxWidth >= 1_000.dp) 5 else if (maxWidth >= 560.dp) 3 else 2
+    val wide = (maxWidth - 12.dp * (count - 1)) / count
+    Column(Modifier.fillMaxWidth().selectableGroup(), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) {
+        LargeLook.entries.chunked(count).forEach { row ->
+            Row(Modifier.height(IntrinsicSize.Max), Arrangement.spacedBy(12.dp)) {
+                row.forEach { look ->
+                    val on = look == chosen
+                    val shape = RoundedCornerShape(28.dp)
+                    Column(
+                        Modifier.width(wide).fillMaxHeight().clip(shape).background(Color.White.copy(alpha = if (on) 0.16f else 0.07f)).then(if (on) Modifier.border(2.dp, Color.White, shape) else Modifier)
+                            .selectable(on, role = Role.RadioButton) { haptics.confirm(); onChoose(look) }.padding(14.dp),
+                        Arrangement.spacedBy(6.dp),
+                    ) {
+                        LookPicture(look, ink, time, look.ordinal * 0.12f, Modifier.fillMaxWidth())
+                        Row(Modifier.padding(top = 6.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+                            Text(stringResource(look.label), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                            if (on) Icon(painterResource(R.drawable.ic_check), null, Modifier.background(Color.White, CircleShape).padding(3.dp).size(14.dp), BrandInk)
+                        }
+                        Text(stringResource(look.note), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                    }
                 }
-                Text(stringResource(look.note), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
             }
         }
     }

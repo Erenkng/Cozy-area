@@ -127,7 +127,7 @@ internal fun RowLook(parts: LookParts) = BoxWithConstraints(Modifier.fillMaxSize
             transformOrigin = TransformOrigin(0f, 0f)
             val side = if (fromMini) lerp(44f, picture, p()) else if (fromFull) lerp(half.value, picture, p()) else picture
             (side / biggest.value).let { scaleX = it; scaleY = it }
-            translationX = if (fromMini) (half + 18.dp).toPx() * (1f - p()) else if (fromFull) half.toPx() * (1f - segment(p(), 0f, 0.6f)) else 0f
+            translationX = if (fromMini) (half + 18.dp).toPx() * (1f - p()) else if (fromFull) half.toPx() * (1f - segment(p(), 0f, 0.45f)) else 0f
             translationY = (if (fromMini) lerp(high.value - 148f, top, p()) else if (fromFull) lerp(48f, top, p()) else top).dp.toPx()
         }.fadesSide(right = { 0.36f * segment(picture, RowDocked.value, RowOpen.value) }, bottom = { if (state == RowState.WHOLE) 0.3f * segment(picture, RowOpen.value, maxOf(whole.value, RowOpen.value + 1f)) else 0f }),
     ) { LookCover(parts, cover, biggest) }

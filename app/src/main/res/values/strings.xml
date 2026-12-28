@@ -40,7 +40,6 @@
     <string name="queue_context">%1$s listesinden</string>
     <string name="stage_cover">Kapak</string>
     <string name="stage_lyrics">Sözler</string>
-    <string name="stage_close">Oynatıcıyı küçült</string>
     <string name="up_next">Sıradakiler</string>
     <string name="queue_save">Bu sırayı liste yap</string>
     <string name="queue_saved">“%1$s” listesi hazır</string>
