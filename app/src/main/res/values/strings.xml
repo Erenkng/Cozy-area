@@ -551,8 +551,8 @@
         <item>Şarkıyla değişir|Yeni şarkının renkleri ekrana dalga dalga yayılır.</item>
         <item>Pili düşünür|Yalnız ekrana bakarken çizilir, müzik durunca o da durur.</item>
     </string-array>
-    <string name="news_room">Şarkıyı başka yerde dinle.</string>
-    <string name="news_room_text">Banyoda, kulüpte, kubbe altında, stadyumda çalıyormuş gibi. Ses ve hız sayfasında Oda taklidi’ni aç.</string>
+    <string name="news_room">Banyoda dinler gibi.</string>
+    <string name="news_room_text">Ya da kulüpte, kubbe altında, stadyumda. Ses ve hız sayfasında Oda taklidi’ni aç.</string>
     <string-array name="news_room_points">
         <item>Dokuz yer|Yankı, odanın gerçek boyutlarından hesaplanır.</item>
         <item>İçinde gez|Kendini planda sürükle; öne, arkaya, köşeye geçtikçe ses değişir.</item>
@@ -561,7 +561,7 @@
     <string name="news_room_listen">Sesli dinle</string>
     <string name="news_room_stop">Durdur</string>
     <string name="news_room_plain">Olduğu gibi</string>
-    <string name="news_hearing">Müzik kulağına göre ayarlansın.</string>
+    <string name="news_hearing">Müzik kulağına göre.</string>
     <string name="news_hearing_text">Kulaklığını tak, 5–6 dakikada hangi sesleri geç duyduğunu ölç. Ses ve hız sayfasında Kulak testi.</string>
     <string-array name="news_hearing_points">
         <item>Bilimsel yöntem|Kliniklerdeki işitme testinin adımları ve işitme cihazlarının formülü.</item>

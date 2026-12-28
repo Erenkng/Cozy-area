@@ -511,5 +511,6 @@ Gerçek parmak olaylarıyla, önce eski sonra yeni kodda denendi.
 | Pil tasarrufunda akmaz | Geçti (birim test) |
 | Beş görünüm, dururken ve vuruşta, dört ayrı renkle | Geçti (gölgelendiriciler bilgisayarda çizilip bakıldı) |
 | Ayar sayfası | Geçti (ekran görüntüsü) |
+| Güncellemeden sonra beş yenilik kendi örneğiyle gösterilir, oda taklidi sesli denenir | Geçti (ekran görüntüsü; ses üretimi birim test) |
 
 - Denenemedi: gerçek telefonda duvar kâğıdı olarak seçilmesi, kilit ekranı, sayfalar arası kayma, pil etkisi, Samsung'un çift dokunuşu.

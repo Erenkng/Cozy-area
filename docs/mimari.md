@@ -617,6 +617,7 @@ Eren yirmi seçenekten on ikisini seçti (1, 2, 3, 4, 5, 7, 12, 13, 15, 16, 17, 
 - **Sisteme şarkının renkleri verilmez** (`onComputeColors` sabit): verilseydi her şarkıda bütün telefonun teması değişir, açık uygulamalar yeniden kurulurdu.
 - Çift dokunuşla çalma kapalı gelir: Samsung'da çift dokunuş ekranı kapatabilir. Düğme karşılığı bildirimde ve widget'tadır.
 - Sistemin duvar kâğıdı sayfasındaki "Ayarlar", `.WallpaperSettings` takma adıyla `MainActivity`'yi açar.
+- **Yenilikler** (`NewsLatest`): 0.45-0.47'nin beş yeniliği. Oda taklidinin sesli örneği (`RoomDemo`) telefonda üretilen kısa bir ezgidir, gerçek `RoomFlow`'dan geçer; çalan müzik durur, sayfadan çıkınca ses biter. Kullanıcıya görünen her yeni özellik yayınla birlikte buraya eklenir.
 
 ## 0.46.0: oda taklidi, kulak testi, cover bulma (28.12.2026)
 

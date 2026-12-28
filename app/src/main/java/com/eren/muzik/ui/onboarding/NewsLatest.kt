@@ -115,9 +115,9 @@ internal fun WallShow() = BoxWithConstraints(Modifier.fillMaxSize(), Alignment.T
             frame = now.toFloat()
         }
     }
-    val tall = maxHeight * 0.50f
+    val tall = maxHeight * 0.44f
     val style = WallStyle.entries[step % WallStyle.entries.size]
-    Column(Modifier.padding(top = maxHeight * 0.07f), Arrangement.spacedBy(10.dp), Alignment.CenterHorizontally) {
+    Column(Modifier.padding(top = maxHeight * 0.125f), Arrangement.spacedBy(10.dp), Alignment.CenterHorizontally) {
         Box(Modifier.size(tall * 0.47f, tall).border(3.dp, Color(0xFF45454D), RoundedCornerShape(36.dp)).padding(3.dp).clip(RoundedCornerShape(33.dp))) {
             Canvas(Modifier.fillMaxSize()) {
                 frame
@@ -142,7 +142,7 @@ internal fun RoomShow() {
     val places = remember { listOf(RoomPlace.BATHROOM, RoomPlace.CLUB, RoomPlace.DOME, RoomPlace.STADIUM, RoomPlace.LIVING, RoomPlace.HALL) }
     val time = clock(15)
     BoxWithConstraints(Modifier.fillMaxSize(), Alignment.TopCenter) {
-        Canvas(Modifier.padding(top = maxHeight * 0.08f).fillMaxWidth().size(maxWidth, maxHeight * 0.48f)) {
+        Canvas(Modifier.padding(top = maxHeight * 0.125f).fillMaxWidth().size(maxWidth, maxHeight * 0.32f)) {
             val each = 15f / places.size
             val heard = heardPlace
             val at = (time.value / each).toInt().coerceIn(0, places.lastIndex)
@@ -208,8 +208,8 @@ internal fun HearingShow() {
     val time = clock(8)
     Canvas(Modifier.fillMaxSize()) {
         val inks = listOf(Color(0xFF5AB2FF), Color(0xFFFF7A8A))
-        val middle = Offset(size.width / 2, size.height * 0.24f)
-        val head = 44.dp.toPx()
+        val middle = Offset(size.width / 2, size.height * 0.225f)
+        val head = 40.dp.toPx()
         val t = time.value
         val right = t % 4f >= 2f
         val fade = ease((t % 2f) / 0.25f) * (1 - ease((t % 2f - 1.7f) / 0.3f))
@@ -227,7 +227,7 @@ internal fun HearingShow() {
         drawArc(BrandInk, 25f, 130f, false, middle - Offset(head * 0.45f, head * 0.45f), Size(head * 0.9f, head * 0.9f), style = Stroke(4.dp.toPx(), cap = StrokeCap.Round))
         for (one in listOf(-1, 1)) drawCircle(BrandInk, head * 0.085f, middle + Offset(one * head * 0.34f, -head * 0.18f))
         // Ölçülen eğriler yavaşça çizilir.
-        val box = Rect(28.dp.toPx(), size.height * 0.40f, size.width - 28.dp.toPx(), size.height * 0.55f)
+        val box = Rect(28.dp.toPx(), size.height * 0.335f, size.width - 28.dp.toPx(), size.height * 0.435f)
         drawLine(Color.White.copy(alpha = 0.4f), Offset(box.left, box.top + box.height * 0.2f), Offset(box.right, box.top + box.height * 0.2f), 1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(8.dp.toPx(), 6.dp.toPx())))
         val drawn = if (Motion.enabled) ease(segment(t, 0.3f, 5.6f)) else 1f
         val gone = 1 - segment(t, 7.4f, 8f)
