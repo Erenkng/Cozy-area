@@ -943,7 +943,7 @@ fun AppScreen(
                         AnimatedVisibility(
                             together != null && pages.lastOrNull() != Page.Together.save(), Modifier.padding(bottom = 8.dp),
                             enter = fadeIn(Motion.defaultEffects()) + scaleIn(Motion.defaultSpatial(), 0.8f), exit = fadeOut(Motion.fade()),
-                        ) { together?.let { TogetherPill(it.peer, it.sync, Modifier) { open(Page.Together) } } }
+                        ) { together?.let { TogetherPill(it, friends, Modifier) { open(Page.Together) } } }
                         SnackbarHost(snackbar) { data ->
                             GlassNotice(data, backdrop)
                         }

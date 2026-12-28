@@ -706,6 +706,37 @@
     <string name="tile_added">Panelde duruyor</string>
     <string name="tiles_note">Uygulama simgesine basılı tutunca da DJ, karışık çal, arama ve birlikte dinle çıkar.</string>
     <string name="together_title">Birlikte dinle</string>
+    <string name="together_call">Çağır</string>
+    <string name="together_beside">Yanında</string>
+    <string name="together_how_title">Nasıl çalışır?</string>
+    <string name="together_settings">Birlikte dinleme ayarları</string>
+    <string name="together_queue">Ortak sıra</string>
+    <string name="together_queue_empty">Sırada şarkı yok. İlkini sen ekle.</string>
+    <string name="together_old_queue">Ortak sıra ve tepkiler için %1$s adlı arkadaşının Müzik’i de 0.45.0 olmalı.</string>
+    <string name="together_add">Şarkı ekle</string>
+    <string name="together_add_title">Ortak sıraya ekle</string>
+    <string name="together_add_hint">Şarkı ya da sanatçı</string>
+    <string name="together_add_note">Şarkı arkadaşının kitaplığında ya da katalogda bulunup sıraya girer.</string>
+    <string name="together_add_none">Bulunamadı.</string>
+    <string name="together_added_mark">Eklendi</string>
+    <string name="together_added">“%1$s” sıraya eklendi</string>
+    <string name="together_not_found">“%1$s” arkadaşının telefonunda bulunamadı</string>
+    <string name="together_guest_added">%2$s “%1$s” ekledi</string>
+    <string name="together_guest_not_found">%2$s “%1$s” istedi, bulunamadı</string>
+    <string name="together_by">%1$s ekledi</string>
+    <string name="together_by_me">Sen ekledin</string>
+    <string name="together_keys_theirs">Düğmeleri şimdi yalnız %1$s kullanıyor.</string>
+    <string name="together_allow">%1$s düğmeleri kullanabilsin</string>
+    <string name="together_allow_note">Kapatınca yalnız sen durdurur ve geçersin. Sıraya şarkı eklemek ikinize de açık kalır.</string>
+    <string name="together_finish">Birlikte dinlemeyi bitir</string>
+    <string-array name="together_cheers">
+        <item>Kalp gönder</item>
+        <item>Ateş gönder</item>
+        <item>Kahkaha gönder</item>
+        <item>Kutlama gönder</item>
+        <item>Alkış gönder</item>
+        <item>Duygulandım gönder</item>
+    </string-array>
     <string name="together_near">Telefonların arkalarını birbirine yaklaştır</string>
     <string name="together_lead">İki telefon aynı şarkıyı aynı anda çalar. İster iki hoparlörden, ister iki kulaklıktan.</string>
     <string name="together_how">Telefonlar doğrudan birbirine bağlanır, internet gerekmez. Çalan şarkı karşıya geçici olarak gider, kitaplığına eklenmez. İkiniz de duraklatabilir ve şarkı geçebilirsiniz.</string>
@@ -716,7 +747,6 @@
     <string name="together_called_note">Onun çaldığı şarkı bu telefonda da aynı anda çalar.</string>
     <string name="together_join">Katıl</string>
     <string name="together_problem_old">Karşıdaki Müzik’in sürümü eski. İkinizde de güncel olunca birlikte dinleyebilirsiniz.</string>
-    <string name="together_me">Sen</string>
     <string name="together_with">%1$s ile birlikte</string>
     <string name="together_on">İkinizde aynı anda çalıyor</string>
     <string name="together_tuning">Sesler eşleniyor</string>
@@ -731,7 +761,6 @@
     <string name="together_delay">Ses kayması</string>
     <string name="together_delay_ms">%1$+d ms</string>
     <string name="together_delay_note">Bluetooth kulaklıkta ses geriden geliyorsa sağa, önden gidiyorsa sola çek.</string>
-    <string name="together_end">Bitir</string>
     <string name="together_left">%1$s birlikte dinlemeden ayrıldı</string>
     <string name="list_sort">Şarkıları sırala</string>
     <string name="list_own">Özel sıra</string>
@@ -768,7 +797,6 @@
     <string name="friends_find">İzin ver</string>
     <string name="friends_bluetooth">Yakındaki arkadaşını görmek için Bluetooth’u aç.</string>
     <string name="friends_call_note">Yanındaki arkadaşına dokun; onun telefonunda kameranın çevresi parlar.</string>
-    <string name="together_as">%1$s olarak görünüyorsun</string>
     <string name="light_near">Yanında</string>
     <string name="light_listen">Birlikte dinle</string>
     <string name="light_calls">Birlikte dinlemek istiyor</string>
