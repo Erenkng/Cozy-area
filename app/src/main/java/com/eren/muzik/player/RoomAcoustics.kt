@@ -479,7 +479,8 @@ internal class RoomResponse(val spec: RoomSpec, private val rate: Int) {
             if (share <= 0) continue
             val twice = (if (x > 0) 2 else 1) * (if (y > 0) 2 else 1) * (if (z > 0) 2 else 1)
             val strength = share * 4 * PI * Acoustics.C * Acoustics.C * twice / (spec.volume * 2 * PI * hz) / rate
-            add(RoomMode(hz, 3 * ln(10.0) / Acoustics.at(spec.decay, hz), strength, intArrayOf(x, y, z)))
+            // Laboratuvar değerleri en derin sesi az yutar; gerçek küçük odada kapı, tavan ve duvar titreşip bası yarım saniyede söndürür.
+            add(RoomMode(hz, 3 * ln(10.0) / minOf(Acoustics.at(spec.decay, hz), DEEP), strength, intArrayOf(x, y, z)))
         }
     }
 
@@ -491,6 +492,9 @@ internal class RoomResponse(val spec: RoomSpec, private val rate: Int) {
 
         /** Bantların birleşirken biraz önce başlaması için boşluk, örnek. */
         const val LEAD = 64
+
+        /** Rezonansın en uzun sönmesi, saniye. */
+        private const val DEEP = 0.45
         private const val MOST_SECONDS = 7.0
     }
 }

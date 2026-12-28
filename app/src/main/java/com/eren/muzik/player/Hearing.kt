@@ -243,6 +243,11 @@ class HearingFlow(private val rate: Int, private val channels: Int) {
     private var cut = 0.0
     private val ears = Array(2) { EqualizerFlow(rate, 1) { cut } }
     private var tunings = arrayOf(SoundTuning(), SoundTuning())
+    private val limiter = PeakLimiter(rate)
+
+    /** Sınırlayıcı sesi birkaç milisaniye geciktirir; açılıp kapanırken geçiş erir, çıtlamaz. */
+    private var part = 0.0
+    private var works = false
 
     fun idle(wanted: HearingProfile): Boolean {
         if (wanted != applied) {
@@ -256,15 +261,22 @@ class HearingFlow(private val rate: Int, private val channels: Int) {
         }
         var idle = true
         for (i in 0 until channels) if (!ears[i].idle(tunings[i])) idle = false
-        return idle && cut == 0.0
+        works = !idle || cut != 0.0
+        return !works && part == 0.0
     }
 
     fun pass(frame: DoubleArray) {
-        for (i in 0 until channels) {
-            frame[i] = limit(ears[i].one(0, frame[i]) / FULL) * FULL
-            ears[i].endFrame()
-        }
+        val l = ears[0].one(0, frame[0]) / FULL
+        ears[0].endFrame()
+        val r = if (channels > 1) ears[1].one(0, frame[1]) / FULL else l
+        if (channels > 1) ears[1].endFrame()
+        limiter.pass(l, r)
+        part = if (works) (part + step).coerceAtMost(1.0) else (part - step).coerceAtLeast(0.0)
+        frame[0] = (l + (limiter.outLeft - l) * part).coerceIn(-1.0, 1.0) * FULL
+        if (channels > 1) frame[1] = (r + (limiter.outRight - r) * part).coerceIn(-1.0, 1.0) * FULL
     }
+
+    private val step = 1.0 / (rate * 0.05)
 
     private companion object { const val FULL = 32_768.0 }
 }

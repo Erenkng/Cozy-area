@@ -1,5 +1,7 @@
 Android 16 ya da yenisi, 64 bit ARM telefon ve tablet için.
 
+- **Oda değişirken ses patlamıyor (0.49.1):** geçişte ses sıçramaz, küçük odalarda bas cızırdamaz, odalar birbirine yakın yükseklikte çalar.
+- **Oda açıkken DJ geçişi bekler (0.49.1):** şarkılar birbirine karışmaz; odayı kapatınca geçiş kendiliğinden geri gelir.
 - **Büyük ekran için beş düzen (0.49.0):** katlanabilir telefon açıkken ve tablette Yan yana sayfalar, Tam kapak, Açılan satır, Akşam planı ya da Cetvel. İlk açılışta seçersin, Ayarlar, Görünüm’den değiştirirsin. Kapalı telefonun ekranı aynı.
 - **Yeni açılış (0.49.0):** dönen plak ve kıvrımdaki ışık kalktı. Ekran telefonun açılmasını izler: elin durursa o da durur, geri kapatırsan geri gelir.
 - **Müziğin bittiği saat (0.49.0):** Akşam planı düzeninde sıradaki her şarkının kaçta çalacağı ve müziğin kaçta biteceği yazar.
