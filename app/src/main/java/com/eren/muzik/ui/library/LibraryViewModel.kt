@@ -2,6 +2,8 @@ package com.eren.muzik.ui.library
 
 import com.eren.muzik.settings.BatterySaver
 import com.eren.muzik.net.DataSaver
+import com.eren.muzik.player.RoomShelf
+import com.eren.muzik.player.RoomTuning
 import com.eren.muzik.player.SceneTuning
 import com.eren.muzik.ui.components.WinterLook
 import com.eren.muzik.ui.FrameReport
@@ -142,6 +144,9 @@ class LibraryViewModel(private val app: Application) : AndroidViewModel(app) {
 
     val scene: StateFlow<SceneTuning> = container.settings.scene.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SceneTuning())
     fun setScene(value: SceneTuning) { viewModelScope.launch { container.settings.setScene(value) } }
+    val room: StateFlow<RoomTuning> = container.settings.room.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), RoomTuning())
+    val roomShelf: StateFlow<RoomShelf> = container.settings.roomShelf.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), RoomShelf())
+    fun setRoom(value: RoomTuning) { viewModelScope.launch { container.settings.setRoom(value) } }
 
     fun setPullPlayer(value: Boolean) { viewModelScope.launch { container.settings.setPullPlayer(value) } }
 

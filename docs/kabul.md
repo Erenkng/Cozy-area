@@ -526,3 +526,15 @@ Gerçek parmak olaylarıyla, önce eski sonra yeni kodda denendi.
 | Yenilikler, ses sayfası | Geçti (ekran görüntüsü: 384 x 832 ve 1280 x 800) |
 
 - Denenemedi: gerçek kulaklık değiştirme, çubukların gerçek telefonda gizlenmesi, parmakla gezerken sesin gecikmesi.
+
+Oda taklidinin yeni hesabı ve efektlerin yanındaki odalar:
+
+- **Geçti (birim test):** hava yutması tabloyla, kafanın gecikmesi formülle, rezonanslar denklemle aynı; gerçek zamanda çarpma doğrudan hesapla aynı; üretilen yankı istenen sürede söner; gezerken ve oda değişirken çıtlamaz; ses taşmaz; rafta en çok üç oda durur.
+- **Geçti (karşılaştırma):** sönme süreleri bağımsız oda programıyla karşılaştırıldı, ayrıntısı `docs/mimari.md`.
+- **Denenemedi:** gerçek kulaklıkla dinleme, telefonda hız ve pil.
+
+Telefonda bak:
+
+1. Kulaklıkla Oda taklidi’nde banyo, konser salonu ve kubbeyi sırayla dinle; takılma var mı?
+2. Küçük odada köşeye git, bas artmalı.
+3. Mini oynatıcıdaki dalgaya dokun; üç odan efektlerin altında durmalı.

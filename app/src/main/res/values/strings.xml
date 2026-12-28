@@ -561,9 +561,9 @@
     <string name="news_room">Banyoda dinler gibi.</string>
     <string name="news_room_text">Ya da kulüpte, kubbe altında, stadyumda. Ses ve hız sayfasında Oda taklidi’ni aç.</string>
     <string-array name="news_room_points">
-        <item>Dokuz yer|Yankı, odanın gerçek boyutlarından hesaplanır.</item>
+        <item>Gerçek oda hesabı|Binlerce ses ışını fayansa, halıya, koltuğa çarpar; her biri ölçülmüş değerle yutulur.</item>
         <item>İçinde gez|Sesli dinle’ye bas, sonra kendini parmağınla gezdir; ses seninle değişir.</item>
-        <item>Efektlerle birleşir|Plak sesini kubbe altında dene.</item>
+        <item>Üç odan elinin altında|Seçtiklerin ses efektlerinin yanında durur; plağı kubbe altında dene.</item>
     </string-array>
     <string name="news_room_listen">Sesli dinle</string>
     <string name="news_room_stop">Sesi durdur</string>
@@ -913,7 +913,12 @@
     <string name="room_center">Tam orta</string>
     <string name="room_right">Sağda</string>
     <string name="room_amount">Etki</string>
-    <string name="room_about">En iyi kulaklıkla duyulur. Yankı, odanın gerçek boyutlarından hesaplanır. Dosyana dokunulmaz, yalnız duyduğun değişir.</string>
+    <string name="room_about">En iyi kulaklıkla duyulur. Ölçülmüş duvar, halı ve koltuk değerleriyle, sesin odada izlediği yol hesaplanır. Dosyana dokunulmaz, yalnız duyduğun değişir.</string>
+    <string name="room_shelf">Ses efektlerinde göster</string>
+    <string name="room_shelf_on">Efektlerin yanında duruyor; seçtiğin yer de hatırlanır.</string>
+    <string name="room_shelf_off">Tek dokunuşla açılır. En çok üç oda.</string>
+    <string name="room_shelf_full">Üç oda dolu. Açarsan %1$s çıkar.</string>
+    <string name="room_shelf_new">Oda ekle</string>
     <string name="room_off">Kapalı</string>
     <string name="room_off_note">Şarkı olduğu gibi çalıyor.</string>
     <string name="room_car">Araba</string>

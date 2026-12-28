@@ -10,7 +10,7 @@ class RoomDemoTest {
 
     /** Örnek 10 ms'lik parçalarla istenir, telefondaki gibi. */
     private fun play(seconds: Int, tuning: (Int) -> RoomTuning): ShortArray {
-        val sound = RoomDemoSound()
+        val sound = RoomDemoSound(RoomFlow(RoomDemo.RATE, 2) { it.run() })
         val part = ShortArray(960)
         return ShortArray(seconds * RoomDemo.RATE * 2).also { all -> for (i in 0 until all.size / part.size) { sound.next(part, tuning(i)); part.copyInto(all, i * part.size) } }
     }

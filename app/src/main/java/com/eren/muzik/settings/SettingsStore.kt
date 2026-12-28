@@ -5,6 +5,7 @@ import com.eren.muzik.haptics.BassTuning
 import com.eren.muzik.player.DeviceBook
 import com.eren.muzik.player.HearingProfile
 import com.eren.muzik.player.SoundDevice
+import com.eren.muzik.player.RoomShelf
 import com.eren.muzik.player.RoomTuning
 import com.eren.muzik.player.SceneTuning
 import com.eren.muzik.ui.wallpaper.WallTuning
@@ -426,7 +427,18 @@ class SettingsStore(private val store: DataStore<Preferences>) : DjPrefs {
     suspend fun setScene(value: SceneTuning) { store.edit { it[SCENE] = value.save() } }
 
     val room: Flow<RoomTuning> = read(ROOM, RoomTuning::restore)
-    suspend fun setRoom(value: RoomTuning) { store.edit { it[ROOM] = value.save() } }
+    suspend fun setRoom(value: RoomTuning) {
+        store.edit {
+            it[ROOM] = value.save()
+            val shelf = RoomShelf.restore(it[ROOM_SHELF])
+            val kept = shelf.keep(value)
+            if (kept != shelf) it[ROOM_SHELF] = kept.save()
+        }
+    }
+
+    /** Ses efektlerinin yanındaki odalar. */
+    val roomShelf: Flow<RoomShelf> = read(ROOM_SHELF, RoomShelf::restore)
+    suspend fun toggleShelf(room: RoomTuning) { store.edit { it[ROOM_SHELF] = RoomShelf.restore(it[ROOM_SHELF]).toggle(room).save() } }
 
     /** Her kulaklığın kendi sesi olsun mu? */
     val deviceSounds: Flow<Boolean> = read(DEVICE_SOUNDS) { it != false }
@@ -603,6 +615,7 @@ class SettingsStore(private val store: DataStore<Preferences>) : DjPrefs {
         val PULL_PLAYER = booleanPreferencesKey("pull_player")
         val SCENE = stringPreferencesKey("scene")
         val ROOM = stringPreferencesKey("room")
+        val ROOM_SHELF = stringPreferencesKey("room_shelf")
         val DEVICE_SOUNDS = booleanPreferencesKey("device_sounds")
         val DEVICE_BOOK = stringPreferencesKey("device_book")
         val WALL = stringPreferencesKey("wall")

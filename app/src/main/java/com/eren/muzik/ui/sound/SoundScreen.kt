@@ -21,6 +21,7 @@ import com.eren.muzik.ui.settings.Item
 import com.eren.muzik.haptics.BassTuning
 import com.eren.muzik.player.HearingProfile
 import com.eren.muzik.player.RoomPlace
+import com.eren.muzik.player.RoomShelf
 import com.eren.muzik.player.RoomTuning
 import com.eren.muzik.player.SceneTuning
 import com.eren.muzik.mix.MixMode
@@ -157,6 +158,11 @@ class SoundViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    val shelf: StateFlow<RoomShelf> = container.settings.roomShelf.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), RoomShelf())
+    fun toggleShelf(room: RoomTuning) {
+        viewModelScope.launch { container.settings.toggleShelf(room) }
+    }
+
     val device: StateFlow<SoundDevice?> = container.deviceSounds.device
     val deviceSounds: StateFlow<Boolean> = container.settings.deviceSounds.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
     val deviceBook: StateFlow<DeviceBook> = container.settings.deviceBook.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DeviceBook())
@@ -203,7 +209,8 @@ fun SoundScreen(onBack: () -> Unit, /** Bas titreşiminin ayar sayfası. */ onBa
         }
         val scene by viewModel.scene.collectAsStateWithLifecycle()
         Text(stringResource(R.string.scene_title), style = MaterialTheme.typography.titleMedium)
-        SceneChoice(scene, viewModel::setScene)
+        val shelf by viewModel.shelf.collectAsStateWithLifecycle()
+        room?.let { SceneChoice(scene, viewModel::setScene, it, shelf, viewModel::setRoom, onRoom) }
         BassPart(viewModel, onBass)
         LevelPart(viewModel)
         MixPart(viewModel)

@@ -57,8 +57,7 @@ class RoomDemo {
 }
 
 /** Örneğin sesi, parça parça; Android'siz. */
-class RoomDemoSound {
-    private val flow = RoomFlow(RoomDemo.RATE, 2)
+class RoomDemoSound(private val flow: RoomFlow = RoomFlow(RoomDemo.RATE, 2)) {
     private val frame = DoubleArray(2)
     private var at = 0L
 
