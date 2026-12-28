@@ -10,7 +10,7 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
   set(CMAKE_BUILD_TYPE Release)
 endif()
 
-find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Qml Quick QuickControls2 Multimedia Sql Svg Concurrent Test)
+find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Network Qml Quick QuickControls2 Multimedia Sql Svg Concurrent Test)
 qt_standard_project_setup(REQUIRES 6.8)
 
 # FFmpeg: FFMPEG_ROOT içinde include ve lib (BtbN'in paylaşımlı LGPL derlemesi ya da sistemdeki).
@@ -33,24 +33,25 @@ else()
   target_compile_options(core PUBLIC -Wall -Wextra)
 endif()
 
-qt_add_executable(Muzik src/main.cpp src/App.h src/App.cpp src/Models.h src/Models.cpp src/Wave.h src/Wave.cpp src/Frame.h src/Frame.cpp src/Check.h src/Check.cpp)
-set_target_properties(Muzik PROPERTIES WIN32_EXECUTABLE ON)
+qt_add_executable(Muzik src/main.cpp src/App.h src/App.cpp src/Models.h src/Models.cpp src/Wave.h src/Wave.cpp src/Icons.h src/Icons.cpp src/Frame.h src/Frame.cpp src/Check.h src/Check.cpp)
+set_target_properties(Muzik PROPERTIES WIN32_EXECUTABLE ON RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
 if(WIN32)
   target_sources(Muzik PRIVATE kurulum/muzik.rc)
   target_link_libraries(Muzik PRIVATE dwmapi user32)
 endif()
 target_compile_definitions(Muzik PRIVATE MUZIK_VERSION="${MUZIK_VERSION}")
+set_source_files_properties(src/simgeler.txt PROPERTIES QT_RESOURCE_ALIAS simgeler.txt)
 set(FONTS ../app/src/main/res/font/outfit_regular.ttf ../app/src/main/res/font/outfit_semibold.ttf ../app/src/main/res/font/outfit_bold.ttf ../app/src/main/res/font/outfit_extrabold.ttf)
 foreach(font ${FONTS})
   get_filename_component(name ${font} NAME)
   set_source_files_properties(${font} PROPERTIES QT_RESOURCE_ALIAS yazi/${name})
 endforeach()
-qt_add_qml_module(Muzik URI Muzik VERSION 1.0
-  QML_FILES qml/Main.qml qml/Theme.qml qml/Icon.qml qml/IconButton.qml qml/PlayButton.qml qml/PillButton.qml qml/Tab.qml qml/SearchField.qml qml/Slide.qml qml/Tip.qml
-    qml/Spine.qml qml/SongSide.qml qml/LyricsView.qml qml/LibrarySide.qml qml/SongTable.qml qml/GroupGrid.qml qml/QueueList.qml qml/FoldersPage.qml qml/Cover.qml qml/Menu2.qml qml/MenuRow.qml qml/SelectionBar.qml qml/CaptionButtons.qml qml/Toast.qml
-  RESOURCES ${FONTS})
 set_source_files_properties(qml/Theme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
-target_link_libraries(Muzik PRIVATE core Qt6::Quick Qt6::Qml Qt6::QuickControls2 Qt6::Svg)
+qt_add_qml_module(Muzik URI Muzik VERSION 1.0
+  QML_FILES qml/Main.qml qml/Theme.qml qml/Icon.qml qml/IconButton.qml qml/PlayButton.qml qml/PillButton.qml qml/Tab.qml qml/FindField.qml qml/Slide.qml qml/Tip.qml
+    qml/Spine.qml qml/SongSide.qml qml/LyricsView.qml qml/LibrarySide.qml qml/SongTable.qml qml/GroupGrid.qml qml/QueueList.qml qml/FoldersPage.qml qml/Cover.qml qml/Menu2.qml qml/MenuRow.qml qml/SelectionBar.qml qml/CaptionButtons.qml qml/Toast.qml
+  RESOURCES ${FONTS} src/simgeler.txt)
+target_link_libraries(Muzik PRIVATE core Qt6::Network Qt6::Quick Qt6::Qml Qt6::QuickControls2 Qt6::Svg)
 
 enable_testing()
 qt_add_executable(denemeler tests/tests.cpp)

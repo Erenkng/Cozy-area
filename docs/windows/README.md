@@ -12,10 +12,26 @@ Eren'in seçimi, 28.12.2026: beş tıklanabilir tasarımın içinden **Omurga** 
 
 ## Kararlar
 
-- Bütün özellikler gelir; gelemeyen dokuzu `ozellikler.md` içinde (titreşim, NFC, menteşe gibi).
-- Eski Windows uygulaması (0.31-0.34) 27.12.2026'da kaldırılmıştı. Görünüşü geri gelmez; ses motoru, klasör tarama, anahtar kasası, indirme ve kurulum kodu `git show 374970a^:desktop/...` ile alınıp güncellenir.
-- Telefonla ortak kod kopyalanmaz, aynı dosyadan derlenir.
+- **C++ ile yazılır** (Eren'in kararı, 28.12.2026). Kod `windows/` içinde, telefon uygulamasından ayrı derlenir; Gradle'a girmez.
+- Araçlar: **Qt 6** (pencere, çizim, SQLite, ses çıkışı; LGPL, paylaşımlı kitaplık) ve **FFmpeg** (ses dosyasını açma, etiket ve kapak; LGPL derlemesi). Arayüzün düzeni Qt'nin QML dosyalarında, geri kalan her şey C++.
+- Telefonun kuralları C++'ta yeniden yazılır ve aynı denemelerden geçer (`windows/tests`): sıra, karıştırma, adlar, sözler.
+- Bütün özellikler gelir; gelemeyen dokuzu `ozellikler.md` içinde (titreşim, NFC, menteşe gibi). `tasima.md` Kotlin varsayımıyla yazıldı; paketlerin işi ve en zor beş yer hâlâ geçerli.
 - `CLAUDE.md` kuralları burada da geçerli: yerel çalma ağa bağlı değildir, müzik dosyası kendiliğinden silinmez, anahtar kaydedilmez, Google hesabı ve reklam yoktur.
+- Sürümü `windows/SURUM`; ön sürüm olarak `windows-x.y.z` etiketiyle yayınlanır, telefonun güncellemesi görmez.
+
+## Kod
+
+| Dosya | İşi |
+|---|---|
+| `Media` | FFmpeg: etiket, kapak, biçim, örnek açma |
+| `Engine` | Halka, boşluksuz geçiş, erime, ses kartı kendi iş parçacığında |
+| `Library` | SQLite ve tarama; kaybolan dosyanın kaydı silinmez |
+| `Queue`, `Lyrics`, `Text`, `Peaks`, `Tone` | Sıra kuralları, sözler, ad ve arama, dalga, kapaktan renk |
+| `App`, `Models` | Arayüzün gördüğü her şey |
+| `Frame` | Kendi başlık çubuğu; yerleştirme, boyutlama ve gölge Windows'unki |
+| `Check` | `--kontrol klasör`: kurulu uygulamanın kendini denemesi |
+
+Burada (Linux) derlemek: Qt 6.8+ ve FFmpeg ile `cmake -S windows -B yapi`, sonra `cmake --build yapi`. Windows'ta kurulum dosyasını `.github/workflows/windows.yml` yapar ve dener.
 
 ## Sıra
 
@@ -25,8 +41,3 @@ Eren'in seçimi, 28.12.2026: beş tıklanabilir tasarımın içinden **Omurga** 
 4. Çevrimiçi çalma, indirme, sözlerin çevirisi.
 5. DJ, müzik haritası, plak, kapak tasarlama, liste getirme.
 6. Birlikte dinle ve paylaşma; telefon uygulamasına da ev ağı bağlantısı gerekir.
-
-## Eren'in onayını bekleyen
-
-- `CLAUDE.md` tek Gradle modülü der; bilgisayar için ikinci modül (`:desktop`).
-- Kütüphane ve araçlar: Compose Desktop (pencere), gömülü SQLite (kitaplık), kotlinx-coroutines-swing, JNA (Windows'un başlık çubuğu, medya tuşları, anahtar kasası), ffmpeg (ses açma). Hepsi eski uygulamada kullanılmıştı.

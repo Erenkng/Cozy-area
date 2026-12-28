@@ -956,4 +956,4 @@ Eren üç örneği harmanlattı: Apple Music'in iki yarıya yayılan oynatıcıs
 
 ## Bilgisayar uygulaması
 
-Yenisi planlanıyor: 28.12.2026’da Eren beş tasarımdan **Omurga**’yı seçti, `docs/windows/README.md`. Eskisi (Compose Desktop) ve telefondaki eşleşme 27.12.2026’da Eren’in isteğiyle kaldırıldı. Kodu git geçmişindedir (`desktop/`, `link/`); son yayını 0.34.0.
+Yenisi `windows/` içinde, C++ ve Qt ile yazılıyor: 28.12.2026’da Eren beş tasarımdan **Omurga**’yı seçti, `docs/windows/README.md`. Eskisi (Compose Desktop) ve telefondaki eşleşme 27.12.2026’da Eren’in isteğiyle kaldırıldı. Kodu git geçmişindedir (`desktop/`, `link/`); son yayını 0.34.0.
