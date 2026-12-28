@@ -538,3 +538,16 @@ Telefonda bak:
 1. Kulaklıkla Oda taklidi’nde banyo, konser salonu ve kubbeyi sırayla dinle; takılma var mı?
 2. Küçük odada köşeye git, bas artmalı.
 3. Mini oynatıcıdaki dalgaya dokun; üç odan efektlerin altında durmalı.
+
+## 0.49.0: büyük ekranın beş düzeni (28.12.2026)
+
+- **Geçti (birim test):** açılış eli izler, durur, geri gelir, hedefi geçmez; kaba menteşede saat oynatır; şerit tam sayfa kayar; saatin eki okunuşuna uyar; dalga dosyadan bir kez hesaplanır, uydurulmaz.
+- **Geçti (ekran görüntüsü):** beş düzen; açık katlanabilir (724 x 784), masada yarı katlı, yatay ve dik tablet; mini oynatıcıdan ve tam oynatıcıdan açılışın kareleri; seçim ekranı ve Yenilikler.
+- **Denenemedi:** gerçek katlanabilir telefon ve tablet; menteşe açısının Honor Magic V6'da uygulamalara verilip verilmediği; akıcılık.
+
+Katlanabilirde bak:
+
+1. Şarkı çalarken telefonu yavaşça aç, yarıda dur, geri kapat. Ekran eli izliyor mu?
+2. Oynatıcı tam açıkken aç; kapak yerini kaybetmeden büyümeli.
+3. Yarı katlayıp masaya koy: üstte sözler, altta iri düğmeler.
+4. Ayarlar, Görünüm, Büyük ekran düzeni'nden beşini de dene.
