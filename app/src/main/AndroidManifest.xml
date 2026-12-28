@@ -33,6 +33,9 @@
     <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
 
     <uses-feature
+        android:name="android.software.live_wallpaper"
+        android:required="false" />
+    <uses-feature
         android:name="android.hardware.nfc"
         android:required="false" />
     <uses-feature
@@ -102,6 +105,27 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
+
+        <!-- Sistemin duvar kâğıdı sayfasındaki "Ayarlar" düğmesi. -->
+        <activity-alias
+            android:name=".WallpaperSettings"
+            android:exported="true"
+            android:label="@string/wall_title"
+            android:targetActivity=".MainActivity" />
+
+        <!-- Canlı duvar kâğıdı; yalnız sistem bağlanabilir. -->
+        <service
+            android:name=".ui.wallpaper.WallService"
+            android:exported="true"
+            android:label="@string/wall_name"
+            android:permission="android.permission.BIND_WALLPAPER">
+            <intent-filter>
+                <action android:name="android.service.wallpaper.WallpaperService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.wallpaper"
+                android:resource="@xml/wallpaper" />
+        </service>
 
         <!-- Dışa açık olmalı: bildirim, kilit ekranı, kulaklık ve saat buradan bağlanır. Dışarıdan
              yalnız telefondaki müzik dosyaları çaldırılabilir (PlaybackService.onAddMediaItems). -->

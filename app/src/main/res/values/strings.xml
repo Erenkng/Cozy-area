@@ -544,6 +544,43 @@
     <string name="ready_line_force">Çizginin gücü</string>
     <string name="ready_speck_force">Parçacığın gücü</string>
     <string name="ready_hue">Renk tonu</string>
+    <string name="news_wall">Duvar kâğıdın şarkıyla aksın.</string>
+    <string name="news_wall_text">Telefonunun arka planı çalan şarkının renklerinde akar, vuruşla kıpırdar. Ayarlar, Görünüm, Canlı duvar kâğıdı’ndan seç.</string>
+    <string-array name="news_wall_points">
+        <item>Beş görünüm|Sıvı, İpek, Kuzey ışığı, Nabız ve şarkının kapağıyla dönen Plak.</item>
+        <item>Şarkıyla değişir|Yeni şarkının renkleri bütün ekrana yayılır.</item>
+        <item>Pili düşünür|Yalnız ekrana bakarken çizilir, müzik durunca o da durur.</item>
+    </string-array>
+    <string name="news_room">Banyoda dinler gibi.</string>
+    <string name="news_room_text">Ya da kulüpte, kubbe altında, stadyumda. Ses ve hız sayfasında Oda taklidi’ni aç.</string>
+    <string-array name="news_room_points">
+        <item>Dokuz yer|Yankı, odanın gerçek boyutlarından hesaplanır.</item>
+        <item>İçinde gez|Kendini planda sürükle; öne, arkaya, köşeye geçtikçe ses değişir.</item>
+        <item>Efektlerle birleşir|Plak sesini kubbe altında dene.</item>
+    </string-array>
+    <string name="news_room_listen">Sesli dinle</string>
+    <string name="news_room_plain">Olduğu gibi</string>
+    <string name="news_hearing">Müzik kulağına göre.</string>
+    <string name="news_hearing_text">Kulaklığını tak, 5–6 dakikada hangi sesleri geç duyduğunu ölç. Ses ve hız sayfasında Kulak testi.</string>
+    <string-array name="news_hearing_points">
+        <item>Bilimsel yöntem|Kliniklerdeki işitme testinin adımları ve işitme cihazlarının formülü.</item>
+        <item>İki kulak ayrı|Yalnız geç duyduğun sesler, yalnız o kulakta açılır.</item>
+        <item>Sende kalır|Sonuç telefonundan çıkmaz. Doktor testi yerine geçmez.</item>
+    </string-array>
+    <string name="news_covers">Bir de başkasından dinle.</string>
+    <string name="news_covers_text">Sevdiğin şarkının öteki yorumları tek dokunuşta: akustik, canlı, enstrümantal.</string>
+    <string-array name="news_covers_points">
+        <item>Üç noktadan|Şarkının menüsünde Cover’larını bul.</item>
+        <item>Karıştırmaz|Sözleri karşılaştırır, aynı adlı başka şarkıları eler.</item>
+        <item>Türüne göre|Yalnız akustikleri ya da canlıları göster, hepsini sırayla çal.</item>
+    </string-array>
+    <string name="news_jam">Sıra artık ikinizin.</string>
+    <string name="news_jam_text">Birlikte dinle yenilendi. Arkadaşın da şarkı ekler, kimin eklediği yanında yazar. İki telefonda da yeni sürüm olsun.</string>
+    <string-array name="news_jam_points">
+        <item>Ortak sıra|İkiniz de eklersiniz; şarkı senin kitaplığında ya da katalogda bulunur.</item>
+        <item>Tepkiler|Kalp, ateş, alkış iki ekranda birden uçuşur.</item>
+        <item>İzin sende|Arkadaşının çalma düğmelerini istersen kapatırsın.</item>
+    </string-array>
     <string name="news_spotify">Spotify listelerin artık burada.</string>
     <string name="news_spotify_text">Spotify Premium’un varsa hesabını bağla; beğendiklerin ve bütün listelerin tek seferde gelsin.</string>
     <string-array name="news_spotify_points">
@@ -825,6 +862,25 @@
     <string name="covers_maybe_note">Adları aynı ama sözlerini bulup karşılaştıramadım. İçlerinde başka şarkı olabilir.</string>
     <string name="covers_likely_note">Sözlerini bulamadım ama bu adda başka şarkı az. Çoğu aynı şarkıdır.</string>
     <string name="covers_youtube">YouTube’da cover ara</string>
+    <string name="wall_title">Canlı duvar kâğıdı</string>
+    <string name="wall_name">Müzik: canlı duvar kâğıdı</string>
+    <string name="wall_about">Telefonunun arka planı çalan şarkının renklerinde aksın</string>
+    <string name="wall_liquid">Sıvı</string>
+    <string name="wall_silk">İpek</string>
+    <string name="wall_aurora">Kuzey ışığı</string>
+    <string name="wall_pulse">Nabız</string>
+    <string name="wall_record">Plak</string>
+    <string name="wall_set">Duvar kâğıdı yap</string>
+    <string name="wall_again">Yerini değiştir</string>
+    <string name="wall_how">Telefonun kendi sayfası açılır, orada ana ekranı ya da kilit ekranını seçersin.</string>
+    <string name="wall_is_set">Duvar kâğıdın şu an bu. Buradaki değişiklikler hemen ekranına yansır.</string>
+    <string name="wall_missing">Bu telefonda canlı duvar kâğıdı seçme sayfası açılamadı.</string>
+    <string name="wall_shade">Koyuluk</string>
+    <string name="wall_always">Müzik dururken de aksın</string>
+    <string name="wall_always_note">Kapalıyken müzik durunca duvar kâğıdı da durur, pil harcamaz.</string>
+    <string name="wall_tap">Çift dokununca çal ya da durdur</string>
+    <string name="wall_tap_note">Ana ekranda boş bir yere. Telefonun çift dokunuşla ekranı kapatıyorsa ikisi birden olur.</string>
+    <string name="wall_battery">Yalnız ekranını görürken çizilir. Pil tasarrufu açıkken durur.</string>
     <string name="room_title">Oda taklidi</string>
     <string name="room_item">Şarkı banyoda, arabada ya da stadyumda çalsın</string>
     <string name="room_now">Şu an: %1$s</string>

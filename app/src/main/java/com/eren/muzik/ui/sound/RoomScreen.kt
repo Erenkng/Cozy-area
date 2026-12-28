@@ -163,7 +163,7 @@ private fun RoomStage(tuning: RoomTuning, playing: Boolean, onChange: (RoomTunin
         ) {
             val room = roomArea(tuning.place, size, 14.dp.toPx())
             roomPlan(tuning.place, room)
-            sound(room, spot.value, wave.value, tuning)
+            roomSound(room, spot.value, wave.value, tuning)
         }
         if (tuning.place == RoomPlace.OFF) Text(
             stringResource(R.string.room_pick), Modifier.align(Alignment.Center).padding(40.dp), Color.White, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center,
@@ -183,7 +183,7 @@ private fun rememberWave(): State<Float> = rememberInfiniteTransition(label = "s
 /** Hoparlörlerin durduğu şerit; buraya girilmez. */
 private const val FRONT = 0.16f
 
-private fun DrawScope.sound(room: Rect, me: Offset, wave: Float, tuning: RoomTuning) {
+internal fun DrawScope.roomSound(room: Rect, me: Offset, wave: Float, tuning: RoomTuning) {
     if (tuning.place == RoomPlace.OFF) return
     val ear = Offset(room.left + room.width * (0.05f + 0.9f * me.x), room.top + room.height * (FRONT + (0.96f - FRONT) * me.y))
     val strength = tuning.amount / 100f

@@ -38,6 +38,7 @@ import com.eren.muzik.ui.chart.CoversScreen
 import com.eren.muzik.ui.sound.HearingScreen
 import com.eren.muzik.ui.sound.RoomScreen
 import com.eren.muzik.ui.sound.SceneSheet
+import com.eren.muzik.ui.wallpaper.WallScreen
 import androidx.compose.animation.scaleIn
 import com.eren.muzik.ui.share.TogetherScreen
 import com.eren.muzik.ui.share.TogetherPill
@@ -580,6 +581,7 @@ fun AppScreen(
             QuickAsk.SHUFFLE -> home.shuffleAll()
             QuickAsk.SEARCH -> { stacks[Tab.SEARCH] = emptyList(); tab = Tab.SEARCH }
             QuickAsk.TOGETHER -> open(Page.Together)
+            QuickAsk.WALL -> open(Page.Wall)
         }
     }
     LaunchedEffect(sharedText) {
@@ -828,6 +830,7 @@ fun AppScreen(
                                             Page.Sound -> SoundScreen(::goBack, onBass = { open(Page.Bass) }, onRoom = { open(Page.Room) }, onHearing = { open(Page.Hearing) })
                                             Page.Room -> RoomScreen(::goBack)
                                             Page.Hearing -> HearingScreen(::goBack)
+                                            Page.Wall -> WallScreen(::goBack)
                                             is Page.Covers -> CoversScreen(
                                                 page.title, page.artist, youTube, ::goBack,
                                                 onPlay = { list, video -> youTube.play(list, video, null) }, onShuffle = { list -> youTube.shuffle(list, null) },
@@ -879,6 +882,7 @@ fun AppScreen(
                                                 onTwins = { open(Page.Twins) },
                                                 onAlbums = { open(Page.Albums) },
                                                 onSources = { open(Page.Sources) },
+                                                onWall = { open(Page.Wall) },
                                                 care = care,
                                                 onBack = ::goBack,
                                             )

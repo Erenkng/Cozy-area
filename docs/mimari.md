@@ -607,6 +607,18 @@ Eren yirmi seçenekten on ikisini seçti (1, 2, 3, 4, 5, 7, 12, 13, 15, 16, 17, 
 - **Sayfalar sekme başına tutulur** (`PageStacks`); aynı sekmeye yeniden basmak yığını boşaltır.
 - **Sayfa geçişi:** yeni sayfa kurulduktan iki kare sonra kayar; kayan sayfa `CompositingStrategy.Offscreen` ile tek resimdir, alttaki sayfanın bulanıklığı bir kez alınan küçük resimdir. Sayfa renkleri (`rememberListColors`) saklanır ve ilk gelişte akmadan yerine oturur. `rememberCoverShade` ve gezinmenin rengi çizerken okunur; şarkı değişince ekran yeniden kurulmaz.
 
+## 0.47.0: canlı duvar kâğıdı (28.12.2026)
+
+`ui/wallpaper`: `WallService` (sistemin bağlandığı servis), `WallScene` (anın durumu, Android'siz), `WallPainter` (çizim), `WallShaders`, `WallFeed` (şarkının renkleri ve kapağı), `WallScreen` (ayar sayfası; önizleme aynı `WallPainter` ile çizilir).
+
+- **Pil:** yalnız görünürken çizilir, en çok saniyede 30 kare. Müzik durunca akış 2 saniyede yavaşlayıp biter ve yeni kare istenmez (`WallScene.still`). Pil tasarrufunda, telefonun kendi pil modunda ve animasyonlar kapalıyken akmaz; en güçlü tasarrufta simsiyahtır. Görsel efektler hafifse yarı boyda çizilip büyütülür. Vuruş ölçer (`BeatMeter.use`) yalnız görünürken ve çalarken açıktır.
+- Çizim kendi iş parçacığındadır. Yüzey kapanırken süren çizimin bitmesi beklenir.
+- Renkler telefondaki kapaktan okunur, ağa çıkılmaz. "Sıvı" sözlerin zemininin aynısıdır (`LIQUID_GROUND`).
+- **Sisteme şarkının renkleri verilmez** (`onComputeColors` sabit): verilseydi her şarkıda bütün telefonun teması değişir, açık uygulamalar yeniden kurulurdu.
+- Çift dokunuşla çalma kapalı gelir: Samsung'da çift dokunuş ekranı kapatabilir. Düğme karşılığı bildirimde ve widget'tadır.
+- Sistemin duvar kâğıdı sayfasındaki "Ayarlar", `.WallpaperSettings` takma adıyla `MainActivity`'yi açar.
+- **Yenilikler** (`NewsLatest`): 0.45-0.47'nin beş yeniliği. Oda taklidinin sesli örneği (`RoomDemo`) telefonda üretilen kısa bir ezgidir, gerçek `RoomFlow`'dan geçer; çalan müzik durur, sayfadan çıkınca ses biter. Kullanıcıya görünen her yeni özellik yayınla birlikte buraya eklenir.
+
 ## 0.46.0: oda taklidi, kulak testi, cover bulma (28.12.2026)
 
 **Oda taklidi** (`RoomSound`, `SpaceProcessor`, `ui/sound/RoomScreen`, çizimler `RoomArt`)
