@@ -17,6 +17,8 @@ class HearingTuningTest {
     /** Sağlıklı kulağın bu telefondaki seviyeleri. */
     private val fine = HearingTest.USUAL.map { it - 80 }
 
+    private val lengths = mutableListOf<Int>()
+
     /** Eşiğe yakın sesi bazen duyan bazen duymayan, [guess] payıyla boşa basan dinleyici. */
     private fun take(left: List<Double>, right: List<Double>, random: Random? = null, guess: Double = 0.0): HearingRun {
         val run = HearingRun()
@@ -30,6 +32,7 @@ class HearingTuningTest {
             asked++
         }
         assertTrue("$asked ses", asked < 260)
+        lengths += asked
         return run
     }
 
@@ -88,6 +91,7 @@ class HearingTuningTest {
         }
         val mean = errors.average()
         val spread = sqrt(errors.sumOf { (it - mean) * (it - mean) } / errors.size)
+        println("UZUNLUK %.0f ses".format(lengths.average()))
         println("OLCUM ortalama %.1f sapma %.1f guvenilir %d/200".format(mean, spread, steady))
         // Klinik testin kendi tekrarında sapma 6 dB'dir (Mahomed 2013).
         assertTrue(abs(mean) < 4 && spread < 6)

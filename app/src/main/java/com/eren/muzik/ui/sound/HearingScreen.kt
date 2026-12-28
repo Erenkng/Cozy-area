@@ -200,14 +200,14 @@ private fun HearingTake(output: Output, onDone: (HearingProfile?) -> Unit) {
             val before = taps
             val began = System.nanoTime()
             var heard = false
-            // Üç kısa ses, 1,2 saniye; cevap ses bittikten 1 saniye sonrasına dek geçerli.
-            val end = late + PULSES * 2 * PULSE_MS + 1_000
+            // Üç kısa ses, 1,2 saniye; cevap ses bittikten 0,8 saniye sonrasına dek geçerli. Süreler saatten okunur.
+            val end = late + PULSES * 2 * PULSE_MS + 800
             var at = 0L
             while (at < end && !heard) {
-                if (at < PULSES * 2 * PULSE_MS && at % (2 * PULSE_MS) == 0L) tone.play(run.hz, run.search.level, run.rightEar)
-                if (at < PULSES * 2 * PULSE_MS && at % (2 * PULSE_MS) == PULSE_MS) tone.hush()
+                val part = at / PULSE_MS
+                if (part < PULSES * 2 && part % 2 == 0L) tone.play(run.hz, run.search.level, run.rightEar) else tone.hush()
                 delay(POLL_MS)
-                at += POLL_MS
+                at = (System.nanoTime() - began) / 1_000_000
                 heard = taps > before && (tappedAt - began) / 1_000_000 > late + QUICKEST_MS
             }
             tone.hush()
@@ -216,7 +216,7 @@ private fun HearingTake(output: Output, onDone: (HearingProfile?) -> Unit) {
             turn = run.turn
             // Çift dokunuş yanlış sayılmasın.
             delay(450)
-            rest(Random.nextLong(600, 2_000))
+            rest(Random.nextLong(500, 1_600))
         }
         onDone(run.profile(output.name.orEmpty(), LocalDate.now().toEpochDay()))
     }
@@ -239,7 +239,7 @@ private fun HearingTake(output: Output, onDone: (HearingProfile?) -> Unit) {
 /** Ses 200 ms açık, 200 ms kapalı, üç kez. */
 private const val PULSES = 3
 private const val PULSE_MS = 200L
-private const val POLL_MS = 20L
+private const val POLL_MS = 10L
 
 /** Bundan hızlı tepki verilemez: önceki sessizliğe aittir. */
 private const val QUICKEST_MS = 120L
