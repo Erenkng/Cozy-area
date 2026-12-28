@@ -12,6 +12,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,6 +21,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -51,6 +54,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -73,7 +77,21 @@ fun RoomScreen(onBack: () -> Unit, viewModel: SoundViewModel = viewModel()) = Pa
     val haptics = rememberHaptics()
     Column(Modifier.padding(horizontal = 16.dp), Arrangement.spacedBy(16.dp)) {
         RoomStage(tuning, playing, viewModel::setRoom, viewModel::togglePlay)
-        Text(stringResource(tuning.place.look.note), Modifier.padding(horizontal = 6.dp), MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+        Column(Modifier.padding(horizontal = 6.dp), Arrangement.spacedBy(2.dp)) {
+            Text(stringResource(tuning.place.look.name), style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(tuning.place.look.note), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+        }
+    }
+    val pages = rememberScrollState()
+    Row(Modifier.fillMaxWidth().horizontalScroll(pages).padding(16.dp, 14.dp), Arrangement.spacedBy(10.dp)) {
+        RoomPlace.entries.filter { it != RoomPlace.OFF }.forEach { place ->
+            RoomCard(place, place == tuning.place, Modifier.width(98.dp)) {
+                haptics.click()
+                viewModel.setRoom(if (place == tuning.place) tuning.copy(place = RoomPlace.OFF) else tuning.copy(place = place))
+            }
+        }
+    }
+    Column(Modifier.padding(horizontal = 16.dp), Arrangement.spacedBy(16.dp)) {
         if (tuning.place != RoomPlace.OFF) {
             // Sürüklemenin düğme karşılığı.
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) {
@@ -88,16 +106,6 @@ fun RoomScreen(onBack: () -> Unit, viewModel: SoundViewModel = viewModel()) = Pa
             }
             PercentSlider(stringResource(R.string.room_amount), tuning.amount, { viewModel.setRoom(tuning.copy(amount = it)) }, Modifier.padding(horizontal = 6.dp))
         }
-        RoomPlace.entries.filter { it != RoomPlace.OFF }.chunked(3).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                row.forEach { place ->
-                    RoomCard(place, place == tuning.place, Modifier.weight(1f)) {
-                        haptics.click()
-                        viewModel.setRoom(if (place == tuning.place) tuning.copy(place = RoomPlace.OFF) else tuning.copy(place = place))
-                    }
-                }
-            }
-        }
         Text(stringResource(R.string.room_about), Modifier.padding(6.dp, 0.dp, 6.dp, 8.dp), MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
     }
 }
@@ -108,8 +116,8 @@ private fun RoomCard(place: RoomPlace, on: Boolean, modifier: Modifier, onClick:
         .then(if (on) Modifier.border(2.dp, Color.White, RoundedCornerShape(22.dp)) else Modifier).toggleable(on, role = Role.Checkbox) { onClick() }.padding(8.dp, 10.dp),
     Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally,
 ) {
-    Canvas(Modifier.fillMaxWidth().height(92.dp)) { roomPlan(place, roomArea(place, size, 2.dp.toPx())) }
-    Text(stringResource(place.look.name), style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center, maxLines = 1)
+    Canvas(Modifier.fillMaxWidth().height(82.dp)) { roomPlan(place, roomArea(place, size, 2.dp.toPx())) }
+    Text(stringResource(place.look.name), style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
 }
 
 /** Odanın kuşbakışı planı: üstte iki hoparlör, içinde sen. Halkalar hoparlörden yayılır, çizgiler duvardan dönüp sana gelir. */
@@ -124,7 +132,7 @@ private fun RoomStage(tuning: RoomTuning, playing: Boolean, onChange: (RoomTunin
     val spot = animateOffsetAsState(held ?: Offset(tuning.x, tuning.y), if (held != null) Motion.fastSpatial() else Motion.defaultSpatial(), label = "yerin")
     val wave = if (playing && tuning.on) rememberWave() else remember { mutableFloatStateOf(0.35f) }
     Box(
-        Modifier.fillMaxWidth().height(380.dp).clip(RoundedCornerShape(32.dp))
+        Modifier.fillMaxWidth().height(330.dp).clip(RoundedCornerShape(32.dp))
             .background(Brush.verticalGradient(listOf(look.deep, Color(0xFF0D0D10)))),
     ) {
        
@@ -132,7 +140,7 @@ private fun RoomStage(tuning: RoomTuning, playing: Boolean, onChange: (RoomTunin
             Modifier.fillMaxSize().semantics { contentDescription = label }
                 .pointerInput(tuning.place) {
                     if (tuning.place == RoomPlace.OFF) return@pointerInput
-                    val room = roomArea(tuning.place, size.toSize(), 26.dp.toPx())
+                    val room = roomArea(tuning.place, size.toSize(), 14.dp.toPx())
                     fun place(at: Offset) = Offset(((at.x - room.left) / room.width).coerceIn(0f, 1f), ((at.y - room.top) / room.height - FRONT).div(1 - FRONT).coerceIn(0f, 1f))
                     detectDragGestures(
                         onDragStart = { held = place(it); haptics.tick() },
@@ -146,21 +154,20 @@ private fun RoomStage(tuning: RoomTuning, playing: Boolean, onChange: (RoomTunin
                 }
                 .pointerInput(tuning.place) {
                     if (tuning.place == RoomPlace.OFF) return@pointerInput
-                    val room = roomArea(tuning.place, size.toSize(), 26.dp.toPx())
+                    val room = roomArea(tuning.place, size.toSize(), 14.dp.toPx())
                     detectTapGestures {
                         haptics.click()
                         change(latest.copy(x = ((it.x - room.left) / room.width).coerceIn(0f, 1f), y = ((it.y - room.top) / room.height - FRONT).div(1 - FRONT).coerceIn(0f, 1f)))
                     }
                 },
         ) {
-            val room = roomArea(tuning.place, size, 26.dp.toPx())
+            val room = roomArea(tuning.place, size, 14.dp.toPx())
             roomPlan(tuning.place, room)
             sound(room, spot.value, wave.value, tuning)
         }
         if (tuning.place == RoomPlace.OFF) Text(
             stringResource(R.string.room_pick), Modifier.align(Alignment.Center).padding(40.dp), Color.White, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center,
         ) else {
-            Text(stringResource(look.name), Modifier.align(Alignment.TopStart).padding(18.dp, 14.dp), Color.White, style = MaterialTheme.typography.titleMedium)
             IconAction(R.drawable.ic_close, stringResource(R.string.room_close), { haptics.click(); onChange(tuning.copy(place = RoomPlace.OFF)) }, Modifier.align(Alignment.TopEnd).padding(8.dp).background(Color.Black.copy(alpha = 0.32f), CircleShape), tint = Color.White)
         }
         IconAction(
