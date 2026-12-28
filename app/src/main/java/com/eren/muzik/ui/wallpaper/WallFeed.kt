@@ -9,7 +9,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
@@ -23,7 +25,11 @@ object WallFeed {
 
     /** Çalan ya da en son çalan şarkı. Yalnız telefondaki kapağa bakar, ağa çıkmaz. */
     @OptIn(ExperimentalCoroutinesApi::class)
-    fun songs(container: AppContainer): Flow<WallSong> = container.playbackQueue.state.map { it.current?.songId }.distinctUntilChanged()
+    fun songs(container: AppContainer): Flow<WallSong> = flow {
+        // Telefon yeni açıldıysa sıra daha diskten okunmamıştır.
+        container.playbackQueue.restore()
+        emitAll(container.playbackQueue.state)
+    }.map { it.current?.songId }.distinctUntilChanged()
         .flatMapLatest { id -> if (id == null) flowOf(null) else container.libraryRepo.song(id) }
         .map { song -> song?.let { it.coverKey to it.coverColor } }.distinctUntilChanged()
         .map { cover ->

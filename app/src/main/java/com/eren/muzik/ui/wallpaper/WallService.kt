@@ -3,6 +3,7 @@ package com.eren.muzik.ui.wallpaper
 import android.animation.ValueAnimator
 import android.app.WallpaperColors
 import android.app.WallpaperManager
+import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.os.Bundle
@@ -15,6 +16,7 @@ import android.view.SurfaceHolder
 import com.eren.muzik.MuzikApp
 import com.eren.muzik.ui.motion.Effects
 import com.eren.muzik.ui.motion.EffectsLevel
+import com.eren.muzik.widget.WidgetButtons
 import com.eren.muzik.settings.EffectsMode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -154,7 +156,10 @@ class WallService : WallpaperService() {
             if (action == WallpaperManager.COMMAND_TAP && !isPreview) on {
                 val tuning = tuning ?: return@on
                 if (moves()) scene.touch(x.toFloat(), y.toFloat())
-                if (tuning.tapPlays && taps.hit(x.toFloat(), y.toFloat(), SystemClock.elapsedRealtime(), width * 0.12f)) scope.launch { container.playerConnection.togglePlay() }
+                if (tuning.tapPlays && taps.hit(x.toFloat(), y.toFloat(), SystemClock.elapsedRealtime(), width * 0.12f)) {
+                    // Widget'ın düğmesiyle aynı yol: servis kapalıysa açılır, bağlantı arkada kalmaz.
+                    sendBroadcast(Intent(this@WallService, WidgetButtons::class.java).setAction(WidgetButtons.TOGGLE))
+                }
                 wake()
             }
             return null

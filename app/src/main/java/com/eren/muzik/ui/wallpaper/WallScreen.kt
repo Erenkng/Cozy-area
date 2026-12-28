@@ -51,6 +51,7 @@ import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -133,7 +134,11 @@ fun WallScreen(onBack: () -> Unit, viewModel: WallViewModel = viewModel()) = Pag
     val view = rememberWallView(song, playing, tuning.always, percent, viewModel)
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Phone(view, tuning, song.cover)
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).selectableGroup().padding(horizontal = 16.dp), Arrangement.spacedBy(10.dp)) {
+        // Seçili görünüm sayfa açılınca görünürde olsun.
+        val row = rememberScrollState()
+        val step = with(LocalDensity.current) { 98.dp.roundToPx() }
+        LaunchedEffect(Unit) { row.scrollTo((tuning.style.ordinal - 1).coerceAtLeast(0) * step) }
+        Row(Modifier.fillMaxWidth().horizontalScroll(row).selectableGroup().padding(horizontal = 16.dp), Arrangement.spacedBy(10.dp)) {
             WallStyle.entries.forEach { style ->
                 val on = style == tuning.style
                 val shape = RoundedCornerShape(20.dp)
