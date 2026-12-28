@@ -2,10 +2,12 @@ package com.eren.muzik.ui.sound
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -15,6 +17,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,11 +37,15 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.eren.muzik.R
+import com.eren.muzik.player.RoomPlace
+import com.eren.muzik.player.RoomShelf
+import com.eren.muzik.player.RoomTuning
 import com.eren.muzik.player.SceneTuning
 import com.eren.muzik.player.SoundScene
 import com.eren.muzik.ui.components.PercentSlider
@@ -79,37 +86,54 @@ private val SoundScene.note
 
 /** Ses efektleri: dokunulan hemen duyulur, panel açık kalır ki denenebilsin. */
 @Composable
-internal fun SceneSheet(tuning: SceneTuning, onChange: (SceneTuning) -> Unit, onRoom: () -> Unit, onDismiss: () -> Unit) = SongSheet(onDismiss) {
+internal fun SceneSheet(
+    tuning: SceneTuning, onChange: (SceneTuning) -> Unit, room: RoomTuning, shelf: RoomShelf, onChangeRoom: (RoomTuning) -> Unit, onRoom: () -> Unit, onDismiss: () -> Unit,
+) = SongSheet(onDismiss) {
     Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(16.dp, 0.dp, 16.dp, 16.dp), Arrangement.spacedBy(14.dp)) {
         Text(stringResource(R.string.scene_title), Modifier.padding(6.dp, 0.dp), style = MaterialTheme.typography.titleMedium)
-        SceneChoice(tuning, onChange)
-        Column(Modifier.clip(RoundedCornerShape(24.dp))) { Item(stringResource(R.string.room_title), stringResource(R.string.room_item), onRoom) }
+        SceneChoice(tuning, onChange, room, shelf, onChangeRoom, onRoom)
+        Column(Modifier.clip(RoundedCornerShape(24.dp))) {
+            Item(stringResource(R.string.room_title), if (room.place == RoomPlace.OFF) stringResource(R.string.room_item) else stringResource(R.string.room_now, stringResource(room.place.look.name)), onRoom)
+        }
     }
 }
 
-/** Dokuz kare; en çok ikisi birleşir. Altında her birinin ne kadar duyulacağı. */
+/** Dokuz efekt ve seçilen üç oda. En çok iki efekt birleşir, oda da üstüne eklenir. Altında her birinin ne kadar duyulacağı. */
 @Composable
-internal fun SceneChoice(tuning: SceneTuning, onChange: (SceneTuning) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+internal fun SceneChoice(
+    tuning: SceneTuning, onChange: (SceneTuning) -> Unit, room: RoomTuning, shelf: RoomShelf, onChangeRoom: (RoomTuning) -> Unit, /** Oda taklidi sayfası. */ onRooms: () -> Unit,
+) = Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
     val haptics = rememberHaptics()
     SoundScene.entries.chunked(3).forEach { row ->
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             row.forEach { scene ->
-                val on = if (scene == SoundScene.OFF) tuning.scene == SoundScene.OFF else tuning.has(scene)
-                val lit by animateFloatAsState(if (on) 1f else 0f, Motion.defaultEffects(), label = "efekt")
-                Column(
-                    Modifier.weight(1f).clip(RoundedCornerShape(22.dp)).drawBehind { drawRect(lerp(Color.White.copy(alpha = 0.10f), Color.White, lit)) }
-                        .toggleable(on, role = Role.Checkbox) { haptics.click(); onChange(tuning.tap(scene)) }.height(108.dp).padding(6.dp, 10.dp),
-                    Arrangement.spacedBy(8.dp, Alignment.CenterVertically), Alignment.CenterHorizontally,
-                ) {
-                    val ink = lerp(Color.White, BrandInk, lit)
-                    SceneArt(scene, ink, Modifier.size(38.dp))
-                    Text(stringResource(scene.label), color = ink, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center, maxLines = 2)
+                val on = if (scene == SoundScene.OFF) tuning.scene == SoundScene.OFF && room.place == RoomPlace.OFF else tuning.has(scene)
+                Tile(stringResource(scene.label), on, Modifier.weight(1f), {
+                    haptics.click()
+                    onChange(tuning.tap(scene))
+                    // Kapalı, sesin hiç değişmemesi demektir.
+                    if (scene == SoundScene.OFF && room.place != RoomPlace.OFF) onChangeRoom(room.copy(place = RoomPlace.OFF))
+                }) { ink -> SceneArt(scene, ink, Modifier.size(38.dp)) }
+            }
+        }
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        shelf.rooms.forEach { one ->
+            key(one.place) {
+                val on = room.place == one.place
+                Tile(stringResource(one.place.look.name), on, Modifier.weight(1f), { haptics.click(); onChangeRoom(if (on) room.copy(place = RoomPlace.OFF) else one) }) {
+                    Canvas(Modifier.size(38.dp, 42.dp)) { roomPlan(one.place, roomArea(one.place, size, 0f)) }
                 }
             }
+        }
+        if (shelf.rooms.size < RoomShelf.MOST) {
+            Tile(stringResource(R.string.room_shelf_new), null, Modifier.weight(1f), { haptics.click(); onRooms() }) { ink -> Icon(painterResource(R.drawable.ic_add), null, Modifier.size(28.dp), ink) }
+            repeat(RoomShelf.MOST - 1 - shelf.rooms.size) { Spacer(Modifier.weight(1f)) }
         }
     }
     Text(
         when {
+            tuning.scene == SoundScene.OFF && room.place != RoomPlace.OFF -> stringResource(room.place.look.note)
             tuning.scene == SoundScene.OFF -> stringResource(R.string.scene_off_note)
             tuning.second == SoundScene.OFF -> stringResource(tuning.scene.note) + "\n" + stringResource(R.string.scene_add)
             else -> stringResource(R.string.scene_both, stringResource(tuning.scene.label), stringResource(tuning.second.label))
@@ -121,6 +145,24 @@ internal fun SceneChoice(tuning: SceneTuning, onChange: (SceneTuning) -> Unit) =
         if (scene != SoundScene.OFF) key(scene) {
             PercentSlider(stringResource(scene.label), amount, { onChange(tuning.with(scene, it)) }, Modifier.padding(horizontal = 6.dp))
         }
+    }
+    if (room.place != RoomPlace.OFF) key(room.place) {
+        PercentSlider(stringResource(room.place.look.name), room.amount, { onChangeRoom(room.copy(amount = it)) }, Modifier.padding(horizontal = 6.dp))
+    }
+}
+
+/** Seçilince beyaza dönen kare. [on] null ise seçilmez, yalnız dokunulur. */
+@Composable
+private fun Tile(name: String, on: Boolean?, modifier: Modifier, onClick: () -> Unit, art: @Composable (Color) -> Unit) {
+    val lit by animateFloatAsState(if (on == true) 1f else 0f, Motion.defaultEffects(), label = "efekt")
+    Column(
+        modifier.clip(RoundedCornerShape(22.dp)).drawBehind { drawRect(lerp(Color.White.copy(alpha = 0.10f), Color.White, lit)) }
+            .then(if (on == null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier.toggleable(on, role = Role.Checkbox) { onClick() }).height(108.dp).padding(6.dp, 10.dp),
+        Arrangement.spacedBy(8.dp, Alignment.CenterVertically), Alignment.CenterHorizontally,
+    ) {
+        val ink = lerp(Color.White, BrandInk, lit)
+        art(ink)
+        Text(name, color = ink, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center, maxLines = 2)
     }
 }
 

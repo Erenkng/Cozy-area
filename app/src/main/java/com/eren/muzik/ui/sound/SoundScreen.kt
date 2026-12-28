@@ -1,10 +1,27 @@
 package com.eren.muzik.ui.sound
 
+import com.eren.muzik.player.DeviceBook
+import com.eren.muzik.player.SoundDevice
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Switch
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.graphics.graphicsLayer
+import com.eren.muzik.ui.motion.Motion
+import com.eren.muzik.ui.components.IconAction
 import com.eren.muzik.ui.components.PercentSlider
 import com.eren.muzik.ui.settings.Item
 import com.eren.muzik.haptics.BassTuning
 import com.eren.muzik.player.HearingProfile
 import com.eren.muzik.player.RoomPlace
+import com.eren.muzik.player.RoomShelf
 import com.eren.muzik.player.RoomTuning
 import com.eren.muzik.player.SceneTuning
 import com.eren.muzik.mix.MixMode
@@ -93,7 +110,9 @@ class SoundViewModel(app: Application) : AndroidViewModel(app) {
     private var savingRoom: Job? = null
 
     init {
-        viewModelScope.launch { _tuning.value = container.settings.sound.first() }
+        container.deviceSounds.start()
+        // Kulaklık değişince ayar da değişir; parmak gezerken yazılan geri gelip kaydırıcıyı titretmesin.
+        viewModelScope.launch { container.settings.sound.collect { if (saving?.isActive != true) _tuning.value = it } }
         viewModelScope.launch { container.settings.room.collect { if (savingRoom?.isActive != true) _room.value = it } }
     }
 
@@ -139,6 +158,22 @@ class SoundViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    val shelf: StateFlow<RoomShelf> = container.settings.roomShelf.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), RoomShelf())
+    fun toggleShelf(room: RoomTuning) {
+        viewModelScope.launch { container.settings.toggleShelf(room) }
+    }
+
+    val device: StateFlow<SoundDevice?> = container.deviceSounds.device
+    val deviceSounds: StateFlow<Boolean> = container.settings.deviceSounds.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+    val deviceBook: StateFlow<DeviceBook> = container.settings.deviceBook.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DeviceBook())
+    fun setDeviceSounds(on: Boolean) {
+        viewModelScope.launch { container.settings.setDeviceSounds(on) }
+    }
+
+    fun forgetDevice(key: String) {
+        viewModelScope.launch { container.settings.forgetDevice(key) }
+    }
+
     val hearing: StateFlow<HearingProfile> = container.settings.hearing.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HearingProfile())
     val playing: StateFlow<Boolean> = container.playing
     fun togglePlay() = container.playerConnection.togglePlay()
@@ -165,6 +200,7 @@ fun SoundScreen(onBack: () -> Unit, /** Bas titreşiminin ayar sayfası. */ onBa
     val speed by viewModel.speed.collectAsStateWithLifecycle()
     val haptics = rememberHaptics()
     Column(Modifier.padding(horizontal = 16.dp), Arrangement.spacedBy(18.dp)) {
+        DevicePart(viewModel)
         val room by viewModel.room.collectAsStateWithLifecycle()
         val hearing by viewModel.hearing.collectAsStateWithLifecycle()
         Column(Modifier.clip(RoundedCornerShape(24.dp)), Arrangement.spacedBy(2.dp)) {
@@ -173,7 +209,8 @@ fun SoundScreen(onBack: () -> Unit, /** Bas titreşiminin ayar sayfası. */ onBa
         }
         val scene by viewModel.scene.collectAsStateWithLifecycle()
         Text(stringResource(R.string.scene_title), style = MaterialTheme.typography.titleMedium)
-        SceneChoice(scene, viewModel::setScene)
+        val shelf by viewModel.shelf.collectAsStateWithLifecycle()
+        room?.let { SceneChoice(scene, viewModel::setScene, it, shelf, viewModel::setRoom, onRoom) }
         BassPart(viewModel, onBass)
         LevelPart(viewModel)
         MixPart(viewModel)
@@ -224,6 +261,51 @@ private fun BassPart(viewModel: SoundViewModel, onTune: () -> Unit) = Column(ver
         TasteRow(bass, viewModel::setBass)
     }
 }
+
+/** Ses şu an nereden çıkıyor ve hangi aygıtların sesi hatırlanıyor. */
+@Composable
+private fun DevicePart(viewModel: SoundViewModel) {
+    val device = viewModel.device.collectAsStateWithLifecycle().value ?: return
+    val on by viewModel.deviceSounds.collectAsStateWithLifecycle()
+    val book by viewModel.deviceBook.collectAsStateWithLifecycle()
+    var open by rememberSaveable { mutableStateOf(false) }
+    val haptics = rememberHaptics()
+    val quiet = MaterialTheme.colorScheme.onSurfaceVariant
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Color.White.copy(alpha = 0.09f)).padding(18.dp, 16.dp), Arrangement.spacedBy(12.dp)) {
+        Row(Modifier.fillMaxWidth().toggleable(on, role = Role.Switch) { haptics.click(); viewModel.setDeviceSounds(it) }, Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+            Box(Modifier.size(46.dp).background(Color.White, CircleShape), Alignment.Center) { Icon(painterResource(device.icon), null, Modifier.size(24.dp), BrandInk) }
+            Column(Modifier.weight(1f)) {
+                Text(deviceName(device), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(stringResource(if (on) R.string.device_own else R.string.device_shared), color = quiet, style = MaterialTheme.typography.bodySmall)
+            }
+            Switch(on, null)
+        }
+        val others = if (on) book.sounds.filter { it.device.key != book.current } else emptyList()
+        if (others.isNotEmpty()) {
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { open = !open }.heightIn(min = 44.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+                Text(pluralStringResource(R.plurals.device_others, others.size, others.size), style = MaterialTheme.typography.bodyMedium)
+                val turn by animateFloatAsState(if (open) 180f else 0f, Motion.defaultEffects(), label = "ok")
+                Icon(painterResource(R.drawable.ic_collapse), null, Modifier.size(20.dp).graphicsLayer { rotationZ = turn }, quiet)
+            }
+            if (open) others.forEach { one ->
+                Row(Modifier.fillMaxWidth().heightIn(min = 52.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+                    Icon(painterResource(one.device.icon), null, Modifier.size(22.dp), quiet)
+                    Column(Modifier.weight(1f)) {
+                        Text(deviceName(one.device), style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        val has = listOfNotNull(stringResource(R.string.device_eq).takeIf { !one.sound.flat }, stringResource(R.string.hearing_title).takeIf { one.hearing.tested })
+                        Text(has.ifEmpty { listOf(stringResource(R.string.device_plain)) }.joinToString(" · "), color = quiet, style = MaterialTheme.typography.bodySmall)
+                    }
+                    IconAction(R.drawable.ic_trash, stringResource(R.string.device_forget, deviceName(one.device)), { haptics.click(); viewModel.forgetDevice(one.device.key) }, size = 44.dp, iconSize = 20.dp, tint = quiet)
+                }
+            }
+        }
+    }
+}
+
+private val SoundDevice.icon: Int get() = if (kind == SoundDevice.Kind.PHONE || kind == SoundDevice.Kind.OTHER) R.drawable.ic_speaker else R.drawable.ic_headphones
+
+@Composable
+private fun deviceName(device: SoundDevice): String = device.name.ifEmpty { stringResource(if (device.kind == SoundDevice.Kind.PHONE) R.string.device_phone else R.string.device_wired) }
 
 /** Eşit ses: hedef ve ölçümün durumu. */
 @Composable

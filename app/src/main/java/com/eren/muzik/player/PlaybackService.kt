@@ -510,23 +510,11 @@ class PlaybackService : MediaLibraryService() {
         }
 
     /** Kulağa göre düzeltme yalnız kulaklıkta: hoparlörde iki kulak aynı sesi duyar. */
-    private fun watchHearing() = scope.launch {
-        val audio = getSystemService(AudioManager::class.java)
-        val moved = callbackFlow {
-            val callback = object : AudioDeviceCallback() {
-                override fun onAudioDevicesAdded(devices: Array<out AudioDeviceInfo>) { trySend(Unit) }
-                override fun onAudioDevicesRemoved(devices: Array<out AudioDeviceInfo>) { trySend(Unit) }
-            }
-            trySend(Unit)
-            audio.registerAudioDeviceCallback(callback, Handler(mainLooper))
-            awaitClose { audio.unregisterAudioDeviceCallback(callback) }
-        }
-        combine(container.settings.hearing, moved) { profile, _ -> profile }.collectLatest { profile ->
-            // Haber geldiğinde ses yeni aygıta daha geçmemiş olabilir.
-            for (wait in listOf(0L, 900L)) {
-                delay(wait)
-                space.hearing = if (profile.on && outlet(this@PlaybackService) != Outlet.PHONE) profile else HearingProfile()
-            }
+    private fun watchHearing() {
+        container.deviceSounds.start()
+        scope.launch {
+            combine(container.settings.hearing, container.deviceSounds.device) { profile, device -> profile.takeIf { it.on && device != null && device.kind != SoundDevice.Kind.PHONE } ?: HearingProfile() }
+                .collect { space.hearing = it }
         }
     }
 

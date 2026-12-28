@@ -1,5 +1,13 @@
 package com.eren.muzik.ui.sound
 
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.combine
+import java.time.format.DateTimeFormatter
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.platform.LocalLocale
+import androidx.compose.material3.AlertDialog
+import com.eren.muzik.ui.components.IconAction
+import com.eren.muzik.player.DeviceSound
 import android.app.Application
 import android.content.Context
 import android.media.AudioManager
@@ -88,6 +96,24 @@ class HearingViewModel(app: Application) : AndroidViewModel(app) {
     val profile: StateFlow<HearingProfile?> = container.settings.hearing.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
     val playing: StateFlow<Boolean> = container.playing
 
+    /** Sonucu duran aygıtlar; şu anki dışında. */
+    val others: StateFlow<List<DeviceSound>> = combine(container.settings.deviceBook, container.settings.deviceSounds) { book, on -> if (on) book.sounds.filter { it.hearing.tested && it.device.key != book.current } else emptyList() }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    init { container.deviceSounds.start() }
+
+    /** [key] null: bütün aygıtlar. */
+    fun clear(key: String?) {
+        viewModelScope.launch { container.settings.clearHearing(key) }
+    }
+
+    fun clearCurrent() {
+        viewModelScope.launch {
+            val book = container.settings.deviceBook.first()
+            if (book.current == null) container.settings.setHearing(HearingProfile()) else container.settings.clearHearing(book.current)
+        }
+    }
+
     fun set(value: HearingProfile) {
         viewModelScope.launch { container.settings.setHearing(value) }
     }
@@ -115,7 +141,10 @@ fun HearingScreen(onBack: () -> Unit, viewModel: HearingViewModel = viewModel())
         AnimatedContent(step, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "kulak testi") { now ->
             Column(Modifier.fillMaxWidth().padding(20.dp, 12.dp), Arrangement.spacedBy(18.dp), Alignment.CenterHorizontally) {
                 when (now) {
-                    HearingStep.INTRO -> HearingIntro(output, trouble) { viewModel.quiet(); trouble = 0; asked = HearingStep.TEST }
+                    HearingStep.INTRO -> {
+                        HearingIntro(output, trouble) { viewModel.quiet(); trouble = 0; asked = HearingStep.TEST }
+                        SavedResults(viewModel, null) { }
+                    }
                     HearingStep.TEST -> HearingTake(output) { found ->
                         // Kulaklık çıktıysa ya da hiçbir şey duyulmadıysa sonuç yoktur.
                         if (found == null) trouble = R.string.hearing_unplugged
@@ -299,8 +328,43 @@ private fun HearingResult(viewModel: HearingViewModel, profile: HearingProfile, 
     )
     Row {
         TextButton(onAgain) { Text(stringResource(R.string.hearing_again), color = Color.White) }
-        TextButton({ viewModel.set(HearingProfile()); onAgain() }) { Text(stringResource(R.string.hearing_forget), color = Color.White) }
+        TextButton({ viewModel.clearCurrent(); onAgain() }) { Text(stringResource(R.string.hearing_forget), color = Color.White) }
     }
+    SavedResults(viewModel, profile, onAgain)
+}
+
+/** Hatırlanan aygıtların sonuçları: tek tek ya da hepsi birden silinir. [own] şu ankinin sonucu varsa "hepsi" onu da kapsar. */
+@Composable
+private fun SavedResults(viewModel: HearingViewModel, own: HearingProfile?, onAllGone: () -> Unit) {
+    val others by viewModel.others.collectAsStateWithLifecycle()
+    if (others.isEmpty()) return
+    val haptics = rememberHaptics()
+    val locale = LocalLocale.current.platformLocale
+    var asking by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Color.White.copy(alpha = 0.09f)).padding(18.dp, 14.dp, 8.dp, 8.dp), Arrangement.spacedBy(4.dp)) {
+        Text(stringResource(R.string.hearing_saved), Modifier.padding(bottom = 4.dp), style = MaterialTheme.typography.titleMedium)
+        others.forEach { one ->
+            Row(Modifier.fillMaxWidth().heightIn(min = 54.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+                Icon(painterResource(R.drawable.ic_headphones), null, Modifier.size(22.dp), MaterialTheme.colorScheme.onSurfaceVariant)
+                val name = one.device.name.ifEmpty { stringResource(R.string.device_wired) }
+                Column(Modifier.weight(1f)) {
+                    Text(name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (one.hearing.day > 0) Text(
+                        LocalDate.ofEpochDay(one.hearing.day).format(DateTimeFormatter.ofPattern("d MMMM yyyy", locale)), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+                IconAction(R.drawable.ic_trash, stringResource(R.string.hearing_clear_one, name), { haptics.click(); viewModel.clear(one.device.key) }, size = 46.dp, iconSize = 20.dp)
+            }
+        }
+        if (others.size > 1 || own != null) TextButton({ asking = true }) { Text(stringResource(R.string.hearing_clear_all), color = Color.White) }
+    }
+    if (asking) AlertDialog(
+        onDismissRequest = { asking = false },
+        title = { Text(stringResource(R.string.hearing_clear_all)) },
+        text = { Text(stringResource(R.string.hearing_clear_ask)) },
+        confirmButton = { TextButton({ asking = false; haptics.click(); viewModel.clear(null); onAllGone() }) { Text(stringResource(R.string.hearing_clear_yes)) } },
+        dismissButton = { TextButton({ asking = false }) { Text(stringResource(R.string.dismiss)) } },
+    )
 }
 
 /** Sonucun tek cümlesi: önce kulak farkı, sonra tiz ve pes. */

@@ -1,5 +1,15 @@
 package com.eren.muzik.ui.onboarding
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.unit.toSize
+import com.eren.muzik.ui.gesture.rememberHaptics
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -37,6 +47,9 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -74,9 +87,7 @@ import com.eren.muzik.ui.wallpaper.WallScene
 import com.eren.muzik.ui.wallpaper.WallStyle
 import com.eren.muzik.ui.wallpaper.WallTuning
 import com.eren.muzik.ui.wallpaper.label
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.withContext
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -90,9 +101,9 @@ private val SONGS = listOf(
     listOf(0xFF14213D, 0xFF2F5DA8, 0xFF7C5CD6, 0xFFF4A6C8), listOf(0xFF3A0A12, 0xFFB3222E, 0xFFF0663F, 0xFFFFD9A0),
 ).map { colors -> colors.map { it.toInt() } }
 
-/** Telefonun duvar kâğıdı birkaç saniyede bir başka görünüme ve başka şarkının renklerine geçer. */
+/** Duvar kâğıdı birkaç saniyede bir başka görünüme ve başka şarkının renklerine geçer: telefonda ekranın kendisi, genişte küçük bir telefonda. */
 @Composable
-internal fun WallShow() = BoxWithConstraints(Modifier.fillMaxSize(), Alignment.TopCenter) {
+internal fun WallShow(big: Boolean) = BoxWithConstraints(Modifier.fillMaxSize(), Alignment.TopCenter) {
     val painter = remember { WallPainter() }
     val scene = remember { WallScene(SONGS[0]) }
     var frame by remember { mutableFloatStateOf(0f) }
@@ -116,8 +127,20 @@ internal fun WallShow() = BoxWithConstraints(Modifier.fillMaxSize(), Alignment.T
             frame = now.toFloat()
         }
     }
-    val tall = maxHeight * 0.44f
     val style = WallStyle.entries[step % WallStyle.entries.size]
+    if (big) {
+        Canvas(Modifier.fillMaxSize()) {
+            frame
+            drawIntoCanvas { painter.draw(it.nativeCanvas, size.width.toInt(), size.height.toInt(), scene, WallTuning(style, shade = 0), null) }
+        }
+        AnimatedContent(style, Modifier.padding(top = maxHeight * 0.125f), transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "görünüm") { now ->
+            Text(
+                stringResource(now.label), Modifier.background(Color.Black.copy(alpha = 0.28f), CircleShape).padding(20.dp, 9.dp), Color.White, style = MaterialTheme.typography.titleMedium,
+            )
+        }
+        return@BoxWithConstraints
+    }
+    val tall = maxHeight * 0.44f
     Column(Modifier.padding(top = maxHeight * 0.125f), Arrangement.spacedBy(10.dp), Alignment.CenterHorizontally) {
         Box(Modifier.size(tall * 0.47f, tall).border(3.dp, Color(0xFF45454D), RoundedCornerShape(36.dp)).padding(3.dp).clip(RoundedCornerShape(33.dp))) {
             Canvas(Modifier.fillMaxSize()) {
@@ -134,83 +157,112 @@ internal fun WallShow() = BoxWithConstraints(Modifier.fillMaxSize(), Alignment.T
 
 private const val STYLE_MS = 2_600L
 
-/** Sesli denemede çalan yer; sayfadaki plan da onu gösterir. Çalmıyorsa null. */
-private var heardPlace by mutableStateOf<RoomPlace?>(null)
+/** Sesli deneme: ezgi çalarken plan da aynı yeri ve aynı konumu gösterir. */
+internal object RoomPlay {
+    val places = listOf(RoomPlace.BATHROOM, RoomPlace.CLUB, RoomPlace.DOME, RoomPlace.STADIUM, RoomPlace.LIVING, RoomPlace.HALL)
+    var on by mutableStateOf(false)
+    var index by mutableIntStateOf(0)
+    var me by mutableStateOf(Offset(0.5f, 0.5f))
 
-/** Oda oda gezen dinleyici. */
+    /** Parmakla tutuldu: artık kendiliğinden gezmez, yer de kendiliğinden değişmez. */
+    var held by mutableStateOf(false)
+    val place get() = places[index % places.size]
+}
+
+/** Oda oda gezen dinleyici. Ezgi çalarken parmakla gezdirilir. */
 @Composable
-internal fun RoomShow() {
-    val places = remember { listOf(RoomPlace.BATHROOM, RoomPlace.CLUB, RoomPlace.DOME, RoomPlace.STADIUM, RoomPlace.LIVING, RoomPlace.HALL) }
+internal fun RoomShow(big: Boolean) {
     val time = clock(15)
+    val haptics = rememberHaptics()
     BoxWithConstraints(Modifier.fillMaxSize(), Alignment.TopCenter) {
-        Canvas(Modifier.padding(top = maxHeight * 0.125f).fillMaxWidth().size(maxWidth, maxHeight * 0.32f)) {
-            val each = 15f / places.size
-            val heard = heardPlace
-            val at = (time.value / each).toInt().coerceIn(0, places.lastIndex)
-            val part = if (heard == null) time.value / each - at else 0.5f
-            val place = heard ?: places[at]
-            val shown = if (heard == null && Motion.enabled) minOf(ease(part / 0.12f), 1f - ease((part - 0.9f) / 0.1f)) else 1f
+        val touch = if (!RoomPlay.on) Modifier else Modifier.pointerInput(RoomPlay.index) {
+            val room = roomArea(RoomPlay.place, size.toSize(), 4.dp.toPx())
+            fun put(at: Offset) {
+                RoomPlay.held = true
+                RoomPlay.me = Offset(((at.x - room.left) / room.width).coerceIn(0f, 1f), ((at.y - room.top) / room.height - 0.16f).div(0.84f).coerceIn(0f, 1f))
+            }
+            detectDragGestures(onDragStart = { haptics.tick(); put(it) }) { one, _ -> one.consume(); put(one.position) }
+        }
+        Canvas(Modifier.padding(top = maxHeight * 0.125f).size(maxWidth, maxHeight * (if (big) 0.545f else 0.32f)).then(touch)) {
+            val each = 15f / RoomPlay.places.size
+            val on = RoomPlay.on
+            val at = (time.value / each).toInt().coerceIn(0, RoomPlay.places.lastIndex)
+            val part = if (on) 0.5f else time.value / each - at
+            val place = if (on) RoomPlay.place else RoomPlay.places[at]
+            val shown = if (!on && Motion.enabled) minOf(ease(part / 0.12f), 1f - ease((part - 0.9f) / 0.1f)) else 1f
             val full = roomArea(place, size, 4.dp.toPx())
-            val room = Rect(full.center - Offset(full.width, full.height) * (0.5f * (0.92f + 0.08f * shown)), Size(full.width, full.height) * (0.92f + 0.08f * shown))
-            drawCircle(Brush.radialGradient(listOf(place.look.ground.copy(alpha = 0.45f * shown), Color.Transparent), room.center, size.width * 0.62f), size.width * 0.62f, room.center)
+            val small = 0.92f + 0.08f * shown
+            val room = Rect(full.center - Offset(full.width, full.height) * (0.5f * small), Size(full.width, full.height) * small)
+            // Genişte sahne ekranın yarısıdır: ışık kenarında kesilmesin.
+            val glow = size.width * (if (big) 0.9f else 0.48f)
+            drawCircle(Brush.radialGradient(listOf(place.look.ground.copy(alpha = 0.55f * shown), Color.Transparent), room.center, glow), glow, room.center)
             if (shown < 0.02f) return@Canvas
+            val me = if (on) RoomPlay.me else Offset(0.5f + 0.30f * sin(time.value * 2 * PI.toFloat() / 5f), 0.42f + 0.24f * cos(time.value * 2 * PI.toFloat() / 7.5f))
+            drawContext.canvas.saveLayer(Rect(Offset.Zero, size).inflate(size.width), Paint().apply { alpha = shown })
             roomPlan(place, room)
-            val me = Offset(0.5f + 0.30f * sin(time.value * 2 * PI.toFloat() / 5f), 0.5f + 0.24f * cos(time.value * 2 * PI.toFloat() / 7.5f))
-            if (place != RoomPlace.OFF) roomSound(room, me, time.value / 1.5f % 1f, RoomTuning(place, me.x, me.y))
-            if (shown < 1f) drawRect(BrandInk, Offset.Zero, size, alpha = 1f - shown)
+            roomSound(room, me, time.value / 1.5f % 1f, RoomTuning(place, me.x, me.y))
+            drawContext.canvas.restore()
         }
     }
 }
 
-/** "Sesli dinle": kısa bir ezgi sırayla başka yerlerde çalar. Çalan müzik durur; sayfadan çıkınca ses de biter. */
+/** "Sesli dinle": kısa bir ezgi seçilen yerde döner. Çalan müzik durur; sayfadan çıkınca ses de biter. */
 @Composable
 internal fun RoomListen() {
-    var on by remember { mutableStateOf(false) }
     val container = (LocalContext.current.applicationContext as MuzikApp).container
     val owner = LocalLifecycleOwner.current
-    LaunchedEffect(on) {
-        if (!on) return@LaunchedEffect
+    val haptics = rememberHaptics()
+    DisposableEffect(Unit) { onDispose { RoomPlay.on = false } }
+    LaunchedEffect(RoomPlay.on) {
+        if (!RoomPlay.on) return@LaunchedEffect
         if (container.playing.value) container.playerConnection.togglePlay()
-        val demo = RoomDemo()
-        try {
-            owner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                try {
-                    for (place in RoomDemo.PLACES) {
-                        val sound = withContext(Dispatchers.Default) { RoomDemo.render(place) }
-                        heardPlace = place
-                        if (!demo.play(sound)) break
-                        delay(RoomDemo.LENGTH_MS)
-                    }
-                } finally {
-                    heardPlace = null
+        RoomPlay.held = false
+        owner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            val demo = RoomDemo()
+            try {
+                if (!demo.start()) {
+                    RoomPlay.on = false
+                    return@repeatOnLifecycle
                 }
-                on = false
+                val start = System.nanoTime()
+                var turn = 0L
+                while (true) {
+                    val t = (System.nanoTime() - start) / 1e9f
+                    if (!RoomPlay.held) {
+                        // Dokunulmazsa kendi gezer, iki turda bir başka yere geçer.
+                        RoomPlay.me = Offset(0.5f + 0.42f * sin(t * 1.0f), 0.45f + 0.40f * sin(t * 0.63f))
+                        if ((t / 6f).toLong() != turn) {
+                            turn = (t / 6f).toLong()
+                            RoomPlay.index++
+                        }
+                    }
+                    demo.tuning = RoomTuning(RoomPlay.place, RoomPlay.me.x, RoomPlay.me.y, 100)
+                    delay(30)
+                }
+            } finally {
+                demo.release()
             }
-        } finally {
-            demo.release()
         }
     }
-    val place = heardPlace
-    Button(
-        { on = !on }, Modifier.padding(top = 4.dp).heightIn(min = 50.dp), shape = CircleShape,
-        colors = ButtonDefaults.buttonColors(Color(News.ROOM.color).copy(alpha = 0.22f), Color.White),
-    ) {
-        Icon(painterResource(if (on) R.drawable.ic_close else R.drawable.ic_play), null, Modifier.size(20.dp))
-        Text(
-            if (!on) stringResource(R.string.news_room_listen) else if (place == null || place == RoomPlace.OFF) stringResource(R.string.news_room_plain) else stringResource(place.look.name),
-            Modifier.padding(start = 10.dp), style = MaterialTheme.typography.titleSmall,
-        )
+    val colors = ButtonDefaults.buttonColors(Color(News.ROOM.color).copy(alpha = 0.24f), Color.White)
+    Button({ haptics.click(); RoomPlay.on = !RoomPlay.on }, Modifier.heightIn(min = 50.dp), shape = CircleShape, colors = colors) {
+        Icon(painterResource(if (RoomPlay.on) R.drawable.ic_pause else R.drawable.ic_play), stringResource(R.string.news_room_stop).takeIf { RoomPlay.on }, Modifier.size(20.dp))
+        if (!RoomPlay.on) Text(stringResource(R.string.news_room_listen), Modifier.padding(start = 10.dp), style = MaterialTheme.typography.titleSmall)
+    }
+    if (RoomPlay.on) Button({ haptics.click(); RoomPlay.held = true; RoomPlay.index++ }, Modifier.padding(start = 0.dp).heightIn(min = 50.dp), shape = CircleShape, colors = colors) {
+        Text(stringResource(RoomPlay.place.look.name), style = MaterialTheme.typography.titleSmall)
+        Icon(painterResource(R.drawable.ic_forward), stringResource(R.string.news_room_next), Modifier.padding(start = 8.dp).size(18.dp))
     }
 }
 
 /** Baş, sırayla iki kulağa gelen dalgalar ve altta çizilen eğri. */
 @Composable
-internal fun HearingShow() {
+internal fun HearingShow(big: Boolean) {
     val time = clock(8)
     Canvas(Modifier.fillMaxSize()) {
         val inks = listOf(Color(0xFF5AB2FF), Color(0xFFFF7A8A))
-        val middle = Offset(size.width / 2, size.height * 0.225f)
-        val head = 40.dp.toPx()
+        val middle = Offset(size.width / 2, size.height * (if (big) 0.29f else 0.225f))
+        val head = (if (big) 58 else 40).dp.toPx()
         val t = time.value
         val right = t % 4f >= 2f
         val fade = ease((t % 2f) / 0.25f) * (1 - ease((t % 2f - 1.7f) / 0.3f))
@@ -228,7 +280,7 @@ internal fun HearingShow() {
         drawArc(BrandInk, 25f, 130f, false, middle - Offset(head * 0.45f, head * 0.45f), Size(head * 0.9f, head * 0.9f), style = Stroke(4.dp.toPx(), cap = StrokeCap.Round))
         for (one in listOf(-1, 1)) drawCircle(BrandInk, head * 0.085f, middle + Offset(one * head * 0.34f, -head * 0.18f))
         // Ölçülen eğriler yavaşça çizilir.
-        val box = Rect(28.dp.toPx(), size.height * 0.335f, size.width - 28.dp.toPx(), size.height * 0.435f)
+        val box = Rect(28.dp.toPx(), size.height * (if (big) 0.47f else 0.335f), size.width - 28.dp.toPx(), size.height * (if (big) 0.61f else 0.435f))
         drawLine(Color.White.copy(alpha = 0.4f), Offset(box.left, box.top + box.height * 0.2f), Offset(box.right, box.top + box.height * 0.2f), 1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(8.dp.toPx(), 6.dp.toPx())))
         val drawn = if (Motion.enabled) ease(segment(t, 0.3f, 5.6f)) else 1f
         val gone = 1 - segment(t, 7.4f, 8f)
@@ -249,11 +301,11 @@ internal fun HearingShow() {
 
 /** Ortadaki şarkıdan öteki yorumlar açılır; içlerinden aynı adlı başka şarkı soluklaşıp düşer. */
 @Composable
-internal fun CoversShow(covers: List<SongListItem>) = BoxWithConstraints(Modifier.fillMaxSize()) {
+internal fun CoversShow(covers: List<SongListItem>, big: Boolean) = BoxWithConstraints(Modifier.fillMaxSize()) {
     val time = clock(7)
-    val tile = minOf(maxWidth * 0.36f, maxHeight * 0.20f)
+    val tile = minOf(maxWidth * (if (big) 0.44f else 0.36f), maxHeight * (if (big) 0.26f else 0.20f))
     val left = (maxWidth - tile) / 2
-    val top = maxHeight * 0.19f
+    val top = maxHeight * (if (big) 0.26f else 0.19f)
     fun open() = if (!Motion.enabled) 1f else ease(segment(time.value, 0.4f, 1.6f)) * (1 - ease(segment(time.value, 6.3f, 7f)))
     fun wrong() = if (!Motion.enabled) 1f else ease(segment(time.value, 2.8f, 3.6f)) * (1 - ease(segment(time.value, 6.3f, 7f)))
     // Yanlış olan en sağdaki.
@@ -288,12 +340,12 @@ internal fun CoversShow(covers: List<SongListItem>) = BoxWithConstraints(Modifie
 
 /** İki kişi sırayla şarkı ekler; tepkiler yükselir. */
 @Composable
-internal fun JamShow(covers: List<SongListItem>) = BoxWithConstraints(Modifier.fillMaxSize()) {
+internal fun JamShow(covers: List<SongListItem>, big: Boolean) = BoxWithConstraints(Modifier.fillMaxSize()) {
     val time = clock(8)
     val inks = listOf(Color(0xFF6FD6FF), Color(0xFFC9A0FF))
-    val row = minOf(maxHeight * 0.088f, 66.dp)
+    val row = minOf(maxHeight * (if (big) 0.105f else 0.088f), 76.dp)
     val wide = minOf(maxWidth - 56.dp, 380.dp)
-    Column(Modifier.align(Alignment.TopCenter).padding(top = maxHeight * 0.13f).width(wide), Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.align(Alignment.TopCenter).padding(top = maxHeight * (if (big) 0.17f else 0.13f)).width(wide), Arrangement.spacedBy(12.dp)) {
         repeat(4) { i ->
             val side = i % 2
             Row(
@@ -319,12 +371,50 @@ internal fun JamShow(covers: List<SongListItem>) = BoxWithConstraints(Modifier.f
                 val part = ((time.value - 3f - i * 0.42f) / 2.6f)
                 val x = part.coerceIn(0f, 1f)
                 translationX = ((i - 2.5f) * 46 + 14 * sin(x * 7f + i)).dp.toPx()
-                translationY = maxHeight.toPx() * (0.54f - 0.44f * x)
+                translationY = maxHeight.toPx() * ((if (big) 0.70f else 0.54f) - 0.52f * x)
                 alpha = if (part <= 0f || part >= 1f) 0f else sin(x * PI.toFloat())
                 scaleX = 0.8f + 0.5f * x
                 scaleY = scaleX
             },
             style = MaterialTheme.typography.headlineMedium,
         )
+    }
+}
+
+/** Aygıtlar sırayla öne gelir; her birinde ekolayzır eğrisi kendi biçimine akar. */
+@Composable
+internal fun DeviceShow(big: Boolean) {
+    val time = clock(9)
+    val icons = listOf(R.drawable.ic_headphones, R.drawable.ic_speaker, R.drawable.ic_volume).map { painterResource(it) }
+    Canvas(Modifier.fillMaxSize()) {
+        val inks = listOf(Color(0xFF8BE8C4), Color(0xFFFFC36B), Color(0xFF9FB8FF))
+        val curves = listOf(listOf(0.72f, 0.60f, 0.34f, 0.26f, 0.40f, 0.62f, 0.78f, 0.66f), listOf(0.30f, 0.42f, 0.62f, 0.70f, 0.60f, 0.44f, 0.34f, 0.28f), listOf(0.52f, 0.76f, 0.82f, 0.56f, 0.36f, 0.30f, 0.44f, 0.50f))
+        val each = 3f
+        val now = (time.value / each).toInt().coerceIn(0, 2)
+        val next = (now + 1) % 3
+        val go = if (Motion.enabled) ease(segment(time.value - now * each, 2.3f, 3f)) else 0f
+        val turn = now + go
+        val middle = Offset(size.width / 2, size.height * (if (big) 0.29f else 0.22f))
+        val ink = lerp(inks[now], inks[next], go)
+        val disc = (if (big) 62 else 44).dp.toPx()
+        drawCircle(Brush.radialGradient(listOf(ink.copy(alpha = 0.40f), Color.Transparent), middle, disc * 3.6f), disc * 3.6f, middle)
+        // Üç aygıt bir çember üstünde döner; öndeki büyüktür.
+        (0..2).map { i -> i to (i - turn) * 2 * PI.toFloat() / 3 }.sortedBy { cos(it.second) }.forEach { (i, angle) ->
+            val near = 0.5f + 0.5f * cos(angle)
+            val at = middle + Offset(sin(angle) * disc * 2.2f, -disc * 0.35f * (1 - near))
+            val r = disc * (0.56f + 0.44f * near)
+            drawCircle(lerp(Color(0xFF26262C), Color.White, near * near), r, at)
+            translate(at.x - r * 0.5f, at.y - r * 0.5f) { with(icons[i]) { draw(Size(r, r), colorFilter = ColorFilter.tint(lerp(Color.White.copy(alpha = 0.7f), BrandInk, near * near))) } }
+        }
+        val box = Rect(30.dp.toPx(), size.height * (if (big) 0.45f else 0.33f), size.width - 30.dp.toPx(), size.height * (if (big) 0.60f else 0.43f))
+        fun at(i: Int) = Offset(box.left + box.width * i / 7f, box.bottom - box.height * com.eren.muzik.ui.motion.lerp(curves[now][i], curves[next][i], go))
+        val path = Path().apply {
+            moveTo(at(0).x, at(0).y)
+            for (i in 1..7) ((at(i - 1).x + at(i).x) / 2).let { cubicTo(it, at(i - 1).y, it, at(i).y, at(i).x, at(i).y) }
+        }
+        val fill = Path().apply { addPath(path); lineTo(box.right, box.bottom); lineTo(box.left, box.bottom); close() }
+        drawPath(fill, Brush.verticalGradient(listOf(ink.copy(alpha = 0.34f), Color.Transparent), box.top, box.bottom))
+        drawPath(path, ink, style = Stroke(5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+        for (i in 0..7) drawCircle(Color.White, 5.5.dp.toPx(), at(i))
     }
 }

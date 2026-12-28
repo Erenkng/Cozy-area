@@ -544,6 +544,13 @@
     <string name="ready_line_force">Çizginin gücü</string>
     <string name="ready_speck_force">Parçacığın gücü</string>
     <string name="ready_hue">Renk tonu</string>
+    <string name="news_device">Her kulaklığın kendi sesi.</string>
+    <string name="news_device_text">Kulaklığını, arabanı, hoparlörünü birbirinden ayırır. Takınca onun ekolayzırına ve kulak testine kendiliğinden geçer.</string>
+    <string-array name="news_device_points">
+        <item>Kendiliğinden|Aygıt değişince ses de değişir, ayara girmezsin.</item>
+        <item>Kulak testi de ayrı|Her kulaklık başka ses verir; ölçümü ona özel saklanır.</item>
+        <item>Sen yönetirsin|Ses ve hız sayfasında kapat ya da eski bir aygıtı unut.</item>
+    </string-array>
     <string name="news_wall">Duvar kâğıdın şarkıyla aksın.</string>
     <string name="news_wall_text">Telefonunun arka planı çalan şarkının renklerinde akar, vuruşla kıpırdar. Ayarlar, Görünüm, Canlı duvar kâğıdı’ndan seç.</string>
     <string-array name="news_wall_points">
@@ -554,12 +561,15 @@
     <string name="news_room">Banyoda dinler gibi.</string>
     <string name="news_room_text">Ya da kulüpte, kubbe altında, stadyumda. Ses ve hız sayfasında Oda taklidi’ni aç.</string>
     <string-array name="news_room_points">
-        <item>Dokuz yer|Yankı, odanın gerçek boyutlarından hesaplanır.</item>
-        <item>İçinde gez|Kendini planda sürükle; öne, arkaya, köşeye geçtikçe ses değişir.</item>
-        <item>Efektlerle birleşir|Plak sesini kubbe altında dene.</item>
+        <item>Gerçek oda hesabı|Binlerce ses ışını fayansa, halıya, koltuğa çarpar; her biri ölçülmüş değerle yutulur.</item>
+        <item>İçinde gez|Sesli dinle’ye bas, sonra kendini parmağınla gezdir; ses seninle değişir.</item>
+        <item>Üç odan elinin altında|Seçtiklerin ses efektlerinin yanında durur; plağı kubbe altında dene.</item>
     </string-array>
     <string name="news_room_listen">Sesli dinle</string>
-    <string name="news_room_plain">Olduğu gibi</string>
+    <string name="news_room_stop">Sesi durdur</string>
+    <string name="news_room_next">Başka yere geç</string>
+    <string name="news_more">Ayrıntılar</string>
+    <string name="news_less">Kapat</string>
     <string name="news_hearing">Müzik kulağına göre.</string>
     <string name="news_hearing_text">Kulaklığını tak, 5–6 dakikada hangi sesleri geç duyduğunu ölç. Ses ve hız sayfasında Kulak testi.</string>
     <string-array name="news_hearing_points">
@@ -881,6 +891,15 @@
     <string name="wall_tap">Çift dokununca çal ya da durdur</string>
     <string name="wall_tap_note">Ana ekranda boş bir yere. Telefonun çift dokunuşla ekranı kapatıyorsa ikisi birden olur.</string>
     <string name="wall_battery">Yalnız ekranını görürken çizilir. Pil tasarrufu açıkken durur.</string>
+    <string name="device_sounds">Her kulaklığın kendi sesi</string>
+    <string name="device_own">Ekolayzır ve kulak testi bu aygıta özel saklanır</string>
+    <string name="device_shared">Bütün aygıtlar aynı sesi kullanır</string>
+    <plurals name="device_others"><item quantity="one">Hatırlanan %d aygıt daha</item><item quantity="other">Hatırlanan %d aygıt daha</item></plurals>
+    <string name="device_eq">Ekolayzır</string>
+    <string name="device_plain">Düz ses</string>
+    <string name="device_forget">%1$s için kaydedilen sesi unut</string>
+    <string name="device_phone">Telefonun hoparlörü</string>
+    <string name="device_wired">Kablolu kulaklık</string>
     <string name="room_title">Oda taklidi</string>
     <string name="room_item">Şarkı banyoda, arabada ya da stadyumda çalsın</string>
     <string name="room_now">Şu an: %1$s</string>
@@ -894,7 +913,12 @@
     <string name="room_center">Tam orta</string>
     <string name="room_right">Sağda</string>
     <string name="room_amount">Etki</string>
-    <string name="room_about">En iyi kulaklıkla duyulur. Yankı, odanın gerçek boyutlarından hesaplanır. Dosyana dokunulmaz, yalnız duyduğun değişir.</string>
+    <string name="room_about">En iyi kulaklıkla duyulur. Ölçülmüş duvar, halı ve koltuk değerleriyle, sesin odada izlediği yol hesaplanır. Dosyana dokunulmaz, yalnız duyduğun değişir.</string>
+    <string name="room_shelf">Ses efektlerinde göster</string>
+    <string name="room_shelf_on">Efektlerin yanında duruyor; seçtiğin yer de hatırlanır.</string>
+    <string name="room_shelf_off">Tek dokunuşla açılır. En çok üç oda.</string>
+    <string name="room_shelf_full">Üç oda dolu. Açarsan %1$s çıkar.</string>
+    <string name="room_shelf_new">Oda ekle</string>
     <string name="room_off">Kapalı</string>
     <string name="room_off_note">Şarkı olduğu gibi çalıyor.</string>
     <string name="room_car">Araba</string>
@@ -948,9 +972,14 @@
     <string name="hearing_apply_note">Çalarken açıp kapat, farkı duy. Yalnız kulaklıkta çalışır.</string>
     <string name="hearing_amount">Ne kadar</string>
     <string name="hearing_listen">Müzikle dene</string>
-    <string name="hearing_device">%1$s ile ölçüldü. Başka kulaklık kullanacaksan yeniden ölç.</string>
+    <string name="hearing_device">%1$s ile ölçüldü. Her kulaklık kendi ölçümünü ister; ötekini takınca bir kez de onunla ölç.</string>
     <string name="hearing_again">Yeniden ölç</string>
     <string name="hearing_forget">Sonucu sil</string>
+    <string name="hearing_saved">Kayıtlı sonuçlar</string>
+    <string name="hearing_clear_one">%1$s sonucunu sil</string>
+    <string name="hearing_clear_all">Bütün sonuçları sil</string>
+    <string name="hearing_clear_ask">Bütün kulaklıkların kulak testi sonuçları silinir, geri gelmez. Ekolayzır ayarların kalır.</string>
+    <string name="hearing_clear_yes">Sil</string>
     <string name="hearing_low">Kalın</string>
     <string name="hearing_mid">Orta</string>
     <string name="hearing_high">İnce</string>

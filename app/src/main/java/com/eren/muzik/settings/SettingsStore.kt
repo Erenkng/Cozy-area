@@ -2,7 +2,10 @@ package com.eren.muzik.settings
 
 import com.eren.muzik.net.DataSaver
 import com.eren.muzik.haptics.BassTuning
+import com.eren.muzik.player.DeviceBook
 import com.eren.muzik.player.HearingProfile
+import com.eren.muzik.player.SoundDevice
+import com.eren.muzik.player.RoomShelf
 import com.eren.muzik.player.RoomTuning
 import com.eren.muzik.player.SceneTuning
 import com.eren.muzik.ui.wallpaper.WallTuning
@@ -424,7 +427,44 @@ class SettingsStore(private val store: DataStore<Preferences>) : DjPrefs {
     suspend fun setScene(value: SceneTuning) { store.edit { it[SCENE] = value.save() } }
 
     val room: Flow<RoomTuning> = read(ROOM, RoomTuning::restore)
-    suspend fun setRoom(value: RoomTuning) { store.edit { it[ROOM] = value.save() } }
+    suspend fun setRoom(value: RoomTuning) {
+        store.edit {
+            it[ROOM] = value.save()
+            val shelf = RoomShelf.restore(it[ROOM_SHELF])
+            val kept = shelf.keep(value)
+            if (kept != shelf) it[ROOM_SHELF] = kept.save()
+        }
+    }
+
+    /** Ses efektlerinin yanındaki odalar. */
+    val roomShelf: Flow<RoomShelf> = read(ROOM_SHELF, RoomShelf::restore)
+    suspend fun toggleShelf(room: RoomTuning) { store.edit { it[ROOM_SHELF] = RoomShelf.restore(it[ROOM_SHELF]).toggle(room).save() } }
+
+    /** Her kulaklığın kendi sesi olsun mu? */
+    val deviceSounds: Flow<Boolean> = read(DEVICE_SOUNDS) { it != false }
+    suspend fun setDeviceSounds(on: Boolean) { store.edit { it[DEVICE_SOUNDS] = on } }
+
+    val deviceBook: Flow<DeviceBook> = read(DEVICE_BOOK, DeviceBook::restore)
+    suspend fun forgetDevice(key: String) { store.edit { it[DEVICE_BOOK] = DeviceBook.restore(it[DEVICE_BOOK]).forget(key).save() } }
+
+    /** Kulak testi sonucunu siler; [key] null ise bütün aygıtlarınkini. Şu ankinin sonucu ayrı da durur, o da gider. */
+    suspend fun clearHearing(key: String?) {
+        store.edit {
+            val book = DeviceBook.restore(it[DEVICE_BOOK])
+            it[DEVICE_BOOK] = book.clearHearing(key).save()
+            if (key == null || key == book.current) it.remove(HEARING)
+        }
+    }
+
+    /** Ses başka aygıta geçti: eskisinin ayarları saklanır, yenisininki gelir; ikisi tek yazmada. */
+    suspend fun moveDevice(device: SoundDevice, now: Long) {
+        store.edit {
+            val (book, next) = DeviceBook.restore(it[DEVICE_BOOK]).move(device, SoundTuning.restore(it[SOUND]), HearingProfile.restore(it[HEARING]), now)
+            it[DEVICE_BOOK] = book.save()
+            it[SOUND] = next.sound.save()
+            if (next.hearing.tested) it[HEARING] = next.hearing.save() else it.remove(HEARING)
+        }
+    }
 
     val wall: Flow<WallTuning> = read(WALL, WallTuning::restore)
     suspend fun setWall(value: WallTuning) { store.edit { it[WALL] = value.save() } }
@@ -547,7 +587,7 @@ class SettingsStore(private val store: DataStore<Preferences>) : DjPrefs {
             "library_grid" to Boolean::class, "library_by_name" to Boolean::class, "complete_tags" to Boolean::class,
             "beat_percent_2" to Int::class, "translation_first" to Boolean::class, "translate_lyrics" to Boolean::class, "download_quality" to String::class, "download_wifi_only" to Boolean::class,
             "translation_model" to String::class, "left_handed" to Boolean::class, "find_lyrics" to Boolean::class, "lyric_line" to Boolean::class, "auto_update" to Boolean::class, "near_share" to Boolean::class,
-            "swipe_mini" to Boolean::class, "pull_player" to Boolean::class, "scene" to String::class, "room" to String::class, "wall" to String::class, "shelf_sort" to String::class, "lyrics_files" to Boolean::class, "mix" to String::class, "level" to String::class, "treble" to Boolean::class, "dj_voice" to Boolean::class, "dj_taste" to String::class, "dj_rest" to Int::class, "dj_volume" to Int::class, "snow" to String::class, "seek_step" to Int::class, "winter" to String::class, "effects" to String::class, "dj_memory" to String::class, "sound" to String::class,
+            "swipe_mini" to Boolean::class, "pull_player" to Boolean::class, "scene" to String::class, "room" to String::class, "wall" to String::class, "device_sounds" to Boolean::class, "shelf_sort" to String::class, "lyrics_files" to Boolean::class, "mix" to String::class, "level" to String::class, "treble" to Boolean::class, "dj_voice" to Boolean::class, "dj_taste" to String::class, "dj_rest" to Int::class, "dj_volume" to Int::class, "snow" to String::class, "seek_step" to Int::class, "winter" to String::class, "effects" to String::class, "dj_memory" to String::class, "sound" to String::class,
         )
         val LYRICS_FILES = booleanPreferencesKey("lyrics_files")
         val OWN_SOURCES = stringPreferencesKey("own_sources")
@@ -575,6 +615,9 @@ class SettingsStore(private val store: DataStore<Preferences>) : DjPrefs {
         val PULL_PLAYER = booleanPreferencesKey("pull_player")
         val SCENE = stringPreferencesKey("scene")
         val ROOM = stringPreferencesKey("room")
+        val ROOM_SHELF = stringPreferencesKey("room_shelf")
+        val DEVICE_SOUNDS = booleanPreferencesKey("device_sounds")
+        val DEVICE_BOOK = stringPreferencesKey("device_book")
         val WALL = stringPreferencesKey("wall")
         val HEARING = stringPreferencesKey("hearing")
         val LIST_ORDERS = stringPreferencesKey("list_orders")

@@ -1,5 +1,6 @@
 package com.eren.muzik.together
 
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.channels.Channel
 import com.eren.muzik.share.ShareMessage
@@ -27,6 +28,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withContext
@@ -229,6 +231,28 @@ class TogetherTest {
         withContext(main) { b.room.press(TogetherKey.TOGGLE) }
         b.until { it?.held == false && it.sync == Sync.TOGETHER }
         assertTrue(a.deck.pressed.isEmpty())
+    }
+
+    @Test
+    fun `ikisi ayni anda isteyince kimse cagrida kalmaz`() = runBlocking {
+        // Karşıdakinin isteği kendi isteğimiz yola çıkmadan gelebilir; çok kez denenince görülür.
+        // İşlemci doluyken sıra karışır; boş bilgisayarda bu hata görünmez.
+        repeat(Runtime.getRuntime().availableProcessors() * 3) { scope.launch(Dispatchers.IO) { while (isActive) Math.sqrt(System.nanoTime().toDouble()) } }
+        repeat(60) { n ->
+            val a = Phone(host = true, 0, "A")
+            val b = Phone(host = false, 0, "B")
+            withContext(main) { listOf(a, b).forEach { it.meeting.wantsTogether = true; it.meeting.connect() } }
+            try {
+                withTimeout(3_000) {
+                    for (phone in listOf(a, b)) phone.meeting.state.first { it?.step is ShareStep.Listening }
+                    b.room.state.first { it?.next?.size == 2 }
+                }
+            } catch (_: TimeoutCancellationException) {
+                throw AssertionError("$n. buluşma: ${a.meeting.state.value?.step} ${b.meeting.state.value?.step} ${b.room.state.value?.next?.size}")
+            }
+            withContext(main) { listOf(a, b).forEach { it.meeting.end() } }
+            for (phone in listOf(a, b)) phone.until { it == null }
+        }
     }
 
     @Test

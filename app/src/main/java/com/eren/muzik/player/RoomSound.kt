@@ -1,38 +1,48 @@
 package com.eren.muzik.player
 
+import java.util.concurrent.Executor
+import java.util.concurrent.Executors
+import kotlin.math.PI
 import kotlin.math.abs
-import kotlin.math.asin
-import kotlin.math.hypot
-import kotlin.math.pow
+import kotlin.math.cos
+import kotlin.math.exp
+import kotlin.math.ln
 import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.math.tanh
 
-/** Şarkının çaldığı yer. Ölçüler metre; ses bunlardan hesaplanır. */
-enum class RoomPlace(
-    val wide: Double, val deep: Double,
-    /** Duvardan dönen sesin payı. */
-    val bounce: Double,
-    /** Dönerken tizin ne kadarı kalır, 0-1. */
-    internal val bright: Double,
-    /** Yankının sönme süresi, saniye. */
-    internal val tail: Double,
-    /** Yankının doğrudan sese göre gücü. */
-    internal val wet: Double,
-    /** Yankı ilerledikçe tizin sönmesi. */
-    internal val damp: Double,
-    internal val bassDb: Double = 0.0, internal val highHz: Double = 20_000.0,
-) {
-    OFF(4.0, 4.0, 0.0, 1.0, 0.0, 0.0, 0.0),
-    CAR(1.5, 2.4, 0.45, 0.45, 0.09, 0.16, 0.55, bassDb = 5.0, highHz = 13_000.0),
-    BATHROOM(2.2, 2.8, 0.88, 0.95, 1.0, 0.62, 0.12),
-    LIVING(5.0, 6.5, 0.45, 0.5, 0.42, 0.22, 0.5),
-    STAIRS(3.0, 9.0, 0.85, 0.85, 2.4, 0.7, 0.2),
-    CLUB(16.0, 22.0, 0.4, 0.4, 0.95, 0.34, 0.55, bassDb = 6.0, highHz = 14_000.0),
-    HALL(26.0, 42.0, 0.62, 0.65, 2.1, 0.5, 0.35),
-    DOME(34.0, 48.0, 0.8, 0.6, 5.5, 0.85, 0.38),
-    TUNNEL(8.0, 70.0, 0.9, 0.6, 3.2, 0.9, 0.42),
-    STADIUM(110.0, 160.0, 0.75, 0.4, 2.6, 0.4, 0.6, bassDb = 2.5, highHz = 11_000.0),
+/** Şarkının çaldığı yer. Sesi [RoomSpec]'teki ölçü ve malzemelerden hesaplanır. */
+enum class RoomPlace {
+    OFF, CAR, BATHROOM, LIVING, STAIRS, CLUB, HALL, DOME, TUNNEL, STADIUM;
+
+    internal val spec: RoomSpec by lazy {
+        when (this) {
+            // Dört kişilik kabin: cam, kumaş koltuk, halı taban; sac kapılar pesi yutar.
+            CAR -> RoomSpec(1.45, 2.4, 1.2, Surface.CARPET, Surface.CARPET, Surface.GLASS, Surface.GLASS, Surface.SEATS, 2.8, Surface.SEATS, 3.0, 0.3, 0.55, 0.95)
+            // Dört yanı fayans; içeride bir kişi, havlu, kapı ve dolap.
+            BATHROOM -> RoomSpec(2.2, 2.8, 2.5, Surface.TILE, Surface.PLASTER, Surface.TILE, Surface.TILE, Surface.TILE, 1.9, Surface.CURTAIN, 5.5, 0.12, 1.3, 1.6)
+            // Halı, koltuk takımı, perde, dolaplar.
+            LIVING, OFF -> RoomSpec(5.0, 6.5, 2.7, Surface.CARPET, Surface.PLASTER, Surface.BOARD, Surface.BOARD, Surface.GLASS, 20.0, Surface.SEATS, 22.0, 0.35, 1.0, 1.2)
+            // Beton apartman boşluğu; daire kapıları.
+            STAIRS -> RoomSpec(3.0, 6.0, 12.0, Surface.CONCRETE, Surface.CONCRETE, Surface.PLASTER, Surface.PLASTER, Surface.PLASTER, 2.0, Surface.CURTAIN, 24.0, 0.4, 1.2, 1.6)
+            // Kalabalık pist, ahşap kaplama.
+            CLUB -> RoomSpec(16.0, 22.0, 5.0, Surface.CROWD, Surface.PANEL, Surface.PANEL, Surface.CURTAIN, Surface.PANEL, 40.0, Surface.SEATS, 80.0, 0.4, 2.6, 1.7)
+            // Dolu konser salonu: ahşap yan duvarlar, sıva tavan, balkonlar.
+            HALL -> RoomSpec(24.0, 44.0, 16.0, Surface.AUDIENCE, Surface.PLASTER, Surface.WOOD, Surface.WOOD, Surface.PLASTER, 40.0, Surface.AUDIENCE, 100.0, 0.35, 2.5, 1.2)
+            // Taş duvarlı, halı zeminli büyük kubbe altı; pencereler, ahşap kapılar, avlu kemerleri.
+            DOME -> RoomSpec(34.0, 48.0, 26.0, Surface.CARPET, Surface.PLASTER, Surface.ROUGH, Surface.ROUGH, Surface.ROUGH, 150.0, Surface.AUDIENCE, 1_300.0, 0.3, 2.5, 1.2)
+            // İki ucu açık beton tünel; kablo kanalları, levhalar.
+            TUNNEL -> RoomSpec(8.0, 70.0, 6.0, Surface.CONCRETE, Surface.ROUGH, Surface.ROUGH, Surface.OPEN, Surface.OPEN, 0.0, Surface.SEATS, 90.0, 0.12, 1.5, 1.7)
+            // Üstü açık, tribünleri dolu stat; ses kuleleri yüksekte.
+            STADIUM -> RoomSpec(110.0, 160.0, 34.0, Surface.CROWD, Surface.OPEN, Surface.ROUGH, Surface.ROUGH, Surface.ROUGH, 1_500.0, Surface.CROWD, 1_000.0, 0.45, 14.0, 1.7)
+        }
+    }
+
+    val wide: Double get() = spec.wide
+    val deep: Double get() = spec.deep
+
+    /** Duvardan dönen sesin payı, 1 kHz; plandaki çizgilerin parlaklığı. */
+    val bounce: Double get() = sqrt(1 - spec.sides.absorbs[4])
 }
 
 /** [x] soldan sağa, [y] hoparlörden arkaya, 0-1. [amount] 0-100. */
@@ -53,174 +63,311 @@ data class RoomTuning(val place: RoomPlace = RoomPlace.OFF, val x: Float = 0.5f,
     }
 }
 
-/** Bir hoparlörden bir kulağa varan bir ses. */
-internal class RoomPath(val speaker: Int, val ear: Int, val delay: Int, val gain: Double, val bounced: Boolean)
+/** Ses efektlerinin yanında duran odalar, eskiden yeniye; yeri ve payıyla. En çok [MOST] tane. */
+data class RoomShelf(val rooms: List<RoomTuning> = READY) {
+    fun has(place: RoomPlace) = rooms.any { it.place == place }
 
-/**
- * Dikdörtgen bir oda: önünde iki hoparlör, içinde sen. Duvardan dönen sesler, hoparlörün duvardaki aynadaki eşinden
- * gelir gibi hesaplanır (görüntü kaynağı yöntemi); uzaklık gecikmeyi ve gücü, yön iki kulağın farkını verir.
- */
-internal object RoomPaths {
-    private const val SOUND = 343.0
-
-    fun of(tuning: RoomTuning, rate: Int): List<RoomPath> {
-        val place = tuning.place
-        val meX = place.wide * (0.06 + 0.88 * tuning.x)
-        val meY = place.deep * (0.2 + 0.74 * tuning.y)
-        val close = (place.deep * 0.16).coerceAtLeast(0.6)
-        // Odanın ortasında duran biri için doğrudan ses 1'dir: uzaklaşınca kısılır, yankı aynı kalır.
-        val usual = place.deep * 0.5
-        class Raw(val speaker: Int, val ear: Int, val seconds: Double, val gain: Double, val bounces: Int)
-        val raw = mutableListOf<Raw>()
-        for (speaker in 0..1) for (nx in -2..2) for (ny in -2..2) {
-            val bounces = abs(nx) + abs(ny)
-            if (bounces > 2) continue
-            val atX = place.wide * (if (speaker == 0) 0.22 else 0.78)
-            val atY = place.deep * 0.04
-            val x = nx * place.wide + (if (nx % 2 == 0) atX else place.wide - atX) - meX
-            val y = ny * place.deep + (if (ny % 2 == 0) atY else place.deep - atY) - meY
-            val far = hypot(x, y).coerceAtLeast(close)
-            val gain = (usual / far).coerceAtMost(2.2) * place.bounce.pow(bounces)
-            // Yüz hoparlöre dönük: sağ artı, arkadan gelen de kendi yanından duyulur.
-            val side = (x / hypot(x, y).coerceAtLeast(0.01)).coerceIn(-1.0, 1.0)
-            for (ear in 0..1) {
-                val toward = if (ear == 0) -side else side
-                val late = 0.00026 * (sin(asin(side)) * (if (ear == 0) 1 else -1) + 1)
-                raw += Raw(speaker, ear, far / SOUND + late, gain * sqrt((1 + 0.8 * toward) / 2), bounces)
-            }
-        }
-        val first = raw.minOf { it.seconds }
-        val loud = raw.maxOf { it.gain }
-        return raw.filter { it.gain > loud * 0.025 && it.seconds - first < LONGEST }
-            .map { RoomPath(it.speaker, it.ear, ((it.seconds - first) * rate).toInt(), it.gain, it.bounces > 0) }
+    /** Varsa çıkar, yoksa ekler; yer kalmadıysa en eskisi çıkar. */
+    fun toggle(room: RoomTuning): RoomShelf = when {
+        room.place == RoomPlace.OFF -> this
+        has(room.place) -> RoomShelf(rooms.filter { it.place != room.place })
+        else -> RoomShelf((rooms + room).takeLast(MOST))
     }
 
-    /** Hesaba katılan en geç yansıma, saniye. */
-    const val LONGEST = 0.85
+    /** Raftaki odada gezilince yeni yer hatırlanır. */
+    fun keep(room: RoomTuning): RoomShelf = if (!has(room.place) || room in rooms) this else RoomShelf(rooms.map { if (it.place == room.place) room else it })
+
+    fun save(): String = rooms.joinToString("|") { it.save() }
+
+    companion object {
+        const val MOST = 3
+        private val READY = listOf(RoomPlace.BATHROOM, RoomPlace.CLUB, RoomPlace.HALL).map { RoomTuning(it) }
+
+        /** Hiç yazılmadıysa hazır üçü; hepsi çıkarıldıysa boş kalır. */
+        fun restore(text: String?): RoomShelf = if (text == null) RoomShelf() else RoomShelf(text.split('|').map(RoomTuning::restore).filter { it.place != RoomPlace.OFF }.distinctBy { it.place }.take(MOST))
+    }
 }
 
-/** Bir odanın sesi. Yer değişince yankı kesilmez: yalnız yansımalar yenisine kayar. */
-internal class RoomVoice(tuning: RoomTuning, private val rate: Int) {
-    val place = tuning.place
-    var left = 0.0
-        private set
-    var right = 0.0
-        private set
+/** Odanın çalmaya hazır hali: parça parça dönüştürülmüş cevap ve rezonanslar. Hazırlanınca değişmez. */
+internal class RoomKernel(val tuning: RoomTuning, val response: RoomResponse, val levels: Array<Array<Array<FloatArray>>>, val modes: Array<DoubleArray>, val level: Double, /** Doğrudan sesin gecikmesi. */ val wait: Int)
 
-    private class Set(paths: List<RoomPath>, val amount: Double, val even: Double) {
-        val ear = IntArray(paths.size) { paths[it].ear }
-        val line = IntArray(paths.size) { paths[it].speaker + if (paths[it].bounced) 2 else 0 }
-        val delay = IntArray(paths.size) { paths[it].delay }
-        val gain = DoubleArray(paths.size) { paths[it].gain }
+/** Bir yerin değişmeyen kısmı (yankı ve rezonanslar) bir kez, yerine göre değişen yansımalar her taşınmada hesaplanır. */
+internal class RoomMaker(private val place: RoomPlace, private val rate: Int) {
+    private val response = RoomResponse(place.spec, rate)
+
+    /** Sesin odadaki en yakın yere varması kadar öne alınır ki müzik boşuna gecikmesin; rezonanslı küçük odada zaman baştan sayılır. */
+    private val skip: Int = if (response.modes.isNotEmpty()) 0 else (firstAt(RoomSeat(place.spec, RoomTuning(place, 0.18f, 0f))) - 24).coerceAtLeast(0)
+
+    private fun firstAt(seat: RoomSeat) = (seat.speakers.minOf { s -> sqrt((s.x - seat.me.x).let { it * it } + (s.y - seat.me.y).let { it * it } + (s.z - seat.me.z).let { it * it }) } / Acoustics.C * rate).toInt()
+
+    private val late: Array<Array<Array<FloatArray>>> by lazy { response.late(skip).let { all -> Array(RoomConvolver.LEVELS.size) { cut(all, it) } } }
+    private val usual: Double by lazy { energy(RoomTuning(place, 0.5f, 0.45f), make0(RoomSeat(place.spec, RoomTuning(place, 0.5f, 0.45f)))) }
+
+    fun make(tuning: RoomTuning): RoomKernel {
+        val seat = RoomSeat(place.spec, tuning)
+        val levels = make0(seat)
+        // Uzaklaştıkça biraz kısılır; yerler arasında yükseklik aynı kalır.
+        val own = energy(tuning, levels)
+        val gain = CALM / sqrt(sqrt(usual * own))
+        return RoomKernel(tuning, response, levels, shapes(seat), gain, RoomConvolver.DELAY + RoomResponse.LEAD + firstAt(seat) - skip)
     }
 
-    private fun set(tuning: RoomTuning): Set {
-        val paths = RoomPaths.of(tuning, rate)
-        val direct = paths.sumOf { it.gain * it.gain } / 2
-        // Neresi seçilirse seçilsin aynı yükseklikte duyulsun.
-        return Set(paths, tuning.amount / 100.0, 1 / sqrt(direct + place.wet * place.wet))
+    private fun make0(seat: RoomSeat): Array<Array<Array<FloatArray>>> {
+        val early = response.early(seat, skip)
+        return Array(late.size) { l -> add(cut(early, l), late[l]) }
     }
 
-    private var now = set(tuning)
-    private var next: Set? = null
-    private var slide = 0.0
-    private val slideStep = 1.0 / (rate * 0.07)
-
-    /** Yalnız konum ya da miktar değişti. Önceki kayma bitmediyse false; yine denenir. */
-    fun move(tuning: RoomTuning): Boolean {
-        if (next != null) return false
-        next = set(tuning)
-        slide = 0.0
-        return true
+    private fun shapes(seat: RoomSeat): Array<DoubleArray> = Array(3) { i ->
+        val at = if (i < 2) seat.speakers[i] else seat.me
+        DoubleArray(response.modes.size) { m -> response.shape(response.modes[m], at) }
     }
 
-    /** Dört geçmiş: iki hoparlörün sesi ve duvarda boğulmuş hâli. */
-    private val size = (rate * (RoomPaths.LONGEST + 0.01)).toInt()
-    private val past = Array(4) { FloatArray(size) }
-    private var at = 0
-    private val dull = DoubleArray(2)
-
-    // Yankı: sekiz gecikme, birbirine Householder matrisiyle bağlı.
-    private val stretch = (sqrt(place.wide * place.deep) / 9.0).coerceIn(0.32, 2.6)
-    private val lines = Array(8) { DoubleArray((LENGTHS[it] * stretch * rate / 48_000).toInt().coerceAtLeast(8)) }
-    private val spots = IntArray(8)
-    private val soft = DoubleArray(8)
-    private val out = DoubleArray(8)
-    private val keep = DoubleArray(8) { 10.0.pow(-3.0 * lines[it].size / rate / place.tail.coerceAtLeast(0.02)) }
-    private val feed = DoubleArray(8) { sqrt((1 - keep[it] * keep[it]).coerceAtLeast(0.0001) / 4) }
-    private val poles = Array(2) {
-        listOfNotNull(
-            Pole(rate, 75.0, 0.8, Pole.BUMP, place.bassDb).takeIf { place.bassDb > 0 },
-            Pole(rate, place.highHz, 0.7, Pole.LOW_PASS).takeIf { place.highHz < 19_000 },
-        ).toTypedArray()
+    private fun add(a: Array<Array<FloatArray>>, b: Array<Array<FloatArray>>): Array<Array<FloatArray>> = Array(maxOf(a.size, b.size)) { p ->
+        val x = a.getOrNull(p)
+        val y = b.getOrNull(p)
+        if (x == null) y!! else if (y == null) x else Array(4) { c -> FloatArray(x[c].size) { x[c][it] + y[c][it] } }
     }
 
-    fun pass(l: Double, r: Double) {
-        var a = l
-        var b = r
-        for (pole in poles[0]) a = pole.pass(a)
-        for (pole in poles[1]) b = pole.pass(b)
-        dull[0] += (a - dull[0]) * place.bright
-        dull[1] += (b - dull[1]) * place.bright
-        past[0][at] = a.toFloat()
-        past[1][at] = b.toFloat()
-        past[2][at] = dull[0].toFloat()
-        past[3][at] = dull[1].toFloat()
-
+    /** Müzik gibi pesi güçlü (her oktavı eşit) seste kulağa varan enerjinin olduğu gibisine oranı. */
+    private fun energy(tuning: RoomTuning, levels: Array<Array<Array<FloatArray>>>): Double {
         var sum = 0.0
-        for (i in 0 until 8) {
-            val heard = lines[i][spots[i]]
-            soft[i] = heard * (1 - place.damp) + soft[i] * place.damp
-            out[i] = soft[i]
-            sum += soft[i]
-        }
-        val back = sum / 4
-        var lateLeft = 0.0
-        var lateRight = 0.0
-        for (i in 0 until 8) {
-            val into = if (i % 2 == 0) dull[0] else dull[1]
-            lines[i][spots[i]] = into * feed[i] + (out[i] - back) * keep[i]
-            if (++spots[i] == lines[i].size) spots[i] = 0
-            if (i % 2 == 0) lateLeft += out[i] * SIGNS[i] else lateRight += out[i] * SIGNS[i]
-        }
-
-        gather(now, l, r, lateLeft, lateRight)
-        next?.let { fresh ->
-            val oldLeft = left
-            val oldRight = right
-            gather(fresh, l, r, lateLeft, lateRight)
-            left = oldLeft + (left - oldLeft) * slide
-            right = oldRight + (right - oldRight) * slide
-            slide += slideStep
-            if (slide >= 1) {
-                now = fresh
-                next = null
+        val octaves = ln(12_000 / 50.0)
+        levels.forEachIndexed { l, parts ->
+            val block = RoomConvolver.LEVELS[l]
+            for (part in parts) for (channel in part) for (k in 1..block) {
+                val hz = k * rate / (2.0 * block)
+                if (hz in 50.0..12_000.0) sum += (channel[2 * k] * channel[2 * k] + channel[2 * k + 1] * channel[2 * k + 1]) / hz * (rate / (2.0 * block))
             }
         }
-        if (++at == size) at = 0
-    }
-
-    private fun gather(set: Set, l: Double, r: Double, lateLeft: Double, lateRight: Double) {
-        var a = 0.0
-        var b = 0.0
-        for (i in set.gain.indices) {
-            var spot = at - set.delay[i]
-            if (spot < 0) spot += size
-            val heard = past[set.line[i]][spot] * set.gain[i]
-            if (set.ear[i] == 0) a += heard else b += heard
+        val seat = RoomSeat(place.spec, tuning)
+        for (mode in response.modes) if (mode.hz >= 40) for (speaker in seat.speakers) {
+            val a = mode.strength * response.shape(mode, speaker) * response.shape(mode, seat.me)
+            // Sönen sinüsün enerjisi, iki kulakta aynı.
+            sum += 2 * a * a / (4 * mode.slow / rate) * rate / 2 / mode.hz
         }
-        val wet = place.wet
-        a = (a + lateLeft * wet) * set.even
-        b = (b + lateRight * wet) * set.even
-        left = limit(l + (a - l) * set.amount)
-        right = limit(r + (b - r) * set.amount)
+        return (sum / octaves / 2).coerceAtLeast(1e-9)
     }
 
-    private companion object {
-        /** 48 bin örnekte, dokuz metrelik oda için; ortak bölenleri yok. */
-        val LENGTHS = intArrayOf(1031, 1327, 1523, 1801, 2089, 2351, 2687, 3001)
-        val SIGNS = doubleArrayOf(1.0, 1.0, -1.0, -1.0, 1.0, -1.0, 1.0, 1.0)
+    companion object {
+        /** Yankı tepeleri yükseltir; pay bırakılır ki sınıra dayanmasın. */
+        private const val CALM = 0.8
+
+        /** Cevabın [level] boyuna düşen kısmı, parçaları dönüştürülmüş: [parça][kanal] gerçel ve sanal art arda. */
+        fun cut(all: Array<FloatArray>, level: Int): Array<Array<FloatArray>> {
+            val block = RoomConvolver.LEVELS[level]
+            val from = RoomConvolver.STARTS[level]
+            val to = minOf(all[0].size, RoomConvolver.STARTS.getOrElse(level + 1) { Int.MAX_VALUE })
+            if (to <= from) return emptyArray()
+            val fft = FloatFft(2 * block)
+            return Array((to - from + block - 1) / block) { p ->
+                val packed = Array(2) { pair ->
+                    val re = FloatArray(2 * block)
+                    val im = FloatArray(2 * block)
+                    val at = from + p * block
+                    val count = minOf(block, to - at)
+                    all[2 * pair].copyInto(re, 0, at, at + count)
+                    all[2 * pair + 1].copyInto(im, 0, at, at + count)
+                    fft.run(re, im)
+                    re to im
+                }
+                // İki gerçel kanal tek dönüşümden ayrılır.
+                Array(4) { channel ->
+                    val (re, im) = packed[channel / 2]
+                    FloatArray(2 * (block + 1)).also { out ->
+                        for (k in 0..block) {
+                            val j = (2 * block - k) % (2 * block)
+                            if (channel % 2 == 0) {
+                                out[2 * k] = (re[k] + re[j]) / 2
+                                out[2 * k + 1] = (im[k] - im[j]) / 2
+                            } else {
+                                out[2 * k] = (im[k] + im[j]) / 2
+                                out[2 * k + 1] = (re[j] - re[k]) / 2
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
+}
+
+/**
+ * Uzun cevapla gerçek zamanda çarpma: baş kısım küçük, devamı büyük parçalarla ki hem çabuk hem hafif olsun
+ * (parçalı örtüşme-saklama). Cevap değişince eskisiyle yenisi bir parça boyunca birbirine geçer, çıtlamaz.
+ */
+internal class RoomConvolver {
+    private class Level(val block: Int, val start: Int) {
+        val fft = FloatFft(2 * block)
+        val input = Array(2) { FloatArray(2 * block) }
+        var filled = 0
+
+        /** Ses akarken yeni bellek istenmesin diye hazır yerler: 0-3 ara toplam, 4-5 eski, 6-7 yeni sonuç. */
+        val work = Array(8) { FloatArray(2 * block) }
+
+        /** Son girişlerin dönüşümü; en yenisi [head]'de. */
+        var past = Array(0) { FloatArray(0) }
+        var head = 0
+        var now: Array<Array<FloatArray>>? = null
+    }
+
+    private val levels = Array(LEVELS.size) { Level(LEVELS[it], STARTS[it]) }
+    private val ring = Array(2) { FloatArray(RING) }
+    private var time = 0L
+    private var kernel: RoomKernel? = null
+
+    fun use(next: RoomKernel?) { kernel = next }
+
+    var left = 0f
+        private set
+    var right = 0f
+        private set
+
+    fun pass(l: Float, r: Float) {
+        for (level in levels) {
+            level.input[0][level.block + level.filled] = l
+            level.input[1][level.block + level.filled] = r
+            if (++level.filled == level.block) {
+                level.filled = 0
+                turn(level)
+            }
+        }
+        // Çıkış girişten DELAY kadar geriden gelir; ilk parça o zamana yetişir.
+        val at = (time and MASK).toInt()
+        left = ring[0][at]
+        right = ring[1][at]
+        ring[0][at] = 0f
+        ring[1][at] = 0f
+        time++
+    }
+
+    private fun turn(level: Level) {
+        val block = level.block
+        val size = 2 * block
+        val index = LEVELS.indexOf(block)
+        val old = level.now
+        val fresh = kernel?.levels?.get(index)
+        val need = maxOf(old?.size ?: 0, fresh?.size ?: 0, 1)
+        if (level.past.size < need) {
+            // Geçmiş büyür; en yeniden eskiye dizilir.
+            val before = level.past
+            val head = level.head
+            level.past = Array(need) { i -> if (i < before.size) before[(head + i) % before.size] else FloatArray(4 * (block + 1)) }
+            level.head = 0
+        }
+        level.head = (level.head - 1 + level.past.size) % level.past.size
+        val spectrum = level.past[level.head]
+        val re = level.work[4]
+        val im = level.work[5]
+        level.input[0].copyInto(re)
+        level.input[1].copyInto(im)
+        level.fft.run(re, im)
+        // Sol ve sağ girişin ayrı dönüşümleri yan yana saklanır.
+        for (k in 0..block) {
+            val j = (size - k) % size
+            spectrum[4 * k] = (re[k] + re[j]) / 2
+            spectrum[4 * k + 1] = (im[k] - im[j]) / 2
+            spectrum[4 * k + 2] = (im[k] + im[j]) / 2
+            spectrum[4 * k + 3] = (re[j] - re[k]) / 2
+        }
+        for (c in 0..1) level.input[c].copyInto(level.input[c], 0, block, size)
+        // Girişin bu parçası [time - block + 1, time]; çıktısı start + DELAY sonra duyulur.
+        val from = time - block + 1 + level.start + DELAY
+        val same = old === fresh
+        val a = if (old != null && !same) heard(level, old, 4) else null
+        val b = if (fresh != null) heard(level, fresh, 6) else null
+        if (a == null && b == null) { level.now = fresh; return }
+        for (i in 0 until block) {
+            val part = if (same) 1f else (i + 1f) / block
+            val at = ((from + i) and MASK).toInt()
+            ring[0][at] += (a?.get(0)?.get(block + i) ?: 0f) * (1 - part) + (b?.get(0)?.get(block + i) ?: 0f) * part
+            ring[1][at] += (a?.get(1)?.get(block + i) ?: 0f) * (1 - part) + (b?.get(1)?.get(block + i) ?: 0f) * part
+        }
+        level.now = fresh
+    }
+
+    private fun heard(level: Level, parts: Array<Array<FloatArray>>, into: Int): Array<FloatArray>? {
+        if (parts.isEmpty()) return null
+        val block = level.block
+        val size = 2 * block
+        val lr = level.work[0].apply { fill(0f) }
+        val li = level.work[1].apply { fill(0f) }
+        val rr = level.work[2].apply { fill(0f) }
+        val ri = level.work[3].apply { fill(0f) }
+        for (p in parts.indices) {
+            val x = level.past[(level.head + p) % level.past.size]
+            val (ll, lright, rl, rright) = parts[p]
+            for (k in 0..block) {
+                val i = 2 * k
+                val ar = x[4 * k]; val ai = x[4 * k + 1]; val br = x[4 * k + 2]; val bi = x[4 * k + 3]
+                lr[k] += ar * ll[i] - ai * ll[i + 1] + br * rl[i] - bi * rl[i + 1]
+                li[k] += ar * ll[i + 1] + ai * ll[i] + br * rl[i + 1] + bi * rl[i]
+                rr[k] += ar * lright[i] - ai * lright[i + 1] + br * rright[i] - bi * rright[i + 1]
+                ri[k] += ar * lright[i + 1] + ai * lright[i] + br * rright[i + 1] + bi * rright[i]
+            }
+        }
+        val re = level.work[into]
+        val im = level.work[into + 1]
+        for (k in 0..block) {
+            re[k] = lr[k] - ri[k]
+            im[k] = li[k] + rr[k]
+            if (k != 0 && k != block) {
+                re[size - k] = lr[k] + ri[k]
+                im[size - k] = rr[k] - li[k]
+            }
+        }
+        level.fft.back(re, im)
+        return arrayOf(re, im)
+    }
+
+    companion object {
+        /** Parça boyları ve cevabın neresinden başladıkları. */
+        val LEVELS = intArrayOf(256, 2_048, 16_384)
+        val STARTS = intArrayOf(0, 4_096, 32_768)
+        const val DELAY = 256
+        private const val RING = 1 shl 17
+        private const val MASK = (RING - 1).toLong()
+    }
+}
+
+/** Odanın rezonansları, her biri sönen bir tel gibi. Yer değişince güçleri kayar. */
+private class RoomModes(private val response: RoomResponse, rate: Int) {
+    private val n = response.modes.size
+    private val a1 = DoubleArray(n) { response.modes[it].let { m -> 2 * exp(-m.slow / rate) * cos(2 * PI * m.hz / rate) } }
+    private val a2 = DoubleArray(n) { -exp(-2 * response.modes[it].slow / rate) }
+    private val into = DoubleArray(n) { response.modes[it].let { m -> m.strength * sin(2 * PI * m.hz / rate) } }
+    private val y1 = DoubleArray(n)
+    private val y2 = DoubleArray(n)
+    private val left = DoubleArray(n)
+    private val right = DoubleArray(n)
+    private val ear = DoubleArray(n)
+    private var wanted: Array<DoubleArray>? = null
+    private val glide = 1 - exp(-1 / (0.05 * rate))
+
+    fun move(shapes: Array<DoubleArray>) {
+        if (wanted == null) {
+            shapes[0].copyInto(left)
+            shapes[1].copyInto(right)
+            shapes[2].copyInto(ear)
+        }
+        wanted = shapes
+    }
+
+    fun pass(l: Double, r: Double): Double {
+        val w = wanted ?: return 0.0
+        var sum = 0.0
+        for (i in 0 until n) {
+            left[i] += (w[0][i] - left[i]) * glide
+            right[i] += (w[1][i] - right[i]) * glide
+            ear[i] += (w[2][i] - ear[i]) * glide
+            val y = a1[i] * y1[i] + a2[i] * y2[i] + into[i] * (l * left[i] + r * right[i])
+            y2[i] = y1[i]
+            y1[i] = y
+            sum += y2[i] * ear[i]
+        }
+        return sum
+    }
+
+    fun owns(other: RoomResponse) = other === response
 }
 
 /** Tavana yaklaşan ses yumuşar, taşmaz. */
@@ -233,55 +380,122 @@ internal fun limit(x: Double): Double {
 
 private const val KNEE = 0.82
 
-/** Odanın çalan sese uygulanması. Oda değişince eskisi yenisine erir; yer değişince kayar. */
-class RoomFlow(private val rate: Int, private val channels: Int) {
-    private var applied: RoomTuning? = null
-    private var voice: RoomVoice? = null
-    private var old: RoomVoice? = null
-    private var fade = 1.0
+/**
+ * Odanın çalan sese uygulanması. Cevap arka planda hazırlanır, ses beklemez: hazır olana dek eskisi sürer, sonra yenisine
+ * erir. Kapalıyken örneklere dokunulmaz.
+ */
+class RoomFlow(private val rate: Int, private val channels: Int, private val worker: Executor = SHARED) {
+    @Volatile private var ready: RoomKernel? = null
+    @Volatile private var busy = false
+    private var asked: RoomTuning? = null
+    private var maker: Pair<RoomPlace, RoomMaker>? = null
+    private var used: RoomKernel? = null
+    private var convolver: RoomConvolver? = null
+    private var modes: RoomModes? = null
+    private var oldModes: RoomModes? = null
+    private var modesFade = 1.0
+
+    /** Odanın payı, 0-1; açılırken ve kapanırken kayar. */
+    private var share = 0.0
+    private var amount = 0.0
+    private var level = 1.0
+    private var target = false
     private val step = 1.0 / (rate * 0.2)
+    private val glide = 1 - exp(-1 / (0.06 * rate))
+    private val dry = Array(2) { DoubleArray(DRY) }
+    private var at = 0
+    private var wait = 0.0
 
     /** Ses hiç değişmeyecekse true. */
     fun idle(wanted: RoomTuning): Boolean {
-        val before = applied
-        if (fade >= 1 && before != wanted) {
-            val voice = voice
-            if (voice != null && wanted.on && voice.place == wanted.place) {
-                if (voice.move(wanted)) applied = wanted
-            } else if (before == null || before.on || wanted.on) {
-                old = voice
-                fade = if (before == null) 1.0 else 0.0
-                this.voice = if (wanted.on) RoomVoice(wanted, rate) else null
-                applied = wanted
+        if (wanted.on) {
+            if (!busy && (asked == null || asked!!.copy(amount = 0) != wanted.copy(amount = 0))) {
+                asked = wanted
+                busy = true
+                worker.execute {
+                    try {
+                        val made = maker?.takeIf { it.first == wanted.place } ?: (wanted.place to RoomMaker(wanted.place, rate)).also { maker = it }
+                        ready = made.second.make(wanted)
+                    } finally {
+                        busy = false
+                    }
+                }
+            }
+            val fresh = ready
+            if (fresh != null && fresh !== used) adopt(fresh)
+            target = used != null
+            if (share == 0.0) amount = wanted.amount / 100.0
+            wish = wanted.amount / 100.0
+        } else {
+            target = false
+            if (share == 0.0) {
+                // Kapandı: bellek geri verilir, yeniden açılınca baştan hazırlanır.
+                if (convolver != null) { convolver = null; modes = null; oldModes = null; used = null }
+                if (!busy) { asked = null; ready = null }
             }
         }
-        return voice == null && fade >= 1
+        return !target && share == 0.0
+    }
+
+    private var wish = 0.0
+
+    private fun adopt(fresh: RoomKernel) {
+        val first = used == null
+        used = fresh
+        val convolver = convolver ?: RoomConvolver().also { convolver = it }
+        convolver.use(fresh)
+        if (modes?.owns(fresh.response) != true) {
+            oldModes = modes
+            modes = if (fresh.modes[0].isEmpty()) null else RoomModes(fresh.response, rate)
+            modesFade = if (first) 1.0 else 0.0
+        }
+        modes?.move(fresh.modes)
+        if (first) {
+            level = fresh.level
+            wait = fresh.wait.toDouble()
+        }
     }
 
     /** [frame] bir karenin örnekleri; yerinde değişir. */
     fun pass(frame: DoubleArray) {
+        val convolver = convolver ?: return
+        val now = used ?: return
         val l = frame[0] / FULL
         val r = if (channels > 1) frame[1] / FULL else l
-        var a = l
-        var b = r
-        voice?.let { it.pass(l, r); a = it.left; b = it.right }
-        if (fade < 1) {
-            var c = l
-            var d = r
-            old?.let { it.pass(l, r); c = it.left; d = it.right }
-            a = c + (a - c) * fade
-            b = d + (b - d) * fade
-            fade += step
-            if (fade >= 1) {
-                fade = 1.0
-                old = null
-            }
+        dry[0][at] = l
+        dry[1][at] = r
+        convolver.pass(l.toFloat(), r.toFloat())
+        // Rezonanslar yansımalarla aynı anda başlar.
+        val early = RoomConvolver.DELAY + RoomResponse.LEAD
+        val ml = dry[0][(at - early + DRY) and (DRY - 1)]
+        val mr = dry[1][(at - early + DRY) and (DRY - 1)]
+        var low = modes?.pass(ml, mr) ?: 0.0
+        if (modesFade < 1) {
+            low = low * modesFade + (oldModes?.pass(ml, mr) ?: 0.0) * (1 - modesFade)
+            modesFade += step
+            if (modesFade >= 1) { modesFade = 1.0; oldModes = null }
         }
+        level += (now.level - level) * glide
+        amount += (wish - amount) * glide
+        wait += (now.wait - wait) * glide * 0.2
+        val back = wait.toInt()
+        val part = wait - back
+        fun straight(c: Int) = dry[c][(at - back + DRY) and (DRY - 1)] * (1 - part) + dry[c][(at - back - 1 + DRY) and (DRY - 1)] * part
+        val a = straight(0) * (1 - amount) + (convolver.left + low) * level * amount
+        val b = straight(1) * (1 - amount) + (convolver.right + low) * level * amount
+        at = (at + 1) and (DRY - 1)
+        share = if (target) (share + step).coerceAtMost(1.0) else (share - step).coerceAtLeast(0.0)
+        val x = limit(l + (a - l) * share)
+        val y = limit(r + (b - r) * share)
         if (channels > 1) {
-            frame[0] = a * FULL
-            frame[1] = b * FULL
-        } else frame[0] = (a + b) / 2 * FULL
+            frame[0] = x * FULL
+            frame[1] = y * FULL
+        } else frame[0] = (x + y) / 2 * FULL
     }
 
-    private companion object { const val FULL = 32_768.0 }
+    private companion object {
+        const val FULL = 32_768.0
+        const val DRY = 1 shl 15
+        val SHARED: Executor by lazy { Executors.newSingleThreadExecutor { Thread(it, "oda").apply { isDaemon = true; priority = Thread.NORM_PRIORITY - 1 } } }
+    }
 }

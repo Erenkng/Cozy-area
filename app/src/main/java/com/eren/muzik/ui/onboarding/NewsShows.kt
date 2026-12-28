@@ -156,12 +156,13 @@ internal fun Art(covers: List<SongListItem>, index: Int, modifier: Modifier, cor
 
 /** Yeniliğin canlı örneği. */
 @Composable
-internal fun NewsShow(item: News, covers: List<SongListItem>) = when (item) {
-    News.WALL -> WallShow()
-    News.ROOM -> RoomShow()
-    News.HEARING -> HearingShow()
-    News.COVERS -> CoversShow(covers)
-    News.JAM -> JamShow(covers)
+internal fun NewsShow(item: News, covers: List<SongListItem>, /** Telefonda: sahne bütün ekrana yayılır. */ big: Boolean = false) = when (item) {
+    News.DEVICE -> DeviceShow(big)
+    News.WALL -> WallShow(big)
+    News.ROOM -> RoomShow(big)
+    News.HEARING -> HearingShow(big)
+    News.COVERS -> CoversShow(covers, big)
+    News.JAM -> JamShow(covers, big)
     News.SPOTIFY -> ListsShow()
     News.TOUCHES -> BatteryShow()
     News.LIST_MIX -> ListMixShow()

@@ -27,6 +27,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
@@ -61,6 +62,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.eren.muzik.R
 import com.eren.muzik.player.RoomPlace
+import com.eren.muzik.player.RoomShelf
 import com.eren.muzik.player.RoomTuning
 import com.eren.muzik.ui.components.IconAction
 import com.eren.muzik.ui.components.PercentSlider
@@ -74,6 +76,7 @@ import kotlin.math.abs
 fun RoomScreen(onBack: () -> Unit, viewModel: SoundViewModel = viewModel()) = PageColumn(stringResource(R.string.room_title), onBack) {
     val tuning = viewModel.room.collectAsStateWithLifecycle().value ?: return@PageColumn
     val playing by viewModel.playing.collectAsStateWithLifecycle()
+    val shelf by viewModel.shelf.collectAsStateWithLifecycle()
     val haptics = rememberHaptics()
     Column(Modifier.padding(horizontal = 16.dp), Arrangement.spacedBy(16.dp)) {
         RoomStage(tuning, playing, viewModel::setRoom, viewModel::togglePlay)
@@ -81,6 +84,7 @@ fun RoomScreen(onBack: () -> Unit, viewModel: SoundViewModel = viewModel()) = Pa
             Text(stringResource(tuning.place.look.name), style = MaterialTheme.typography.titleLarge)
             Text(stringResource(tuning.place.look.note), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
         }
+        if (tuning.place != RoomPlace.OFF) ShelfButton(shelf, tuning) { haptics.click(); viewModel.toggleShelf(tuning) }
     }
     val pages = rememberScrollState()
     Row(Modifier.fillMaxWidth().horizontalScroll(pages).padding(16.dp, 14.dp), Arrangement.spacedBy(10.dp)) {
@@ -107,6 +111,26 @@ fun RoomScreen(onBack: () -> Unit, viewModel: SoundViewModel = viewModel()) = Pa
             PercentSlider(stringResource(R.string.room_amount), tuning.amount, { viewModel.setRoom(tuning.copy(amount = it)) }, Modifier.padding(horizontal = 6.dp))
         }
         Text(stringResource(R.string.room_about), Modifier.padding(6.dp, 0.dp, 6.dp, 8.dp), MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+/** Yeri ses efektlerinin yanına koyar ya da oradan çıkarır. */
+@Composable
+private fun ShelfButton(shelf: RoomShelf, room: RoomTuning, onClick: () -> Unit) {
+    val on = shelf.has(room.place)
+    val first = shelf.rooms.firstOrNull()?.takeIf { !on && shelf.rooms.size >= RoomShelf.MOST }
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Color.White.copy(alpha = 0.09f)).toggleable(on, role = Role.Switch) { onClick() }.padding(18.dp, 12.dp),
+        Arrangement.spacedBy(14.dp), Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(R.string.room_shelf), style = MaterialTheme.typography.titleSmall)
+            Text(
+                first?.let { stringResource(R.string.room_shelf_full, stringResource(it.place.look.name)) } ?: stringResource(if (on) R.string.room_shelf_on else R.string.room_shelf_off),
+                color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
+            )
+        }
+        Switch(on, null)
     }
 }
 

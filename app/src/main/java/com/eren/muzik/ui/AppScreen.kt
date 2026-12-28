@@ -1183,7 +1183,7 @@ fun AppScreen(
         }
         editing?.let { song -> EditSongSheet(song, onSave = { title, artist, album -> care.edit(song.id, title, artist, album) }, onDismiss = { editing = null }) }
         if (djOpen) DjSheet(onStage = { djOpen = false; sheet.collapse(); open(Page.Dj) }, onDismiss = { djOpen = false })
-        if (sceneOpen) SceneSheet(scene, library::setScene, onRoom = { sceneOpen = false; open(Page.Room); sheet.collapse() }) { sceneOpen = false }
+        if (sceneOpen) SceneSheet(scene, library::setScene, library.room.collectAsStateWithLifecycle().value, library.roomShelf.collectAsStateWithLifecycle().value, library::setRoom, onRoom = { sceneOpen = false; open(Page.Room); sheet.collapse() }) { sceneOpen = false }
         if (sleepOpen) SleepSheet(player.sleepTimer, sleepPlan, sleepMelts, library::setSleepMelts, now.isPlaying, onDismiss = { sleepOpen = false })
         if (queueOpen) AppQueue(player, connection, now, listName, playContext == DJ, haptics, { queueOpen = false; saveQueue(it) }, Modifier) { queueOpen = false }
     }

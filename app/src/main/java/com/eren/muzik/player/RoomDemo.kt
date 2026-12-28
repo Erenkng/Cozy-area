@@ -3,61 +3,85 @@ package com.eren.muzik.player
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
+import kotlin.concurrent.thread
 import kotlin.math.PI
 import kotlin.math.exp
 import kotlin.math.pow
 import kotlin.math.sin
 
-/** Oda taklidinin sesli örneği: kısa bir ezgi, sırayla başka başka yerlerde. Müzik dosyası gerekmez, ses burada üretilir. */
+/**
+ * Oda taklidinin sesli örneği: kısa bir ezgi döner durur, [tuning] değiştikçe ses gerçek [RoomFlow] ile o yere taşınır.
+ * Müzik dosyası gerekmez, ses burada üretilir.
+ */
 class RoomDemo {
     private val track = AudioTrack.Builder()
         .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
         .setAudioFormat(AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT).setSampleRate(RATE).setChannelMask(AudioFormat.CHANNEL_OUT_STEREO).build())
-        .setTransferMode(AudioTrack.MODE_STATIC).setBufferSizeInBytes(FRAMES * 4).build()
+        // Parmağa çabuk yetişsin diye küçük tampon.
+        .setTransferMode(AudioTrack.MODE_STREAM).setBufferSizeInBytes(maxOf(AudioTrack.getMinBufferSize(RATE, AudioFormat.CHANNEL_OUT_STEREO, AudioFormat.ENCODING_PCM_16BIT), RATE / 12 * 4)).build()
+
+    @Volatile var tuning = RoomTuning()
+    @Volatile private var on = false
+    private var writer: Thread? = null
 
     /** Ses çıkışı açılamadıysa false. */
-    fun play(sound: ShortArray): Boolean {
-        if (track.state == AudioTrack.STATE_UNINITIALIZED) return false
-        if (track.playState == AudioTrack.PLAYSTATE_PLAYING) track.stop()
-        if (track.write(sound, 0, sound.size) <= 0) return false
-        track.reloadStaticData()
+    fun start(): Boolean {
+        if (track.state != AudioTrack.STATE_INITIALIZED) return false
+        on = true
         track.play()
+        writer = thread(name = "oda örneği") {
+            val sound = RoomDemoSound()
+            val part = ShortArray(BLOCK * 2)
+            while (on) {
+                sound.next(part, tuning)
+                if (track.write(part, 0, part.size) <= 0) break
+            }
+        }
         return true
     }
 
-    fun release() = track.release()
+    fun release() {
+        if (on) {
+            on = false
+            track.pause()
+            track.flush()
+            writer?.join(500)
+        }
+        track.release()
+    }
 
     companion object {
         const val RATE = 48_000
-        const val LENGTH_MS = 3_600L
-        private const val FRAMES = (RATE * LENGTH_MS / 1_000).toInt()
+        private const val BLOCK = RATE / 100
+    }
+}
 
-        /** Çalınan yerler, sırasıyla: önce olduğu gibi. */
-        val PLACES = listOf(RoomPlace.OFF, RoomPlace.CAR, RoomPlace.BATHROOM, RoomPlace.CLUB, RoomPlace.HALL, RoomPlace.DOME, RoomPlace.STADIUM)
+/** Örneğin sesi, parça parça; Android'siz. */
+class RoomDemoSound(private val flow: RoomFlow = RoomFlow(RoomDemo.RATE, 2)) {
+    private val frame = DoubleArray(2)
+    private var at = 0L
 
-        /** Ezginin odadaki hali, iki kanal. */
-        fun render(place: RoomPlace): ShortArray {
-            val flow = RoomFlow(RATE, 2)
-            val tuning = RoomTuning(place, 0.5f, 0.55f, 100)
-            val frame = DoubleArray(2)
-            val out = ShortArray(FRAMES * 2)
-            for (i in 0 until FRAMES) {
-                val t = i / RATE.toDouble()
-                frame[0] = tune(t, side = -1) * 32_768
-                frame[1] = tune(t, side = 1) * 32_768
-                if (!flow.idle(tuning)) flow.pass(frame)
-                // Son yarım saniyede kısılır: sonraki yere atlarken kesilmesin.
-                val fade = ((LENGTH_MS / 1_000.0 - t) / 0.45).coerceIn(0.0, 1.0)
-                for (c in 0..1) out[2 * i + c] = (frame[c] * fade).toInt().coerceIn(-32_768, 32_767).toShort()
-            }
-            return out
+    /** İki kanallı [out] doldurulur; ezgi kaldığı yerden sürer. */
+    fun next(out: ShortArray, tuning: RoomTuning) {
+        val plain = flow.idle(tuning)
+        for (i in 0 until out.size / 2) {
+            val t = (at++ % LENGTH) / RoomDemo.RATE.toDouble()
+            frame[0] = tune(t, side = -1) * 32_768
+            frame[1] = tune(t, side = 1) * 32_768
+            if (!plain) flow.pass(frame)
+            for (c in 0..1) out[2 * i + c] = frame[c].toInt().coerceIn(-32_768, 32_767).toShort()
         }
+    }
+
+    companion object {
+        /** Bir tur: 1,8 saniye ezgi, gerisi sessizlik ki yankı duyulsun. */
+        const val LENGTH = RoomDemo.RATE * 3L
 
         private val NOTES = listOf(0.0 to 0, 0.22 to 7, 0.44 to 12, 0.66 to 15, 0.88 to 19, 1.32 to 12)
         private val CLAPS = listOf(0.44, 1.32)
 
         /** Çekilen tel gibi beş ses, iki alkış; sonrası sessizlik ki yankı duyulsun. */
-        private fun tune(t: Double, side: Int): Double {
+        internal fun tune(t: Double, side: Int): Double {
             var sum = 0.0
             NOTES.forEachIndexed { i, (at, step) ->
                 val age = t - at
@@ -72,7 +96,7 @@ class RoomDemo {
                 val age = t - at
                 if (age in 0.0..0.25) {
                     // Aynı kare hep aynı gürültü: üretim rastgele değildir.
-                    val noise = sin((t * RATE).toInt() * 127.1 + 11.7).let { (it * 43_758.5453).let { v -> v - kotlin.math.floor(v) } } * 2 - 1
+                    val noise = sin((t * RoomDemo.RATE).toInt() * 127.1 + 11.7).let { (it * 43_758.5453).let { v -> v - kotlin.math.floor(v) } } * 2 - 1
                     sum += 0.30 * noise * exp(-age * 38)
                 }
             }

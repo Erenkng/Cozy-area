@@ -216,12 +216,18 @@ class ShareMeeting(
 
     /** Eski sürüm bu iletiyi bilmez, bağlantıyı koparırdı; önce sürümü beklenir. */
     private fun call() {
+        asking = null
         scope.launch {
             val known = withTimeoutOrNull(VERSION_MS) { version.first { it != null } } ?: 1
             if (_state.value?.step != ShareStep.Calling) return@launch
-            if (known < 2) step(ShareStep.Failed(ShareProblem.OLD_APP)) else later(ShareMessage.Together)
+            if (known < 2) step(ShareStep.Failed(ShareProblem.OLD_APP)) else ask()
         }
     }
+
+    private var asking: Job? = null
+
+    /** İsteği bir kez gönderir. */
+    private fun ask(): Job? = asking ?: later(ShareMessage.Together).also { asking = it }
 
     fun join(accept: Boolean) {
         if (_state.value?.step != ShareStep.Called) return
@@ -324,7 +330,11 @@ class ShareMeeting(
                 }
                 ShareMessage.Together -> when (step) {
                     // İkisi birden istedi: ağı kuran önder olur, sorulmaz.
-                    ShareStep.Calling -> listen(leads = _state.value?.host == true)
+                    // Kendi isteğimiz ilk iletiden önce gitmiş olmalı: gitmeseydi karşıdaki çağrıda kalır, sırayı da atardı.
+                    ShareStep.Calling -> {
+                        ask()?.join()
+                        if (_state.value?.step == ShareStep.Calling) listen(leads = _state.value?.host == true)
+                    }
                     is ShareStep.Moving -> throw IOException("Sırasız istek")
                     else -> step(ShareStep.Called)
                 }
@@ -426,9 +436,9 @@ class ShareMeeting(
     private fun step(step: ShareStep) = _state.update { it?.copy(step = step) }
 
     /** Bağlantı daha kurulmadıysa [connect] kurulunca gönderir. */
-    private fun later(message: ShareMessage) {
-        if (!greeted) return
-        scope.launch {
+    private fun later(message: ShareMessage): Job? {
+        if (!greeted) return null
+        return scope.launch {
             try {
                 say(message)
             } catch (_: IOException) {
@@ -448,6 +458,7 @@ class ShareMeeting(
         sending?.cancel()
         room?.close()
         talk = null
+        asking = null
         greeted = false
         try {
             wire?.close()

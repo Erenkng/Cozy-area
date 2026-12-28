@@ -607,6 +607,41 @@ Eren yirmi seçenekten on ikisini seçti (1, 2, 3, 4, 5, 7, 12, 13, 15, 16, 17, 
 - **Sayfalar sekme başına tutulur** (`PageStacks`); aynı sekmeye yeniden basmak yığını boşaltır.
 - **Sayfa geçişi:** yeni sayfa kurulduktan iki kare sonra kayar; kayan sayfa `CompositingStrategy.Offscreen` ile tek resimdir, alttaki sayfanın bulanıklığı bir kez alınan küçük resimdir. Sayfa renkleri (`rememberListColors`) saklanır ve ilk gelişte akmadan yerine oturur. `rememberCoverShade` ve gezinmenin rengi çizerken okunur; şarkı değişince ekran yeniden kurulmaz.
 
+## 0.48.0: her kulaklığın kendi sesi, tam ekran Yenilikler (28.12.2026)
+
+**Her kulaklığın kendi sesi** (`DeviceBook`, `DeviceSounds`)
+
+- Aygıt, Android'in verdiği ad ve türdür (`getAudioDevicesForAttributes`); adresi okunmaz. En çok 20 aygıt hatırlanır.
+- Geçerli ekolayzır ve kulak testi yine `sound` ve `hearing` anahtarlarında durur. Aygıt değişince ikisi tek yazmada eskisinin kaydına konur, yenisininki yerine gelir (`moveDevice`).
+- Yeni aygıt o anki ekolayzırla başlar; kulak testi taşınmaz, çünkü ölçüm kulaklığın kendisine de bağlıdır.
+- DataStore her yazmada bütün ayarları yeniden verir. Taşıma bu yüzden `distinctUntilChanged` arkasındadır (`moves`): ilk hali kendi yazdığını duyup durmadan yazıyordu.
+- Aygıt kayıtları yedeğe girmez (içinde kulak testi var); yalnız aç kapa girer.
+
+**Yenilikler** (`NewsScreen`, `NewsStage`, `NewsLatest`)
+
+- Gösteri sürerken sistem çubukları gizlenir (`HidesBars`), bitince geri gelir; boşlukları yine ayrılır ki bir şey sıçramasın.
+- Bütün sayfaların arkasında tek bir akan zemin (`NewsGround`) kaydırdıkça renk değiştirir. Telefonda sahne ekranı doldurur, maddeler "Ayrıntılar"ın içindedir; yatay tablette ve masa modunda maddeler hep görünür.
+**Oda taklidinin hesabı** (`RoomAcoustics`, `RoomSound`)
+
+Eren "gerçeğe yakın, matematiksel, bilimsel" dedi; 0.46.0'ın elle ayarlı yankısı kalktı. Her yer bir ölçü ve malzeme listesidir (`RoomSpec`), ses bunlardan çıkar:
+
+- **Malzeme:** yüzeylerin 125-8000 Hz arası ölçülmüş yutma katsayıları; Vorländer'in *Auralization* kitabındaki tablo, Pyroomacoustics'in açık veri dosyasından.
+- **Hava:** ISO 9613-1, 20 °C ve %50 nem. Büyük yerde tizin önce sönmesi buradan gelir.
+- **İlk yansımalar:** üç boyutlu görüntü kaynağı (Allen ve Berkley 1979). Her yansımanın gücü dokuz bantta, gecikmesi örneğin altında hesaplanır.
+- **Yankı:** hoparlörden çıkan 3000 ses ışını izlenir (`RoomFading`); çarptığı yüzeyde yutulur, pürüzlüde Lambert yasasıyla saçılır. Çıkan eğriye göre dağınık yankı üretilir. Sabine ve Eyring bilerek kullanılmadı: dolu salon gibi yutması tek yanda toplanan yerde süreyi yanlış bulurlar.
+- **Yansımadan yankıya geçiş:** yaklaşık √V ms (Polack). İki parçanın enerjisi toplamda ışın izlemenin verdiğine eşittir.
+- **Rezonanslar:** Schroeder sınırının altında küçük oda, dalga denkleminin dikdörtgen odadaki çözümüyle çalar; bas bu yüzden köşede güçlü, ortada zayıftır.
+- **Kafa:** iki kulağa varış farkı Woodworth, gölge Brown ve Duda (1998). Dağınık yankıda iki kulağın benzerliği sin(kd)/kd. Kulak kepçesi yoktur, bu yüzden yukarı ile aşağı ayırt edilmez.
+- **Çalma:** cevap üç boyda parçayla çarpılır (256, 2048, 16384 örnek). Hazırlık arka plandadır, ses beklemez; taşınınca yalnız ilk yansımalar yenilenir.
+
+Denetim: aynı odalar bağımsız Pyroomacoustics 0.11.1 ile (görüntü kaynağı ve ışın izleme) çözüldü. Sönme süresi 500-2000 Hz'de banyo, oturma odası, araba, kulüp ve kubbede genellikle %15 içinde; konser salonunda onunki %15-40 uzun çıktı, tek dinleme noktasında sonuç da oynuyor. Dolu Viyana Musikverein'de ölçülen 2,0 saniyeye (Beranek) göre salonun eşyası ayarlandı. Öteki yerlerin eşya miktarı ve pürüzü tahmindir, belirli bir gerçek mekânın ölçümü değildir.
+
+**Birlikte dinlemenin başlangıcı** (`ShareMeeting.ask`): iki taraf da isteyince her biri kendi isteğini göndermeden odayı açmaz. Açarsa ilk iletiler isteği geçer, karşıdaki onları atar. `TogetherTest` bunu işlemci doluyken 60 kez dener.
+
+**Efektlerin yanındaki odalar** (`RoomShelf`): en çok üç oda, yeri ve etkisiyle. Hiç dokunulmadıysa banyo, kulüp, konser salonu. "Kapalı" odayı da kapatır.
+
+- Oda taklidinin sesli denemesi artık sürekli çalar ve parmağı izler (`RoomDemo`, akış kipinde). Düğme karşılığı: "Başka yere geç"; dokunulmazsa kendi gezer.
+
 ## 0.47.0: canlı duvar kâğıdı (28.12.2026)
 
 `ui/wallpaper`: `WallService` (sistemin bağlandığı servis), `WallScene` (anın durumu, Android'siz), `WallPainter` (çizim), `WallShaders`, `WallFeed` (şarkının renkleri ve kapağı), `WallScreen` (ayar sayfası; önizleme aynı `WallPainter` ile çizilir).
@@ -623,7 +658,7 @@ Eren yirmi seçenekten on ikisini seçti (1, 2, 3, 4, 5, 7, 12, 13, 15, 16, 17, 
 
 **Oda taklidi** (`RoomSound`, `SpaceProcessor`, `ui/sound/RoomScreen`, çizimler `RoomArt`)
 
-- Oda bir dikdörtgendir: önde iki hoparlör, içinde dinleyen. Doğrudan ses ve duvardan en çok iki kez dönen sesler görüntü kaynağı yöntemiyle bulunur; uzaklık gecikmeyi ve gücü, yön iki kulağın farkını verir. Arkadan gelen yankı sekiz gecikmeli bir ağdır (Householder), uzunluğu ve sönmesi yere göredir.
+- *(Hesap 0.48.0'da baştan yazıldı, yukarıya bak.)* Oda bir dikdörtgendir: önde iki hoparlör, içinde dinleyen. Doğrudan ses ve duvardan en çok iki kez dönen sesler görüntü kaynağı yöntemiyle bulunur; uzaklık gecikmeyi ve gücü, yön iki kulağın farkını verir. Arkadan gelen yankı sekiz gecikmeli bir ağdır (Householder), uzunluğu ve sönmesi yere göredir.
 - Her yerde aynı yükseklikte duyulur. Yer değişince yankı kesilmez, yalnız yansımalar 70 ms'de kayar; oda değişince eskisi yenisine 200 ms'de erir.
 - Ses efektlerinden ayrıdır ve onlardan sonra gelir: önce çalan alet, sonra oda. Sürüklemenin düğme karşılığı Önde, Ortada, Arkada, Solda, Sağda.
 
