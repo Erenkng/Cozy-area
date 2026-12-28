@@ -11,6 +11,10 @@ import com.eren.muzik.ui.motion.chargingFlow
 import com.eren.muzik.settings.BatterySaver
 import com.eren.muzik.net.CoverSize
 import com.eren.muzik.net.DataSaver
+import com.eren.muzik.link.LinkMe
+import com.eren.muzik.link.LinkNotice
+import com.eren.muzik.link.PcLink
+import com.eren.muzik.link.PhoneLinkShelf
 import com.eren.muzik.together.TogetherFriends
 import com.eren.muzik.share.ShareMessage
 import com.eren.muzik.friends.NearFriends
@@ -435,6 +439,16 @@ class AppContainer(private val context: Context) {
     }
     /** Profil ve bir kez birlikte dinlenen arkadaşlar. */
     val friendBook by lazy { FriendBook(KeystoreApiKeyStore(context, "profil"), KeystoreApiKeyStore(context, "arkadaslar"), File(context.filesDir, "arkadas"), appScope, clock::wallMs, ::phoneName) }
+    /** Ev ağındaki bilgisayarla bağ; listeleri ve beğenileri eşitler. */
+    val pcLink by lazy {
+        val notice = LinkNotice(context)
+        val lock by lazy { context.getSystemService(android.net.wifi.WifiManager::class.java)?.createMulticastLock("bilgisayar")?.apply { setReferenceCounted(false) } }
+        PcLink(
+            appScope, KeystoreApiKeyStore(context, "bilgisayar"), PhoneLinkShelf(database.careDao(), database.collectionDao(), songDao, clock::wallMs), settings::linkId,
+            { friendBook.card().let { LinkMe(it.name, phoneName(), it.color, it.photo) } }, clock::wallMs, notice::show,
+            listening = { on -> try { if (on) lock?.acquire() else lock?.release() } catch (_: SecurityException) { } },
+        ).also { it.start(combine(settings.pcLink, settings.welcomed) { on, welcomed -> on && welcomed }, playing) }
+    }
     val nearFriends by lazy { NearFriends(context, friendBook, shareMeeting, appScope, clock::wallMs) }
 
     /** Çaların o anki yeri; oynatma servisi verir. Birlikte dinlemede ekranın tahmini yetmez. */

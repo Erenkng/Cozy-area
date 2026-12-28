@@ -24,9 +24,18 @@ endforeach()
 # Arayüzü bilmeyen kısım; denemeler de bunu kullanır.
 qt_add_library(core STATIC
   src/Media.h src/Media.cpp src/Lyrics.h src/Lyrics.cpp src/Queue.h src/Queue.cpp src/Text.h src/Text.cpp
-  src/Peaks.h src/Peaks.cpp src/Library.h src/Library.cpp src/Tone.h src/Tone.cpp src/Engine.h src/Engine.cpp)
+  src/Peaks.h src/Peaks.cpp src/Library.h src/Library.cpp src/Tone.h src/Tone.cpp src/Engine.h src/Engine.cpp
+  src/Sync.h src/Sync.cpp src/Secure.h src/Secure.cpp src/Link.h src/Link.cpp
+  src/Shelf.h src/Shelf.cpp src/Pretend.h src/Pretend.cpp)
 target_include_directories(core PUBLIC src ${FFMPEG_INCLUDE})
-target_link_libraries(core PUBLIC Qt6::Core Qt6::Gui Qt6::Sql Qt6::Multimedia Qt6::Concurrent ${FFMPEG_LIBS})
+target_link_libraries(core PUBLIC Qt6::Core Qt6::Network Qt6::Gui Qt6::Sql Qt6::Multimedia Qt6::Concurrent ${FFMPEG_LIBS})
+# Şifreleme: Windows'ta kendi kitaplığı, denemede OpenSSL.
+if(WIN32)
+  target_link_libraries(core PUBLIC bcrypt crypt32)
+else()
+  find_package(OpenSSL REQUIRED COMPONENTS Crypto)
+  target_link_libraries(core PUBLIC OpenSSL::Crypto)
+endif()
 if(MSVC)
   target_compile_options(core PUBLIC /utf-8 /W3 /permissive-)
   target_compile_definitions(core PUBLIC _USE_MATH_DEFINES NOMINMAX WIN32_LEAN_AND_MEAN)
@@ -50,7 +59,7 @@ endforeach()
 set_source_files_properties(qml/Theme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 qt_add_qml_module(Muzik URI Muzik VERSION 1.0
   QML_FILES qml/Main.qml qml/Theme.qml qml/Icon.qml qml/IconButton.qml qml/PlayButton.qml qml/PillButton.qml qml/Tab.qml qml/FindField.qml qml/Slide.qml qml/Tip.qml
-    qml/Spine.qml qml/SongSide.qml qml/LyricsView.qml qml/LibrarySide.qml qml/SongTable.qml qml/GroupGrid.qml qml/QueueList.qml qml/FoldersPage.qml qml/Cover.qml qml/Menu2.qml qml/MenuRow.qml qml/SelectionBar.qml qml/CaptionButtons.qml qml/Toast.qml
+    qml/Spine.qml qml/SongSide.qml qml/LyricsView.qml qml/LibrarySide.qml qml/SongTable.qml qml/GroupGrid.qml qml/QueueList.qml qml/FoldersPage.qml qml/Cover.qml qml/Menu2.qml qml/MenuRow.qml qml/Avatar.qml qml/Sheet.qml qml/ListPick.qml qml/PhonePage.qml qml/SelectionBar.qml qml/CaptionButtons.qml qml/Toast.qml
   RESOURCES ${FONTS} src/simgeler.txt)
 target_link_libraries(Muzik PRIVATE core Qt6::Network Qt6::Quick Qt6::Qml Qt6::QuickControls2 Qt6::Svg)
 

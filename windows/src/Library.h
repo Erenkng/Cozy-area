@@ -14,6 +14,8 @@ struct Song {
     int track = 0, disc = 0, year = 0, plays = 0;
     qint64 durationMs = 0, added = 0, lastPlayed = 0;
     bool liked = false, missing = false;
+    /** Yalnız telefonda: bilgisayarda dosyası yok, kimliği eksi. */
+    bool away = false;
     /** Aramada bakılan yazı ([Text::fold]). */
     QString folded;
 };
@@ -31,6 +33,7 @@ public:
     ~Library();
     bool open();
 
+    QSqlDatabase handle() const { return db; }
     QList<Song> songs() const;
     void setLiked(qint64 id, bool liked);
     void addPlay(qint64 id, qint64 at);

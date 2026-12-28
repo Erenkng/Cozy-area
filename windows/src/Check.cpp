@@ -1,4 +1,6 @@
 #include "Check.h"
+#include "Pretend.h"
+#include <QJsonDocument>
 #include "App.h"
 #include <QCoreApplication>
 #include <QDir>
@@ -58,6 +60,56 @@ void Check::run(App *app, QQuickWindow *window, const QString &dir) {
     shot(QStringLiteral("sira"), 1440, 900);
     page(QStringLiteral("folders"));
     shot(QStringLiteral("klasorler"), 1440, 900);
+    {
+        // Telefon bağlama: sahte telefon gerçek kapıdan konuşur.
+        page(QStringLiteral("phone"));
+        shot(QStringLiteral("telefon1"), 1440, 900);
+        Pretend one(47931, QStringLiteral("tel-1"), QStringLiteral("Ada"), int(0xFF7BE0A4)), two(0, QStringLiteral("tel-2"), QStringLiteral("Deniz"), int(0xFFFFC36B));
+        one.beside = &two;
+        const auto list = app->songs();
+        app->show(QStringLiteral("songs"));
+        int id = 1;
+        for (const qint64 song : list->ids()) { const auto s = app->info(song); one.songs += QJsonArray{id++, s["title"].toString(), s["artist"].toString(), s["album"].toString(), app->songMs(song)}; }
+        one.songs += QJsonArray{id, QStringLiteral("Yolda Bir Şarkı"), QStringLiteral("Ada"), QJsonValue(), 201'000};
+        one.lists = {QJsonObject{{"id", 1}, {"name", QStringLiteral("Akşam yürüyüşü")}, {"songs", QJsonArray{3, 1, id, 2}}}, QJsonObject{{"id", 2}, {"name", QStringLiteral("Sabah")}, {"songs", QJsonArray{4, 5}}}};
+        one.likes = {id, 2};
+        const qint64 mine = app->newList(QStringLiteral("Bilgisayarda açılan"), list->idAt(0), true);
+        step(QStringLiteral("telefon bulundu"), until([&] { return app->guests().size() == 2; }, 9'000), [&] { return QString::number(app->guests().size()); });
+        wait(900);
+        shot(QStringLiteral("telefon2"), 1440, 900);
+        app->askPhone(QStringLiteral("tel-1"));
+        step(QStringLiteral("telefon soruldu"), until([&] { return !one.asked.isEmpty(); }, 4'000) && one.code() == app->askCode() && app->askCode().size() == 4, [&] { return one.asked + u' ' + app->askCode() + u' ' + one.code(); });
+        shot(QStringLiteral("telefon3"), 1440, 900);
+        one.approve();
+        step(QStringLiteral("telefon bağlandı"), until([&] { return app->phone()["connected"].toBool(); }, 4'000), [&] { return app->phone()["name"].toString(); });
+        wait(520);
+        window->grabWindow().save(dir + QStringLiteral("/telefon4.png"));
+        step(QStringLiteral("eşitlendi"), until([&] { return one.synced > 0 && app->lists().size() == 3 && one.lists.size() == 3; }, 5'000), [&] { return QStringLiteral("bilgisayarda %1, telefonda %2 liste").arg(app->lists().size()).arg(one.lists.size()); });
+        wait(2'600);
+        shot(QStringLiteral("telefon5"), 1440, 900);
+        page(QStringLiteral("lists"));
+        shot(QStringLiteral("listeler"), 1440, 900);
+        qint64 walk = 0;
+        for (const auto &v : app->lists()) if (v.toMap()["name"].toString().startsWith(QStringLiteral("Akşam"))) walk = v.toMap()["id"].toLongLong();
+        QMetaObject::invokeMethod(window, "openGroup", Q_ARG(QVariant, QStringLiteral("list")), Q_ARG(QVariant, QString::number(walk)));
+        shot(QStringLiteral("liste"), 1440, 900);
+        // Bilgisayarda çıkarılan şarkı ve silinen liste telefona da gider; telefonda eklenen buraya gelir.
+        app->takeFromList(walk, list->idAt(0));
+        app->deleteList(mine);
+        step(QStringLiteral("telefona yazıldı"), until([&] { return one.lists.size() == 2 && one.lists[0].toObject()["songs"].toArray().size() == 3; }, 4'000), [&] { return QString::fromUtf8(QJsonDocument(one.lists).toJson(QJsonDocument::Compact)); });
+        auto sabah = one.lists[1].toObject();
+        sabah["songs"] = QJsonArray{4, 5, 1};
+        one.lists[1] = sabah;
+        one.tell();
+        step(QStringLiteral("telefondan geldi"), until([&] { for (const auto &v : app->lists()) if (v.toMap()["name"] == QStringLiteral("Sabah") && v.toMap()["count"].toInt() == 3) return true; return false; }, 4'000), QString());
+        // Telefon gidip gelince sormadan bağlanır.
+        one.leave();
+        until([&] { return !app->phone()["connected"].toBool(); }, 3'000);
+        step(QStringLiteral("yeniden bağlandı"), until([&] { return app->phone()["connected"].toBool(); }, 9'000) && one.asked.isEmpty(), QString());
+        shot(QStringLiteral("telefon-dar"), 500, 800);
+        app->forgetPhone();
+        step(QStringLiteral("bağ kaldırıldı"), until([&] { return one.forgotten; }, 3'000) && app->phone().isEmpty() && app->lists().size() == 2, QString());
+    }
     page(QStringLiteral("songs"));
     QMetaObject::invokeMethod(window, "setWide", Q_ARG(QVariant, true));
     shot(QStringLiteral("calan"), 1440, 900);

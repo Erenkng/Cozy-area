@@ -71,6 +71,8 @@ int main(int argc, char **argv) {
     QQuickStyle::setStyle(QStringLiteral("Basic"));
     QQuickWindow::setTextRenderType(QQuickWindow::QtTextRendering);
 
+    // Denemenin telefonu gerçek telefonla karışmasın.
+    if (check) qputenv("MUZIK_KAPI", "47931");
     App music(data, check && qEnvironmentVariableIsSet("MUZIK_SESSIZ"));
     if (check) QFile::remove(data + QStringLiteral("/muzik.db"));
     if (!music.start()) return 2;

@@ -1,5 +1,8 @@
 #include "App.h"
+#include "Secure.h"
 #include "Text.h"
+#include <QUuid>
+#include <algorithm>
 #include <QClipboard>
 #include <QDateTime>
 #include <QDir>
@@ -21,8 +24,9 @@
 #include <windows.h>
 #endif
 
-App::App(const QString &dir, bool silent, QObject *parent) : QObject(parent), library(dir), waves(dir + QStringLiteral("/dalga")), engine(silent) {
+App::App(const QString &dir, bool silent, QObject *parent) : QObject(parent), library(dir), shelf(library), waves(dir + QStringLiteral("/dalga")), engine(silent) {
     songModel.setSource(&all);
+    songModel.setLists([this](qint64 id) { return shelf.songsOf(id); });
     connect(&engine, &Engine::moved, this, [this](qint64 item) {
         for (int i = 0; i < state.items.size(); i++) if (state.items[i].id == item) { state.at = i; failures = 0; songMoved(); queueMoved(); break; }
     });
@@ -56,6 +60,7 @@ App::~App() {
 
 bool App::start() {
     if (!library.open()) return false;
+    shelf.load();
     if (library.setting(QStringLiteral("folders"), QStringLiteral("?")) == QLatin1String("?")) {
         const QString music = QStandardPaths::writableLocation(QStandardPaths::MusicLocation);
         library.setFolders(music.isEmpty() || !QDir(music).exists() ? QStringList() : QStringList{music});
@@ -67,6 +72,7 @@ bool App::start() {
     clockTimer.start();
     saveTimer.start();
     rescan();
+    startLink();
     return true;
 }
 
@@ -87,8 +93,12 @@ void App::reload() {
     const QStringList roots = library.folders();
     // Listeden çıkarılan klasörün şarkıları görünmez ama kaydı durur; klasör geri eklenince beğenileriyle döner.
     for (const Song &s : library.songs()) if (!s.missing || std::any_of(roots.begin(), roots.end(), [&](const QString &root) { return s.path.startsWith(root + u'/'); })) all.insert(s.id, s);
+    here = int(all.size());
+    for (const qint64 id : shelf.match(all)) { library.setLiked(id, true); if (all.contains(id)) all[id].liked = true; }
+    for (const Song &s : shelf.away()) all.insert(s.id, s);
     songModel.refresh();
-    if (!groupKind.isEmpty()) groupModel.build(all, groupKind, groupSearch);
+    if (groupKind == QLatin1String("list")) groupModel.buildLists(shelf.lists(), all, groupSearch); else if (!groupKind.isEmpty()) groupModel.build(all, groupKind, groupSearch);
+    emit listsChanged();
     emit libraryChanged();
     emit songChanged();
     showQueue();
@@ -197,7 +207,7 @@ void App::setVolume(double v) {
     emit volumeChanged();
 }
 
-void App::play(int row) { if (const qint64 id = songModel.idAt(row)) begin(songModel.ids(), id, state.shuffle); }
+void App::play(int row) { if (const qint64 id = songModel.idAt(row); id < 0) emit said(QStringLiteral("Bu şarkı telefonunda, bilgisayarda dosyası yok")); else if (id) begin(songModel.ids(), id, state.shuffle); }
 void App::playAll(bool shuffled) {
     const auto ids = songModel.ids();
     if (ids.isEmpty()) return;
@@ -206,18 +216,22 @@ void App::playAll(bool shuffled) {
 void App::playGroup(const QString &kind, const QString &key) {
     SongModel one;
     one.setSource(&all);
+    one.setLists([this](qint64 id) { return shelf.songsOf(id); });
     one.show(kind, key, {});
     begin(one.ids(), {}, false);
 }
 void App::playPicked() { begin(songModel.chosen(), {}, false); }
 void App::addPicked() {
-    const auto ids = songModel.chosen();
+    auto ids = songModel.chosen();
+    ids.removeIf([](qint64 id) { return id < 0; });
+    if (ids.isEmpty()) return;
     for (const qint64 id : ids) state = rules.add(state, id);
     if (!now() || engine.positionMs() == 0) { if (state.items.size() == ids.size()) playCurrent(0, false); }
     queueMoved();
     emit said(QStringLiteral("%1 şarkı sıraya eklendi").arg(ids.size()));
 }
 void App::addToQueue(qint64 song) {
+    if (song < 0) return;
     const bool empty = state.items.isEmpty();
     state = rules.add(state, song);
     if (empty) playCurrent(0, false); else queueMoved();
@@ -267,9 +281,10 @@ void App::toggleLike(qint64 song) {
     const auto it = all.find(song);
     if (it == all.end()) return;
     it->liked = !it->liked;
-    library.setLiked(song, it->liked);
+    if (song > 0) library.setLiked(song, it->liked); else shelf.like(song, it->liked);
     songModel.touch(song);
     if (song == songId()) emit songChanged();
+    if (link) link->send({{"t", "want"}});
 }
 
 void App::jumpTo(qint64 item) { for (int i = 0; i < state.items.size(); i++) if (state.items[i].id == item) { state.at = i; playCurrent(); return; } }
@@ -334,7 +349,7 @@ void App::showGroups(const QString &kind, const QString &search) {
     if (groupKind == kind && groupSearch == search && groupModel.count()) return;
     groupKind = kind;
     groupSearch = search;
-    groupModel.build(all, kind, search);
+    if (kind == QLatin1String("list")) groupModel.buildLists(shelf.lists(), all, search); else groupModel.build(all, kind, search);
 }
 
 void App::addFolder(const QUrl &folder) {
@@ -382,6 +397,108 @@ void App::rescan() {
     });
 }
 
+QVariantList App::lists() const {
+    QVariantList out;
+    for (const auto &one : shelf.lists()) out += QVariantMap{{"id", one.id}, {"name", one.name}, {"count", int(one.songs.size())}};
+    std::sort(out.begin(), out.end(), [](const QVariant &a, const QVariant &b) { return QString::localeAwareCompare(a.toMap()["name"].toString(), b.toMap()["name"].toString()) < 0; });
+    return out;
+}
+void App::listsTouched(bool tell) {
+    songModel.refresh();
+    if (groupKind == QLatin1String("list")) groupModel.buildLists(shelf.lists(), all, groupSearch);
+    emit listsChanged();
+    if (tell && link) link->send({{"t", "want"}});
+}
+qint64 App::newList(const QString &name, qint64 song, bool withSongs) {
+    if (name.trimmed().isEmpty()) return 0;
+    const qint64 id = shelf.create(name.trimmed().left(200), withSongs ? picked(song) : QList<qint64>());
+    listsTouched();
+    if (withSongs) emit said(QStringLiteral("“%1” açıldı").arg(name.trimmed()));
+    return id;
+}
+void App::addToList(qint64 list, qint64 song) {
+    const int n = shelf.add(list, picked(song));
+    const auto *one = shelf.list(list);
+    if (!one) return;
+    emit said(n ? QStringLiteral("%1 şarkı “%2” listesine eklendi").arg(n).arg(one->name) : QStringLiteral("Zaten “%1” listesinde").arg(one->name));
+    if (n) listsTouched();
+}
+void App::takeFromList(qint64 list, qint64 song) { shelf.take(list, picked(song)); songModel.clearPicks(); listsTouched(); }
+void App::moveInList(qint64 list, qint64 song, int by) { shelf.move(list, song, by); listsTouched(); }
+void App::renameList(qint64 list, const QString &name) { shelf.rename(list, name); listsTouched(); }
+void App::deleteList(qint64 list) { shelf.drop(list); listsTouched(); }
+
+static QString picture(const QByteArray &jpeg) { return jpeg.isEmpty() ? QString() : QStringLiteral("data:image/jpeg;base64,") + QString::fromLatin1(jpeg.toBase64()); }
+static QColor ink(int argb) { QColor c = QColor::fromRgba(QRgb(argb)); c.setAlpha(255); return argb ? c : QColor(0x7F, 0xB2, 0xFF); }
+
+void App::startLink() {
+    QString id = library.setting(QStringLiteral("link_id"));
+    if (id.isEmpty()) library.set(QStringLiteral("link_id"), id = QUuid::createUuid().toString(QUuid::WithoutBraces));
+    const int port = qEnvironmentVariableIntValue("MUZIK_KAPI");
+    link = std::make_unique<Link>(id, QSysInfo::machineHostName().isEmpty() ? QStringLiteral("Windows") : QSysInfo::machineHostName().left(40), nullptr, port > 0 ? quint16(port) : Link::PORT);
+    connect(link.get(), &Link::guestsChanged, this, &App::guestsChanged);
+    connect(link.get(), &Link::askingChanged, this, &App::askingChanged);
+    connect(link.get(), &Link::refused, this, [this] { emit said(QStringLiteral("Telefonda reddedildi")); });
+    connect(link.get(), &Link::connectedChanged, this, &App::phoneChanged);
+    connect(link.get(), &Link::heard, this, &App::phoneSaid);
+    connect(link.get(), &Link::paired, this, [this](const QString &phone, const QByteArray &secret) {
+        // Yeni telefon: eski ortak hal onunla ilgili değil.
+        if (phone != library.setting(QStringLiteral("link_phone"))) shelf.part();
+        library.set(QStringLiteral("link_phone"), phone);
+        library.set(QStringLiteral("link_secret"), QString::fromLatin1(Secure::lock(secret).toBase64()));
+        library.set(QStringLiteral("link_at"), {});
+        linkedNow = true;
+    });
+    connect(link.get(), &Link::seen, this, [this](const Link::Guest &guest) {
+        const QJsonObject card{{"name", guest.name.isEmpty() ? guest.phone : guest.name}, {"color", guest.color}, {"photo", QString::fromLatin1(guest.photo.toBase64())}};
+        library.set(QStringLiteral("link_card"), QString::fromUtf8(QJsonDocument(card).toJson(QJsonDocument::Compact)));
+        emit phoneChanged();
+        if (linkedNow) { linkedNow = false; emit linked(); }
+    });
+    connect(link.get(), &Link::forgotten, this, [this] { forgetPhone(); emit said(QStringLiteral("Bağ telefonda kaldırıldı")); });
+    link->setPaired(library.setting(QStringLiteral("link_phone")), Secure::unlock(QByteArray::fromBase64(library.setting(QStringLiteral("link_secret")).toLatin1())));
+}
+
+QVariantMap App::phone() const {
+    if (library.setting(QStringLiteral("link_phone")).isEmpty()) return {};
+    const auto card = QJsonDocument::fromJson(library.setting(QStringLiteral("link_card")).toUtf8()).object();
+    const qint64 at = library.setting(QStringLiteral("link_at")).toLongLong();
+    const QDateTime when = QDateTime::fromMSecsSinceEpoch(at);
+    return {{"name", card["name"].toString()}, {"color", ink(card["color"].toInt())}, {"photo", picture(QByteArray::fromBase64(card["photo"].toString().toLatin1()))}, {"connected", link && link->connected()},
+            {"at", at ? when.date() == QDate::currentDate() ? when.toString(QStringLiteral("HH:mm")) : QLocale(QLocale::Turkish).toString(when, QStringLiteral("d MMMM HH:mm")) : QString()}};
+}
+QVariantList App::guests() const {
+    QVariantList out;
+    if (link) for (const auto &g : link->guests()) out += QVariantMap{{"id", g.id}, {"name", g.name}, {"model", g.phone}, {"color", ink(g.color)}, {"photo", picture(g.photo)}};
+    return out;
+}
+void App::findPhones(bool on) { if (link) link->setOpen(on); }
+void App::forgetPhone() {
+    if (link) link->forget();
+    for (const char *key : {"link_phone", "link_secret", "link_card", "link_at"}) library.set(QLatin1String(key), {});
+    shelf.part();
+    emit phoneChanged();
+}
+void App::syncNow() { if (link) link->send({{"t", "want"}}); }
+
+void App::phoneSaid(const QJsonObject &message) {
+    const QString type = message["t"].toString();
+    bool synced = false;
+    if (type == QLatin1String("state")) {
+        QSet<qint64> liked;
+        for (const Song &s : library.songs()) if (s.liked) liked.insert(s.id);
+        const auto met = shelf.meet(message, liked);
+        for (auto it = met.likes.cbegin(); it != met.likes.cend(); ++it) library.setLiked(it.key(), it.value());
+        if (!met.answer.isEmpty()) link->send(met.answer);
+        if (met.changed || !met.likes.isEmpty()) reload();
+        synced = met.done;
+    } else if (type == QLatin1String("did")) synced = shelf.did(message);
+    if (!synced) return;
+    link->send({{"t", "synced"}});
+    library.set(QStringLiteral("link_at"), QString::number(QDateTime::currentMSecsSinceEpoch()));
+    emit phoneChanged();
+}
+
 QString App::clock(qint64 ms) const { return Text::clock(ms); }
 
 void App::showFile(qint64 song) const {
@@ -399,5 +516,5 @@ void App::showFile(qint64 song) const {
 void App::copyName(qint64 song) const { const Song s = all.value(song); QGuiApplication::clipboard()->setText(s.artist.isEmpty() ? s.title : s.artist + QStringLiteral(" - ") + s.title); }
 QVariantMap App::info(qint64 song) const {
     const Song s = all.value(song);
-    return {{"title", s.title}, {"artist", s.artist}, {"album", s.album}, {"albumKey", s.album.isEmpty() ? QString() : GroupModel::albumKey(s)}, {"format", s.format}, {"path", QDir::toNativeSeparators(s.path)}, {"liked", s.liked}, {"missing", s.missing}, {"plays", s.plays}, {"time", Text::clock(s.durationMs)}};
+    return {{"title", s.title}, {"artist", s.artist}, {"album", s.album}, {"albumKey", s.album.isEmpty() ? QString() : GroupModel::albumKey(s)}, {"format", s.format}, {"path", QDir::toNativeSeparators(s.path)}, {"liked", s.liked}, {"missing", s.missing}, {"away", s.away}, {"plays", s.plays}, {"time", Text::clock(s.durationMs)}};
 }

@@ -957,3 +957,5 @@ Eren üç örneği harmanlattı: Apple Music'in iki yarıya yayılan oynatıcıs
 ## Bilgisayar uygulaması
 
 Yenisi `windows/` içinde, C++ ve Qt ile yazılıyor: 28.12.2026’da Eren beş tasarımdan **Omurga**’yı seçti, `docs/windows/README.md`. Eskisi (Compose Desktop) ve telefondaki eşleşme 27.12.2026’da Eren’in isteğiyle kaldırıldı. Kodu git geçmişindedir (`desktop/`, `link/`); son yayını 0.34.0.
+
+**Bilgisayarla bağ** (0.50.0; `link/`, `ui/pc/`, `docs/windows/bag.md`): Eren’in 28.12.2026 isteğiyle, yeni biçimde geri geldi. Bilgisayarda profil seçilir, telefonda `CameraLight` ışığıyla ya da bildirimle onaylanır. Kapı yalnız Müzik ekrandayken ya da çalarken açıktır; çalma ve kitaplık bağdan habersizdir (`LinkShelf` yalnız DAO’ları kullanır). Sır `KeystoreApiKeyStore("bilgisayar")` içindedir, yedeğe girmez.

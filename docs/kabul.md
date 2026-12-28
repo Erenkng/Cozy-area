@@ -561,3 +561,17 @@ Telefonda bak:
 
 1. Kulaklıkla, basları güçlü bir şarkıda odaları hızlı hızlı gez. Patlama ya da cızırtı var mı?
 2. Oda açıkken bir şarkının bitmesini bekle: karışmadan sıradakine geçmeli. Odayı kapat, sonraki geçiş karışmalı.
+
+## Telefon 0.50.0 ve Windows 0.51.0: bağ ve ortak listeler (28.12.2026)
+
+- **Geçti (birim test, telefon):** onaylamadan hiçbir şey saklanmaz; iki tarafta aynı rakam ve aynı sır; sonra sormadan bağlanır; ret, yanlış sır, bozuk anahtar içeri giremez; eski hale göre istenen değişiklik uygulanmaz; ekranda değilken bildirimle sorar; ayar kapalıyken görünmez.
+- **Geçti (birim test, bilgisayar):** birleştirme kuralları, eşleme, sonradan gelen dosyada beğeninin korunması, onay ve yeniden bağlanma.
+- **Geçti (iki gerçek uygulamanın kodu birbiriyle):** tanışma, 5.900 şarkılık kitaplık, listelerin iki yönde gidişi, kopunca yeniden bağlanma; aynı makinede.
+- **Denenemedi:** gerçek telefon ile gerçek bilgisayar, gerçek Wi-Fi; bazı modemlerin cihazları birbirinden ayırması; ışığın telefondaki akıcılığı.
+
+Dene:
+
+1. Telefonu 0.50.0, bilgisayarı 0.51.0 yap; ikisi aynı Wi-Fi’de olsun. Bilgisayarda telefon simgesine tıkla, telefonda Müzik’i aç.
+2. Profilini seç; telefonda ışık inmeli, iki ekranda aynı dört rakam yazmalı. Onayla.
+3. Telefonda bir listeye şarkı ekle; bilgisayarda birkaç saniyede görünmeli. Tersini de dene.
+4. Müzik arkada çalarken yeniden bağlanmayı dene: bildirim gelmeli.

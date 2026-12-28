@@ -505,6 +505,13 @@ class SettingsStore(private val store: DataStore<Preferences>) : DjPrefs {
     val nearFriends: Flow<Boolean> = read(NEAR_FRIENDS) { it != false }
     suspend fun setNearFriends(value: Boolean) { store.edit { it[NEAR_FRIENDS] = value } }
 
+    /** Ev ağındaki bilgisayar bu telefonu bulabilsin mi. */
+    val pcLink: Flow<Boolean> = read(PC_LINK) { it != false }
+    suspend fun setPcLink(value: Boolean) { store.edit { it[PC_LINK] = value } }
+
+    /** Bu telefonun bilgisayara söylediği kimlik: rastgele, bir kez üretilir. */
+    suspend fun linkId(): String = store.edit { if (it[LINK_ID] == null) it[LINK_ID] = java.util.UUID.randomUUID().toString() }[LINK_ID]!!
+
     /** Yanına gelen telefonu NFC ile bulma. */
     val nearShare: Flow<Boolean> = read(NEAR_SHARE) { it != false }
     suspend fun setNearShare(value: Boolean) {
@@ -612,6 +619,8 @@ class SettingsStore(private val store: DataStore<Preferences>) : DjPrefs {
         val UPDATE_CHECKED = longPreferencesKey("update_checked_at")
         val SWIPE_MINI = booleanPreferencesKey("swipe_mini")
         val NEAR_FRIENDS = booleanPreferencesKey("near_friends")
+        val PC_LINK = booleanPreferencesKey("pc_link")
+        val LINK_ID = stringPreferencesKey("link_id")
         val PULL_PLAYER = booleanPreferencesKey("pull_player")
         val SCENE = stringPreferencesKey("scene")
         val ROOM = stringPreferencesKey("room")

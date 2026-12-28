@@ -891,6 +891,33 @@
     <string name="light_linking">Telefonlar bağlanıyor</string>
     <string name="light_linked">Bağlandı</string>
     <string name="light_listening">Birlikte dinliyorsunuz</string>
+    <string name="pc_title">Bilgisayar</string>
+    <string name="part_pc">Listelerin ve beğenilerin bilgisayarında da olsun</string>
+    <string name="pc_none">Bağlı bilgisayar yok</string>
+    <string name="pc_how">Bilgisayarda Müzik’i aç, telefon simgesine tıkla ve profilini seç. Bu telefonda ekranın üstünden ışık inince Onayla’ya dokun.</string>
+    <string name="pc_connected">Bağlı, eşitleniyor</string>
+    <string name="pc_synced">Bağlı · son eşitleme %1$s</string>
+    <string name="pc_away">Şu an görünmüyor. Aynı Wi-Fi’de Müzik’i açınca kendiliğinden bağlanır.</string>
+    <string name="pc_visible">Bilgisayarım bu telefonu bulsun</string>
+    <string name="pc_visible_note">Müzik ekrandayken ya da çalarken, yalnız aynı Wi-Fi’de. Kapatınca bağlı bilgisayar da eşitlenmez.</string>
+    <string name="pc_note">Yalnız ev ağından ve şifreli gider, internete çıkmaz. Müzik dosyaların taşınmaz, hiçbiri silinmez. Bir tarafta sildiğin liste ötekinden de kalkar.</string>
+    <string name="pc_asks">Bağlanmak istiyor. Bilgisayarda da %1$s yazmalı.</string>
+    <string name="pc_asks_same">Bağlanmak istiyor. Orada da aynı rakamlar yazmalı.</string>
+    <string name="pc_approve">Onayla</string>
+    <string name="pc_reject">Reddet</string>
+    <string name="pc_linked">Bağlandı, listelerin eşitleniyor</string>
+    <string name="pc_forget">Bağı kaldır</string>
+    <string name="pc_forget_text">Listelerin iki tarafta da kalır, artık eşitlenmez. Yeniden bağlanmak için yine onay gerekir.</string>
+    <string name="pc_forget_yes">Kaldır</string>
+    <string name="pc_permission">Bilgisayarın bu telefonu bulabilsin diye ev ağına erişim izni gerekiyor.</string>
+    <string name="pc_permission_note">Müzik arkada çalarken bilgisayar bağlanmak isterse sana bildirimle sorabilsin.</string>
+    <string name="news_pc">Listelerin bilgisayarında da.</string>
+    <string name="news_pc_text">Windows için Müzik’i kur, telefonunu bağla. Birinde ne eklersen ötekinde de olur.</string>
+    <string-array name="news_pc_points">
+        <item>Bilgisayarda profilini seç, burada ışık inince Onayla</item>
+        <item>Bir yerde eklediğin şarkı, ötekinin listesine de gelir</item>
+        <item>Yalnız aynı Wi-Fi’de ve şifreli, internete çıkmaz</item>
+    </string-array>
     <string name="dj_stage">DJ sahnesini aç</string>
     <string name="covers_find">Cover’larını bul</string>
     <string name="covers_title">Cover’lar aranıyor</string>

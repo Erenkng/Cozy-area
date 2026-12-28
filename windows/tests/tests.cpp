@@ -4,10 +4,19 @@
 #include "Media.h"
 #include "Peaks.h"
 #include "Queue.h"
+#include "Link.h"
+#include "Secure.h"
+#include "Pretend.h"
+#include "Shelf.h"
+#include <QSignalSpy>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include "Sync.h"
 #include "Text.h"
 #include "Tone.h"
 #include <QSet>
 #include <QSignalSpy>
+#include <QSqlQuery>
 #include <QTemporaryDir>
 #include <QtTest>
 #include <cmath>
@@ -206,6 +215,180 @@ private slots:
         e.load({9, dir.filePath("yok.flac")}, 0, true);
         QTRY_COMPARE_WITH_TIMEOUT(failed.size(), 1, 2000);
         QCOMPARE(failed[0][0].toLongLong(), 9);
+    }
+
+    void syncAddsFromBothSides() {
+        // Ortak: a b c. Bilgisayar d ekledi, telefon b'yi çıkarıp e ekledi.
+        const auto s = Sync::songs({-1, -2, -3}, {-1, -2, -3, 4}, {-1, -3, -5});
+        QCOMPARE(QSet<qint64>(s.begin(), s.end()), (QSet<qint64>{-1, -3, 4, -5}));
+        // Bilgisayarın dizilişi korunur.
+        QCOMPARE(Sync::songs({-1, -2, -3}, {-3, -1, -2}, {-1, -2, -3}), (QList<qint64>{-3, -1, -2}));
+        QCOMPARE(Sync::songs({-1, -2, -3}, {-1, -2, -3}, {-2, -1, -3}), (QList<qint64>{-2, -1, -3}));
+        // Telefonda bulunamayan şarkı kaybolmaz.
+        QCOMPARE(Sync::songs({-1, 7}, {-1, 7}, {-1}), (QList<qint64>{-1, 7}));
+    }
+    void syncMeetsWithoutLosingAnything() {
+        const Sync::Side pc{{{1, 0, "Yol", {5, -2}}, {2, 0, QStringLiteral("Gece"), {6}}}, {5}}, phone{{{0, 10, "yol", {-1, -2}}, {0, 11, QStringLiteral("Sabah"), {-3}}}, {-1}};
+        const auto r = Sync::merge({}, pc, phone);
+        QCOMPARE(r.dropped.size(), 0);
+        QCOMPARE(r.both.lists.size(), 3);
+        QCOMPARE(r.both.lists[0].pc, 1); QCOMPARE(r.both.lists[0].phone, 10);
+        QCOMPARE(QSet<qint64>(r.both.lists[0].songs.begin(), r.both.lists[0].songs.end()), (QSet<qint64>{5, -2, -1}));
+        QCOMPARE(r.both.likes, (QSet<qint64>{5, -1}));
+        // İkinci kez: hiçbir şey değişmedi, telefona iş çıkmaz.
+        Sync::Side base = r.both;
+        for (auto &l : base.lists) if (!l.phone) l.phone = 12;
+        for (int i = 0; i < base.lists.size(); i++) if (!base.lists[i].pc) base.lists[i].pc = 3;
+        Sync::Side again = base;
+        for (auto &l : again.lists) { l.pc = 0; l.songs.removeIf([](qint64 x) { return x > 0; }); }
+        again.likes = {-1};
+        const auto calm = Sync::merge(base, base, again);
+        QCOMPARE(calm.phone.size(), 0); QCOMPARE(calm.dropped.size(), 0);
+        QCOMPARE(calm.both.lists.size(), 3); QCOMPARE(calm.both.likes, base.likes);
+    }
+    void syncDeletesOnlyWhatNobodyTouched() {
+        const Sync::Side base{{{1, 10, "A", {-1}}, {2, 11, "B", {-2}}, {3, 12, "C", {-3}}, {4, 13, "D", {-4}}}, {-1, -2}};
+        // Bilgisayar A ile B'yi, telefon C ile D'yi sildi; B telefonda, D bilgisayarda değişmişti.
+        const Sync::Side pc{{{3, 12, "C", {-3}}, {4, 13, "D", {-4, -9}}}, {-2}}, phone{{{0, 10, "A", {-1}}, {0, 11, "B", {-2, -8}}}, {-1, -2, -7}};
+        const auto r = Sync::merge(base, pc, phone);
+        QCOMPARE(r.dropped, QList<qint64>{3});
+        QStringList names;
+        for (const auto &l : r.both.lists) names += l.name;
+        names.sort();
+        QCOMPARE(names, (QStringList{"B", "D"}));
+        QCOMPARE(r.both.likes, (QSet<qint64>{-2, -7}));
+        int drops = 0, news = 0, unlikes = 0;
+        for (const auto &op : r.phone) { drops += op.kind == Sync::Op::Drop && op.id == 10; news += op.kind == Sync::Op::New && op.id == 4; unlikes += op.kind == Sync::Op::Like && op.id == -1 && !op.on; }
+        QCOMPARE(drops, 1); QCOMPARE(news, 1); QCOMPARE(unlikes, 1); QCOMPARE(r.phone.size(), 3);
+    }
+    void shelfMatchesMergesAndKeepsAwaySongs() {
+        QTemporaryDir place;
+        Library lib(place.path());
+        QVERIFY(lib.open());
+        QSqlQuery q(lib.handle());
+        const auto put = [&](int id, const char *title, const char *artist, int ms) { QVERIFY(q.exec(QStringLiteral("INSERT INTO songs(id,path,size,modified,title,artist,duration_ms,added) VALUES(%1,'/m/%1.mp3',1,1,'%2','%3',%4,1)").arg(id).arg(QString::fromUtf8(title), QString::fromUtf8(artist)).arg(ms))); };
+        put(1, "Işık", "Deniz", 200'000); put(2, "Yalnız Bende", "Ada", 100'000);
+        Shelf shelf(lib);
+        shelf.load();
+        const qint64 mine = shelf.create("Yol", {2, 1});
+        const QJsonArray songs{QJsonArray{10, "ışık", "DENİZ", QJsonValue(), 201'000}, QJsonArray{11, "Telefonda", "Biri", "Albüm", 90'000}};
+        QJsonObject state{{"t", "state"}, {"rev", "r1"}, {"songs", songs}, {"lists", QJsonArray{QJsonObject{{"id", 5}, {"name", "Gece"}, {"songs", QJsonArray{11, 10}}}}}, {"likes", QJsonArray{11}}};
+        auto met = shelf.meet(state, {1});
+        // Telefonun listesi geldi: biri dosyasıyla, öteki "telefonda" diye.
+        QCOMPARE(shelf.lists().size(), 2);
+        const SongList night = shelf.lists()[1];
+        QCOMPARE(night.songs, (QList<qint64>{-11, 1}));
+        QCOMPARE(shelf.away().size(), 1);
+        QCOMPARE(shelf.away()[0].title, QStringLiteral("Telefonda"));
+        QVERIFY(shelf.away()[0].liked);
+        // Telefona: yeni liste yalnız onda olan şarkıyla ve bilgisayardaki beğeni.
+        const auto ops = met.answer["ops"].toArray();
+        QCOMPARE(ops.size(), 2);
+        QCOMPARE(ops[0].toObject()["songs"].toArray(), QJsonArray{10});
+        QCOMPARE(ops[1].toObject(), (QJsonObject{{"k", "like"}, {"id", 10}, {"on", true}}));
+        QVERIFY(!shelf.did({{"rev", "eski"}, {"ok", true}}));
+        // Köşeli ayraç içinde tek dizi derleyiciye göre başka okunur; eklenerek kurulur.
+        QJsonArray made;
+        made.append(QJsonArray{mine, 6});
+        made.append(7);
+        made.append(QJsonArray());
+        QVERIFY(shelf.did({{"rev", "r1"}, {"ok", true}, {"made", made}}));
+        // Telefondan yeni hal: hiçbir şey değişmemeli.
+        const QJsonArray both{QJsonObject{{"id", 5}, {"name", "Gece"}, {"songs", QJsonArray{11, 10}}}, QJsonObject{{"id", 6}, {"name", "Yol"}, {"songs", QJsonArray{10}}}};
+        met = shelf.meet({{"rev", "r2"}, {"lists", both}, {"likes", QJsonArray{10, 11}}}, {1});
+        QVERIFY(met.done && !met.changed && met.likes.isEmpty());
+        QCOMPARE(shelf.songsOf(mine), (QList<qint64>{2, 1}));
+        // Şarkının dosyası bilgisayara gelince listede yerine geçer ve telefondan çıkarılmaz.
+        put(3, "telefonda", "biri", 90'500);
+        QHash<qint64, Song> all;
+        for (const Song &s : lib.songs()) all.insert(s.id, s);
+        QCOMPARE(shelf.match(all), QList<qint64>{3});
+        QVERIFY(shelf.match(all).isEmpty());
+        QCOMPARE(shelf.songsOf(night.id), (QList<qint64>{3, 1}));
+        met = shelf.meet({{"rev", "r3"}, {"lists", both}, {"likes", QJsonArray{10, 11}}}, {1, 3});
+        QVERIFY(met.done && met.likes.isEmpty());
+        // Yalnız bilgisayarda olan şarkı telefona inince iki listede de olur.
+        QJsonArray more = songs;
+        more += QJsonArray{12, "Yalnız Bende", "Ada", QJsonValue(), 100'100};
+        met = shelf.meet({{"rev", "r4"}, {"songs", more}, {"lists", both}, {"likes", QJsonArray{10, 11}}}, {1, 3});
+        QCOMPARE(met.answer["ops"].toArray()[0].toObject()["songs"].toArray(), (QJsonArray{12, 10}));
+        QCOMPARE(shelf.songsOf(mine), (QList<qint64>{2, 1}));
+        // Bağ kalkınca listeler durur.
+        shelf.part();
+        QCOMPARE(shelf.lists().size(), 2);
+        Shelf again(lib);
+        again.load();
+        QCOMPARE(again.songsOf(mine), (QList<qint64>{2, 1}));
+    }
+    void brokenMessagesDoNoHarm() {
+        QTemporaryDir place;
+        Library lib(place.path());
+        QVERIFY(lib.open());
+        Shelf shelf(lib);
+        shelf.load();
+        shelf.create("Yol");
+        for (const char *text : {"{}", R"({"songs":7,"lists":{},"likes":"x"})", R"({"songs":[1,[],[2],[-3,"a"],["x","y","z"],[4,"Ad",7,null,"uzun"],{}],"lists":[1,[],{"id":-2,"name":"a"},{"id":5},{"id":6,"name":"Gece","songs":[4,4,99,"4",null]}],"likes":[4,99,null,"x"],"rev":3})", R"({"rev":"r","lists":[{"id":6,"name":"","songs":{}}]})"}) {
+            shelf.meet(QJsonDocument::fromJson(text).object(), {5, -4});
+            shelf.did(QJsonDocument::fromJson(R"({"rev":"r","ok":true,"made":[null,[],[1],["a","b"],{"0":1}]})").object());
+        }
+        QVERIFY(shelf.lists().size() >= 1);
+        QVERIFY(shelf.away().size() <= 1);
+    }
+    void linkPairsOnlyWithConsent() {
+        Pretend phone(47'941, "tel", "Ada", -5, QByteArray(40'000, 'x'));
+        Link link("pc", "Ev", nullptr, 47'941);
+        QSignalSpy paired(&link, &Link::paired), refused(&link, &Link::refused), gone(&link, &Link::forgotten);
+        // Kimse aramıyorken telefon görünmez.
+        QTest::qWait(300);
+        QCOMPARE(link.guests().size(), 0);
+        link.setOpen(true);
+        QTRY_COMPARE_WITH_TIMEOUT(link.guests().size(), 1, 6'000);
+        QCOMPARE(link.guests()[0].photo.size(), 40'000);
+        link.ask("tel");
+        QTRY_COMPARE(phone.asked, QString("Ev"));
+        QCOMPARE(phone.code(), link.code());
+        phone.reject();
+        QTRY_COMPARE(refused.size(), 1);
+        QVERIFY(!link.connected() && link.asking().isEmpty());
+        // Sorulmadan gelen "evet" bir şey getirmez.
+        phone.approve();
+        QTest::qWait(150);
+        QVERIFY(!link.connected());
+        link.ask("tel");
+        QTRY_COMPARE(phone.asked, QString("Ev"));
+        phone.approve();
+        QTRY_VERIFY(link.connected());
+        QCOMPARE(paired.size(), 1);
+        QCOMPARE(paired[0][1].toByteArray(), phone.secret);
+        link.setOpen(false);
+        // Kopunca kendiliğinden ve sormadan.
+        phone.leave();
+        QTRY_VERIFY(!link.connected());
+        QTRY_VERIFY_WITH_TIMEOUT(link.connected(), 8'000);
+        QVERIFY(phone.asked.isEmpty());
+        // Başka sırlı bilgisayar aynı kimliği söylese de giremez.
+        Link thief("pc", "Yabancı", nullptr, 47'941);
+        thief.setPaired("tel", QByteArray(64, 'a'));
+        QTest::qWait(600);
+        QVERIFY(!thief.connected());
+    }
+    void secretsMatchAndTamperingShows() {
+        const Secure::Pair a, b;
+        QCOMPARE(a.open().size(), 65);
+        QCOMPARE(a.agree(b.open()), b.agree(a.open()));
+        QCOMPARE(a.agree(b.open()).size(), 32);
+        QByteArray wrong = b.open();
+        wrong[40] = char(wrong[40] ^ 1);
+        QVERIFY(a.agree(wrong).isEmpty());
+        // NIST örneği: boş anahtar, ilk sayaç.
+        const QByteArray key(32, 0);
+        QCOMPARE(Secure::seal(key, 0, QByteArray(16, 0)).toHex(), QByteArray("cea7403d4d606b6e074ec5d3baf39d18d0d1c8a799996bf0265b98b5d48ab919"));
+        QByteArray sealed = Secure::seal(key, 7, "liste");
+        QCOMPARE(*Secure::unseal(key, 7, sealed), QByteArray("liste"));
+        QVERIFY(!Secure::unseal(key, 8, sealed));
+        sealed[1] = char(sealed[1] ^ 4);
+        QVERIFY(!Secure::unseal(key, 7, sealed));
+        QCOMPARE(Secure::unlock(Secure::lock("sır")), QByteArray("sır"));
     }
 
     void scanKeepsEverythingWhenFilesVanish() {

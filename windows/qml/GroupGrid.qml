@@ -20,7 +20,9 @@ Item {
         ScrollBar.vertical: ScrollBar { visible: size < 1; width: 10; padding: 2; contentItem: Rectangle { radius: 3; color: "#33FFFFFF" } }
         header: Column { width: grid.width; topPadding: 10; bottomPadding: 18
             Text { text: page.title; color: Theme.text; font { pixelSize: 28; weight: 700; letterSpacing: -0.3 } }
-            Text { text: grid.count + (page.kind === "album" ? " albüm" : page.kind === "artist" ? " sanatçı" : " klasör"); color: Theme.text3; font.pixelSize: 13 } }
+            Text { text: grid.count + (page.kind === "album" ? " albüm" : page.kind === "artist" ? " sanatçı" : page.kind === "list" ? " liste" : " klasör"); color: Theme.text3; font.pixelSize: 13 }
+            Item { visible: page.kind === "list"; width: 1; height: 12 }
+            PillButton { visible: page.kind === "list"; name: "plus"; text: "Yeni liste"; onClicked: page.window.newList(0, false) } }
         delegate: Item {
             id: cell
             required property string key
@@ -33,7 +35,7 @@ Item {
             Accessible.name: title
             Item {
                 width: parent.width - 12; height: width
-                Cover { anchors.fill: parent; key: cell.cover; radius: page.kind === "artist" ? width / 2 : 10; empty: page.kind === "artist" ? "artist" : page.kind === "folder" ? "folder" : "album" }
+                Cover { anchors.fill: parent; key: cell.cover; radius: page.kind === "artist" ? width / 2 : 10; empty: page.kind === "artist" ? "artist" : page.kind === "folder" ? "folder" : page.kind === "list" ? "list" : "album" }
                 Rectangle { anchors.fill: parent; radius: page.kind === "artist" ? width / 2 : 10; color: "transparent"; border.width: 2; border.color: "#FFFFFF"; visible: grid.activeFocus && grid.currentIndex === cell.index }
                 Rectangle {
                     anchors { right: parent.right; bottom: parent.bottom; margins: 10 } width: 40; height: 40; radius: 20; color: Theme.text
@@ -49,5 +51,5 @@ Item {
         }
         Keys.onReturnPressed: if (currentItem) page.window.openGroup(page.kind, currentItem.key)
     }
-    Text { anchors.centerIn: parent; visible: grid.count === 0; text: "Burada gösterecek bir şey yok"; color: Theme.text3 }
+    Text { anchors.centerIn: parent; visible: grid.count === 0; width: Math.min(360, page.width - 40); wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter; text: page.kind === "list" ? "Henüz listen yok. Yeni bir tane aç ya da telefonunu bağla, oradaki listelerin gelsin." : "Burada gösterecek bir şey yok"; color: Theme.text3 }
 }

@@ -1,4 +1,5 @@
 #include "Models.h"
+#include "Shelf.h"
 #include "Text.h"
 #include <QCollator>
 #include <QDateTime>
@@ -24,17 +25,18 @@ QVariant SongModel::data(const QModelIndex &index, int role) const {
     case AlbumRole: return s.album;
     case CoverRole: return s.cover;
     case TimeRole: return Text::clock(s.durationMs);
-    case AddedRole: return turkish().toString(QDateTime::fromMSecsSinceEpoch(s.added).date(), QStringLiteral("d MMM yyyy"));
+    case AddedRole: return s.away ? QString() : turkish().toString(QDateTime::fromMSecsSinceEpoch(s.added).date(), QStringLiteral("d MMM yyyy"));
     case PlaysRole: return s.plays;
     case LikedRole: return s.liked;
     case MissingRole: return s.missing;
+    case AwayRole: return s.away;
     case SelectedRole: return marks.contains(s.id);
     }
     return {};
 }
 
 QHash<int, QByteArray> SongModel::roleNames() const {
-    return {{IdRole, "songId"}, {TitleRole, "title"}, {ArtistRole, "artist"}, {AlbumRole, "album"}, {CoverRole, "cover"}, {TimeRole, "time"}, {AddedRole, "added"}, {PlaysRole, "plays"}, {LikedRole, "liked"}, {MissingRole, "missing"}, {SelectedRole, "picked"}};
+    return {{IdRole, "songId"}, {TitleRole, "title"}, {ArtistRole, "artist"}, {AlbumRole, "album"}, {CoverRole, "cover"}, {TimeRole, "time"}, {AddedRole, "added"}, {PlaysRole, "plays"}, {LikedRole, "liked"}, {MissingRole, "missing"}, {AwayRole, "away"}, {SelectedRole, "picked"}};
 }
 
 void SongModel::show(const QString &kind, const QString &key, const QString &search) {
@@ -42,7 +44,7 @@ void SongModel::show(const QString &kind, const QString &key, const QString &sea
     if (this->kind == kind && this->key == key && this->search == folded) return;
     if (this->kind != kind || this->key != key) {
         // Albüm kendi sırasıyla, ötekiler en yeniden.
-        key_ = kind == QLatin1String("album") ? QStringLiteral("track") : kind == QLatin1String("folder") ? QStringLiteral("title") : QStringLiteral("added");
+        key_ = kind == QLatin1String("album") ? QStringLiteral("track") : kind == QLatin1String("folder") ? QStringLiteral("title") : kind == QLatin1String("list") ? QStringLiteral("own") : QStringLiteral("added");
         down = key_ == QLatin1String("added");
         marks.clear();
     }
@@ -56,7 +58,11 @@ void SongModel::rebuild(bool keepPicks) {
     beginResetModel();
     rows.clear();
     QList<const Song *> found;
-    if (all) for (const Song &s : *all) {
+    if (all && kind == QLatin1String("list")) {
+        if (order) for (const qint64 id : order(key.toLongLong())) if (const auto it = all->constFind(id); it != all->cend() && (search.isEmpty() || Text::matches(it->folded, search))) found += &*it;
+    } else if (all) for (const Song &s : *all) {
+        // Dosyası bilgisayarda olmayan şarkı yalnız listelerde ve beğenilenlerde görünür.
+        if (s.away && kind != QLatin1String("liked")) continue;
         if (kind == QLatin1String("liked") && !s.liked) continue;
         if (kind == QLatin1String("album") && GroupModel::albumKey(s) != key) continue;
         if (kind == QLatin1String("artist") && s.artist != key) continue;
@@ -67,7 +73,9 @@ void SongModel::rebuild(bool keepPicks) {
     const auto text = [&](const Song *s) -> const QString & { return key_ == QLatin1String("artist") ? s->artist : key_ == QLatin1String("album") ? s->album : s->title; };
     const auto number = [&](const Song *s) -> qint64 { return key_ == QLatin1String("added") ? s->added : key_ == QLatin1String("plays") ? s->plays : key_ == QLatin1String("time") ? s->durationMs : s->disc * 1000 + s->track; };
     const bool words = key_ == QLatin1String("title") || key_ == QLatin1String("artist") || key_ == QLatin1String("album");
-    if (words) {
+    if (key_ == QLatin1String("own")) {
+        if (down) std::reverse(found.begin(), found.end());
+    } else if (words) {
         QHash<const Song *, QCollatorSortKey> keys;
         for (const Song *s : found) keys.insert(s, names().sortKey(text(s)));
         std::sort(found.begin(), found.end(), [&](const Song *a, const Song *b) { const int c = keys.constFind(a)->compare(*keys.constFind(b)); return c ? (down ? c > 0 : c < 0) : a->id < b->id; });
@@ -95,6 +103,7 @@ QString SongModel::length() const {
 }
 
 void SongModel::sortBy(const QString &key) {
+    if (key == QLatin1String("own") && kind != QLatin1String("list")) return;
     if (key_ == key) down = !down;
     else { key_ = key; down = key == QLatin1String("added") || key == QLatin1String("plays"); }
     rebuild(true);
@@ -127,6 +136,7 @@ void GroupModel::build(const QHash<qint64, Song> &songs, const QString &kind, co
     struct More { Group g; QSet<QString> artists; int year = 0; qint64 coverTrack = -1; };
     QHash<QString, More> found;
     for (const Song &s : songs) {
+        if (s.away) continue;
         const QString key = kind == QLatin1String("album") ? (s.album.isEmpty() ? QString() : albumKey(s)) : kind == QLatin1String("artist") ? s.artist : s.folder;
         if (key.isEmpty() || (!folded.isEmpty() && !Text::matches(kind == QLatin1String("folder") ? Text::fold(s.folder) : s.folded, folded))) continue;
         More &m = found[key];
@@ -146,6 +156,22 @@ void GroupModel::build(const QHash<qint64, Song> &songs, const QString &kind, co
         groups += m.g;
     }
     std::sort(groups.begin(), groups.end(), [](const Group &a, const Group &b) { const int c = names().compare(a.title, b.title); return c ? c < 0 : a.key < b.key; });
+    endResetModel();
+    emit changed();
+}
+
+void GroupModel::buildLists(const QList<SongList> &lists, const QHash<qint64, Song> &songs, const QString &search) {
+    const QString folded = Text::fold(search);
+    beginResetModel();
+    groups.clear();
+    for (const auto &one : lists) {
+        if (!folded.isEmpty() && !Text::matches(Text::fold(one.name), folded)) continue;
+        Group g{QString::number(one.id), one.name, {}, {}, 0};
+        for (const qint64 id : one.songs) if (const auto it = songs.constFind(id); it != songs.cend()) { g.songs++; if (g.cover.isEmpty()) g.cover = it->cover; }
+        g.detail = g.songs ? QStringLiteral("%1 şarkı").arg(g.songs) : QStringLiteral("Boş");
+        groups += g;
+    }
+    std::sort(groups.begin(), groups.end(), [](const Group &a, const Group &b) { const int c = names().compare(a.title, b.title); return c ? c < 0 : a.key.toLongLong() < b.key.toLongLong(); });
     endResetModel();
     emit changed();
 }

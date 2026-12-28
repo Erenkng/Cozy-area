@@ -5,7 +5,7 @@ import Muzik
 Window {
     id: window
     required property var app
-    /** songs, albums, artists, dirs, liked, group, queue, folders */
+    /** songs, albums, artists, dirs, liked, group, lists, queue, folders, phone */
     property string page: "songs"
     property string groupPage: ""
     property var group: ({ kind: "", key: "", title: "", detail: "", cover: "" })
@@ -39,17 +39,18 @@ Window {
         if (page === "songs") app.show("songs", "", q)
         else if (page === "liked") app.show("liked", "", q)
         else if (page === "group") app.show(group.kind, group.key, q)
+        else if (page === "lists") app.showGroups("list", q)
         else if (page === "albums") app.showGroups("album", q)
         else if (page === "artists") app.showGroups("artist", q)
         else if (page === "dirs") app.showGroups("folder", q)
     }
     function openGroup(kind, key) {
-        const own = kind === "album" ? "albums" : kind === "artist" ? "artists" : "dirs"
+        const own = kind === "album" ? "albums" : kind === "artist" ? "artists" : kind === "list" ? "lists" : "dirs"
         library.clearSearch()
         app.showGroups(kind, "")
         const m = app.groups
         let found = { kind: kind, key: key, title: kind === "folder" ? key.split("/").pop() : key.split("\u001F")[0], detail: "", cover: "" }
-        for (let i = 0; i < m.count; i++) { const x = m.index(i, 0); if (m.data(x, 256) === key) { found.detail = m.data(x, 258); found.cover = m.data(x, 259); break } }
+        for (let i = 0; i < m.count; i++) { const x = m.index(i, 0); if (m.data(x, 256) === key) { found.title = m.data(x, 257); found.detail = m.data(x, 258); found.cover = m.data(x, 259); break } }
         const keep = page
         if (wide) setWide(false)
         past = past.concat([{ page: keep, group: group, groupPage: groupPage }]).slice(-30)
@@ -57,6 +58,11 @@ Window {
         if (single) songOpen = false
         refresh()
     }
+    readonly property bool inList: page === "group" && group.kind === "list"
+    function pickList(song) { listPick.ask(song) }
+    function newList(song, withSongs) { nameSheet.list = 0; nameSheet.song = song; nameSheet.withSongs = withSongs; nameSheet.ask("") }
+    function renameList(id, name) { nameSheet.list = Number(id); nameSheet.ask(name) }
+    function deleteList(id, name) { dropSheet.list = Number(id); dropSheet.name0 = name; dropSheet.open() }
     function songMenu(id, from) {
         menu.song = id
         menu.about = app.info(id)
@@ -148,14 +154,40 @@ Window {
         property var song: 0
         property var about: ({})
         property bool many: false
-        MenuRow { name: "play"; text: menu.many ? window.app.songs.selected + " şarkıyı çal" : "Çal"; keys: "Enter"; visible: menu.many || menu.song !== window.app.songId; onTriggered: { if (!menu.many) window.app.songs.pick(window.rowOf(menu.song), false, false); window.app.playPicked() } }
-        MenuRow { name: "next1"; text: "Sıraya ekle"; onTriggered: { if (menu.many) { window.app.addPicked(); window.app.songs.clearPicks() } else window.app.addToQueue(menu.song) } }
+        MenuRow { enabled: menu.many || !menu.about.away; name: "play"; text: menu.many ? window.app.songs.selected + " şarkıyı çal" : "Çal"; keys: "Enter"; visible: menu.many || menu.song !== window.app.songId; onTriggered: { if (!menu.many) window.app.songs.pick(window.rowOf(menu.song), false, false); window.app.playPicked() } }
+        MenuRow { enabled: menu.many || !menu.about.away; name: "next1"; text: "Sıraya ekle"; onTriggered: { if (menu.many) { window.app.addPicked(); window.app.songs.clearPicks() } else window.app.addToQueue(menu.song) } }
+        MenuRow { name: "listadd"; text: "Listeye ekle"; onTriggered: window.pickList(menu.many ? 0 : menu.song) }
+        MenuRow { visible: window.inList; name: "x"; text: "Listeden çıkar"; keys: "Delete"; onTriggered: window.app.takeFromList(window.group.key, menu.many ? 0 : menu.song) }
+        MenuRow { visible: window.inList && !menu.many && window.app.songs.sortKey === "own"; name: "up"; text: "Yukarı taşı"; keys: "Alt Yukarı"; onTriggered: window.app.moveInList(window.group.key, menu.song, -1) }
+        MenuRow { visible: window.inList && !menu.many && window.app.songs.sortKey === "own"; name: "down"; text: "Aşağı taşı"; keys: "Alt Aşağı"; onTriggered: window.app.moveInList(window.group.key, menu.song, 1) }
         MenuRow { visible: !menu.many; name: menu.about.liked ? "heartf" : "heart"; text: menu.about.liked ? "Beğenmekten vazgeç" : "Beğen"; onTriggered: window.app.toggleLike(menu.song) }
         MenuRow { visible: !menu.many; enabled: !!menu.about.artist; name: "artist"; text: "Sanatçıya git"; onTriggered: window.openGroup("artist", menu.about.artist) }
         MenuRow { visible: !menu.many; enabled: !!menu.about.albumKey; name: "album"; text: "Albüme git"; onTriggered: window.openGroup("album", menu.about.albumKey) }
         MenuRow { visible: !menu.many; name: "copy"; text: "Adını kopyala"; onTriggered: window.app.copyName(menu.song) }
         MenuRow { visible: !menu.many; enabled: !menu.about.missing; name: "folder"; text: "Klasöründe göster"; onTriggered: window.app.showFile(menu.song) }
     }
+    ListPick { id: listPick; onWantNew: window.newList(song, true) }
+    Sheet {
+        id: nameSheet
+        property int list: 0
+        property var song: 0
+        property bool withSongs: false
+        title: list ? "Listenin adı" : "Yeni liste"; hint: "Adı"; asksName: true; accept: list ? "Değiştir" : "Aç"
+        onAccepted: name => {
+            if (list) { window.app.renameList(list, name); if (window.inList) window.group = Object.assign({}, window.group, { title: name.trim() }) }
+            else { const id = window.app.newList(name, song, withSongs); if (!withSongs && id) window.openGroup("list", String(id)) }
+        }
+    }
+    Sheet {
+        id: dropSheet
+        property int list: 0
+        property string name0
+        title: "“" + name0 + "” silinsin mi?"; accept: "Listeyi sil"
+        text: "Yalnız liste silinir, şarkıların durur." + (window.app.phone.name === undefined ? "" : " Eşitlenince telefonundan da kalkar.")
+        onAccepted: { window.app.deleteList(list); if (window.inList) window.back() }
+    }
+    // Açık liste telefonda silindiyse ya da adı değiştiyse.
+    Connections { target: window.app; function onListsChanged() { if (!window.inList) return; const one = window.app.lists.find(l => String(l.id) === window.group.key); if (!one) window.back(); else if (one.name !== window.group.title) window.group = Object.assign({}, window.group, { title: one.name }) } }
     function rowOf(id) { for (let i = 0; i < app.songs.count; i++) if (app.songs.idAt(i) === id) return i; return -1 }
 
     readonly property bool typing: activeFocusItem instanceof TextInput

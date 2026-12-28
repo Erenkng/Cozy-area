@@ -39,3 +39,6 @@ min	<path stroke-width="1.2" d="M7 12.500h10"/>
 max	<rect stroke-width="1.2" x="7.500" y="7.500" width="9" height="9" rx="1.200"/>
 restore	<path stroke-width="1.2" d="M9.500 7.500h5.800a1.200 1.200 0 0 1 1.200 1.200v5.800"/><rect stroke-width="1.2" x="7.500" y="9.500" width="7" height="7" rx="1.200"/>
 close	<path stroke-width="1.2" d="m7.500 7.500 9 9M16.500 7.500l-9 9"/>
+phone	<rect x="7" y="3.500" width="10" height="17" rx="2.600"/><path d="M11 17.500h2"/>
+pen	<path d="m5 19 .9-3.800 9.700-9.700a1.600 1.600 0 0 1 2.300 0l.6.6a1.600 1.600 0 0 1 0 2.300l-9.700 9.700z"/>
+listadd	<path d="M4 6.500h16M4 12h9M4 17.500h7M17 13.500v7M13.500 17h7"/>

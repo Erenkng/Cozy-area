@@ -55,7 +55,7 @@ Item {
             Row {
                 visible: !table.two && table.songs.count > 0
                 x: table.pad + 8; y: top.height; height: 28; spacing: 12
-                Text { width: 36; height: 28; text: "#"; color: Theme.text3; font.pixelSize: 12; horizontalAlignment: Text.AlignRight; verticalAlignment: Text.AlignVCenter }
+                Head { width: 36; key: "own"; text: "#"; atEnd: true }
                 Item { width: 24; height: 1 }
                 Head { width: table.cName; key: "title"; text: "Ad" }
                 Head { width: table.cArtist; key: "artist"; text: "Sanatçı" }
@@ -84,6 +84,7 @@ Item {
             required property int plays
             required property bool liked
             required property bool missing
+            required property bool away
             required property bool picked
             readonly property bool current: table.app.songId === songId
             readonly property bool hot: hover.hovered
@@ -106,8 +107,8 @@ Item {
                 Cover { width: table.two ? 32 : 24; height: width; anchors.verticalCenter: parent.verticalCenter; key: item.cover; radius: table.two ? 5 : 4 }
                 Column {
                     width: table.cName - (table.two ? 8 : 0); anchors.verticalCenter: parent.verticalCenter
-                    Text { width: parent.width; text: item.missing && !table.two ? item.title + "  · dosyası yerinde yok" : item.title; elide: Text.ElideRight; color: item.missing ? Theme.text3 : item.current ? Theme.accent : Theme.text; font.weight: item.current ? 600 : 400 }
-                    Text { visible: table.two; width: parent.width; text: item.missing ? "Dosyası yerinde yok" : item.artist; elide: Text.ElideRight; color: Theme.text3; font.pixelSize: 12 }
+                    Text { width: parent.width; text: item.missing && !table.two ? item.title + (item.away ? "  · telefonunda" : "  · dosyası yerinde yok") : item.title; elide: Text.ElideRight; color: item.missing ? Theme.text3 : item.current ? Theme.accent : Theme.text; font.weight: item.current ? 600 : 400 }
+                    Text { visible: table.two; width: parent.width; text: item.away ? item.artist + " · telefonunda" : item.missing ? "Dosyası yerinde yok" : item.artist; elide: Text.ElideRight; color: Theme.text3; font.pixelSize: 12 }
                 }
                 Text { visible: !table.two; width: table.cArtist; anchors.verticalCenter: parent.verticalCenter; text: item.artist; elide: Text.ElideRight; color: Theme.text2 }
                 Text { visible: table.wAlbum; width: table.cAlbum; anchors.verticalCenter: parent.verticalCenter; text: item.album; elide: Text.ElideRight; color: Theme.text2 }
@@ -128,13 +129,16 @@ Item {
         Keys.onPressed: e => {
             const go = to => { to = Math.max(0, Math.min(count - 1, to)); currentIndex = to; table.songs.pick(to, false, e.modifiers & Qt.ShiftModifier); positionViewAtIndex(to, ListView.Contain) }
             const page = Math.floor(height / table.row) - 2
-            if (e.key === Qt.Key_Down) go(currentIndex + 1)
+            const by = e.key === Qt.Key_Down ? 1 : e.key === Qt.Key_Up ? -1 : 0
+            if (by && (e.modifiers & Qt.AltModifier) && table.window.inList && table.songs.sortKey === "own" && currentIndex >= 0) { const id = table.songs.idAt(currentIndex), to = Math.max(0, Math.min(count - 1, currentIndex + by)); table.app.moveInList(table.window.group.key, id, by); currentIndex = to; positionViewAtIndex(to, ListView.Contain) }
+            else if (e.key === Qt.Key_Down) go(currentIndex + 1)
             else if (e.key === Qt.Key_Up) go(currentIndex - 1)
             else if (e.key === Qt.Key_PageDown) go(currentIndex + page)
             else if (e.key === Qt.Key_PageUp) go(currentIndex - page)
             else if (e.key === Qt.Key_Home) go(0)
             else if (e.key === Qt.Key_End) go(count - 1)
             else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) { if (table.songs.selected > 1) table.app.playPicked(); else table.app.play(currentIndex) }
+            else if (e.key === Qt.Key_Delete && table.window.inList && table.songs.selected > 0) table.app.takeFromList(table.window.group.key, 0)
             else if (e.key === Qt.Key_A && (e.modifiers & Qt.ControlModifier)) table.songs.pickAll()
             else if (e.key === Qt.Key_Escape && table.songs.selected > 0) table.songs.clearPicks()
             else return
@@ -142,5 +146,5 @@ Item {
         }
     }
     Connections { target: table.songs; function onChanged() { if (list.currentIndex >= table.songs.count) list.currentIndex = -1 } }
-    SelectionBar { anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 16 } }
+    SelectionBar { window: table.window; anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 16 } }
 }

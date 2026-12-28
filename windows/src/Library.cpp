@@ -29,6 +29,8 @@ bool Library::prepare(QSqlDatabase &db) {
     for (const char *sql : {
              "PRAGMA journal_mode=WAL", "PRAGMA busy_timeout=8000", "PRAGMA synchronous=NORMAL",
              "CREATE TABLE IF NOT EXISTS songs(id INTEGER PRIMARY KEY, path TEXT NOT NULL UNIQUE, size INTEGER NOT NULL, modified INTEGER NOT NULL, title TEXT NOT NULL, artist TEXT NOT NULL DEFAULT '', album TEXT NOT NULL DEFAULT '', track INTEGER NOT NULL DEFAULT 0, disc INTEGER NOT NULL DEFAULT 0, year INTEGER NOT NULL DEFAULT 0, duration_ms INTEGER NOT NULL DEFAULT 0, format TEXT NOT NULL DEFAULT '', cover TEXT NOT NULL DEFAULT '', added INTEGER NOT NULL, plays INTEGER NOT NULL DEFAULT 0, last_played INTEGER NOT NULL DEFAULT 0, liked INTEGER NOT NULL DEFAULT 0, missing INTEGER NOT NULL DEFAULT 0)",
+             "CREATE TABLE IF NOT EXISTS lists(id INTEGER PRIMARY KEY AUTOINCREMENT, phone INTEGER NOT NULL DEFAULT 0, name TEXT NOT NULL, songs TEXT NOT NULL DEFAULT '', created INTEGER NOT NULL)",
+             "CREATE TABLE IF NOT EXISTS phone_songs(id INTEGER PRIMARY KEY, title TEXT NOT NULL, artist TEXT NOT NULL, album TEXT NOT NULL, duration_ms INTEGER NOT NULL, liked INTEGER NOT NULL DEFAULT 0)",
              "CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT NOT NULL)"})
         if (!q.exec(QLatin1String(sql))) return false;
     return true;

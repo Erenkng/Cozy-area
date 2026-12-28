@@ -49,6 +49,21 @@ abstract class CareDao {
     @Query("SELECT playlist_id, song_id FROM playlist_songs ORDER BY playlist_id, position")
     abstract suspend fun listed(): List<ListedSong>
 
+    @Query("SELECT * FROM playlists ORDER BY created_at, id")
+    abstract fun playlistsNow(): Flow<List<PlaylistEntity>>
+
+    @Query("SELECT playlist_id, song_id FROM playlist_songs ORDER BY playlist_id, position")
+    abstract fun listedNow(): Flow<List<ListedSong>>
+
+    @Query("SELECT id FROM songs WHERE liked = 1 ORDER BY id")
+    abstract fun likedNow(): Flow<List<Long>>
+
+    @Query("SELECT id FROM songs WHERE liked = 1 ORDER BY id")
+    abstract suspend fun likedIds(): List<Long>
+
+    @Query("SELECT id FROM songs")
+    abstract suspend fun songIds(): List<Long>
+
     @Query("SELECT * FROM play_events ORDER BY started_at")
     abstract suspend fun events(): List<PlayEventEntity>
 

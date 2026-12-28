@@ -36,7 +36,7 @@ Burada (Linux) derlemek: Qt 6.8+ ve FFmpeg ile `cmake -S windows -B yapi`, sonra
 ## Sıra
 
 1. **Deneme sürümü:** Omurga penceresi (kendi başlık çubuğu, yan yana yerleşme, sürüklenen ayraç), klasör seçme ve tarama, çalma, dalga, sözler, Şarkılar tablosu, kurulum dosyası.
-2. Kitaplığın kalanı, sıra, arama, sağ tık, küçük pencere, tepsi, medya tuşları; telefondaki yedeği yükleme.
+2. Listeler ve telefonla eşitleme (0.51.0, `bag.md`); kitaplığın kalanı, küçük pencere, tepsi, medya tuşları.
 3. Ses ve hız, oda taklidi, DJ geçişi, geçiş düzenleyici.
 4. Çevrimiçi çalma, indirme, sözlerin çevirisi.
 5. DJ, müzik haritası, plak, kapak tasarlama, liste getirme.
