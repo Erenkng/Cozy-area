@@ -1,0 +1,147 @@
+# Windows uygulaması: derler, dener, kurulum dosyasını yapar, kurar ve kurulu halini kendine denetir.
+# Çekme isteğinde yalnız dener; ana dalda SURUM yeniyse ön sürüm olarak yayınlar (telefonun güncellemesi karışmaz).
+name: Windows
+on:
+  pull_request:
+    paths: ["windows/**", ".github/workflows/windows.yml"]
+  push:
+    branches: [main]
+    paths: ["windows/**", ".github/workflows/windows.yml"]
+permissions:
+  contents: read
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: "6.10.*"
+          arch: win64_msvc2022_64
+          modules: qtmultimedia qtshadertools
+          cache: true
+      - name: FFmpeg
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # GitHub'ın dosya için bildirdiği parmak iziyle karşılaştırılır.
+          $asset = (gh api repos/BtbN/FFmpeg-Builds/releases/latest | ConvertFrom-Json).assets | Where-Object { $_.name -like 'ffmpeg-n*-win64-lgpl-shared-*.zip' } | Sort-Object name -Descending | Select-Object -First 1
+          $asset.name
+          Invoke-WebRequest $asset.browser_download_url -OutFile "$env:RUNNER_TEMP/f.zip"
+          $sum = 'sha256:' + (Get-FileHash "$env:RUNNER_TEMP/f.zip" -Algorithm SHA256).Hash.ToLower()
+          if (-not $asset.digest -or $sum -ne $asset.digest) { throw 'FFmpeg parmak izi tutmuyor' }
+          Expand-Archive "$env:RUNNER_TEMP/f.zip" "$env:RUNNER_TEMP/f"
+          $root = (Get-ChildItem "$env:RUNNER_TEMP/f" -Directory | Select-Object -First 1).FullName
+          "FFMPEG_ROOT=$($root -replace '\\', '/')" >> $env:GITHUB_ENV
+          "$root\bin" >> $env:GITHUB_PATH
+      - name: Derle ve dene
+        run: |
+          cmake -S windows -B yapi -A x64 "-DFFMPEG_ROOT=$env:FFMPEG_ROOT"
+          if ($LASTEXITCODE) { exit 1 }
+          cmake --build yapi --config RelWithDebInfo --parallel
+          if ($LASTEXITCODE) { exit 1 }
+          $env:QT_QPA_PLATFORM = 'offscreen'
+          ctest --test-dir yapi -C RelWithDebInfo --output-on-failure
+          if ($LASTEXITCODE) { exit 1 }
+      - name: Paketle
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $exe = Get-ChildItem yapi -Recurse -Filter Muzik.exe | Select-Object -First 1
+          $p = New-Item -ItemType Directory -Force windows/paket
+          Copy-Item $exe.FullName $p
+          windeployqt --release --no-translations --no-ffmpeg --no-compiler-runtime --no-opengl-sw --qmldir windows/qml "$p/Muzik.exe"
+          if ($LASTEXITCODE) { exit 1 }
+          Remove-Item "$p/multimedia/ffmpegmediaplugin.dll" -ErrorAction SilentlyContinue
+          foreach ($n in 'avformat', 'avcodec', 'avutil', 'swresample') { Copy-Item "$env:FFMPEG_ROOT/bin/$n-*.dll" $p }
+          Copy-Item "$env:FFMPEG_ROOT/LICENSE.txt" "$p/ffmpeg-lisans.txt"
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
+          $crt = Get-ChildItem "$vs\VC\Redist\MSVC\*\x64\Microsoft.VC*.CRT" -Directory | Sort-Object FullName -Descending | Select-Object -First 1
+          Copy-Item "$($crt.FullName)\*.dll" $p
+          "Paket: {0:N0} MB" -f ((Get-ChildItem $p -Recurse -File | Measure-Object Length -Sum).Sum / 1MB)
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress | Out-Null }
+          $v = (Get-Content windows/SURUM).Trim()
+          & $iscc /Qp "/DSurum=$v" windows/kurulum/muzik.iss
+          if ($LASTEXITCODE) { exit 1 }
+          $setup = Get-Item windows/cikti/*.exe
+          "{0} {1:N0} MB {2}" -f $setup.Name, ($setup.Length / 1MB), (Get-FileHash $setup -Algorithm SHA256).Hash.ToLower()
+      - name: Kur ve kurulu halini dene
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $setup = Get-Item windows/cikti/*.exe
+          $r = Start-Process $setup.FullName -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -Wait -PassThru
+          if ($r.ExitCode) { throw "Kurulmadı: $($r.ExitCode)" }
+          $exe = "$env:LOCALAPPDATA\Programs\Muzik\Muzik.exe"
+          if (-not (Test-Path $exe)) { throw 'Kurulan uygulama yerinde yok' }
+          # Deneme müziği; FFmpeg ve Qt yolu kapatılır ki yalnız paketin içindekiler kullanılsın.
+          $m = New-Item -ItemType Directory -Force "deneme/muzik/Işık ğüşiöç"
+          $i = 0
+          foreach ($ad in 'Gece Treni', 'Yağmurdan Sonra', 'Işık Hızında', 'Çatıdaki Kedi', 'Portakal Bahçesi', 'Eski Mektup') {
+            $k = 'mp3', 'flac', 'm4a', 'opus', 'mp3', 'wav'; $f = "$m/$ad.$($k[$i])"
+            if ($k[$i] -in 'mp3', 'flac', 'm4a') { ffmpeg -v error -y -f lavfi -i "sine=$(220 + $i * 40):duration=$(100 + $i * 12)" -i "docs/windows/prototip/varlik/k$($i)_300.jpg" -map 0:a -map 1:v -c:v copy -disposition:v attached_pic -metadata "title=$ad" -metadata "artist=Mavi Kedi" -metadata "album=Albüm $i" $f }
+            else { ffmpeg -v error -y -f lavfi -i "sine=$(220 + $i * 40):duration=90" -metadata "title=$ad" -metadata "artist=Kum Saati" $f }
+            if ($LASTEXITCODE) { throw "$f üretilemedi" }
+            $i++
+          }
+          (0..14 | ForEach-Object { "[00:{0:00}.00]Rayların üstünde {1}. satır`n[00:{0:00}.00]Line {1} on the rails" -f ($_ * 4), ($_ + 1) }) -join "`n" | Set-Content "$m/Çatıdaki Kedi.lrc" -Encoding utf8
+          $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
+          $env:QT_PLUGIN_PATH = ''; $env:QML2_IMPORT_PATH = ''; $env:QT_ROOT_DIR = ''
+          $run = Start-Process $exe -ArgumentList '--kontrol', "`"$pwd\deneme`"" -PassThru
+          $null = $run.Handle
+          if (-not $run.WaitForExit(150000)) { $run.Kill(); Get-Content deneme/sonuc.txt -Encoding utf8 -ErrorAction SilentlyContinue; throw 'Deneme bitmedi' }
+          Get-Content deneme/sonuc.txt -Encoding utf8 -ErrorAction SilentlyContinue
+          if ($run.ExitCode) { throw "Kurulu uygulama denemeyi geçemedi: $($run.ExitCode)" }
+          # Olağan açılış: pencere gelir, kapatınca biter, veri kalır; kaldırınca da.
+          $app = Start-Process $exe -PassThru
+          $null = $app.Handle
+          for ($n = 0; $n -lt 30; $n++) { Start-Sleep 1; $app.Refresh(); if ($app.MainWindowHandle -ne 0 -or $app.HasExited) { break } }
+          if ($app.HasExited -or $app.MainWindowHandle -eq 0) { throw 'Pencere açılmadı' }
+          Start-Sleep 3; $app.Refresh()
+          "Pencere $n saniyede geldi: $($app.MainWindowTitle), bellek {0:N0} MB" -f ($app.WorkingSet64 / 1MB)
+          $null = $app.CloseMainWindow()
+          if (-not $app.WaitForExit(15000)) { throw 'Kapatınca bitmedi' }
+          if (-not (Test-Path "$env:LOCALAPPDATA\MuzikWindows\muzik.db")) { throw 'Kitaplık yazılmadı' }
+          Start-Process "$env:LOCALAPPDATA\Programs\Muzik\unins000.exe" -ArgumentList '/VERYSILENT' -Wait
+          Start-Sleep 3
+          if (Test-Path $exe) { throw 'Kaldırılmadı' }
+          if (-not (Test-Path "$env:LOCALAPPDATA\MuzikWindows\muzik.db")) { throw 'Kaldırınca kitaplık da silindi' }
+          'Kaldırıldı, veri duruyor.'
+      # Görüntüler küçültülüp kayda da yazılır; dosyayı indiremeyen de bakabilsin.
+      - name: Ekran görüntüleri
+        if: always()
+        run: |
+          Get-ChildItem deneme/*.png -ErrorAction SilentlyContinue | ForEach-Object {
+            $j = "$env:RUNNER_TEMP/$($_.BaseName).jpg"
+            & "$env:FFMPEG_ROOT/bin/ffmpeg.exe" -v error -y -i $_.FullName -vf "scale='min(1100,iw)':-1" -q:v 7 $j
+            $name = $_.BaseName
+            [Convert]::ToBase64String([IO.File]::ReadAllBytes($j), 'InsertLineBreaks') -split "`r?`n" | ForEach-Object { "RESIM $name $_" }
+          }
+          Get-WinEvent -FilterHashtable @{LogName='Application'; ProviderName='Application Error'} -MaxEvents 2 -ErrorAction SilentlyContinue | ForEach-Object { $_.Message }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows
+          path: |
+            windows/cikti/*.exe
+            deneme/*.png
+            deneme/sonuc.txt
+          retention-days: 7
+      - name: Yayınla
+        if: github.event_name == 'push'
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $v = (Get-Content windows/SURUM).Trim()
+          gh release view "windows-$v" *> $null
+          if (-not $LASTEXITCODE) { "windows-$v zaten yayında"; exit 0 }
+          gh release create "windows-$v" (Get-Item windows/cikti/*.exe).FullName --prerelease --target $env:GITHUB_SHA --title "Müzik $v (Windows)" --notes-file windows/surum-notlari.md
+          if ($LASTEXITCODE) { exit 1 }
