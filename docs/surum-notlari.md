@@ -3,6 +3,7 @@ Android 16 ya da yenisi, 64 bit ARM telefon ve tablet için.
 - **Her kulaklığın kendi sesi (0.48.0):** kulaklığını, arabanı ve hoparlörünü ayrı ayrı tanır. Aygıt değişince onun ekolayzırı ve kulak testi sonucu kendiliğinden gelir. Ses ve hız sayfasından kapatılır, eski aygıtlar unutturulur.
 - **Oda taklidi baştan hesaplandı (0.48.0):** fayans, halı, cam ve koltuğun ölçülmüş değerleriyle, üç boyutlu odada binlerce ses ışını izlenir. Havanın tizi yutması, küçük odanın bas rezonansı ve kafanın iki kulağa etkisi de içinde.
 - **Üç odan efektlerin yanında (0.48.0):** seçtiğin odalar Ses efekti’nde durur, tek dokunuşla açılır. Oda taklidi sayfasında “Ses efektlerinde göster”.
+- **Birlikte dinle düzeltmesi (0.48.0):** ikiniz aynı anda bağlanınca biri çağrıda kalabiliyor ya da sıradaki şarkıları göremiyordu.
 - **Tam ekran Yenilikler (0.48.0):** tanıtım bütün ekranı kaplar, her yeniliğin rengi arkada akar. Oda taklidinde ezgi çalarken kendini parmağınla gezdir, ses seninle değişsin.
 - **Kulak testi sonuçlarını sil (0.48.0):** her kulaklığınki tek tek ya da hepsi birden.
 - **Canlı duvar kâğıdı (0.47.0):** telefonunun arka planı çalan şarkının renklerinde akar, vuruşla kıpırdar; şarkı değişince yeni renkler yayılır. Beş görünüm: Sıvı, İpek, Kuzey ışığı, Nabız ve ortasında şarkının kapağıyla dönen Plak. Ayarlar, Görünüm’den seçilir.

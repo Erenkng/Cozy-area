@@ -636,6 +636,8 @@ Eren "gerçeğe yakın, matematiksel, bilimsel" dedi; 0.46.0'ın elle ayarlı ya
 
 Denetim: aynı odalar bağımsız Pyroomacoustics 0.11.1 ile (görüntü kaynağı ve ışın izleme) çözüldü. Sönme süresi 500-2000 Hz'de banyo, oturma odası, araba, kulüp ve kubbede genellikle %15 içinde; konser salonunda onunki %15-40 uzun çıktı, tek dinleme noktasında sonuç da oynuyor. Dolu Viyana Musikverein'de ölçülen 2,0 saniyeye (Beranek) göre salonun eşyası ayarlandı. Öteki yerlerin eşya miktarı ve pürüzü tahmindir, belirli bir gerçek mekânın ölçümü değildir.
 
+**Birlikte dinlemenin başlangıcı** (`ShareMeeting.ask`): iki taraf da isteyince her biri kendi isteğini göndermeden odayı açmaz. Açarsa ilk iletiler isteği geçer, karşıdaki onları atar. `TogetherTest` bunu işlemci doluyken 60 kez dener.
+
 **Efektlerin yanındaki odalar** (`RoomShelf`): en çok üç oda, yeri ve etkisiyle. Hiç dokunulmadıysa banyo, kulüp, konser salonu. "Kapalı" odayı da kapatır.
 
 - Oda taklidinin sesli denemesi artık sürekli çalar ve parmağı izler (`RoomDemo`, akış kipinde). Düğme karşılığı: "Başka yere geç"; dokunulmazsa kendi gezer.
