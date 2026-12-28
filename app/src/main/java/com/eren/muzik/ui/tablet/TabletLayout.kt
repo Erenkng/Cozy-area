@@ -246,7 +246,7 @@ internal fun TabletFrame(shape: TabletShape, left: Boolean, unfold: Unfold, /** 
         ) {
             val now = @Composable { player(Modifier.weight(1f).padding(Gap, topInset(), Gap, Gap + bottomInset()).fillMaxHeight()) }
             if (left) now()
-            Box(Modifier.weight(1f).fillMaxHeight().swings(if (left) Hinge.LEFT else Hinge.RIGHT) { if (unfold.fromPhone) segment(unfold.amount.value, 0.04f, 0.72f) else 1f }.clipToBounds()) {
+            Box(Modifier.weight(1f).fillMaxHeight().swings(if (left) Hinge.LEFT else Hinge.RIGHT, shaded = true) { if (unfold.fromPhone) segment(unfold.amount.value, 0.04f, 0.72f) else 1f }.clipToBounds()) {
                 content()
                 // İçerik yüzen sekmelerin altında keskin bitmez, zemine karışır.
                 Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(wideTabsHeight() + 28.dp).graphicsLayer { alpha = 1f - spread() }.background(Brush.verticalGradient(0f to Color.Transparent, 0.75f to MaterialTheme.colorScheme.background)))

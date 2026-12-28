@@ -131,7 +131,7 @@ internal fun PlayerStage(
     // Altında kalan sayfaya dokunulmasın.
     Modifier.fillMaxSize().pointerInput(Unit) {}
         // Plak kapağının iç yüzü gibi menteşeden açılır; masada üst yarı ayağa kalkar.
-        .swings(if (shape == TabletShape.TABLETOP || shape == TabletShape.PORTRAIT) Hinge.BOTTOM else if (left) Hinge.LEFT else Hinge.RIGHT, turn).padding(top = topInset()),
+        .swings(if (shape == TabletShape.TABLETOP || shape == TabletShape.PORTRAIT) Hinge.BOTTOM else if (left) Hinge.LEFT else Hinge.RIGHT, amount = turn).padding(top = topInset()),
 ) {
     val desk = shape == TabletShape.TABLETOP
     val bar = if (desk) 0.dp else StageBar + Gap * 2 + if (shape == TabletShape.PORTRAIT) 0.dp else bottomInset()

@@ -38,10 +38,10 @@ internal enum class Hinge(val x: Float, val y: Float) { LEFT(0f, 0.5f), RIGHT(1f
 internal fun settle(t: Float): Float = if (t >= 1f) 1f else 1 + 2.2f * (t - 1).let { it * it * it } + 1.2f * (t - 1) * (t - 1)
 
 /**
- * Yarı ekran menteşeden kapak gibi açılır: [amount] 0 iken ona dik durur, 1 iken yerindedir. Açılırken üstünden gölge
- * kalkar. Yalnız çizerken okunur.
+ * Yarı ekran menteşeden kapak gibi açılır: [amount] 0 iken ona dik durur, 1 iken yerindedir. [shaded] ise açılırken
+ * üstünden gölge kalkar; zemini saydam yarıda gölge arkadaki rengi kirletirdi. Yalnız çizerken okunur.
  */
-internal fun Modifier.swings(hinge: Hinge, amount: () -> Float): Modifier = graphicsLayer {
+internal fun Modifier.swings(hinge: Hinge, shaded: Boolean = false, amount: () -> Float): Modifier = graphicsLayer {
     val t = amount()
     if (t >= 1f) return@graphicsLayer
     val left = 1f - settle(t)
@@ -55,7 +55,7 @@ internal fun Modifier.swings(hinge: Hinge, amount: () -> Float): Modifier = grap
     alpha = segment(t, 0f, 0.14f)
 }.drawWithContent {
     drawContent()
-    val dark = 0.55f * (1f - segment(amount(), 0.1f, 0.85f))
+    val dark = if (!shaded) 0f else 0.55f * (1f - segment(amount(), 0.1f, 0.85f))
     if (dark > 0f) drawRect(Color.Black, alpha = dark, blendMode = BlendMode.SrcAtop)
 }
 

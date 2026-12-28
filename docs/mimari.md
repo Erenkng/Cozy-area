@@ -615,6 +615,7 @@ Eren üç örneği harmanlattı: Apple Music'in iki yarıya yayılan oynatıcıs
 - **Yayılma** (`ui/tablet/PlayerStage.kt`): `lyricsOpen` büyük ekranda "oynatıcı yayıldı" demektir, öteki yarıda ne olduğu `StageView`: Kapak (yalnız masada), Sözler, Sıra. İki yarının arkasından tek zemin geçer (`StageGround`); oynatıcı panelinin kendi zemini ve sayfa `spread` ile söner. Katlanabilirde sekmelerin yerini oynatıcının düğmeleri alır, tablette sekmeler kalır.
 - **Sıra** büyük ekranda alttan panel değil, öteki yarıdadır; gövdesi ortaktır (`QueueBody`).
 - **Masada** (`TABLETOP`) çalıyorsa kendiliğinden yayılır: üstte `StageCover`, altta `DeskPlayer`. Görünüm seçimi de alttadır, çünkü üst yarı bakmak içindir. Kaldırınca kapak görünümü kapanır, söz ya da sıra seçildiyse açık kalır.
+- **Animasyonlar** (`ui/tablet/HingeShow.kt`): `swings` yarıyı menteşeden döndürür, `HingeLight` kıvrımdan ışık geçirir, `pours` zemini kapağın yerinden yayar, `underPour` sayfayı rengin geldiği yerde siler, `dropsIn` masadaki düğmeleri sırayla indirir. Hepsi yalnız çizerken okunur, yeniden ölçüm yok. Eski "plak uçar" geçişi (0.27.0) kalır; masada plak kapağa girer, sonra kapaktan çıkar ve çaldıkça döner. Sistem animasyonları kapalıysa hiçbiri yoktur.
 - Katlayınca söz açıksa dış ekranda sürer; sıra ya da kapak açıksa oynatıcı kapağıyla açılır.
 
 ## 0.43.1: uzun söz satırı ve ses türü (28.12.2026)
