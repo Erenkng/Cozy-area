@@ -77,7 +77,7 @@ Item {
                     Behavior on opacity { NumberAnimation { duration: Theme.ms(380); easing.type: Easing.OutQuad } }
                     font { pixelSize: view.sizes[0]; weight: row.active ? 700 : 600; letterSpacing: -0.3 }
                 }
-                Text { visible: opacity > 0; opacity: !view.beside && row.active && text !== "" ? 0.85 : 0; Behavior on opacity { NumberAnimation { duration: Theme.ms(300) } } y: label.height + 2; width: view.room; text: row.modelData.translation; elide: Text.ElideRight; color: Theme.text; font.pixelSize: view.sizes[1] }
+                Text { visible: opacity > 0; opacity: !view.beside && row.active && text !== "" ? 0.85 : 0; Behavior on opacity { NumberAnimation { duration: Theme.ms(row.active ? 340 : 80) } } y: label.height + 2; width: view.room; text: row.modelData.translation; elide: Text.ElideRight; color: Theme.text; font.pixelSize: view.sizes[1] }
                 Text {
                     visible: view.beside
                     x: view.side / row.scale; anchors.verticalCenter: parent.verticalCenter

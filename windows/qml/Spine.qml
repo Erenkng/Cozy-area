@@ -56,7 +56,7 @@ Rectangle {
             TapHandler { onTapped: spine.leftTime = !spine.leftTime }
         }
         Rectangle {
-            visible: seek.containsMouse
+            visible: seek.containsMouse && Math.abs(seek.at * spine.waveHeight - spine.shown) > 18
             x: parent.width + 8; y: Math.max(4, Math.min(spine.height - 26, spine.top0 + seek.at * spine.waveHeight - 11)); width: tip.implicitWidth + 16; height: 22; radius: 6; color: Theme.text
             Text { id: tip; anchors.centerIn: parent; text: spine.app.clock(seek.at * spine.app.duration); color: "#141416"; font.pixelSize: 12 }
         }
