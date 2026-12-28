@@ -39,6 +39,7 @@ import com.eren.muzik.radio.Radio
 import com.eren.muzik.mix.Mixing
 import com.eren.muzik.mix.MixDirector
 import com.eren.muzik.library.SongDecoder
+import com.eren.muzik.library.SongPeaks
 import com.eren.muzik.library.SongSound
 import com.eren.muzik.library.SoundScan
 import com.eren.muzik.dj.DjDeck
@@ -158,6 +159,7 @@ class AppContainer(private val context: Context) {
     val songDao by lazy { database.songDao() }
     val libraryRepo by lazy { LibraryRepo(songDao) }
     val songSound: SongSound by lazy { SongDecoder(context) { playbackSources } }
+    val songPeaks by lazy { SongPeaks(songSound, File(context.cacheDir, "dalga")) }
     /** Son beş saniyede çizilen kareler; Performans sayfasında görünür. */
     val frames = MutableStateFlow(FrameReport())
     private val _genres = MutableStateFlow<GenreTaste?>(null)

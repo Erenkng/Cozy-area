@@ -1,5 +1,9 @@
 package com.eren.muzik.ui.components
 
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.foundation.layout.BoxWithConstraints
 import java.util.Collections
 import androidx.compose.runtime.SideEffect
 import androidx.compose.animation.core.snap
@@ -145,12 +149,21 @@ fun ListHero(
             IconAction(R.drawable.ic_back, stringResource(R.string.back), onBack, Modifier.onMesh(), tint = Color.White)
             menu()
         }
-        if (art == null) {
+        if (art == null) BoxWithConstraints(Modifier.fillMaxWidth()) {
+            // Dar sayfada uzun sözcük ortasından bölünmesin.
+            val style = MaterialTheme.typography.headlineLarge.copy(fontSize = 46.sp, lineHeight = 50.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-1).sp)
+            val measurer = rememberTextMeasurer()
+            val density = LocalDensity.current
+            val fit = remember(title, constraints.maxWidth, style) {
+                val room = constraints.maxWidth - with(density) { 48.dp.toPx() }
+                val longest = title.split(' ').maxOf { measurer.measure(it, style, softWrap = false).size.width }
+                (room / longest.coerceAtLeast(1)).coerceIn(0.5f, 1f)
+            }
             Text(
                 title,
                 Modifier.fillMaxWidth().padding(24.dp, 10.dp, 24.dp, 0.dp).height(250.dp),
                 color = ink, maxLines = 3, overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.headlineLarge.copy(fontSize = 46.sp, lineHeight = 50.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-1).sp),
+                style = style.copy(fontSize = 46.sp * fit, lineHeight = 50.sp * fit),
             )
         } else {
             art()
@@ -170,10 +183,10 @@ fun ListHero(
 /** Karıştır, Çal hapı ve [extra]. */
 @Composable
 fun HeroButtons(colors: ListColors, enabled: Boolean, onPlay: () -> Unit, onShuffle: () -> Unit, modifier: Modifier = Modifier, extra: @Composable () -> Unit) {
-    Row(modifier.padding(top = 18.dp, bottom = 20.dp), Arrangement.spacedBy(18.dp), Alignment.CenterVertically) {
+    Row(modifier.padding(16.dp, 18.dp, 16.dp, 20.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
         RoundAction(R.drawable.ic_shuffle, stringResource(R.string.shuffle_play), enabled, onShuffle)
         Button(
-            onPlay, Modifier.snowyCard("çal", 27.dp, 8.dp).size(176.dp, 54.dp), enabled, CircleShape,
+            onPlay, Modifier.weight(1f, fill = false).snowyCard("çal", 27.dp, 8.dp).widthIn(max = 176.dp).fillMaxWidth().height(54.dp), enabled, CircleShape,
             ButtonDefaults.buttonColors(Color.White, colors.ground, Color.White.copy(alpha = 0.3f), colors.ground),
         ) {
             Icon(painterResource(R.drawable.ic_play), null, Modifier.size(20.dp))

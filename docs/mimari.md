@@ -607,6 +607,20 @@ Eren yirmi seçenekten on ikisini seçti (1, 2, 3, 4, 5, 7, 12, 13, 15, 16, 17, 
 - **Sayfalar sekme başına tutulur** (`PageStacks`); aynı sekmeye yeniden basmak yığını boşaltır.
 - **Sayfa geçişi:** yeni sayfa kurulduktan iki kare sonra kayar; kayan sayfa `CompositingStrategy.Offscreen` ile tek resimdir, alttaki sayfanın bulanıklığı bir kez alınan küçük resimdir. Sayfa renkleri (`rememberListColors`) saklanır ve ilk gelişte akmadan yerine oturur. `rememberCoverShade` ve gezinmenin rengi çizerken okunur; şarkı değişince ekran yeniden kurulmaz.
 
+## 0.49.0: büyük ekranın beş düzeni (28.12.2026)
+
+Eren katlanabilirin (örnek telefon Honor Magic V6) ve tabletin baştan tasarlanmasını, şimdiki açılışın "oyuncak gibi" olduğunu söyledi. Dokuz taslak çizildi, ayrı bir göz beşini geçirdi; beşi de uygulamada, seçim kullanıcının (`LargeLook`). Güncellemeden sonra büyük ekranda ilk açılışta sorulur (`LookQuestion`), Yenilikler'de gösterilir, Ayarlar > Görünüm'den değişir. **Bu bölüm, aşağıdaki eski tablet ve katlanabilir anlatımlarının (kadran, dönen plak, kıvrım ışığı, yayılma) yerine geçer; o kod silindi.** "Kadran solda" ayarı kadranla birlikte kalktı.
+
+- **Parçalar ve düzen ayrıdır** (`ui/tablet/looks`): `LookParts` sayfayı, kapağı, sözleri, sırayı ve düğmeleri taşır; düzen yalnız yer verir. Böylece hiçbir düzende özellik eksilmez: dışarıda kalan her şey `MoreKey` menüsündedir.
+  - `PagesLook` (Yan yana sayfalar): tek şerit; geldiğin sayfa, açtığın sayfa, oynatıcı, sözler, sıra. `PageStack` iki sayfayı birden gösterir (`PagePair`); soldakine dokununca açılan, sağdakinin yerine gelir.
+  - `SleeveLook` (Tam kapak): kapak ekranın tamamı, gezinirken alttan 200 dp. Kapak en çok pikselinin 2,2 katına büyür, az pikselli olan kenarından erir.
+  - `RowLook` (Açılan satır): çalan şarkı listenin açık satırı, yeri hep aynı.
+  - `EveningLook` (Akşam planı): sıra saatle, tepede bitiş saati; saatin eki `clockEnding`.
+  - `RulerLook` (Cetvel): dalga `SongPeaks` ile dosyadan bir kez hesaplanır, önbellekte durur. Hesaplanmadıysa ya da şarkı çevrimiçiyse uydurulmaz, düz çentik çizilir.
+  - Masada yarı katlıyken hepsi `Desk`: üstte kapak ve sözler, altta iri düğmeler.
+- **Açılış** (`Opening`): her düzen 0-1 arası tek bir payın işlevidir. Menteşe açısı (`TYPE_HINGE_ANGLE`) varsa el izlenir: durunca durur, geri dönünce geri gelir, 300 ms beklenince yerine oturur (`HingePace`, `Follow`; hedefi geçmez). Açıyı vermeyen ya da 0-90-180 diye kaba veren telefonda 520 ms'lik saat oynatır. Dış ekranda kapanış animasyonu yoktur: sistem ekranı değiştirir, telefon düzeni ilk karede tamdır.
+- **Yasaklar:** dönme, halka, kıvrım ışığı, zıplama, daireyle açılma, sırayla beliren parçalar.
+
 ## 0.48.0: her kulaklığın kendi sesi, tam ekran Yenilikler (28.12.2026)
 
 **Her kulaklığın kendi sesi** (`DeviceBook`, `DeviceSounds`)

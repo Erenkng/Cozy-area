@@ -97,7 +97,7 @@ Zamanlayıcı biterken müzik kesilmez; ağırlaşır, uzaklaşır ve kaybolur. 
 </table>
 
 <div align="center">
-<img src="docs/readme/katlanir.webp" width="100%" alt="Açık katlanabilir telefonda ana ekran ve oynatıcı yan yana">
+<img src="docs/readme/katlanir.webp" width="100%" alt="Açık katlanabilir telefonda üç düzen: Yan yana sayfalar, Tam kapak, Akşam planı">
 </div>
 
 ### Güzel küçük şeyler

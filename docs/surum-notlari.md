@@ -1,5 +1,9 @@
 Android 16 ya da yenisi, 64 bit ARM telefon ve tablet için.
 
+- **Büyük ekran için beş düzen (0.49.0):** katlanabilir telefon açıkken ve tablette Yan yana sayfalar, Tam kapak, Açılan satır, Akşam planı ya da Cetvel. İlk açılışta seçersin, Ayarlar, Görünüm’den değiştirirsin. Kapalı telefonun ekranı aynı.
+- **Yeni açılış (0.49.0):** dönen plak ve kıvrımdaki ışık kalktı. Ekran telefonun açılmasını izler: elin durursa o da durur, geri kapatırsan geri gelir.
+- **Müziğin bittiği saat (0.49.0):** Akşam planı düzeninde sıradaki her şarkının kaçta çalacağı ve müziğin kaçta biteceği yazar.
+- **Şarkının dalgası (0.49.0):** Cetvel düzeninde şarkı, dosyadan hesaplanan dalgasıyla ekranın bütün eninde uzanır; parmağını yukarı kaldırdıkça sarma hassaslaşır.
 - **Her kulaklığın kendi sesi (0.48.0):** kulaklığını, arabanı ve hoparlörünü ayrı ayrı tanır. Aygıt değişince onun ekolayzırı ve kulak testi sonucu kendiliğinden gelir. Ses ve hız sayfasından kapatılır, eski aygıtlar unutturulur.
 - **Oda taklidi baştan hesaplandı (0.48.0):** fayans, halı, cam ve koltuğun ölçülmüş değerleriyle, üç boyutlu odada binlerce ses ışını izlenir. Havanın tizi yutması, küçük odanın bas rezonansı ve kafanın iki kulağa etkisi de içinde.
 - **Üç odan efektlerin yanında (0.48.0):** seçtiğin odalar Ses efekti’nde durur, tek dokunuşla açılır. Oda taklidi sayfasında “Ses efektlerinde göster”.

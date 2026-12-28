@@ -89,6 +89,8 @@ Yaylar ve süreler `ui/motion/Motion.kt` içinde. Sistem animasyonları kapalıy
 
 İki elle, alt köşelerinden tutarken: bir köşede sekmeler, Ayarlar ve geri (76 x 68 dp), ötekinde kadran. Kadranda çal 100 dp, çevresinde sürüklenen ilerleme yayı, dışında sıra, önceki, beğen, sonraki, söz; hepsi köşeden ölçülür. Yukarısı yalnız bakmak içindir. Ekran iki eşit sayfadır: sekmelerin yanında sayfa, öteki yanda oynatıcı; kapak panele erir ve şarkılar arasında karışır. Sözler ve sıra sayfanın yerinde açılır, o zaman oynatıcı bütün ekrana tek zeminle yayılır. Dar tablette oynatıcı altta banttır.
 
+**0.49.0:** Yukarıdaki kadranlı düzenin yerini beş düzen aldı (`LargeLook`); kuralları `docs/mimari.md` 0.49.0 bölümünde.
+
 ## Albüm sayfası
 
 Kapak kenardan kenara, alt yarısı kapağın kendi renklerinden geçişe erir; ad ve düğmeler onun üstünde.

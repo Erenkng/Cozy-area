@@ -5,6 +5,7 @@ import com.eren.muzik.net.DataSaver
 import com.eren.muzik.player.RoomShelf
 import com.eren.muzik.player.RoomTuning
 import com.eren.muzik.player.SceneTuning
+import com.eren.muzik.ui.tablet.LargeLook
 import com.eren.muzik.ui.components.WinterLook
 import com.eren.muzik.ui.FrameReport
 import com.eren.muzik.settings.EffectsMode
@@ -309,11 +310,9 @@ class LibraryViewModel(private val app: Application) : AndroidViewModel(app) {
         }
     }
 
-    val leftHanded: StateFlow<Boolean> = container.settings.leftHanded.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
-
-    fun setLeftHanded(value: Boolean) {
-        viewModelScope.launch { container.settings.setLeftHanded(value) }
-    }
+    /** Büyük ekranın düzeni; seçilmediyse null. İlk değer gelene dek [LargeLook.USUAL] sayılır. */
+    val largeLook: StateFlow<LargeLook?> = container.settings.largeLook.stateIn(viewModelScope, SharingStarted.Eagerly, LargeLook.USUAL)
+    fun setLargeLook(value: LargeLook) { viewModelScope.launch { container.settings.setLargeLook(value) } }
 
     val translationModel: StateFlow<TranslationModel> = container.settings.translationModel.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TranslationModel.QUALITY)
 

@@ -1,7 +1,6 @@
 package com.eren.muzik.ui.home
 
 import com.eren.muzik.ui.map.MapCard
-import com.eren.muzik.ui.tablet.hasCorner
 import com.eren.muzik.ui.tablet.LocalTabletShape
 import com.eren.muzik.ui.components.WinterItem
 import androidx.compose.runtime.setValue
@@ -144,7 +143,7 @@ fun HomeScreen(
         item {
             Row(Modifier.statusBarsPadding().padding(16.dp, 14.dp, 6.dp, 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(if (festive) newYear(day, hour) ?: greeting(hour) else greeting(hour)), Modifier.weight(1f), style = MaterialTheme.typography.headlineLarge)
-                if (!LocalTabletShape.current.hasCorner) IconAction(R.drawable.ic_settings, stringResource(R.string.settings), onSettings)
+                IconAction(R.drawable.ic_settings, stringResource(R.string.settings), onSettings)
             }
             // Ağacın solunda geri sayım ve hediye.
             if (snow != null && FESTIVE.any(snow::shows)) FestiveHeader(gift.takeIf { snow.shows(WinterItem.GIFT) }, snow.shows(WinterItem.COUNTDOWN)) { opened = it; viewModel.openGift(it) }
@@ -230,7 +229,7 @@ fun HomeScreen(
         // Kaydırınca başlık küçülüp burada durur, altından geçen kapaklar yukarı doğru erir.
         if (veil > 0f) Row(Modifier.fillMaxWidth().hazeBar(MaterialTheme.colorScheme.background, under) { veil }.statusBarsPadding().padding(16.dp, 2.dp, 6.dp, 2.dp).graphicsLayer { alpha = veil }, verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(greeting(hour)), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-            if (!LocalTabletShape.current.hasCorner) IconAction(R.drawable.ic_settings, stringResource(R.string.settings), onSettings)
+            IconAction(R.drawable.ic_settings, stringResource(R.string.settings), onSettings)
         }
     }
 }

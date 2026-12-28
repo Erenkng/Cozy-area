@@ -4,7 +4,6 @@ import com.eren.muzik.ui.components.rememberReorderState
 import com.eren.muzik.ui.components.ReorderRow
 import com.eren.muzik.ui.components.DragHandle
 import com.eren.muzik.data.SongListItem
-import com.eren.muzik.ui.tablet.hasCorner
 import com.eren.muzik.ui.tablet.LocalTabletShape
 import androidx.compose.runtime.State
 import com.eren.muzik.ui.components.spins
@@ -167,7 +166,7 @@ fun LibraryScreen(
                 }
             }
             IconAction(R.drawable.ic_refresh, stringResource(R.string.rescan), { if (granted) viewModel.startScan() }, Modifier.spins(scan.progress != null && scan.progress !is ScanProgress.Done))
-            if (!LocalTabletShape.current.hasCorner) IconAction(R.drawable.ic_settings, stringResource(R.string.settings), onSettings)
+            IconAction(R.drawable.ic_settings, stringResource(R.string.settings), onSettings)
         }
         val find by viewModel.find.collectAsStateWithLifecycle()
         BackHandler(find.isNotEmpty()) { viewModel.setFind("") }

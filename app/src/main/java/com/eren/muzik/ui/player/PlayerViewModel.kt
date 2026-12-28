@@ -14,6 +14,9 @@ import com.eren.muzik.translate.DeepLException
 import com.eren.muzik.translate.DeepLProblem
 import com.eren.muzik.translate.TranslationModel
 import android.app.Application
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
+import androidx.compose.runtime.produceState
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.eren.muzik.MuzikApp
@@ -361,6 +364,12 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     val queueState: StateFlow<QueueState> = connection.queueState
 
     fun song(id: Long): Flow<PlayableSong?> = container.libraryRepo.song(id)
+
+    /** Şarkının dalgası, hazır olunca. */
+    @Composable
+    fun peaks(song: PlayableSong?): FloatArray? = key(song?.id) {
+        produceState<FloatArray?>(null, song?.mediaUri) { value = song?.let { container.songPeaks.of(it.id, it.mediaUri, it.durationMs) } }.value
+    }
 
     /** Çevrimiçi şarkının katalogdaki sayfaları; bulunamazsa ya da internet yoksa null. */
     fun places(song: PlayableSong, onFound: (Places?) -> Unit) {
