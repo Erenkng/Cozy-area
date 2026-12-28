@@ -1,5 +1,13 @@
 package com.eren.muzik.ui.tablet
 
+import androidx.compose.ui.geometry.center
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.graphics.ClipOp
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -44,7 +52,7 @@ internal fun Modifier.swings(hinge: Hinge, amount: () -> Float): Modifier = grap
         Hinge.RIGHT -> rotationY = 82f * left
         Hinge.BOTTOM -> rotationX = 78f * left
     }
-    alpha = segment(t, 0f, 0.22f)
+    alpha = segment(t, 0f, 0.14f)
 }.drawWithContent {
     drawContent()
     val dark = 0.55f * (1f - segment(amount(), 0.1f, 0.85f))
@@ -64,13 +72,26 @@ internal fun Modifier.dropsIn(amount: () -> Float, from: Float, to: Float): Modi
 /** Zemin çalan kapağın arkasından bütün ekrana dökülür; kapanırken ona geri toplanır. */
 internal fun Modifier.pours(spread: () -> Float, spot: () -> CoverSpot?): Modifier = drawWithContent {
     val t = spread()
-    if (t >= 1f) return@drawWithContent drawContent()
-    if (t <= 0f) return@drawWithContent
-    val from = spot()
-    val center = from?.let { Offset(it.center.x.toPx(), it.center.y.toPx()) } ?: this.center
+    if (t >= 1f) drawContent() else if (t > 0f) clipPath(puddle(t, spot(), Offset.Zero, size)) { this@drawWithContent.drawContent() }
+}
+
+/** Dökülen zeminin altında kalan sayfa: rengin geldiği yer silinir. [window] bütün ekranın dp boyu. */
+@Composable
+internal fun Modifier.underPour(spread: () -> Float, spot: () -> CoverSpot?, window: DpSize): Modifier {
+    val corner = remember { mutableStateOf(Offset.Zero) }
+    return onGloballyPositioned { if (spread() == 0f) corner.value = it.positionInRoot() }.drawWithContent {
+        val t = spread()
+        if (t <= 0f) drawContent()
+        else if (t < 1f) clipPath(puddle(t, spot(), corner.value, Size(window.width.toPx(), window.height.toPx())), ClipOp.Difference) { this@drawWithContent.drawContent() }
+    }
+}
+
+/** [corner] çizenin ekrandaki köşesi. Baştan hızlı, sona doğru ağır yayılır. */
+private fun Density.puddle(t: Float, from: CoverSpot?, corner: Offset, window: Size): Path {
+    val center = from?.let { Offset(it.center.x.toPx(), it.center.y.toPx()) } ?: window.center
     val start = (from?.side?.toPx() ?: 0f) * 0.4f
-    val end = hypot(maxOf(center.x, size.width - center.x), maxOf(center.y, size.height - center.y))
-    clipPath(Path().apply { addOval(Rect(center, lerp(start, end, t * t * (3 - 2 * t)))) }) { this@drawWithContent.drawContent() }
+    val end = hypot(maxOf(center.x, window.width - center.x), maxOf(center.y, window.height - center.y))
+    return Path().apply { addOval(Rect(center - corner, lerp(start, end, 1f - (1f - t) * (1f - t)))) }
 }
 
 /**

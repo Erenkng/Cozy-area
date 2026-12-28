@@ -1,5 +1,6 @@
 package com.eren.muzik.ui
 
+import com.eren.muzik.ui.tablet.underPour
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.EnterTransition
@@ -1002,9 +1003,9 @@ fun AppScreen(
             val mainNow by rememberUpdatedState(main)
             val page = remember { movableContentOf { mainNow() } }
             val spreads = tablet != null && lyricsOpen && now.song != null
-            val spread = animateFloatAsState(if (spreads) 1f else 0f, if (Motion.enabled) tween(if (tablet == TabletShape.TABLETOP) 1_100 else 720, easing = LinearEasing) else snap(), label = "yayılma")
+            val spread = animateFloatAsState(if (spreads) 1f else 0f, if (Motion.enabled) tween(if (tablet == TabletShape.TABLETOP) 1_150 else 820, easing = LinearEasing) else snap(), label = "yayılma")
             // Telefon masaya konarken oynatıcı zaten yayılmışsa duruşun geçişiyle kalkar.
-            val turn = { if (tablet == TabletShape.TABLETOP) minOf(spread.value, unfold.amount.value) else spread.value }
+            val turn = { if (tablet == TabletShape.TABLETOP) minOf(segment(spread.value, 0.12f, 1f), unfold.amount.value) else segment(spread.value, 0.3f, 1f) }
             val view = StageView.shown(stageView, tablet)
             val showView = { next: StageView -> haptics.click(); stageView = next }
             val closeStage = { haptics.click(); lyricsOpen = false }
@@ -1020,8 +1021,8 @@ fun AppScreen(
                     TabletPlayer(song, now, queueState, player::song, { position }, { connection.positionMs }, leftHanded, view.takeIf { spreads }, { spread.value }, sleepPlan != null, rememberSleepMinutes(player.sleepTimer, sleepPlan), sleepPlan == SleepPlan.EndOfSong, deck, haptics, saying, song?.let(::playerActions), (lyrics to translation).takeIf { showLyricLine }, unfold, place)
                 },
             ) {
-                Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - segment(spread.value, 0f, 0.4f) }.drawWithContent { if (spread.value < 0.4f) drawContent() }) { page() }
-                AnimatedVisibility(spreads, enter = EnterTransition.None, exit = fadeOut(tween(if (Motion.enabled) 720 else 0, easing = LinearEasing))) {
+                Box(Modifier.fillMaxSize().underPour({ spread.value }, { unfold.placed }, screen)) { page() }
+                AnimatedVisibility(spreads, enter = EnterTransition.None, exit = fadeOut(tween(if (Motion.enabled) 420 else 0, easing = LinearEasing))) {
                     now.song?.let { song ->
                         PlayerStage(
                             view, tablet, song, now.isPlaying, lyrics, translation, { connection.positionMs }, beatPercent, leftHanded, saying, showLyricLine, playerActions(song), unfold, turn, showView, closeStage,
