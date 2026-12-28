@@ -69,7 +69,6 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -81,7 +80,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil3.compose.AsyncImage
 import com.eren.muzik.R
 import com.eren.muzik.data.PlayableSong
 import com.eren.muzik.player.BeatMeter
@@ -117,6 +115,7 @@ import com.eren.muzik.ui.player.MixingCovers
 import com.eren.muzik.ui.player.OutputCard
 import com.eren.muzik.ui.player.PlayerActions
 import com.eren.muzik.ui.player.QualityCard
+import com.eren.muzik.ui.player.QueueEntry
 import com.eren.muzik.ui.player.SkipShow
 import com.eren.muzik.ui.player.TranslateButton
 import com.eren.muzik.ui.player.TranslationView
@@ -174,6 +173,10 @@ internal class LookParts(
     val page: @Composable () -> Unit,
     /** Yan yana sayfalarda en son soldakine mi dokunuldu; açılan sayfa oradan devam eder. */
     val touchedBehind: (Boolean) -> Unit,
+    /** Çalandan sonrakiler, süreleriyle. */
+    val upcoming: List<QueueEntry>,
+    /** Çalan şarkının dalgası; hesaplanmadıysa ya da düzen kullanmıyorsa null. */
+    val peaks: FloatArray?,
     /** Çalan listenin adı. */
     val listName: String,
     /** Sıradaki öğeyi çalar. */
@@ -357,11 +360,7 @@ internal fun LookCover(parts: LookParts, cover: CoverPagerState, side: Dp, modif
 
 /** Küçük, karışmayan kapak. */
 @Composable
-internal fun SmallCover(song: PlayableSong?, modifier: Modifier, shape: Shape, sharp: Boolean = false) = Box(modifier.clip(shape)) {
-    Cover(song?.coverKey, song?.coverColor, Modifier.fillMaxSize(), shape = shape)
-    // Küçüğü bellektedir, hemen görünür; büyüğü üstüne gelir.
-    if (sharp) song?.coverKey?.let { AsyncImage(LocalCovers.current.large(it), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
-}
+internal fun SmallCover(key: String?, color: Int?, modifier: Modifier, shape: Shape) = Cover(key, color, modifier, shape = shape)
 
 /** Söz paneli ve ayarları. [bar] altta düğmelere bırakılan yer. */
 @Composable

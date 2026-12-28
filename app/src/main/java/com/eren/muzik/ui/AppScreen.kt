@@ -1041,9 +1041,9 @@ fun AppScreen(
                 val parts = LookParts(
                     tablet, now, queueState, player::song, { position }, { connection.positionMs }, now.song?.let(::playerActions), lyrics, translation, player.beatMeter, beatPercent, saying, showLyricLine,
                     sleepPlan != null, rememberSleepMinutes(player.sleepTimer, sleepPlan), sleepPlan == SleepPlan.EndOfSong, haptics, tab, Page.Settings.save() in stacks[tab], djOn,
-                    listening = playerOpen && now.song != null, listen = { playerOpen = it; if (!it) lyricsOpen = false },
+                    listening = (playerOpen || opening.moves && opening.full && opening.running) && now.song != null, listen = { playerOpen = it; if (!it) lyricsOpen = false },
                     view = StageView.shown(stageView, tablet).takeIf { lyricsOpen && now.song != null }, show = { view -> showStage(view) },
-                    onTab = ::select, onDj, onSettings = ::settings, onBack = if (pages.isNotEmpty()) ::goBack else null, opening, page, touchedBehind = { behindTouched = it }, listName = listName, jump = { haptics.click(); connection.jumpTo(it) },
+                    onTab = ::select, onDj, onSettings = ::settings, onBack = if (pages.isNotEmpty()) ::goBack else null, opening, page, touchedBehind = { behindTouched = it }, upcoming = player.queue.collectAsStateWithLifecycle().value.upcoming, peaks = player.peaks(now.song.takeIf { look == LargeLook.RULER }), listName = listName, jump = { haptics.click(); connection.jumpTo(it) },
                 ) { place -> AppQueue(player, connection, now, listName, playContext == DJ, haptics, ::saveQueue, place, onDismiss = null) }
                 Box(
                     Modifier.fillMaxSize().pointerInput(Unit) {

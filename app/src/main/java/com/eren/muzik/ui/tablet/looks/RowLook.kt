@@ -84,7 +84,7 @@ internal fun RowLook(parts: LookParts) = BoxWithConstraints(Modifier.fillMaxSize
     val fromMini = opening.moves && !opening.full
     val fromFull = opening.moves && opening.full
     val state = if (song != null && parts.view != null) RowState.WHOLE else if (song != null && parts.listening) RowState.LIST else RowState.DOCKED
-    Box(Modifier.fillMaxWidth().height(high - (RowBar - 8.dp) - if (song == null) 0.dp else RowDocked).clipToBounds().pageGlides(parts, half)) { parts.page() }
+    Box(Modifier.fillMaxWidth().height(high - (RowBar - 8.dp) - if (song == null) 0.dp else RowDocked).clipToBounds().pageGlides(parts, half).then(if (fromFull) Modifier.shown { segment(p(), 0.95f, 1f) } else Modifier)) { parts.page() }
     if (song != null) {
         Crossfade(state != RowState.DOCKED, Modifier.fillMaxSize().shown { if (fromFull) segment(p(), 0.3f, 0.9f) else 1f }, if (Motion.enabled) tween(240) else snap(), label = "liste") { listed ->
             if (listed) RowTable(parts, window, high)
@@ -150,7 +150,7 @@ internal fun RowLook(parts: LookParts) = BoxWithConstraints(Modifier.fillMaxSize
                 RowState.DOCKED -> {
                     val y = high - RowBar - RowDocked
                     Names(parts, lookName(), MaterialTheme.typography.bodySmall, Modifier.at(112.dp, y + 26.dp, half - 136.dp, 48.dp), lines = 1)
-                    Row(Modifier.at(window - 183.dp + 14.dp, y + 14.dp, 160.dp, 48.dp)) {
+                    Row(Modifier.at(window - 183.dp + 14.dp, y + 24.dp, 160.dp, 48.dp)) {
                         LikeKey(parts)
                         ViewKey(parts, StageView.LYRICS)
                         ViewKey(parts, StageView.QUEUE)
@@ -175,6 +175,11 @@ internal fun RowLook(parts: LookParts) = BoxWithConstraints(Modifier.fillMaxSize
                     }
                 }
                 RowState.WHOLE -> {
+                    // Komşu şarkılar hep görünür: satır listeden kopmamıştır.
+                    val columns = RowColumns(window)
+                    val ground = MaterialTheme.colorScheme.background
+                    parts.queue.items.getOrNull(parts.queue.currentIndex - 1).let { Box(Modifier.fillMaxWidth().height(RowLine).background(ground)) { it?.let { SongLine(parts, it, columns) } } }
+                    parts.queue.items.getOrNull(parts.queue.currentIndex + 1).let { Box(Modifier.offset(y = high - RowLine).fillMaxWidth().height(RowLine + low).background(ground)) { it?.let { SongLine(parts, it, columns) } } }
                     Row(Modifier.at(28.dp, high - 264.dp, half - 48.dp, 96.dp), verticalAlignment = Alignment.CenterVertically) {
                         Names(parts, lookTitle(), MaterialTheme.typography.bodyLarge, Modifier.weight(1f))
                         LikeKey(parts)
@@ -257,7 +262,7 @@ private fun SongLine(parts: LookParts, item: QueueItem, columns: RowColumns) {
     val song by remember(item.songId) { parts.songOf(item.songId) }.collectAsStateWithLifecycle(null)
     val quiet = MaterialTheme.colorScheme.onSurfaceVariant
     Box(Modifier.fillMaxWidth().height(RowLine).clickable(role = Role.Button) { parts.jump(item.id) }.drawBehind { drawRect(Color.White.copy(alpha = 0.07f), Offset(columns.name.toPx(), size.height - 1.dp.toPx()), Size(size.width, 1.dp.toPx())) }) {
-        SmallCover(song, Modifier.align(Alignment.CenterStart).padding(start = 28.dp).size(36.dp), RoundedCornerShape(8.dp))
+        SmallCover(song?.coverKey, song?.coverColor, Modifier.align(Alignment.CenterStart).padding(start = 28.dp).size(36.dp), RoundedCornerShape(8.dp))
         val middle = Modifier.align(Alignment.CenterStart)
         Text(song?.title.orEmpty(), middle.offset(x = columns.name).width(columns.nameWidth), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(song?.artist.orEmpty(), middle.offset(x = columns.artist).width(columns.artistWidth), quiet, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)

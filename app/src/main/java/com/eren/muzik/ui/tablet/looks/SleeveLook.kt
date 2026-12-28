@@ -31,12 +31,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -140,7 +142,10 @@ private fun FoldSleeve(parts: LookParts, window: Dp, high: Dp, low: Dp) {
     val bar = { if (fromMini) segment(p(), 0.65f, 0.95f) else 1f }
     ProgressLine(
         parts.positionMs, song.durationMs, Color.White, actions.seek,
-        Modifier.at(28.dp, high - 142.dp, window - 56.dp, 60.dp).shown(bar).graphicsLayer {
+        Modifier.at(28.dp, high - 142.dp, window - 56.dp, 60.dp).drawWithContent {
+            // Gezinirken süre yazmaz: altında sekmeler var.
+            clipRect(bottom = lerp(28.dp.toPx(), size.height, segment(up.value, 0.5f, 1f))) { this@drawWithContent.drawContent() }
+        }.shown(bar).graphicsLayer {
             translationY = if (fromFull) -133.dp.toPx() * (1f - p()) else 0f
             // Telefonda çizgi yalnız sağ yarıdaydı.
             if (fromFull) { transformOrigin = TransformOrigin(1f, 0.5f); scaleX = lerp(314.dp / (window - 56.dp), 1f, p()) }
