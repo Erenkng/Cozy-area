@@ -1,5 +1,8 @@
 package com.eren.muzik.ui.components
 
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.foundation.layout.BoxWithConstraints
 import java.util.Collections
 import androidx.compose.runtime.SideEffect
 import androidx.compose.animation.core.snap
@@ -145,12 +148,21 @@ fun ListHero(
             IconAction(R.drawable.ic_back, stringResource(R.string.back), onBack, Modifier.onMesh(), tint = Color.White)
             menu()
         }
-        if (art == null) {
+        if (art == null) BoxWithConstraints(Modifier.fillMaxWidth()) {
+            // Dar sayfada uzun sözcük ortasından bölünmesin.
+            val style = MaterialTheme.typography.headlineLarge.copy(fontSize = 46.sp, lineHeight = 50.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-1).sp)
+            val measurer = rememberTextMeasurer()
+            val density = LocalDensity.current
+            val fit = remember(title, constraints.maxWidth, style) {
+                val room = constraints.maxWidth - with(density) { 48.dp.toPx() }
+                val longest = title.split(' ').maxOf { measurer.measure(it, style, softWrap = false).size.width }
+                (room / longest.coerceAtLeast(1)).coerceIn(0.5f, 1f)
+            }
             Text(
                 title,
                 Modifier.fillMaxWidth().padding(24.dp, 10.dp, 24.dp, 0.dp).height(250.dp),
                 color = ink, maxLines = 3, overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.headlineLarge.copy(fontSize = 46.sp, lineHeight = 50.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-1).sp),
+                style = style.copy(fontSize = 46.sp * fit, lineHeight = 50.sp * fit),
             )
         } else {
             art()

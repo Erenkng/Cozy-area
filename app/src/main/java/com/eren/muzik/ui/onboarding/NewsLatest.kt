@@ -446,11 +446,11 @@ internal fun LooksShow(covers: List<SongListItem>, big: Boolean) = BoxWithConstr
             LookPlay.index = (LookPlay.index + 1) % LargeLook.entries.size
         }
     }
-    val wide = minOf(maxWidth - 44.dp, maxHeight * (if (big) 0.46f else 0.33f))
-    AnimatedContent(LargeLook.entries[LookPlay.index], Modifier.padding(top = maxHeight * 0.115f), transitionSpec = { fadeIn(tween(320)) togetherWith fadeOut(tween(200)) }, label = "düzen") { look ->
+    val wide = minOf(maxWidth - 44.dp, maxHeight * (if (big) 0.36f else 0.27f))
+    AnimatedContent(LargeLook.entries[LookPlay.index], Modifier.padding(top = maxHeight * 0.09f), transitionSpec = { fadeIn(tween(320)) togetherWith fadeOut(tween(200)) }, label = "düzen") { look ->
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            LookPicture(look, ink, time, 0f, Modifier.width(wide))
             Text(stringResource(look.label), color = Color.White, style = MaterialTheme.typography.titleMedium)
+            LookPicture(look, ink, time, 0f, Modifier.width(wide))
         }
     }
 }

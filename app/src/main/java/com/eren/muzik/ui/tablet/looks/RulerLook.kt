@@ -103,9 +103,11 @@ internal fun RulerLook(parts: LookParts) = BoxWithConstraints(Modifier.fillMaxSi
     val tone = parts.tone
     val ground = MaterialTheme.colorScheme.background
     val shown = parts.view
+    // Telefonda oynatıcının zemini kapağın tonuydu; açılırken oradan gelinir.
+    if (fromFull && opening.running) Box(Modifier.fillMaxSize().shown { 1f - segment(p(), 0.1f, 0.6f) }.background(tone))
     // Sol ışık: kapağın tonu aşağı doğru koyulaşır; sözler açılınca bütün ene yayılır.
     val glow by animateFloatAsState(if (shown != null && !wide) window.value else split.value, glide(), label = "ışık")
-    Box(Modifier.fillMaxWidth().height(desk).drawBehind { drawRect(Brush.verticalGradient(listOf(ground, tone.copy(alpha = 0.9f))), size = Size(glow.dp.toPx(), size.height), alpha = if (fromMini) segment(p(), 0.4f, 0.9f) else 1f) })
+    Box(Modifier.fillMaxWidth().height(desk).drawBehind { drawRect(Brush.verticalGradient(listOf(ground, tone.copy(alpha = 0.9f))), size = Size(glow.dp.toPx(), size.height), alpha = if (fromMini) segment(p(), 0.4f, 0.9f) else if (fromFull) segment(p(), 0.1f, 0.6f) else 1f) })
     // Sayfa telefonda da sağdaydı: açılırken hiç kıpırdamaz.
     val pane = if (wide && shown != null) (window - split) / 2 else window - split
     val pageSeen by animateFloatAsState(if (shown != null && !wide) 0f else 1f, glide(), label = "sayfa")

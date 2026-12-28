@@ -96,7 +96,7 @@ internal fun EveningLook(parts: LookParts) = BoxWithConstraints(Modifier.fillMax
             if (editing) QueueStage(parts, Modifier.padding(start = 12.dp, top = Head, end = 12.dp).fillMaxWidth().height((final.dp - Head).coerceAtLeast(120.dp)))
             else Times(parts, column, final.dp, Modifier.graphicsLayer { translationY = (top() - final).dp.toPx() })
         }
-        Header(parts, edits, Modifier.fillMaxWidth().shown { if (opening.moves) segment(p(), 0.75f, 1f) else 1f })
+        Header(parts, edits, Modifier.fillMaxWidth().shown { if (fromFull) segment(p(), 0f, 0.3f) else if (fromMini) segment(p(), 0.6f, 0.95f) else 1f })
     }
     if (fromFull && opening.running) Box(Modifier.width(x).fillMaxHeight().shown { 1f - segment(p(), 0.2f, 0.8f) }.background(parts.tone))
     // Sayfa açılırken sütunun üstünden sola kayar.
@@ -115,7 +115,7 @@ internal fun EveningLook(parts: LookParts) = BoxWithConstraints(Modifier.fillMax
         }
         Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(150.dp + low).drawBehind { if (parts.view != StageView.LYRICS) drawRect(Brush.verticalGradient(0f to Color.Transparent, 0.8f to Color(0xFF121214))) })
         TabsRow(
-            parts, Modifier.align(Alignment.BottomCenter).padding(bottom = low + 22.dp).size(minOf(338.dp, x - 24.dp), 64.dp).clip(RoundedCornerShape(32.dp)).background(MaterialTheme.colorScheme.surfaceContainer).padding(4.dp), back = false,
+            parts, Modifier.align(Alignment.BottomStart).padding(start = (leftWide - minOf(338.dp, leftWide - 24.dp)) / 2, bottom = low + 22.dp).size(minOf(338.dp, leftWide - 24.dp), 64.dp).clip(RoundedCornerShape(32.dp)).background(MaterialTheme.colorScheme.surfaceContainer).padding(4.dp), back = false,
         )
     }
     if (song == null || actions == null) return@BoxWithConstraints
@@ -128,7 +128,7 @@ internal fun EveningLook(parts: LookParts) = BoxWithConstraints(Modifier.fillMax
     ) {
         Box(Modifier.size(column).then(if (fromMini) Modifier.swells(half + 18.dp - x, (high.value - 148f - final).dp, 44.dp, column) { segment(p(), 0f, 0.85f) } else if (fromFull) Modifier.graphicsLayer { translationY = 48.dp.toPx() * (1f - p()) } else Modifier)) { LookCover(parts, cover, column) }
         val bottom = block
-        Box(Modifier.fillMaxSize().shown { if (fromMini) segment(p(), 0.35f, 0.65f) else if (fromFull) segment(p(), 0.1f, 0.5f) else 1f }.veil(tone, { bottom - 340f }) { bottom - 110f })
+        Box(Modifier.fillMaxSize().shown { if (fromMini) segment(p(), 0.35f, 0.65f) else if (fromFull) segment(p(), 0.1f, 0.5f) else 1f }.veil(tone, { bottom - 315f }) { bottom - 105f })
         // Telefonda yazılar kapağın altındaydı; bloğa onunla birlikte iner.
         Box(Modifier.fillMaxWidth().height(block.dp).then(if (fromFull) Modifier.comes(0.dp, 268.dp, p) else Modifier)) {
             Row(Modifier.align(Alignment.BottomStart).padding(start = 24.dp, end = 12.dp, bottom = if (edits) 146.dp else 150.dp).fillMaxWidth().shown(late), verticalAlignment = Alignment.CenterVertically) {
