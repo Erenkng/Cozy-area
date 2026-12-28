@@ -1,12 +1,13 @@
 package com.eren.muzik.player
 
 import kotlin.math.abs
+import kotlin.math.ln
 import kotlin.math.pow
 
 /** Kulak testinin sonucu. Telefonda durur; dışarı gitmez, yedeğe girmez. */
 data class HearingProfile(
     val on: Boolean = false,
-    /** Düzeltmenin ne kadarı uygulansın, 0-100. */
+    /** Hesaplanan düzeltmenin ne kadarı uygulansın, 0-100. */
     val amount: Int = USUAL,
     /** [HearingTest.BANDS] sırasında, ilk duyulan seviye (desibel, 0 en yüksek); duyulmadıysa null. */
     val left: List<Double?> = emptyList(),
@@ -14,155 +15,224 @@ data class HearingProfile(
     /** Testin yapıldığı kulaklık; bilinmiyorsa boş. */
     val device: String = "",
     val day: Long = 0,
+    /** Tekrar sorulan ses aynı çıktı, boşa basılmadı. */
+    val steady: Boolean = true,
 ) {
     val tested: Boolean get() = left.size == HearingTest.BANDS.size && right.size == HearingTest.BANDS.size
 
     fun save(): String {
         fun list(all: List<Double?>) = all.joinToString(",") { it?.let { level -> "%.1f".format(java.util.Locale.ROOT, level) } ?: "-" }
-        return "${if (on) 1 else 0};$amount;${list(left)};${list(right)};$day;$device"
+        return "${if (on) 1 else 0};$amount;${list(left)};${list(right)};$day;${if (steady) 1 else 0};$device"
     }
 
     companion object {
-        const val USUAL = 70
+        /** Cihaz kullanmaya alışık olmayanlar formülün verdiğinden biraz azını sever (NAL-NL2 düzeltmeleri, CAM2 denemeleri). */
+        const val USUAL = 75
 
         fun restore(text: String?): HearingProfile {
-            val parts = text?.split(';', limit = 6)?.takeIf { it.size == 6 } ?: return HearingProfile()
+            val parts = text?.split(';', limit = 7)?.takeIf { it.size == 7 } ?: return HearingProfile()
             fun list(part: String): List<Double?>? = part.split(',').map { one -> if (one == "-") null else one.toDoubleOrNull()?.takeIf(Double::isFinite) ?: return null }
             val left = list(parts[2]) ?: return HearingProfile()
             val right = list(parts[3]) ?: return HearingProfile()
-            val found = HearingProfile(parts[0] == "1", parts[1].toIntOrNull()?.coerceIn(0, 100) ?: USUAL, left, right, parts[5], parts[4].toLongOrNull() ?: 0)
+            val found = HearingProfile(parts[0] == "1", parts[1].toIntOrNull()?.coerceIn(0, 100) ?: USUAL, left, right, parts[6], parts[4].toLongOrNull() ?: 0, parts[5] == "1")
             return if (found.tested) found else HearingProfile()
         }
     }
 }
 
-/** Testin kuralları ve sonucun ses ayarına çevrilmesi. */
+/** Testin sesleri ve sonucun ses ayarına çevrilmesi. Kaynaklar docs/mimari.md 0.46.0 bölümünde. */
 object HearingTest {
-    /** Eşitleyicinin bantlarından; 60 Hz kulaklığın oturuşuna ve odanın uğultusuna çok bağlı olduğu için yok. */
-    val BANDS = listOf(150f, 400f, 1_000f, 2_400f, 5_000f, 9_000f, 14_000f)
+    /** Odyometrinin frekansları. */
+    val BANDS = listOf(250f, 500f, 1_000f, 2_000f, 4_000f, 6_000f, 8_000f)
 
-    /** Kolay duyulandan başlanır. */
-    val ORDER = listOf(2, 3, 4, 5, 6, 1, 0)
+    /** Önce 1000 Hz, sonra inceler; 1000 Hz yeniden sorulur, en son kalınlar. */
+    val ORDER = listOf(2, 3, 4, 5, 6, 2, 1, 0)
 
-    /** Sağlıklı kulağın kulaklıkta ilk duyduğu seviyeler, dB (ISO 389-8'den ara değerle). Yalnız biçimi kullanılır. */
-    private val USUAL = listOf(28.0, 13.0, 5.5, 3.5, 11.0, 18.5, 36.0)
-    const val MOST_DB = 9f
+    /** Sağlıklı genç kulağın kulaklıkta eşikleri, dB SPL (HDA 200 için ANSI S3.6-2010 / ISO 389-8). */
+    internal val USUAL = listOf(18.0, 11.0, 5.5, 4.5, 9.5, 17.0, 17.5)
 
-    /** Bundan küçük fark ölçüm oynamasıdır. */
-    private const val SURE_DB = 4.0
+    /** NAL-R'nin frekans sabitleri. 1000 Hz'in +1'i alınmaz: iyi duyan kulakta hiçbir şey açılmasın. */
+    private val SHAPE = listOf(-17.0, -8.0, 0.0, -1.0, -2.0, -2.0, -2.0)
+    const val MOST_DB = 10f
+
+    /** Testin adımı 5 dB'dir: bu kadarlık fark kayıp sayılmaz. */
+    private const val STEP_DB = 5.0
+
+    /** Duyulmayan ses için varsayılan kayıp. */
+    const val UNHEARD_DB = 45.0
 
     /**
-     * Bir kulağın her bantta ne kadar geç duyduğu, desibel; duyulmayan bantta null. İki kulak aynı ortalamaya göre
-     * hesaplanır ki aralarındaki fark kalsın.
+     * Her bantta sağlıklı kulağa göre kayıp, desibel; duyulmadıysa null. Telefonla kulaklığın gerçek ses düzeyi
+     * bilinmediği için sıfır noktası kişinin kendi en iyi orta sesleridir (biyolojik ayar): genel bir kayıp ölçülemez,
+     * sesler ve kulaklar arasındaki fark ölçülür.
      */
     fun losses(profile: HearingProfile): Pair<List<Double?>, List<Double?>> {
         fun over(all: List<Double?>) = all.mapIndexed { i, level -> level?.minus(USUAL[i]) }
         val left = over(profile.left)
         val right = over(profile.right)
-        // Kıyas noktası: iki kulağın orta seslerinin iyi yarısı.
         val middle = (left.subList(1, 4) + right.subList(1, 4)).filterNotNull().sorted()
-        val base = if (middle.isEmpty()) 0.0 else middle[(middle.size - 1) / 3]
+        // Tek bir şanslı dokunuş sıfırı kaydırmasın: en iyi ikincisi.
+        val base = if (middle.isEmpty()) 0.0 else middle[minOf(1, middle.lastIndex)]
         return left.map { it?.minus(base) } to right.map { it?.minus(base) }
+    }
+
+    /**
+     * NAL-R: açma(f) = 0,05 × (K500 + K1000 + K2000) + 0,31 × K(f) + sabit(f). Kaybın tamamı değil kabaca üçte biri
+     * açılır; fazlası konuşmayı ve müziği rahatsız edici yapar.
+     */
+    fun prescribed(losses: List<Double?>): List<Double> {
+        val heard = losses.map { (it ?: UNHEARD_DB).let { loss -> if (loss <= STEP_DB) 0.0 else loss } }
+        val all = 0.05 * (heard[1] + heard[2] + heard[3])
+        return heard.mapIndexed { i, loss -> (all + 0.31 * loss + SHAPE[i]).coerceAtLeast(0.0) }
     }
 
     /** Eşitleyicinin sekiz bandı için kazançlar. */
     fun gains(profile: HearingProfile): Pair<List<Float>, List<Float>> {
         if (!profile.tested) return FLAT to FLAT
         val (left, right) = losses(profile)
-        fun gain(all: List<Double?>): List<Float> = listOf(0f) + all.mapIndexed { i, loss ->
-            // Hiç duyulmayan en ince ses yükseltilerek duyulmaz; ötekiler sınıra kadar yükselir.
-            val late = loss ?: if (i == all.lastIndex) 0.0 else 40.0
-            // Pes ses odanın uğultusunda kaybolur: ona yarı güvenilir.
-            val trust = if (i == 0) 0.5 else 1.0
-            if (late < SURE_DB) 0f else (late * trust * 0.6 * profile.amount / 100).toFloat().coerceIn(0f, MOST_DB)
+        fun gain(all: List<Double?>): List<Float> {
+            val wanted = prescribed(all)
+            return Equalizer.BANDS.map { hz ->
+                // Ölçülen aralığın altı ve üstü için kanıt yok: 60 Hz'e dokunulmaz, 14 kHz yarım açılır.
+                val db = if (hz < 100) 0.0 else between(wanted, hz) * if (hz > 10_000) 0.5 else 1.0
+                (db * profile.amount / 100).toFloat().coerceIn(0f, MOST_DB)
+            }
         }
         return gain(left) to gain(right)
+    }
+
+    /** Ölçülen bantların arası; frekans kulağın duyduğu gibi oranla. */
+    private fun between(all: List<Double>, hz: Float): Double {
+        if (hz <= BANDS.first()) return all.first()
+        val next = BANDS.indexOfFirst { it >= hz }
+        if (next < 0) return all.last()
+        val part = ln(hz / BANDS[next - 1]) / ln(BANDS[next] / BANDS[next - 1])
+        return all[next - 1] + (all[next] - all[next - 1]) * part
     }
 
     private val FLAT = List(Equalizer.BANDS.size) { 0f }
 }
 
 /**
- * Tek sesin eşiği: sessizlikten başlar, her vuruşta yükselir, duyunca dokunulur. İkinci turda daha yakından ve daha küçük
- * adımla sorulur; iki tur tutmazsa üçüncüsü yapılır.
+ * Tek sesin eşiği, değiştirilmiş Hughson-Westlake yöntemiyle (ISO 8253-1, yükselen yöntem): önce ses tanıtılır; duyulunca
+ * 10 dB inilir, duyulmayınca 5 dB çıkılır. Eşik, çıkarken üç denemenin ikisinde duyulan en düşük düzeydir. Tutmazsa beş
+ * denemeye uzar, üçü aynı olmalıdır.
  */
-class ThresholdSearch {
-    private val heard = mutableListOf<Double>()
-    private var step = 4.0
+class ThresholdSearch(start: Double) {
+    private val rises = mutableListOf<Double>()
+    private var known = false
+    private var rising = false
 
-    /** Şimdiki vuruşun seviyesi, desibel. */
-    var level = START
+    /** Şimdiki sesin seviyesi, desibel. */
+    var level = start.coerceIn(QUIETEST, LOUDEST)
         private set
     var done = false
         private set
 
-    /** Bitince: ilk duyulan seviye, duyulmadıysa null. */
-    val result: Double? get() = if (heard.isEmpty()) null else heard.takeLast(2).average()
+    /** Bitince: eşik, hiç duyulmadıysa null. */
+    var result: Double? = null
+        private set
 
-    /** Vuruş çaldı, dokunulmadı. Artık yükselemiyorsa tur biter. */
-    fun silent() {
-        if (done) return
-        if (level + step > LOUDEST) done = true else level += step
-    }
+    /** Cevaplar aynı düzeyde buluşmadıysa false; o zaman [result] ortancadır. */
+    var agreed = true
+        private set
 
-    /** [before] dokunuş yeni vuruşun başına denk geldi: duyulan bir öncekiydi. */
-    fun hears(before: Boolean = false) {
+    fun answer(heard: Boolean) {
         if (done) return
-        heard += if (before) (level - step).coerceAtLeast(START) else level
-        val settled = heard.size >= 2 && abs(heard[heard.size - 1] - heard[heard.size - 2]) <= 6
-        if (settled || heard.size >= 3) {
-            done = true
-            return
+        if (heard) {
+            known = true
+            if (rising) {
+                rises += level
+                val same = rises.count { it == level }
+                if (same >= 2 && rises.size <= 3 || same >= 3) return finish(level)
+                if (rises.size >= 5) {
+                    agreed = false
+                    return finish(rises.sorted()[2])
+                }
+            }
+            // En kısık ses bile duyuluyorsa daha aşağısı ölçülemez.
+            if (level <= QUIETEST) return finish(level)
+            rising = false
+            level = (level - 10).coerceAtLeast(QUIETEST)
+        } else {
+            if (level >= LOUDEST) return finish(rises.minOrNull())
+            rising = known
+            level = (level + if (known) 5 else 10).coerceAtMost(LOUDEST)
         }
-        step = 2.0
-        level = (heard.last() - 12).coerceAtLeast(START)
     }
 
-    /** Ses daha başlamadan dokunuldu: tur baştan. */
-    fun early() {
-        level = if (heard.isEmpty()) START else (heard.last() - 12).coerceAtLeast(START)
+    private fun finish(found: Double?) {
+        result = found
+        done = true
     }
 
     companion object {
-        const val START = -92.0
+        const val QUIETEST = -100.0
 
         /** Yarım sesteki telefonda bile rahatsız etmeyecek en yüksek seviye. */
-        const val LOUDEST = -14.0
+        const val LOUDEST = -15.0
+        const val FIRST = -60.0
     }
 }
 
 /** Testin bütünü: önce sol, sonra sağ kulak. */
 class HearingRun {
-    private val left = arrayOfNulls<Double>(HearingTest.BANDS.size)
-    private val right = arrayOfNulls<Double>(HearingTest.BANDS.size)
+    private class Ear(val levels: Array<Double?> = arrayOfNulls(HearingTest.BANDS.size), var drift: Double = 0.0)
+
+    private val left = Ear()
+    private val right = Ear()
+    private val each = HearingTest.ORDER.size
+    private var unsure = 0
+    private var asked = 0
+    private var wrong = 0
     var turn = 0
         private set
-    var search = ThresholdSearch()
+    var search = ThresholdSearch(ThresholdSearch.FIRST)
         private set
-    val total = HearingTest.BANDS.size * 2
+    val total = each * 2
     val done: Boolean get() = turn >= total
-    val rightEar: Boolean get() = turn >= HearingTest.BANDS.size
-    val band: Int get() = HearingTest.ORDER[turn.coerceAtMost(total - 1) % HearingTest.BANDS.size]
+    val rightEar: Boolean get() = turn >= each
+    val band: Int get() = HearingTest.ORDER[turn.coerceAtMost(total - 1) % each]
     val hz: Float get() = HearingTest.BANDS[band]
+    private val ear get() = if (rightEar) right else left
 
-    /** Biten sesten ötekine geçer. */
-    fun settle() {
-        if (done || !search.done) return
-        store(search.result)
+    fun answer(heard: Boolean) {
+        if (done) return
+        asked++
+        search.answer(heard)
+        if (!search.done) return
+        if (!search.agreed) unsure++
+        val before = ear.levels[band]
+        val found = search.result
+        // 1000 Hz'in ikinci sorulması: iyi olanı kalır, fark güvenin ölçüsüdür.
+        if (turn % each == AGAIN) {
+            ear.drift = if (before != null && found != null) abs(before - found) else if (before == found) 0.0 else 99.0
+            if (before != null && (found == null || before < found)) return next()
+        }
+        ear.levels[band] = found
+        next()
     }
 
-    /** "Duymuyorum". */
-    fun skip() {
-        if (!done) store(null)
-    }
+    /** Ses yokken dokunuldu. */
+    fun falseTap() { wrong++ }
 
-    private fun store(level: Double?) {
-        (if (rightEar) right else left)[band] = level
+    private fun next() {
         turn++
-        search = ThresholdSearch()
+        if (done) return
+        // Kulağın 1000 Hz'ine göre beklenen eşiğin biraz üstünden: neyi dinleyeceği belli olsun.
+        val known = ear.levels[2] ?: left.levels[2]
+        search = ThresholdSearch(if (known == null) ThresholdSearch.FIRST else known - HearingTest.USUAL[2] + HearingTest.USUAL[band] + 15)
     }
 
-    fun profile(device: String, day: Long) = HearingProfile(true, HearingProfile.USUAL, left.toList(), right.toList(), device, day)
+    /** Yeniden sorulan ses 5 dB içinde aynı çıktı, boşa basış az, sesler çoğunlukla karara bağlandı. */
+    val steady: Boolean get() = left.drift <= 5 && right.drift <= 5 && wrong <= maxOf(3, asked / 5) && unsure <= 2
+
+    fun profile(device: String, day: Long) = HearingProfile(steady, HearingProfile.USUAL, left.levels.toList(), right.levels.toList(), device, day, steady)
+
+    private companion object {
+        /** [HearingTest.ORDER] içinde 1000 Hz'in ikinci yeri. */
+        const val AGAIN = 5
+    }
 }
 
 /** İki kulağa ayrı eşitleyici. */

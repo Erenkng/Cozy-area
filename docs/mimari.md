@@ -617,9 +617,14 @@ Eren yirmi seçenekten on ikisini seçti (1, 2, 3, 4, 5, 7, 12, 13, 15, 16, 17, 
 
 **Kulak testi** (`Hearing`, `TestTone`, `ui/sound/HearingScreen`)
 
-- Her kulağa eşitleyicinin yedi bandında saf ses. Sessizlikten 4 dB adımla yükselir, duyulunca 12 dB inip 2 dB adımla yeniden sorulur; iki sonuç 6 dB'den ayrıysa üçüncü kez. Sessizlik rastgele uzundur, erken dokunuş sayılmaz.
-- Telefon ve kulaklık ölçülü olmadığı için desibelin kendisi değil biçimi kullanılır: ISO 389-8 eğrisinden sapma, iki kulağın ortak orta sesine göre. Kulaklığın kendi eksiği de böylece işe katılır.
-- Sapmanın en çok 0,6'sı, en çok 9 dB açılır. İki kulak aynı kadar kısılır ki aradaki fark bozulmasın. 60 Hz ölçülmez; hiç duyulmayan 14 kHz zorlanmaz.
+Eren "sallamasyon olmasın" dedi; yöntem yayınlardan alındı.
+
+- **Eşik:** değiştirilmiş Hughson-Westlake, ISO 8253-1'in yükselen yöntemi. Ses tanıtılır, duyulunca 10 dB inilir, duyulmayınca 5 dB çıkılır; eşik, çıkarken üç denemenin ikisinde duyulan en düşük düzeydir, tutmazsa beşte üç. Kendi kendine yapılan bu tür testlerin klinikle farkı 0,4 dB, sapması 6,1 dB'dir (Mahomed 2013, doi:10.1097/01.aud.0000436255.53747.a4).
+- **Ses:** 250, 500, 1000, 2000, 4000, 6000, 8000 Hz; 1000'den başlanır ve 1000 yeniden sorulur. 200 ms'lik üç vuruş, 1,2 saniye: kesikli ses sürekliyle aynı eşiği verir, daha kolay seçilir (Burk ve Wiley 2004, doi:10.1044/1059-0889(2004/008)).
+- **Güven:** aralar rastgele, arada bir hiç ses yok. Yeniden sorulan 1000 Hz 5 dB'den çok oynarsa ya da boşa basış beşte biri geçerse "tutarlı çıkmadı" denir ve düzeltme kendiliğinden açılmaz.
+- **Ayar:** telefonla kulaklığın gerçek ses düzeyi bilinmez. Sıfır noktası kişinin en iyi orta sesleridir (biyolojik ayar; Masalski 2016, doi:10.2196/jmir.4987), biçim HDA 200 eşiklerine göre okunur (ANSI S3.6-2010). Bu yüzden genel kayıp ölçülmez, sesler ve kulaklar arasındaki fark ölçülür; ekranda da böyle yazar.
+- **Açma:** NAL-R: 0,05 × (K500 + K1000 + K2000) + 0,31 × K(f) + sabit(f) (Byrne ve Dillon 1986). 5 dB'ye kadar fark sayılmaz, 1000 Hz'in +1'i alınmaz. En çok 10 dB. Ön ayar %75: alışık olmayanlar biraz azını sever (Keidser 2012, doi:10.1177/1084713812468511; Moore 2012, doi:10.1177/1084713812465494). 60 Hz'e dokunulmaz, 14 kHz yarım açılır: orası için kanıt yok.
+- Eksik kalan: işitme cihazları sesi yüksekliğine göre değişen oranda açar, burada açma sabittir; taşan yer yumuşak sınırlanır. İki kulak aynı kadar kısılır ki aradaki fark bozulmasın.
 - Yalnız kulaklıkta uygulanır. Test sırasında ses yarıya alınır, bitince geri konur. Sonuç yalnız telefonda durur, yedeğe girmez. Doktor testi olmadığı ekranda yazar.
 
 **Cover'larını bul** (`CoverFinder`, `ui/chart/CoversScreen`)

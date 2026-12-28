@@ -119,7 +119,7 @@ fun HearingScreen(onBack: () -> Unit, viewModel: HearingViewModel = viewModel())
                     HearingStep.TEST -> HearingTake(output) { found ->
                         // Kulaklık çıktıysa ya da hiçbir şey duyulmadıysa sonuç yoktur.
                         if (found == null) trouble = R.string.hearing_unplugged
-                        else if ((found.left + found.right).count { it != null } < 6) trouble = R.string.hearing_nothing
+                        else if ((found.left + found.right).count { it != null } < 8) trouble = R.string.hearing_nothing
                         else viewModel.set(found)
                         asked = if (trouble == 0) HearingStep.RESULT else HearingStep.INTRO
                     }
@@ -150,7 +150,7 @@ private fun HearingIntro(output: Output, trouble: Int, onStart: () -> Unit) {
     Text(stringResource(R.string.hearing_not_medical), Modifier.fillMaxWidth(), MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
 }
 
-/** Test sürerken: ses yavaşça yükselir, duyunca büyük daireye dokunulur. */
+/** Test sürerken: her duyulan seste büyük daireye dokunulur, duyulmayan sesin geçmesi beklenir. */
 @Composable
 private fun HearingTake(output: Output, onDone: (HearingProfile?) -> Unit) {
     val run = remember { HearingRun() }
@@ -181,39 +181,43 @@ private fun HearingTake(output: Output, onDone: (HearingProfile?) -> Unit) {
         if (!output.onEars) { delay(1_500); onDone(null) }
     }
     LaunchedEffect(Unit) {
-        delay(1_200)
-        val late = if (output.bluetooth) 420 else 200
-        while (!run.done) {
-            val search = run.search
-            tone.hush()
-            taps = 0
-            // Sessizlik rastgeledir ki ritme göre basılmasın.
-            delay(Random.nextLong(700, 1_700))
-            if (taps > 0) {
+        delay(1_500)
+        // Bluetooth sesi geç ulaştırır; cevabın süresi ona göre kayar.
+        val late = if (output.bluetooth) 250L else 60L
+        /** Sessizlik; bu arada dokunulursa boşa basıştır. */
+        suspend fun rest(ms: Long) {
+            val before = taps
+            delay(ms)
+            if (taps > before) {
+                run.falseTap()
                 early = true
-                search.early()
-                delay(1_100)
-                early = false
-                continue
             }
-            while (!search.done && run.search === search) {
-                if (audio.getStreamVolume(AudioManager.STREAM_MUSIC) != half) audio.setStreamVolume(AudioManager.STREAM_MUSIC, half, 0)
-                val began = System.nanoTime()
-                tone.play(run.hz, search.level, run.rightEar)
-                delay(320)
-                tone.hush()
-                delay(260)
-                if (taps > 0) {
-                    // Hemen basıldıysa bir önceki vuruşu duymuştur.
-                    search.hears(before = (tappedAt - began) / 1_000_000 < late)
-                    break
-                }
-                search.silent()
-            }
-            run.settle()
-            turn = run.turn
         }
-        tone.hush()
+        while (!run.done) {
+            // Arada bir hiç ses verilmez: ritme göre basan burada yakalanır.
+            if (Random.nextInt(9) == 0) rest(PULSES * 2 * PULSE_MS)
+            if (audio.getStreamVolume(AudioManager.STREAM_MUSIC) != half) audio.setStreamVolume(AudioManager.STREAM_MUSIC, half, 0)
+            val before = taps
+            val began = System.nanoTime()
+            var heard = false
+            // Üç kısa ses, 1,2 saniye; cevap ses bittikten 1 saniye sonrasına dek geçerli.
+            val end = late + PULSES * 2 * PULSE_MS + 1_000
+            var at = 0L
+            while (at < end && !heard) {
+                if (at < PULSES * 2 * PULSE_MS && at % (2 * PULSE_MS) == 0L) tone.play(run.hz, run.search.level, run.rightEar)
+                if (at < PULSES * 2 * PULSE_MS && at % (2 * PULSE_MS) == PULSE_MS) tone.hush()
+                delay(POLL_MS)
+                at += POLL_MS
+                heard = taps > before && (tappedAt - began) / 1_000_000 > late + QUICKEST_MS
+            }
+            tone.hush()
+            if (heard) early = false
+            run.answer(heard)
+            turn = run.turn
+            // Çift dokunuş yanlış sayılmasın.
+            delay(450)
+            rest(Random.nextLong(600, 2_000))
+        }
         onDone(run.profile(output.name.orEmpty(), LocalDate.now().toEpochDay()))
     }
     val progress by animateFloatAsState(turn / run.total.toFloat(), tween(400), label = "ilerleme")
@@ -229,8 +233,16 @@ private fun HearingTake(output: Output, onDone: (HearingProfile?) -> Unit) {
         stringResource(if (!works) R.string.bass_no_sound else if (early) R.string.hearing_early else R.string.hearing_tap), Modifier.heightIn(min = 48.dp),
         style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center,
     )
-    TextButton({ run.skip(); turn = run.turn }, Modifier.heightIn(min = 52.dp), enabled = !run.done) { Text(stringResource(R.string.hearing_skip), color = Color.White, style = MaterialTheme.typography.titleMedium) }
+    Text(stringResource(R.string.hearing_silence), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
 }
+
+/** Ses 200 ms açık, 200 ms kapalı, üç kez. */
+private const val PULSES = 3
+private const val PULSE_MS = 200L
+private const val POLL_MS = 20L
+
+/** Bundan hızlı tepki verilemez: önceki sessizliğe aittir. */
+private const val QUICKEST_MS = 120L
 
 /** Dokunulan büyük daire; dinlenen kulağın yanında dalgalar durur. Sesin çaldığı hiç belli edilmez. */
 @Composable
@@ -266,6 +278,7 @@ private fun HearingResult(viewModel: HearingViewModel, profile: HearingProfile, 
     val (left, right) = remember(profile.left, profile.right) { HearingTest.losses(profile) }
     val playing by viewModel.playing.collectAsStateWithLifecycle()
     Head(hearingWord(left, right), R.string.hearing_result_text)
+    if (!profile.steady) Text(stringResource(R.string.hearing_unsteady), Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Color.White.copy(alpha = 0.12f)).padding(16.dp), style = MaterialTheme.typography.bodyMedium)
     HearingChart(left, right)
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(20.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
         listOf(LEFT to R.string.hearing_left, RIGHT to R.string.hearing_right).forEach { (color, name) ->
@@ -281,7 +294,7 @@ private fun HearingResult(viewModel: HearingViewModel, profile: HearingProfile, 
     if (profile.on) PercentSlider(stringResource(R.string.hearing_amount), profile.amount, { viewModel.set(profile.copy(amount = it)) }, Modifier.padding(horizontal = 6.dp))
     Go(if (playing) R.string.pause else R.string.hearing_listen) { viewModel.togglePlay() }
     Text(
-        listOfNotNull(profile.device.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.hearing_device, it) }, stringResource(R.string.hearing_not_medical)).joinToString("\n\n"), Modifier.fillMaxWidth(),
+        listOfNotNull(profile.device.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.hearing_device, it) }, stringResource(R.string.hearing_method), stringResource(R.string.hearing_not_medical)).joinToString("\n\n"), Modifier.fillMaxWidth(),
         MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
     )
     Row {
@@ -292,15 +305,14 @@ private fun HearingResult(viewModel: HearingViewModel, profile: HearingProfile, 
 
 /** Sonucun tek cümlesi: önce kulak farkı, sonra tiz ve pes. */
 private fun hearingWord(left: List<Double?>, right: List<Double?>): Int {
-    fun late(all: List<Double?>, bands: IntRange) = all.slice(bands).map { it ?: 40.0 }.average()
-    val whole = 0..5
+    fun late(all: List<Double?>, bands: IntRange) = all.slice(bands).map { it ?: HearingTest.UNHEARD_DB }.average()
+    val whole = 0..6
     val apart = late(left, whole) - late(right, whole)
-    // En ince ses çoğu yetişkinde zaten geç duyulur; tek başına söylenmez.
-    val high = (late(left, 4..5) + late(right, 4..5)) / 2
+    val high = (late(left, 4..6) + late(right, 4..6)) / 2
     val low = (late(left, 0..1) + late(right, 0..1)) / 2
     return when {
-        apart > 7 -> R.string.hearing_word_right
-        apart < -7 -> R.string.hearing_word_left
+        apart > 8 -> R.string.hearing_word_right
+        apart < -8 -> R.string.hearing_word_left
         high > 10 -> R.string.hearing_word_high
         low > 12 -> R.string.hearing_word_low
         else -> R.string.hearing_word_even
@@ -311,23 +323,23 @@ private fun hearingWord(left: List<Double?>, right: List<Double?>): Int {
 @Composable
 private fun HearingChart(left: List<Double?>, right: List<Double?>) = Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Color.White.copy(alpha = 0.09f)).padding(18.dp, 16.dp), Arrangement.spacedBy(10.dp)) {
     Canvas(Modifier.fillMaxWidth().height(190.dp)) {
-        fun y(late: Double) = size.height * (0.22f + (late.coerceIn(-10.0, 35.0) / 45.0).toFloat())
+        fun y(late: Double) = size.height * (0.22f + (late.coerceIn(-10.0, 45.0) / 58.0).toFloat())
         fun x(i: Int) = size.width * (0.04f + 0.92f * i / (left.size - 1))
         for (i in left.indices) drawLine(Color.White.copy(alpha = 0.08f), Offset(x(i), 0f), Offset(x(i), size.height), 1.dp.toPx())
         drawLine(Color.White.copy(alpha = 0.5f), Offset(0f, y(0.0)), Offset(size.width, y(0.0)), 1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(8.dp.toPx(), 6.dp.toPx())))
         for ((all, color) in listOf(left to LEFT, right to RIGHT)) {
             val path = Path()
             all.forEachIndexed { i, late ->
-                val at = Offset(x(i), y(late ?: 35.0))
+                val at = Offset(x(i), y(late ?: HearingTest.UNHEARD_DB))
                 if (i == 0) path.moveTo(at.x, at.y) else {
-                    val from = Offset(x(i - 1), y(all[i - 1] ?: 35.0))
+                    val from = Offset(x(i - 1), y(all[i - 1] ?: HearingTest.UNHEARD_DB))
                     val middle = (from.x + at.x) / 2
                     path.cubicTo(middle, from.y, middle, at.y, at.x, at.y)
                 }
             }
             drawPath(path, color, style = Stroke(3.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
             // Duyulmayan ses içi boş durur.
-            all.forEachIndexed { i, late -> if (late != null) drawCircle(color, 5.dp.toPx(), Offset(x(i), y(late))) else drawCircle(color, 5.dp.toPx(), Offset(x(i), y(35.0)), style = Stroke(2.dp.toPx())) }
+            all.forEachIndexed { i, late -> if (late != null) drawCircle(color, 5.dp.toPx(), Offset(x(i), y(late))) else drawCircle(color, 5.dp.toPx(), Offset(x(i), y(HearingTest.UNHEARD_DB)), style = Stroke(2.dp.toPx())) }
         }
     }
     Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {

@@ -76,7 +76,7 @@ class TestTone {
     private companion object {
         const val RATE = 48_000
 
-        /** 12 milisaniyelik yumuşak açılış. */
-        const val SMOOTH = 0.0035
+        /** Yaklaşık 25 milisaniyede açılır; daha hızlısı tık diye duyulur. */
+        const val SMOOTH = 0.0018
     }
 }

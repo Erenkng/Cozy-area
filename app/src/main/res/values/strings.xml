@@ -864,10 +864,10 @@
     <string name="hearing_on">Müzik kulağına göre ayarlı</string>
     <string name="hearing_off">Ölçüldü, şu an kapalı</string>
     <string name="hearing_intro">Müzik senin kulağına göre çalsın</string>
-    <string name="hearing_intro_text">Her kulağının hangi sesleri geç duyduğunu bulup müzikte onları açacağım. 3 dakika sürer. Ses düzeyini ben ayarlarım, bitince eskisine döner.</string>
+    <string name="hearing_intro_text">Her kulağının hangi sesleri geç duyduğunu bulup müzikte onları açacağım. 5 dakika kadar sürer. Ses düzeyini ben ayarlarım, bitince eskisine döner.</string>
     <string name="hearing_tip_wear">Kulaklığını tak, sağı ve solu doğru olsun</string>
     <string name="hearing_tip_quiet">Sessiz bir yerde ol. Gürültü engellemen varsa aç</string>
-    <string name="hearing_tip_tap">Sesi en hafif duyduğun anda dokun</string>
+    <string name="hearing_tip_tap">Çok hafif de olsa her duyduğunda dokun</string>
     <string name="hearing_ready">Hazır: %1$s</string>
     <string name="hearing_headphones">kulaklık</string>
     <string name="hearing_plug">Önce kulaklığını tak ya da bağla</string>
@@ -877,9 +877,11 @@
     <string name="hearing_nothing">Seslerin çoğu duyulmadı, sonuç çıkaramadım. Kulaklığın takılı ve bağlı mı?</string>
     <string name="hearing_left">Sol kulak</string>
     <string name="hearing_right">Sağ kulak</string>
-    <string name="hearing_tap">Duyduğun anda daireye dokun</string>
-    <string name="hearing_early">Erken bastın, ses daha başlamamıştı</string>
-    <string name="hearing_skip">Bunu duymuyorum</string>
+    <string name="hearing_tap">Bip bip sesini her duyduğunda dokun</string>
+    <string name="hearing_early">Az önce ses yoktu, yalnız duyunca dokun</string>
+    <string name="hearing_silence">Duymuyorsan bekle. Bazen bilerek sessiz kalırım.</string>
+    <string name="hearing_unsteady">Bu ölçüm pek tutarlı çıkmadı: aynı sesi ikinci soruşumda farklı cevap verdin ya da ses yokken bastın. Uygulamadan önce sessiz bir yerde yeniden ölçmeni öneririm.</string>
+    <string name="hearing_method">Eşikler kliniklerdeki işitme testinin adımlarıyla (ISO 8253-1) bulunur, açma miktarı işitme cihazlarında kullanılan NAL-R formülüyle hesaplanır. Telefonun ses düzeyi ölçülü olmadığı için genel bir işitme kaybını göstermez; yalnız sesler ve kulaklar arasındaki farkı gösterir.</string>
     <string name="hearing_word_even">İki kulağın dengeli duyuyor</string>
     <string name="hearing_word_left">Sağ kulağın bazı sesleri daha geç duyuyor</string>
     <string name="hearing_word_right">Sol kulağın bazı sesleri daha geç duyuyor</string>
