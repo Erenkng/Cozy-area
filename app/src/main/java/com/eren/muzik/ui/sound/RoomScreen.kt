@@ -212,8 +212,11 @@ internal fun DrawScope.roomSound(room: Rect, me: Offset, wave: Float, tuning: Ro
     val ear = Offset(room.left + room.width * (0.05f + 0.9f * me.x), room.top + room.height * (FRONT + (0.96f - FRONT) * me.y))
     val strength = tuning.amount / 100f
     clipRect(room.left, room.top, room.right, room.bottom) {
-        for (x in listOf(0.22f, 0.78f)) {
-            val box = Offset(room.left + room.width * x, room.top + room.height * 0.07f)
+        for (speaker in tuning.place.spec.speakers) {
+            val x = speaker.x.toFloat()
+            val y = speaker.y.toFloat()
+            // Planın ön şeridi olduğundan geniştir; hoparlörler dinleyenle aynı ölçüde yerleşir.
+            val box = Offset(room.left + room.width * x, room.top + room.height * if (y <= 0.1f) 0.07f else (FRONT + (0.96f - FRONT) * (y - 0.2f) / 0.74f).coerceIn(0.07f, 0.95f))
             repeat(3) { i ->
                 val part = (wave + i / 3f) % 1f
                 drawCircle(Color.White, part * room.width * 0.75f, box, alpha = (1 - part) * 0.34f, style = Stroke(2.dp.toPx()))

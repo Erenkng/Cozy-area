@@ -167,7 +167,7 @@ private const val STYLE_MS = 2_600L
 
 /** Sesli deneme: ezgi çalarken plan da aynı yeri ve aynı konumu gösterir. */
 internal object RoomPlay {
-    val places = listOf(RoomPlace.BATHROOM, RoomPlace.CLUB, RoomPlace.DOME, RoomPlace.STADIUM, RoomPlace.LIVING, RoomPlace.HALL)
+    val places = listOf(RoomPlace.SUBWAY, RoomPlace.POOL, RoomPlace.CAR, RoomPlace.CLUB, RoomPlace.DOME, RoomPlace.STADIUM)
     var on by mutableStateOf(false)
     var index by mutableIntStateOf(0)
     var me by mutableStateOf(Offset(0.5f, 0.5f))

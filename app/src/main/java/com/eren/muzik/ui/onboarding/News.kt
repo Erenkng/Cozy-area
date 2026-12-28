@@ -13,7 +13,7 @@ enum class News(
     LOOKS(67, 0xFFFFB36B, R.drawable.ic_grid, R.string.news_looks, R.string.news_looks_text, R.array.news_looks_points, listOf(R.drawable.ic_grid, R.drawable.ic_smart, R.drawable.ic_settings)),
     DEVICE(66, 0xFF8BE8C4, R.drawable.ic_headphones, R.string.news_device, R.string.news_device_text, R.array.news_device_points, listOf(R.drawable.ic_refresh, R.drawable.ic_quality, R.drawable.ic_settings)),
     WALL(65, 0xFFFF8FB8, R.drawable.ic_image, R.string.news_wall, R.string.news_wall_text, R.array.news_wall_points, listOf(R.drawable.ic_palette, R.drawable.ic_effect, R.drawable.ic_battery)),
-    ROOM(66, 0xFF7FE3F0, R.drawable.ic_volume, R.string.news_room, R.string.news_room_text, R.array.news_room_points, listOf(R.drawable.ic_grid, R.drawable.ic_target, R.drawable.ic_effect)),
+    ROOM(70, 0xFF7FE3F0, R.drawable.ic_volume, R.string.news_room, R.string.news_room_text, R.array.news_room_points, listOf(R.drawable.ic_check, R.drawable.ic_headphones, R.drawable.ic_target)),
     HEARING(64, 0xFF8FC4FF, R.drawable.ic_headphones, R.string.news_hearing, R.string.news_hearing_text, R.array.news_hearing_points, listOf(R.drawable.ic_check, R.drawable.ic_quality, R.drawable.ic_eye_off)),
     COVERS(64, 0xFFFFC36B, R.drawable.ic_search, R.string.news_covers, R.string.news_covers_text, R.array.news_covers_points, listOf(R.drawable.ic_more, R.drawable.ic_lyrics, R.drawable.ic_sort)),
     JAM(63, 0xFFC9A0FF, R.drawable.ic_together, R.string.news_jam, R.string.news_jam_text, R.array.news_jam_points, listOf(R.drawable.ic_queue, R.drawable.ic_heart, R.drawable.ic_settings)),
