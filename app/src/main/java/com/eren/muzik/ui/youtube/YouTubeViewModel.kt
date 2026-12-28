@@ -10,6 +10,8 @@ import com.eren.muzik.data.DownloadState
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.flow.catch
+import com.eren.muzik.catalog.CoverKind
 import com.eren.muzik.MuzikApp
 import com.eren.muzik.core.TextKey
 import com.eren.muzik.core.TitleRules
@@ -43,6 +45,14 @@ import kotlinx.coroutines.launch
 import java.io.File
 import java.io.IOException
 import java.time.LocalTime
+
+data class FoundCover(val video: YouTubeVideo, val kind: CoverKind, val sure: Boolean)
+
+sealed interface CoverPage {
+    data object Loading : CoverPage
+    data object Offline : CoverPage
+    data class Found(val covers: List<FoundCover>, val checking: Boolean, val likely: Boolean) : CoverPage
+}
 
 /** Bir YouTube listesi; "Daha fazla" sona ekler. */
 data class VideoList(
@@ -91,6 +101,11 @@ class YouTubeViewModel(app: Application) : AndroidViewModel(app) {
     suspend fun chart(id: String): Pair<CatalogList, List<YouTubeVideo>>? =
         // Bağlantı sorulmaz, denenir; olmazsa kayıtlısı gelir.
         container.catalogRepo.load(id, online = true)?.let { (list, tracks) -> list to tracks.map { it.toVideo() } }
+
+    /** Şarkının başka sanatçılardaki yorumları; sözler karşılaştırıldıkça yenilenir. */
+    fun covers(title: String, artist: String?): Flow<CoverPage> = container.coverFinder.find(title, artist)
+        .map<_, CoverPage> { list -> CoverPage.Found(list.covers.map { FoundCover(it.track.toVideo(), it.kind, it.sure) }.distinctBy { it.video.id }, list.checking, list.likely) }
+        .catch { if (it is IOException) emit(CoverPage.Offline) else throw it }
 
     /** Takip edilenlerin [TextKey.norm] adları. */
     val followed: StateFlow<Set<String>> = container.followedArtists.observe().map { list -> list.mapTo(HashSet()) { it.nameKey } }.shared(emptySet())

@@ -487,3 +487,17 @@ Gerçek parmak olaylarıyla, önce eski sonra yeni kodda denendi.
 | Buluşma, önder, konuk, ekleme, ayarlar ve küçük hap | Geçti (ekran görüntüsü: 384 x 832 ve 1280 x 800) |
 
 - Denenemedi: gerçek iki telefon, eski sürümlü telefonla bağlanma.
+
+## 0.46.0: oda taklidi, kulak testi, cover bulma (28.12.2026)
+
+| Ölçüt | Sonuç |
+| --- | --- |
+| Dokuz odada ve her köşede ses aynı yükseklikte kalır, taşmaz; kapalıyken ses birebir geçer | Geçti (birim test) |
+| Kubbe uzun (4,4 sn), banyo kısa (0,8 sn), araba yankısız (0,1 sn) | Geçti (birim test, ölçüldü) |
+| Gezerken ve oda değişirken ses çıtlamaz; bir saniyelik ses 9 ms'de hesaplanır | Geçti (birim test, bilgisayarda) |
+| Kulak testi klinik adımlarla (ISO 8253-1) eşik bulur; gerçekçi 200 sanal dinleyicide sapma 2,2 dB | Geçti (birim test) |
+| Rastgele basan "güvenilir değil" sayılır; iyi duyan kulakta bir şey değişmez; açma NAL-R ile elle hesaplananla aynı | Geçti (birim test) |
+| Cover aramada aynı adlı başka şarkı elenir, söz servisi yoksa liste yine gelir | Geçti (birim test ve gerçek servislerle 4 şarkı) |
+| Sayfalar | Geçti (ekran görüntüsü: 384 x 832 ve 1280 x 800) |
+
+- Denenemedi: gerçek kulaklıkta oda sesi, gerçek kulakla test, telefonda pil etkisi.

@@ -1,0 +1,138 @@
+package com.eren.muzik.ui.sound
+
+import androidx.annotation.StringRes
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
+import com.eren.muzik.R
+import com.eren.muzik.player.RoomPlace
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.min
+import kotlin.math.sin
+
+/** Yerin adı, bir satırlık anlatımı ve renkleri: zemin, duvar, eşya. */
+internal class RoomLook(@param:StringRes val name: Int, @param:StringRes val note: Int, val ground: Color, val deep: Color, val item: Color)
+
+internal val RoomPlace.look: RoomLook
+    get() = when (this) {
+        RoomPlace.OFF -> RoomLook(R.string.room_off, R.string.room_off_note, Color(0xFF2B2B31), Color(0xFF1B1B20), Color(0xFF45454F))
+        RoomPlace.CAR -> RoomLook(R.string.room_car, R.string.room_car_note, Color(0xFF3C4A66), Color(0xFF1B2233), Color(0xFF7D92BE))
+        RoomPlace.BATHROOM -> RoomLook(R.string.room_bath, R.string.room_bath_note, Color(0xFF4FB3BF), Color(0xFF1D5F73), Color(0xFFE4F7F8))
+        RoomPlace.LIVING -> RoomLook(R.string.room_living, R.string.room_living_note, Color(0xFFB9774A), Color(0xFF5E3220), Color(0xFFF0C48F))
+        RoomPlace.STAIRS -> RoomLook(R.string.room_stairs, R.string.room_stairs_note, Color(0xFF8A8F9C), Color(0xFF3B3E49), Color(0xFFD4D8E2))
+        RoomPlace.CLUB -> RoomLook(R.string.room_club, R.string.room_club_note, Color(0xFF5B1E8C), Color(0xFF1C0838), Color(0xFFFF4FA3))
+        RoomPlace.HALL -> RoomLook(R.string.room_hall, R.string.room_hall_note, Color(0xFF9A2B36), Color(0xFF3D0C16), Color(0xFFFFC98A))
+        RoomPlace.DOME -> RoomLook(R.string.room_dome, R.string.room_dome_note, Color(0xFF2B6E8F), Color(0xFF0E2A44), Color(0xFFFFDD9A))
+        RoomPlace.TUNNEL -> RoomLook(R.string.room_tunnel, R.string.room_tunnel_note, Color(0xFF6B5A3A), Color(0xFF241D12), Color(0xFFFFB84D))
+        RoomPlace.STADIUM -> RoomLook(R.string.room_stadium, R.string.room_stadium_note, Color(0xFF2F8F4E), Color(0xFF11331F), Color(0xFFE9FFE9))
+    }
+
+/** Kuşbakışı oda; [area] odanın iç duvarları. Küçük karede de sahnede de aynı çizim. */
+internal fun DrawScope.roomPlan(place: RoomPlace, area: Rect) {
+    val look = place.look
+    val w = area.width
+    val h = area.height
+    val u = min(w, h) / 100f
+    fun at(x: Float, y: Float) = Offset(area.left + w * x, area.top + h * y)
+    fun block(x: Float, y: Float, wide: Float, high: Float, round: Float, color: Color) =
+        drawRoundRect(color, at(x, y), Size(w * wide, h * high), CornerRadius(round * u))
+    val round = CornerRadius(if (place == RoomPlace.CAR) 26 * u else 10 * u)
+    val item = look.item
+    drawRoundRect(Brush.verticalGradient(listOf(look.ground, look.deep), area.top, area.bottom), area.topLeft, area.size, round)
+    val line = Stroke(1.2f * u)
+    when (place) {
+        RoomPlace.OFF -> Unit
+        RoomPlace.CAR -> {
+            block(0.12f, 0.03f, 0.76f, 0.1f, 8f, item.copy(alpha = 0.35f))
+            for ((x, y) in listOf(0.14f to 0.3f, 0.56f to 0.3f)) { block(x, y, 0.3f, 0.2f, 7f, item.copy(alpha = 0.5f)); block(x + 0.03f, y + 0.19f, 0.24f, 0.06f, 4f, item.copy(alpha = 0.75f)) }
+            block(0.12f, 0.68f, 0.76f, 0.17f, 7f, item.copy(alpha = 0.5f))
+            block(0.12f, 0.85f, 0.76f, 0.06f, 4f, item.copy(alpha = 0.75f))
+            drawCircle(item, 9 * u, at(0.29f, 0.22f), style = Stroke(2.4f * u))
+        }
+        RoomPlace.BATHROOM -> {
+            val tile = w / 7
+            for (i in 1..6) drawLine(item.copy(alpha = 0.16f), Offset(area.left + tile * i, area.top), Offset(area.left + tile * i, area.bottom), u * 0.7f)
+            var y = area.top + tile
+            while (y < area.bottom) { drawLine(item.copy(alpha = 0.16f), Offset(area.left, y), Offset(area.right, y), u * 0.7f); y += tile }
+            block(0.06f, 0.6f, 0.36f, 0.34f, 16f, item.copy(alpha = 0.9f))
+            block(0.1f, 0.63f, 0.28f, 0.28f, 12f, Color(0xFF7FD9E6))
+            block(0.68f, 0.68f, 0.26f, 0.2f, 12f, item.copy(alpha = 0.9f))
+            drawCircle(Color(0xFF7FD9E6), 5 * u, at(0.81f, 0.78f))
+        }
+        RoomPlace.LIVING -> {
+            drawOval(item.copy(alpha = 0.28f), at(0.2f, 0.3f), Size(w * 0.6f, h * 0.36f))
+            drawOval(item.copy(alpha = 0.4f), at(0.26f, 0.335f), Size(w * 0.48f, h * 0.29f), style = line)
+            block(0.18f, 0.76f, 0.64f, 0.15f, 7f, Color(0xFF9C3F3A))
+            for (i in 0..2) block(0.215f + i * 0.195f, 0.75f, 0.175f, 0.09f, 4f, Color(0xFFC9655B))
+            drawCircle(Color(0xFF4E8A54), 7 * u, at(0.9f, 0.12f)); drawCircle(Color(0xFF6BB072), 4 * u, at(0.88f, 0.105f))
+        }
+        RoomPlace.STAIRS -> {
+            for (i in 0..11) block(0.05f, 0.14f + i * 0.07f, 0.4f, 0.055f, 1f, item.copy(alpha = 0.22f + i * 0.045f))
+            for (i in 0..11) block(0.55f, 0.14f + i * 0.07f, 0.4f, 0.055f, 1f, item.copy(alpha = 0.75f - i * 0.045f))
+            drawLine(item, at(0.5f, 0.14f), at(0.5f, 0.97f), 2 * u, StrokeCap.Round)
+        }
+        RoomPlace.CLUB -> {
+            for (x in 0..4) for (y in 0..5) if ((x + y) % 2 == 0) block(0.14f + x * 0.145f, 0.28f + y * 0.1f, 0.135f, 0.09f, 2f, if ((x * 3 + y) % 4 < 2) item.copy(alpha = 0.5f) else Color(0xFF4FC3FF).copy(alpha = 0.45f))
+            for ((x, color) in listOf(0.2f to item, 0.5f to Color(0xFF4FC3FF), 0.8f to Color(0xFFFFD84F))) {
+                val beam = Path().apply { at(x, 0.02f).let { moveTo(it.x, it.y) }; at(x - 0.13f, 0.62f).let { lineTo(it.x, it.y) }; at(x + 0.13f, 0.62f).let { lineTo(it.x, it.y) }; close() }
+                drawPath(beam, Brush.verticalGradient(listOf(color.copy(alpha = 0.5f), Color.Transparent), area.top, area.top + h * 0.62f))
+            }
+        }
+        RoomPlace.HALL -> clipRect(area.left, area.top, area.right, area.bottom) {
+            drawOval(item.copy(alpha = 0.55f), at(0.14f, -0.1f), Size(w * 0.72f, h * 0.26f))
+            for (row in 0..7) {
+                val r = w * (0.42f + row * 0.1f)
+                for (i in -9..9) {
+                    val turn = (90 + i * (7.6f - row * 0.45f)) * PI.toFloat() / 180
+                    val spot = at(0.5f, -0.08f) + Offset(cos(turn) * r, sin(turn) * r * (h / w) * 0.86f)
+                    if (area.deflate(4 * u).contains(spot)) drawCircle(item.copy(alpha = 0.35f + 0.05f * (row % 2)), 1.9f * u, spot)
+                }
+            }
+        }
+        RoomPlace.DOME -> {
+            val center = at(0.5f, 0.52f)
+            for (i in 1..4) drawCircle(item.copy(alpha = 0.5f - i * 0.07f), min(w, h) * 0.115f * i, center, style = line)
+            for (i in 0 until 16) {
+                val turn = i * PI.toFloat() / 8
+                val r = min(w, h)
+                drawLine(item.copy(alpha = 0.3f), center + Offset(cos(turn), sin(turn)) * (r * 0.115f), center + Offset(cos(turn), sin(turn)) * (r * 0.46f), u)
+                drawCircle(item, 1.7f * u, center + Offset(cos(turn), sin(turn)) * (r * 0.46f))
+            }
+            drawCircle(Brush.radialGradient(listOf(item, item.copy(alpha = 0f)), center, 18 * u), 18 * u, center)
+        }
+        RoomPlace.TUNNEL -> {
+            for (i in 0..7) block(0.48f, 0.05f + i * 0.12f, 0.04f, 0.065f, 1f, Color.White.copy(alpha = 0.75f))
+            for (i in 0..5) for (x in listOf(0.07f, 0.93f)) {
+                val spot = at(x, 0.1f + i * 0.16f)
+                drawCircle(Brush.radialGradient(listOf(item.copy(alpha = 0.6f), Color.Transparent), spot, 17 * u), 17 * u, spot)
+                drawCircle(item, 2 * u, spot)
+            }
+        }
+        RoomPlace.STADIUM -> {
+            for (i in 0..7) if (i % 2 == 0) block(0.1f, 0.12f + i * 0.095f, 0.8f, 0.095f, 0f, Color.White.copy(alpha = 0.07f))
+            val field = Stroke(1.1f * u)
+            drawRect(item.copy(alpha = 0.7f), at(0.1f, 0.12f), Size(w * 0.8f, h * 0.76f), style = field)
+            drawLine(item.copy(alpha = 0.7f), at(0.1f, 0.5f), at(0.9f, 0.5f), field.width)
+            drawCircle(item.copy(alpha = 0.7f), 14 * u, at(0.5f, 0.5f), style = field)
+            for (y in listOf(0.12f, 0.76f)) drawRect(item.copy(alpha = 0.7f), at(0.3f, y), Size(w * 0.4f, h * 0.12f), style = field)
+        }
+    }
+    drawRoundRect(Color.White.copy(alpha = 0.22f), area.topLeft, area.size, round, Stroke(1.4f * u))
+}
+
+/** Odanın duvarları, çizim alanının ortasında; gerçek oranına yakın, uç oranlar yumuşatılmış. */
+internal fun roomArea(place: RoomPlace, size: Size, edge: Float): Rect {
+    val ratio = (place.wide / place.deep).toFloat().coerceIn(0.52f, 0.95f)
+    val high = min(size.height - 2 * edge, (size.width - 2 * edge) / ratio)
+    val wide = high * ratio
+    return Rect(Offset((size.width - wide) / 2, (size.height - high) / 2), Size(wide, high))
+}

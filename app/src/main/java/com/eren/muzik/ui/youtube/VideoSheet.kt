@@ -39,6 +39,7 @@ fun VideoSheet(
     onPlay: (YouTubeVideo) -> Unit,
     onQueue: (YouTubeVideo) -> Unit,
     onMix: (YouTubeVideo) -> Unit,
+    onCovers: (YouTubeVideo) -> Unit,
     onDownload: (YouTubeVideo) -> Unit,
     onLike: (YouTubeVideo) -> Unit,
     onPlaylist: (String) -> Unit,
@@ -75,6 +76,8 @@ fun VideoSheet(
                     SheetLine(R.drawable.ic_play, stringResource(if (shown.available) R.string.listen else R.string.video_unavailable), shown.available) { onPlay(shown) },
                     SheetLine(R.drawable.ic_queue_add, stringResource(R.string.queue_video), shown.available) { onQueue(shown) },
                     SheetLine(R.drawable.ic_smart, stringResource(R.string.radio_from_song), shown.available) { onMix(shown) },
+                    // Video adı şarkı adı değildir; katalogdaki öyledir.
+                    if (OnlineUri.isCatalog(videoId)) SheetLine(R.drawable.ic_search, stringResource(R.string.covers_find)) { onCovers(shown) } else null,
                     SheetLine(
                         if (owned) R.drawable.ic_check else R.drawable.ic_download,
                         stringResource(if (owned) R.string.on_phone else if (waiting) R.string.song_downloading else R.string.download), shown.available && !owned && !waiting,

@@ -50,7 +50,7 @@ object Equalizer {
     const val MOST_DB = 12f
     private const val OCTAVES = 1.4
 
-    internal class Filter(val b0: Double, val b1: Double, val b2: Double, val a1: Double, val a2: Double) {
+    class Filter internal constructor(val b0: Double, val b1: Double, val b2: Double, val a1: Double, val a2: Double) {
         /** Süzgecin [hz]'deki kazancı, desibel. */
         fun gainAt(hz: Double, rate: Int): Double {
             val w = 2 * PI * hz / rate
@@ -104,7 +104,11 @@ object Equalizer {
  * Eşitleyicinin çalan sese uygulanması; telefonda ve bilgisayarda aynı. Yeni ayara geçiş 50 milisaniyeye yayılır,
  * çıtlamaz: o sürede eski süzgeçler de hesaplanır.
  */
-class EqualizerFlow(private val rate: Int, private val channels: Int) {
+class EqualizerFlow(
+    private val rate: Int, private val channels: Int,
+    /** Sesin ne kadar kısılacağı, desibel; verilmezse en çok yükselen bant kadar. */
+    private val cutDb: ((List<Equalizer.Filter>) -> Double)? = null,
+) {
     private var applied: SoundTuning? = null
     private var filters = emptyList<Equalizer.Filter>()
     private var volume = 1.0
@@ -147,10 +151,10 @@ class EqualizerFlow(private val rate: Int, private val channels: Int) {
             fade = 0.0
         }
         filters = if (next.flat) emptyList() else Equalizer.filters(next.gains, rate)
-        volume = 10.0.pow(-Equalizer.peak(filters, rate) / 20)
+        volume = 10.0.pow(-(cutDb?.invoke(filters) ?: Equalizer.peak(filters, rate)) / 20)
         memory = DoubleArray(filters.size * channels * 2)
         // İki yan da düz ise geçiş de yoktur.
-        if (filters.isEmpty() && oldFilters.isEmpty()) fade = 1.0
+        if (filters.isEmpty() && oldFilters.isEmpty() && volume == oldVolume) fade = 1.0
     }
 
     private fun run(filters: List<Equalizer.Filter>, memory: DoubleArray, channel: Int, input: Double): Double {

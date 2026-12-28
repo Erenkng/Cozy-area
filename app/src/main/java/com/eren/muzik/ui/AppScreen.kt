@@ -34,6 +34,9 @@ import com.eren.muzik.ui.friends.rememberFriendLight
 import com.eren.muzik.ui.friends.ProfileScreen
 import com.eren.muzik.ui.friends.FriendsViewModel
 import com.eren.muzik.ui.friends.CameraLight
+import com.eren.muzik.ui.chart.CoversScreen
+import com.eren.muzik.ui.sound.HearingScreen
+import com.eren.muzik.ui.sound.RoomScreen
 import com.eren.muzik.ui.sound.SceneSheet
 import androidx.compose.animation.scaleIn
 import com.eren.muzik.ui.share.TogetherScreen
@@ -646,6 +649,7 @@ fun AppScreen(
         seekStep = seekStep,
         openArtist = { openArtist(song) },
         openAlbum = { openAlbum(song) },
+        covers = { open(Page.Covers(song.title, song.artist)); sheet.collapse() },
         neverPlay = player::toggleNeverPlay,
         download = {
             OnlineUri.key(song.mediaUri)?.let { key ->
@@ -821,7 +825,14 @@ fun AppScreen(
                                                 swipe = videoSwipe,
                                             )
                                             Page.Sources -> SourcesScreen(::goBack)
-                                            Page.Sound -> SoundScreen(::goBack, onBass = { open(Page.Bass) })
+                                            Page.Sound -> SoundScreen(::goBack, onBass = { open(Page.Bass) }, onRoom = { open(Page.Room) }, onHearing = { open(Page.Hearing) })
+                                            Page.Room -> RoomScreen(::goBack)
+                                            Page.Hearing -> HearingScreen(::goBack)
+                                            is Page.Covers -> CoversScreen(
+                                                page.title, page.artist, youTube, ::goBack,
+                                                onPlay = { list, video -> youTube.play(list, video, null) }, onShuffle = { list -> youTube.shuffle(list, null) },
+                                                onMore = { openVideo = OpenVideo(it.id, it, null) }, onDownload = ::download, swipe = videoSwipe,
+                                            )
                                             Page.Bass -> BassScreen(::goBack)
                                             Page.Deck -> DeckScreen(::goBack)
                                             is Page.MixEdit -> MixEditScreen(page.list, page.from, page.to, ::goBack)
@@ -902,8 +913,8 @@ fun AppScreen(
                         val liquidClock = rememberCoverClock(flows, restMs = 24)
                         val liquidBeat = rememberBeatFlow(player.beatMeter, beatPercent, flows || festive && now.isPlaying, restMs = 24)
                         SideEffect { snow.pulse = { liquidBeat.pulse.floatValue } }
-                        // Birlikte dinleme sayfasının kendi düğmeleri var; mini oynatıcıda aynıları iki kez durmasın.
-                        val hidesMini = together != null && pages.lastOrNull() == Page.Together.save()
+                        // Birlikte dinlemenin ve kulak testinin kendi çalma düğmeleri var; mini oynatıcıda aynıları iki kez durmasın.
+                        val hidesMini = together != null && pages.lastOrNull() == Page.Together.save() || pages.lastOrNull() == Page.Hearing.save()
                         FloatingBars(
                             now.song.takeIf { !hidesMini }, tab, accent, liquid, liquidClock, liquidBeat, sheet, backdrop, ::select, onDj, djOn, pages.lastOrNull() == Page.Dj.save(),
                             mini = { place ->
@@ -1128,6 +1139,7 @@ fun AppScreen(
                 onDownload = { download(listOf(it)); openVideo = null },
                 onLike = { youTube.like(it); tell(resources.getString(R.string.liked_done)); openVideo = null },
                 onPlaylist = { open(Page.YouTubeList(it)); openVideo = null },
+                onCovers = { open(Page.Covers(it.title, it.channel)); openVideo = null },
                 onDismiss = { openVideo = null },
             )
         }
@@ -1141,6 +1153,7 @@ fun AppScreen(
                     mix = { youTube.mix(song.id, song.title) },
                     like = { haptics.confirm(); library.toggleLiked(song.id) },
                     addToPlaylist = { addingToPlaylist = listOf(song.id) },
+                    covers = { open(Page.Covers(song.title, song.artist)) },
                     remove = {
                         target.playlist?.let { id ->
                             collections.removeWithUndo(id, song.id) { before ->
@@ -1166,7 +1179,7 @@ fun AppScreen(
         }
         editing?.let { song -> EditSongSheet(song, onSave = { title, artist, album -> care.edit(song.id, title, artist, album) }, onDismiss = { editing = null }) }
         if (djOpen) DjSheet(onStage = { djOpen = false; sheet.collapse(); open(Page.Dj) }, onDismiss = { djOpen = false })
-        if (sceneOpen) SceneSheet(scene, library::setScene) { sceneOpen = false }
+        if (sceneOpen) SceneSheet(scene, library::setScene, onRoom = { sceneOpen = false; open(Page.Room); sheet.collapse() }) { sceneOpen = false }
         if (sleepOpen) SleepSheet(player.sleepTimer, sleepPlan, sleepMelts, library::setSleepMelts, now.isPlaying, onDismiss = { sleepOpen = false })
         if (queueOpen) AppQueue(player, connection, now, listName, playContext == DJ, haptics, { queueOpen = false; saveQueue(it) }, Modifier) { queueOpen = false }
     }

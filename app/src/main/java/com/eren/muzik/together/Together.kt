@@ -38,6 +38,8 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runInterruptible
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
@@ -199,18 +201,25 @@ class Together(
     fun press(key: TogetherKey) {
         val now = _state.value ?: return
         if (!now.mayPress && !now.held) return
-        if (now.leads) deck.press(key) else if (now.held) speaker?.resume() else life?.launch { say(ShareMessage.Press(key)) }
+        if (now.leads) deck.press(key) else if (now.held) speaker?.resume() else tell(ShareMessage.Press(key))
     }
 
     fun react(kind: Int) {
         if (_state.value == null) return
         _reactions.tryEmit(Reaction(kind, mine = true))
-        if (_state.value?.rich == true) life?.launch { say(ShareMessage.React(kind)) }
+        if (_state.value?.rich == true) tell(ShareMessage.React(kind))
     }
 
     /** Konukta: önderin sırasına şarkı ekletir. */
     fun ask(song: ShareSong) {
-        if (_state.value?.let { !it.leads && it.rich } == true) life?.launch { say(ShareMessage.Add(song)) }
+        if (_state.value?.let { !it.leads && it.rich } == true) tell(ShareMessage.Add(song))
+    }
+
+    private val turn = Mutex()
+
+    /** Art arda basılanlar basıldığı sırayla gider. */
+    private fun tell(message: ShareMessage) {
+        life?.launch { turn.withLock { say(message) } }
     }
 
     /** Önderde: konuk düğmeleri kullanabilsin mi? Şarkı eklemek hep serbesttir. */

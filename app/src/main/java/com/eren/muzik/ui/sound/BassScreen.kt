@@ -125,13 +125,13 @@ fun BassScreen(onBack: () -> Unit, viewModel: BassViewModel = viewModel()) {
 private fun Said(text: String) = Text(text, Modifier.fillMaxWidth().padding(20.dp), style = MaterialTheme.typography.bodyLarge)
 
 @Composable
-private fun Head(title: Int, text: Int) = Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
+internal fun Head(title: Int, text: Int) = Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
     Text(stringResource(title), style = MaterialTheme.typography.headlineSmall)
     Text(stringResource(text), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyLarge)
 }
 
 @Composable
-private fun Go(text: Int, enabled: Boolean = true, onClick: () -> Unit) = Button(
+internal fun Go(text: Int, enabled: Boolean = true, onClick: () -> Unit) = Button(
     onClick, Modifier.fillMaxWidth().heightIn(min = 56.dp), enabled, CircleShape, ButtonDefaults.buttonColors(Color.White, BrandInk),
 ) { Text(stringResource(text), style = MaterialTheme.typography.titleMedium) }
 
