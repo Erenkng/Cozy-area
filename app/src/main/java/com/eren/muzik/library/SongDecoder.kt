@@ -1,5 +1,6 @@
 package com.eren.muzik.library
 
+import com.eren.muzik.core.CalmWork
 import com.eren.muzik.data.OnlineUri
 import android.media.MediaDataSource
 import android.content.Context
@@ -13,7 +14,6 @@ import com.eren.muzik.mix.Resampler
 import com.eren.muzik.mix.RhythmMeter
 import com.eren.muzik.player.LoudnessMeter
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
@@ -85,7 +85,7 @@ class SongDecoder(private val context: Context, private val saved: () -> SavedAu
      * [fromUs]'tan başlayarak çözer; başı kod çözmeden, sırayla atlar. Dosyada ileri sarmak bazı MP3'lerde yeri
      * şaşırtır. [take] zamanı, kare sayısını ve örnekleri alır; false derse durur. Dosya sonuna gelindiyse true.
      */
-    private suspend fun decode(mediaUri: String, fromUs: Long, format: (rate: Int, channels: Int) -> Unit, take: (atUs: Long, frames: Int, sample: (Int) -> Double) -> Boolean): Boolean = withContext(Dispatchers.Default) {
+    private suspend fun decode(mediaUri: String, fromUs: Long, format: (rate: Int, channels: Int) -> Unit, take: (atUs: Long, frames: Int, sample: (Int) -> Double) -> Boolean): Boolean = withContext(CalmWork) {
         val extractor = MediaExtractor()
         var codec: MediaCodec? = null
         var online: MediaDataSource? = null

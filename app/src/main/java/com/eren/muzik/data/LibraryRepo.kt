@@ -3,9 +3,21 @@ package com.eren.muzik.data
 import kotlinx.coroutines.flow.combine
 import com.eren.muzik.core.TextKey
 import com.eren.muzik.data.db.SongDao
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.shareIn
 
-class LibraryRepo(private val dao: SongDao) : LibraryStore {
+class LibraryRepo(private val dao: SongDao, scope: CoroutineScope) : LibraryStore {
+    /**
+     * Bütün şarkılar, ekranların ortak listesi: kaç yer izlerse izlesin veritabanından bir kez okunur, bellekte bir kez durur.
+     * Şarkı değişmediyse haber verilmez. Bir değişikliğin hemen ardından okuyacak olan [songs] kullanır; burada eskisi bir an daha durabilir.
+     */
+    val all: Flow<List<SongListItem>> = dao.observeAll().distinctUntilChanged().flowOn(Dispatchers.Default).shareIn(scope, SharingStarted.WhileSubscribed(10_000), 1)
+
     /** [query] boşsa bütün şarkılar. */
     fun songs(query: String): Flow<List<SongListItem>> =
         TextKey.ftsQuery(query)?.let(dao::observeMatches) ?: dao.observeAll()
@@ -14,6 +26,12 @@ class LibraryRepo(private val dao: SongDao) : LibraryStore {
     fun recentlyAdded(): Flow<List<RecentItem>> = combine(dao.observeRecentAlbums(SHELF_SIZE), dao.observeRecentlyAdded(SHELF_SIZE)) { albums, songs ->
         (albums.map { RecentItem.Album(it) } + songs.map { RecentItem.Song(it) }).sortedByDescending { it.addedAt }.take(SHELF_SIZE)
     }
+
+    /** Dosyası telefonda olmayanlar; son dinlenen başta. */
+    suspend fun onlineSongs(most: Int): List<SongListItem> = dao.onlineSongs(most)
+
+    /** [since] anından beri çevrimiçi bir şarkı dinlendi mi? */
+    fun playsOnline(since: Long): Flow<Boolean> = dao.playsOnline(since).distinctUntilChanged()
 
     fun recentlyPlayed(): Flow<List<SongListItem>> = dao.observeRecentlyPlayed(SHELF_SIZE)
 

@@ -77,7 +77,7 @@ class YouTubeViewModel(app: Application) : AndroidViewModel(app) {
     val known: StateFlow<Set<String>> = container.downloadRepo.known.shared(emptySet())
 
     /** Telefondaki şarkıların adları; katalog satırında "zaten var" demek için. */
-    private val owned: StateFlow<Set<String>> = container.libraryRepo.songs("").map { list -> list.mapTo(HashSet()) { nameKey(it.title, it.artist) } }
+    private val owned: StateFlow<Set<String>> = container.libraryRepo.all.map { list -> list.mapTo(HashSet()) { nameKey(it.title, it.artist) } }
         .flowOn(Dispatchers.Default).shared(emptySet())
 
     /** İndirilmiş, sırada ya da telefonda. */

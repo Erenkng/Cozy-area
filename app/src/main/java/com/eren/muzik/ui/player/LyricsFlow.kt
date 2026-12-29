@@ -194,6 +194,8 @@ internal fun FlowingLyrics(lyrics: Lyrics, translation: List<String>?, swapped: 
     val offset by rememberUpdatedState(offsetMs)
     var time by remember(songId) { mutableLongStateOf(liveMs() + offsetMs) }
     var frame by remember { mutableLongStateOf(0L) }
+    // Yalnız satırlar kayarken artar. Duran satırların katmanı her karede yeniden kurulmaz: sözler çoğu zaman durur.
+    var slide by remember { mutableLongStateOf(0L) }
     var active by remember(rows) { mutableIntStateOf(activeRow(rows, time)) }
     val springs = remember(rows) { LyricSprings(rows.size) }
     var heldUntil by remember { mutableLongStateOf(0L) }
@@ -216,6 +218,7 @@ internal fun FlowingLyrics(lyrics: Lyrics, translation: List<String>?, swapped: 
             // Uzun satırın yeri, satır ölçülünce ya da denetimler açılıp kapanınca değişir; o zaman kayarak düzelir.
             var lifted = 0f
             var last = 0L
+            var moving = true
             while (true) {
                 // Ayarlar açıkken sözler durur; kapanınca söylenen satırdan sürer.
                 depth.clear()
@@ -229,6 +232,7 @@ internal fun FlowingLyrics(lyrics: Lyrics, translation: List<String>?, swapped: 
                     val target = active.coerceAtLeast(0)
                     if (now < heldUntil) {
                         browsing = true
+                        moving = true
                         gliding = false
                         return@withFrameMillis
                     }
@@ -269,6 +273,10 @@ internal fun FlowingLyrics(lyrics: Lyrics, translation: List<String>?, swapped: 
                         }
                     }
                     springs.advance(now)
+                    // Son kare de çizilsin ki satırlar tam yerinde dursun.
+                    val moves = !springs.settled
+                    if (moves || moving) slide++
+                    moving = moves
                 }
                 if (!isPlaying && springs.settled && !gliding) delay(120)
             }
@@ -279,8 +287,8 @@ internal fun FlowingLyrics(lyrics: Lyrics, translation: List<String>?, swapped: 
                 // Söylenen satırın çevresi açılır: üsttekiler biraz yukarı, alttakiler biraz aşağı çekilir.
                 val apart by animateFloatAsState(distance.sign.toFloat(), if (Motion.enabled) spring(dampingRatio = 0.9f, stiffness = 90f) else tween(0), label = "aralık")
                 val place = Modifier.graphicsLayer {
-                    // Her karede yenilensin diye kare saati okunur.
-                    if (frame >= 0) translationY = springs.offset(i) + apart * FOCUS_GAP.dp.toPx()
+                    // Kaydıkça yenilensin diye sayaç okunur.
+                    if (slide >= 0) translationY = springs.offset(i) + apart * FOCUS_GAP.dp.toPx()
                 }
                 if (row.line == null) Gap(row, distance == 0, place) { time }
                 else Line(row, row.line, distance, held, place, { time }, { onEdit(row.index) }) { onSeek((row.startMs - offset).coerceAtLeast(0)) }

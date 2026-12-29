@@ -12,6 +12,7 @@ import com.eren.muzik.data.CollectionRow
 import com.eren.muzik.data.CollectionUse
 import com.eren.muzik.data.PlaylistCover
 import com.eren.muzik.data.PlaylistRow
+import com.eren.muzik.data.SmartRow
 import com.eren.muzik.data.SongListItem
 import kotlinx.coroutines.flow.Flow
 
@@ -96,6 +97,26 @@ abstract class CollectionDao {
     /** Uygulamanın indirdikleri: kendi klasöründekiler ve sonradan başka yere taşınmış olanlar. */
     @Query("$SONG_LIST_COLUMNS WHERE $LOCAL AND s.missing = 0 AND (s.folder = :folder OR s.folder LIKE :folder || '/%' OR s.id IN (SELECT song_id FROM downloads WHERE song_id IS NOT NULL)) ORDER BY s.added_at DESC, s.id DESC")
     abstract fun downloaded(folder: String): Flow<List<SongListItem>>
+
+    // Rafta yalnız sayısı ve kapakları görünür; binlerce satır bunun için okunmaz.
+
+    @Query("SELECT NULLIF(s.cover_key, '') AS cover_key, s.cover_color, (SELECT COUNT(*) FROM songs s WHERE s.missing = 0 AND s.play_count > 1) AS count FROM songs s WHERE s.missing = 0 AND s.play_count > 1 ORDER BY s.play_count DESC, s.last_played_at DESC LIMIT 60")
+    abstract fun mostPlayedShelf(): Flow<List<SmartRow>>
+
+    @Query("SELECT NULLIF(s.cover_key, '') AS cover_key, s.cover_color, (SELECT COUNT(*) FROM songs s WHERE $LOCAL AND s.missing = 0 AND s.added_at > :since) AS count FROM songs s WHERE $LOCAL AND s.missing = 0 AND s.added_at > :since ORDER BY s.added_at DESC, s.id DESC LIMIT 60")
+    abstract fun addedSinceShelf(since: Long): Flow<List<SmartRow>>
+
+    @Query("SELECT NULLIF(s.cover_key, '') AS cover_key, s.cover_color, (SELECT COUNT(*) FROM songs s WHERE $LOCAL AND s.missing = 0 AND s.never_play = 0 AND s.last_played_at IS NULL AND s.play_count = 0) AS count FROM songs s WHERE $LOCAL AND s.missing = 0 AND s.never_play = 0 AND s.last_played_at IS NULL AND s.play_count = 0 ORDER BY s.added_at DESC, s.id DESC LIMIT 60")
+    abstract fun unheardShelf(): Flow<List<SmartRow>>
+
+    @Query("SELECT NULLIF(s.cover_key, '') AS cover_key, s.cover_color, (SELECT COUNT(*) FROM songs s WHERE s.missing = 0 AND s.liked = 1 AND (s.last_played_at IS NULL OR s.last_played_at < :before)) AS count FROM songs s WHERE s.missing = 0 AND s.liked = 1 AND (s.last_played_at IS NULL OR s.last_played_at < :before) ORDER BY s.last_played_at, s.id LIMIT 60")
+    abstract fun likedBeforeShelf(before: Long): Flow<List<SmartRow>>
+
+    @Query("SELECT NULLIF(s.cover_key, '') AS cover_key, s.cover_color, (SELECT COUNT(*) FROM songs s WHERE $LOCAL AND s.missing = 0 AND (s.codec LIKE '%flac%' OR s.codec LIKE '%wav%' OR s.codec LIKE '%alac%')) AS count FROM songs s WHERE $LOCAL AND s.missing = 0 AND (s.codec LIKE '%flac%' OR s.codec LIKE '%wav%' OR s.codec LIKE '%alac%') ORDER BY s.search_text, s.id LIMIT 60")
+    abstract fun losslessShelf(): Flow<List<SmartRow>>
+
+    @Query("SELECT NULLIF(s.cover_key, '') AS cover_key, s.cover_color, (SELECT COUNT(*) FROM songs s WHERE $LOCAL AND s.missing = 0 AND (s.folder = :folder OR s.folder LIKE :folder || '/%' OR s.id IN (SELECT song_id FROM downloads WHERE song_id IS NOT NULL))) AS count FROM songs s WHERE $LOCAL AND s.missing = 0 AND (s.folder = :folder OR s.folder LIKE :folder || '/%' OR s.id IN (SELECT song_id FROM downloads WHERE song_id IS NOT NULL)) ORDER BY s.added_at DESC, s.id DESC LIMIT 60")
+    abstract fun downloadedShelf(folder: String): Flow<List<SmartRow>>
 
     @Query("$SONG_LIST_COLUMNS JOIN playlist_songs ps ON ps.song_id = s.id WHERE ps.playlist_id = :id ORDER BY ps.position")
     abstract fun playlistSongs(id: Long): Flow<List<SongListItem>>

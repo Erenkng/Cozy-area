@@ -1105,3 +1105,17 @@ Eren "oda sesini her biri için daha gerçekçi yap" dedi. Hesap ölçümlerle k
 - **Nakaratta çıkma**: `Hook.to`. Girildikten sonra en az 40 saniye çalmayacaksa ya da sona 20 saniyeden az kaldıysa son nakarat kuralına düşer.
 - **Kapatılan efekt**: `Hands.pick` önce uygunlardan açık olanı, yoksa aynı türden açık olanı seçer. Üst üste binenlerin ya da kesenlerin hepsi kapalıysa o tür geçiş hiç aranmaz; hepsi kapalıysa sade geçiş yapılır.
 - Ayar değişince hazırlanan geçiş de yenilenir (`Wanted.mixing`). `SongShape.played` set süresine duyulacak kısmı verir.
+
+## 0.63.0: hız ve bellek (29.12.2026)
+
+Ölçümler geliştirme makinesinde, 5.000 şarkı ve 10.000 dinlemeyle; telefonda süreler daha uzundur, oranlar benzer beklenir.
+
+- **`Median.slide` satır içi (`inline`)**: işleve verilen her sayı nesneye sarılıyordu. Bir geçişin dinlenmesi ve karıştırılması 1.238 MB geçici bellek harcarken 119 MB harcıyor. Aynı şarkılarda bulunan geçişler birebir aynı.
+- **`Fft`**: çarpanlar basamak basamak art arda; ilk basamak çarpmasız. Sıcak döngülerde kare almak `pow(2)` değil çarpma.
+- **`CalmWork`**: ses çözme, dinleme ve karıştırma iki iplikte, sıradanın biraz altında öncelikle. "Arka plan" düzeyine inmez, yoksa yavaş çekirdeklere kapanır.
+- **`LibraryRepo.all`**: ekranların ortak şarkı listesi; bir sorgu, bir kopya. Yazdıktan hemen sonra okuyan `songs("")` kullanır.
+- **`KeptOrder`, `LibraryIndex.renewed`**: adlar değişmediyse sıra ve arama dizini yeniden kurulmaz. Raftaki akıllı listeler yalnız sayısını ve kapaklarını okur (`CollectionRepo.shelfOf`). Şarkı bitince harcanan bellek 134 MB'tan 19 MB'a, işlemci 495 ms'den 297 ms'ye indi.
+- **`AppContainer.rest`**: gözden kaybolduktan bir dakika sonra kapak belleği dörtte bire iner, `HotEngine` işi yoksa kapanır. Çalan sırada çevrimiçi şarkı varsa motor kalır.
+- **Sözler**: satırların katmanı yalnız kayarken yenilenir (`slide`), her karede değil.
+- **Düzeltilen iki hata**: `keepEngineWarm` ve `OnlineSongs.sharpen` çevrimiçi şarkıları yalnız telefondakileri veren listede arıyordu, hiç bulamıyordu.
+- **Yapılmayan**: R8 (kod küçültme ve iyileştirme). Kazancı olur ama yanlış ayarlanırsa uygulama açılmaz; bu ortamda Android çalıştırılamadığı için denenmeden açılmadı.

@@ -1,5 +1,8 @@
 Android 16 ya da yenisi, 64 bit ARM telefon ve tablet için.
 
+- **Daha hızlı ve hafif (0.63.0):** geçiş hazırlarken harcanan geçici bellek onda birine indi; uzun ses hesapları ekrana yol verir. Şarkı değişirken büyük kitaplık baştan okunup dizilmez.
+- **Arka planda az yer kaplar (0.63.0):** uygulamadan çıkınca bir dakika sonra kapaklar ve çevrimiçi motor bellekten çıkar; sırada çevrimiçi şarkı varsa motor kalır.
+- **Çevrimiçi şarkı daha çabuk başlar (0.63.0):** son bir haftada çevrimiçi dinlediysen motor açılıştan dört saniye sonra hazırlanır. Kitaplıktaki çevrimiçi şarkıların küçük kapakları da artık büyüğüyle değişir. İkisi de yazılıydı ama çalışmıyordu.
 - **DJ’in geçişleri senin elinde (0.62.0):** şarkıdan nakaratta, son nakarattan sonra ya da sonunda çıkar; sıradakine başından ya da nakaratından girer; geçiş kısa ya da uzun olur. Beş hazır biçim var, efektler tek tek kapanır. DJ ayarları, Geçişler.
 - **Geçişe atla (0.62.0):** DJ sayfasında “Sıradaki geçiş”in yanındaki düğme geçişin sekiz saniye öncesine sarar, beklemeden dinlersin.
 - **Arama baştan yapıldı (0.61.0):** telefonundaki şarkılar yanlış yazsan da, bitişik yazsan da bulunur ve en iyi tutan üstte durur. Aynı adda çok şarkı varsa sevdiğin sanatçınınki öne geçer.

@@ -71,6 +71,9 @@ class HotEngine(private val scope: CoroutineScope, private val idleMs: Long = 10
 
     suspend fun close() = opening.withLock { shut() }
 
+    /** Süren işi yoksa kapanır. */
+    suspend fun rest() = opening.withLock { if (live?.tasks?.isEmpty() == true) shut() }
+
     private fun shut() {
         closing?.cancel()
         live?.process?.destroyForcibly()

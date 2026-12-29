@@ -10,14 +10,35 @@ import com.eren.muzik.stream.SearchRank
  * Telefondaki şarkılarda arama; internetsiz. Ad, sanatçı ve albüm birlikte aranır, sıra çevrimiçi sonuçlardakiyle aynı
  * ölçüye göredir. Kitaplık değişince bir kez kurulur; yazılan her harfte yalnız tutan şarkılar puanlanır.
  */
-class LibraryIndex(private val songs: List<SongListItem>) {
-    private val book = WordBook()
-    private val names = songs.map { book.line(TextKey.norm("${it.title} ${it.artist.orEmpty()}")) }
-    private val albums = songs.map { song -> song.album?.let { book.line(TextKey.norm("$it ${song.artist.orEmpty()}")) } }
+class LibraryIndex private constructor(private val songs: List<SongListItem>, private val words: Words) {
+    constructor(songs: List<SongListItem>) : this(songs, Words(songs))
 
-    /** Boşluksuz yazan için: "kuzukuzu", "blackpink". */
-    private val glued = songs.map { TextKey.norm(it.title).replace(" ", "") to TextKey.norm(it.artist.orEmpty()).replace(" ", "") }
+    private class Words(songs: List<SongListItem>) {
+        val book = WordBook()
+        val names: List<IntArray>
+        val albums: List<IntArray?>
+
+        /** Boşluksuz yazan için: "kuzukuzu", "blackpink". */
+        val glued: List<Pair<String, String>>
+
+        init {
+            // Sanatçı ve albüm adı binlerce şarkıda aynıdır; bir kez sadeleştirilir.
+            val known = HashMap<String, String>()
+            fun norm(text: String?) = if (text == null) "" else known.getOrPut(text) { TextKey.norm(text) }
+            names = songs.map { book.line("${TextKey.norm(it.title)} ${norm(it.artist)}") }
+            albums = songs.map { song -> song.album?.let { book.line("${norm(it)} ${norm(song.artist)}") } }
+            glued = songs.map { TextKey.norm(it.title).replace(" ", "") to norm(it.artist).replace(" ", "") }
+        }
+    }
+
+    private val book get() = words.book
+    private val names get() = words.names
+    private val albums get() = words.albums
+    private val glued get() = words.glued
     private val most = songs.maxOfOrNull { it.playCount }?.coerceAtLeast(1) ?: 1
+
+    /** Aynı adlar, yeni sayaçlar: sözcükler yeniden dizilmez. Adlar değiştiyse baştan. */
+    fun renewed(songs: List<SongListItem>) = if (sameNames(this.songs, songs)) LibraryIndex(songs, words) else LibraryIndex(songs)
 
     /** Çok dinlenen ve beğenilen öne; 0-1. */
     fun fame(song: SongListItem) = song.playCount.toDouble() / most * 0.6 + if (song.liked) 0.4 else 0.0

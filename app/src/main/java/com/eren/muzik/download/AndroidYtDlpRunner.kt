@@ -83,6 +83,8 @@ class AndroidYtDlpRunner(private val context: Context, scope: CoroutineScope) : 
         return result
     }
 
+    override suspend fun rest() = hot.rest()
+
     override suspend fun warm(commands: List<List<String>>) = hot.warm(commands.map { engineArgs + it })
 
     override suspend fun cancel(id: String) = withContext(Dispatchers.IO) { host.cancel(id) }

@@ -169,6 +169,7 @@ internal object Singer {
         val edges = IntArray(BANDS + 1) { kotlin.math.ceil(EDGES[it] * size / RATE).toInt() }
         val top = edges.last() + across + 1
         val level = Array(frames) { FloatArray(top) }
+        val bandOf = IntArray(top) { k -> (0 until BANDS).firstOrNull { k >= edges[it] && k < edges[it + 1] } ?: -1 }
         val re = DoubleArray(size)
         val im = DoubleArray(size)
         // İki kare tek dönüşümde: biri gerçek, öteki sanal kısım.
@@ -180,8 +181,15 @@ internal object Singer {
             fft.run(re, im)
             for (k in 0 until top) {
                 val m = (size - k) % size
-                level[f][k] = (sqrt((re[k] + re[m]).pow(2) + (im[k] - im[m]).pow(2)) / 2).toFloat()
-                if (f + 1 < frames) level[f + 1][k] = (sqrt((im[k] + im[m]).pow(2) + (re[m] - re[k]).pow(2)) / 2).toFloat()
+                // Kare, çarpmayla: genel üs alma telefonda onlarca kat yavaştır.
+                val ax = re[k] + re[m]
+                val ay = im[k] - im[m]
+                level[f][k] = (sqrt(ax * ax + ay * ay) / 2).toFloat()
+                if (f + 1 < frames) {
+                    val bx = im[k] + im[m]
+                    val by = re[m] - re[k]
+                    level[f + 1][k] = (sqrt(bx * bx + by * by) / 2).toFloat()
+                }
             }
         }
         val steady = Array(frames) { FloatArray(top) }
@@ -192,9 +200,10 @@ internal object Singer {
         val wide = Median(across)
         for (f in 0 until frames) {
             wide.slide(top, { level[f][it] }) { k, p ->
-                val band = (0 until BANDS).firstOrNull { k >= edges[it] && k < edges[it + 1] } ?: return@slide
+                val band = bandOf[k]
+                if (band < 0) return@slide
                 val h = steady[f][k].toDouble()
-                val power = level[f][k].toDouble().pow(2)
+                val power = level[f][k].toDouble().let { it * it }
                 whole[band][f] += power
                 tune[band][f] += power * h * h / (h * h + p * p + 1e-9)
             }

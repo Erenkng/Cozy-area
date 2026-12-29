@@ -14,6 +14,9 @@ interface YtDlpRunner {
      */
     suspend fun run(args: List<String>, id: String, onLine: (String) -> Unit): RunResult
 
+    /** Açık duran motoru, işi yoksa, bellekten çıkarır. Sonraki iş yeniden açar. */
+    suspend fun rest() {}
+
     /** [run] gibi, ama kısa işler için: açık duran motora sorar, varsa saniyeler kazandırır. İptali işi değil, beklemeyi keser. */
     suspend fun quick(args: List<String>, id: String, onLine: (String) -> Unit): RunResult = run(args, id, onLine)
 

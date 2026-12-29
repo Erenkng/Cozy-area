@@ -33,9 +33,13 @@ enum class SmartList { DOWNLOADED, TOP, MONTH, UNHEARD, FORGOTTEN, LOSSLESS }
 /** Akıllı listenin raftaki hali; [covers] birbirinden farklı ilk dört kapak. */
 data class SmartShelf(val count: Int = 0, val covers: List<Pair<String, Int?>> = emptyList()) {
     companion object {
-        fun of(songs: List<SongListItem>) = SmartShelf(songs.size, songs.asSequence().mapNotNull { song -> song.coverKey?.takeIf(String::isNotEmpty)?.let { it to song.coverColor } }.distinctBy { it.first }.take(4).toList())
+        /** [most] listenin en çok kaç şarkı aldığı. */
+        fun of(rows: List<SmartRow>, most: Int = Int.MAX_VALUE) = SmartShelf(minOf(rows.firstOrNull()?.count ?: 0, most), rows.mapNotNull { row -> row.coverKey?.let { it to row.coverColor } }.distinctBy { it.first }.take(4))
     }
 }
+
+/** Akıllı listenin baştan bir şarkısının kapağı ve listenin bütün sayısı. */
+data class SmartRow(@ColumnInfo(name = "cover_key") val coverKey: String?, @ColumnInfo(name = "cover_color") val coverColor: Int?, val count: Int)
 
 data class CollectionRow(
     val id: String,
@@ -146,6 +150,16 @@ class CollectionRepo(
             null -> flowOf(emptyList())
         }
     }
+
+    /** Akıllı listenin raftaki hali. */
+    fun shelfOf(list: SmartList): Flow<SmartShelf> = when (list) {
+        SmartList.DOWNLOADED -> dao.downloadedShelf(FOLDER)
+        SmartList.TOP -> dao.mostPlayedShelf()
+        SmartList.MONTH -> dao.addedSinceShelf(clock.wallMs() - 30 * DAY_MS)
+        SmartList.UNHEARD -> dao.unheardShelf()
+        SmartList.FORGOTTEN -> dao.likedBeforeShelf(clock.wallMs() - 60 * DAY_MS)
+        SmartList.LOSSLESS -> dao.losslessShelf()
+    }.map { SmartShelf.of(it, if (list == SmartList.TOP) 100 else Int.MAX_VALUE) }.distinctUntilChanged()
 
     /** Çalma listesinin en son kaç gün önce değiştiği; ötekilerde null. */
     fun updatedDaysAgo(type: CollectionType, id: String): Flow<Int?> =

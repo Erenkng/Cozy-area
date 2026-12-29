@@ -50,6 +50,22 @@ class HotEngineTest {
     }
 
     @Test
+    fun `isi yokken dinlenir, isi varken kapanmaz`() = runBlocking {
+        val engine = engine(answer)
+        engine.run(listOf("hedef"), "a") {}
+        engine.rest()
+        engine.run(listOf("hedef"), "b") {}
+        assertEquals("bellekten çıktı, yeniden açıldı", 2, starts.get())
+        engine.close()
+        val slow = engine("echo '{\"i\":\"\",\"c\":0}'; read -r line; sleep 1; echo '{\"i\":\"c\",\"c\":0}'; read -r line")
+        val work = async(Dispatchers.Default) { slow.run(listOf("hedef"), "c") {} }
+        delay(400)
+        slow.rest()
+        assertEquals("süren iş bitti", 0, work.await()?.exitCode)
+        slow.close()
+    }
+
+    @Test
     fun `bos durunca kapanir`() = runBlocking {
         val engine = engine(answer, idleMs = 200)
         engine.run(listOf("hedef"), "a") {}
