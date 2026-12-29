@@ -1,5 +1,6 @@
 Android 16 ya da yenisi, 64 bit ARM telefon ve tablet için.
 
+- **DJ iki binden çok söz biliyor (0.58.1):** 1.371 cümleden 2.029 cümleye çıktı; selamlar, geçişler, kapanışlar ve kendi fikirleri. Bir kümedeki bütün sözler bitmeden aynısı yinelenmez.
 - **Material teması (0.58.0):** Ayarlar, Görünüm, Tema. Material 3 Expressive: renkler telefonunun duvar kâğıdından gelir, yüzeyler düzdür; cam, akan zemin, ışık ve kar yoktur. Yazı tipi Google Sans Flex. Düğmeler basınca genişleyip biçim değiştirir, bekleme göstergeleri biçimden biçime geçer.
 - **Material’da oynatıcı (0.58.0):** yerleşimi asıl oynatıcınınkiyle aynı: kapak boydan boya, kenarında küçük bir bulanıklık. İlerleme çizgisi çalarken dalgalanır. Seçtiğin oynatıcı tasarımı burada da geçerli.
 - **Material kapakları (0.58.0):** hazır listelerin ve mix’lerin kapakları düz renk ve Material biçimleriyle. Yalnız “Sana özel” rafındakiler hareket eder.

@@ -686,3 +686,8 @@ Telefonda bak:
 1. Ayarlar, Görünüm, Tema, Material: ekran hemen değişmeli. Kapak rengi'ne dönünce eskisi gelmeli.
 2. Duvar kâğıdını değiştir: uygulamanın rengi de değişmeli.
 3. Oynatıcıda düğmelere bas, çalarken ilerleme çizgisine bak.
+
+## 0.58.1: iki bin söz (29.12.2026)
+
+- **Geçti (birim test):** 2.029 cümle, hiçbiri yinelenmiyor; hepsi ad ve sayı yerine konunca 130 karakterin altında kalıyor.
+- **Denenemedi:** yeni cümlelerin DJ'in sesiyle okunuşu.

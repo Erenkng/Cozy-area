@@ -23,7 +23,7 @@ class DjLinesTest {
             "dj_back" to arrayOf<Any>(5), "dj_restless" to arrayOf<Any>(4), "dj_streak" to arrayOf<Any>(8), "dj_set_on" to arrayOf<Any>(24), "dj_story" to arrayOf<Any>("Bir şarkıdır."), "dj_journey" to arrayOf<Any>("Gece Treni"), "dj_journey_on" to arrayOf<Any>("Gece Treni"), "dj_journey_near" to arrayOf<Any>("Gece Treni"), "dj_habit" to arrayOf<Any>("Mavi Kedi"), "dj_period" to arrayOf<Any>("Mavi Kedi"),
         )
         assertEquals(45, arrays.size)
-        assertTrue("toplam ${arrays.values.sumOf { it.size }}", arrays.values.sumOf { it.size } >= 1_000)
+        assertTrue("toplam ${arrays.values.sumOf { it.size }}", arrays.values.sumOf { it.size } >= 2_000)
         assertEquals("başka kümede yinelenen", emptyList<String>(), arrays.values.flatten().groupBy { it }.filterValues { it.size > 1 }.keys.toList())
         for ((name, lines) in arrays) {
             assertTrue("$name: ${lines.size}", lines.size >= 15)
