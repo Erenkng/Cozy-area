@@ -54,6 +54,11 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.eren.muzik.MuzikApp
 import com.eren.muzik.R
+import java.io.IOException
+import com.eren.muzik.ui.settings.SwitchItem
+import com.eren.muzik.ui.settings.Section
+import androidx.compose.ui.platform.LocalUriHandler
+import com.eren.muzik.catalog.FreeMusic
 import com.eren.muzik.download.OwnSource
 import com.eren.muzik.download.SourceException
 import com.eren.muzik.download.SourceKind
@@ -77,11 +82,44 @@ sealed interface AddState {
     data class Failed(val problem: SourceProblem) : AddState
 }
 
+enum class ClientState { IDLE, TESTING, WRONG, OFFLINE }
+
 class SourcesViewModel(app: Application) : AndroidViewModel(app) {
     private val container = (app as MuzikApp).container
     val sources: StateFlow<List<OwnSource>> = container.settings.ownSources.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     private val _adding = MutableStateFlow<AddState>(AddState.Idle)
     val adding: StateFlow<AddState> = _adding
+    val audius: StateFlow<Boolean> = container.settings.audius.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+    val jamendo: StateFlow<Boolean> = container.jamendoClient.hasKey.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+    private val _client = MutableStateFlow<ClientState>(ClientState.IDLE)
+    val client: StateFlow<ClientState> = _client
+
+    fun setAudius(value: Boolean) { viewModelScope.launch { container.settings.setAudius(value) } }
+
+    fun clientEdited() { if (_client.value != ClientState.TESTING) _client.value = ClientState.IDLE }
+
+    /** Çalıştığı görülmeden saklanmaz. */
+    fun saveClient(typed: String) {
+        if (_client.value == ClientState.TESTING) return
+        val id = FreeMusic.client(typed)
+        if (id == null) {
+            _client.value = ClientState.WRONG
+            return
+        }
+        _client.value = ClientState.TESTING
+        viewModelScope.launch {
+            _client.value = try {
+                if (container.freeMusic.accepts(id)) {
+                    container.jamendoClient.save(id)
+                    ClientState.IDLE
+                } else ClientState.WRONG
+            } catch (_: IOException) {
+                ClientState.OFFLINE
+            }
+        }
+    }
+
+    fun dropClient() { viewModelScope.launch { container.jamendoClient.delete() } }
 
     fun edited() {
         if (_adding.value != AddState.Testing) _adding.value = AddState.Idle
@@ -138,6 +176,8 @@ fun SourcesScreen(onBack: () -> Unit, viewModel: SourcesViewModel = viewModel())
         // Android 17 ev ağındaki cihazlara bağlanmayı izne bağlar; 16'da böyle bir izin yok.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN && home && context.checkSelfPermission(Manifest.permission.ACCESS_LOCAL_NETWORK) != PackageManager.PERMISSION_GRANTED) ask.launch(Manifest.permission.ACCESS_LOCAL_NETWORK) else add()
     }
+    FreePart(viewModel)
+    Text(stringResource(R.string.sources_own), Modifier.padding(16.dp, 22.dp, 16.dp, 8.dp), style = MaterialTheme.typography.titleLarge)
     Column(Modifier.padding(horizontal = 16.dp), Arrangement.spacedBy(16.dp)) {
         Text(stringResource(R.string.sources_intro), style = MaterialTheme.typography.bodyLarge)
         if (sources.isNotEmpty()) {
@@ -183,6 +223,37 @@ fun SourcesScreen(onBack: () -> Unit, viewModel: SourcesViewModel = viewModel())
             Text(stringResource(if (state == AddState.Testing) R.string.sources_testing else R.string.sources_add), style = MaterialTheme.typography.titleMedium)
         }
         Text(stringResource(R.string.sources_privacy), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** Audius anahtarı ve Jamendo kimliği. */
+@Composable
+private fun FreePart(viewModel: SourcesViewModel) {
+    val audius by viewModel.audius.collectAsStateWithLifecycle()
+    val joined by viewModel.jamendo.collectAsStateWithLifecycle()
+    val state by viewModel.client.collectAsStateWithLifecycle()
+    val browser = LocalUriHandler.current
+    var typed by remember { mutableStateOf("") }
+    Text(stringResource(R.string.free_title), Modifier.padding(16.dp, 4.dp), style = MaterialTheme.typography.titleLarge)
+    Text(stringResource(R.string.free_intro), Modifier.padding(16.dp, 0.dp, 16.dp, 12.dp), MaterialTheme.colorScheme.onSurfaceVariant)
+    Section(null) {
+        SwitchItem(stringResource(R.string.audius), stringResource(R.string.audius_note), audius, viewModel::setAudius)
+        Column(Modifier.fillMaxWidth().background(Color.White.copy(alpha = 0.06f)).padding(18.dp, 14.dp), Arrangement.spacedBy(10.dp)) {
+            Text(stringResource(R.string.jamendo), style = MaterialTheme.typography.bodyLarge)
+            Text(stringResource(if (joined) R.string.jamendo_on else R.string.jamendo_note), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+            if (joined) TextButton(viewModel::dropClient) { Text(stringResource(R.string.jamendo_drop)) }
+            else {
+                TextButton({ browser.openUri("https://devportal.jamendo.com") }) { Text(stringResource(R.string.jamendo_get)) }
+                OutlinedTextField(
+                    typed, { typed = it.take(80); viewModel.clientEdited() }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.jamendo_client)) }, singleLine = true, shape = RoundedCornerShape(18.dp),
+                    keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Ascii, imeAction = ImeAction.Done), keyboardActions = KeyboardActions { viewModel.saveClient(typed) },
+                )
+                if (state == ClientState.WRONG || state == ClientState.OFFLINE) Text(stringResource(if (state == ClientState.WRONG) R.string.jamendo_wrong else R.string.jamendo_offline), color = MaterialTheme.colorScheme.error)
+                Button({ viewModel.saveClient(typed) }, Modifier.fillMaxWidth().height(50.dp), typed.isNotBlank() && state != ClientState.TESTING, CircleShape, ButtonDefaults.buttonColors(Color.White, BrandInk)) {
+                    Text(stringResource(if (state == ClientState.TESTING) R.string.sources_testing else R.string.jamendo_save))
+                }
+            }
+        }
     }
 }
 

@@ -8,6 +8,7 @@ import com.eren.muzik.ui.radio.PastMixes
 import com.eren.muzik.ui.components.EmptyState
 import com.eren.muzik.data.title
 import com.eren.muzik.data.SmartList
+import com.eren.muzik.data.SmartShelf
 import androidx.compose.material3.TextButton
 import com.eren.muzik.ui.theme.Brand
 import com.eren.muzik.ui.theme.BrandInk
@@ -29,6 +30,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -72,7 +74,7 @@ import com.eren.muzik.ui.motion.Motion
 import com.eren.muzik.ui.theme.CoverShape
 
 /** Rafta duran bir şey: sabitlenenler ([entry] yok) ya da liste, albüm, sanatçı. */
-private class ShelfItem(val key: String, val title: String, val detail: String, val pinned: Boolean, val entry: ShelfEntry?, val icon: Int?, val open: () -> Unit)
+private class ShelfItem(val key: String, val title: String, val detail: String, val pinned: Boolean, val entry: ShelfEntry?, val icon: Int?, val smart: SmartList? = null, val covers: List<Pair<String, Int?>> = emptyList(), val open: () -> Unit)
 
 /**
  * Listeler, albümler ve sanatçılar tek rafta. [type] verilirse yalnız o tür. Üstte sıralama ve görünüm düğmesi; başta
@@ -102,13 +104,14 @@ internal fun ShelfSection(
     val pinned = stringResource(R.string.kind_pinned)
     val fixed = if (type != null) emptyList() else listOf(
         ShelfItem("liked", stringResource(R.string.liked_songs), "$pinned · " + songs(liked ?: 0), true, null, R.drawable.ic_heart_filled) { onOpen(CollectionRef(CollectionType.LIKED)) },
-        ShelfItem("all", stringResource(R.string.library_all), "$pinned · " + songs(songCount), true, null, R.drawable.ic_note, onSongs),
+        ShelfItem("all", stringResource(R.string.library_all), "$pinned · " + songs(songCount), true, null, R.drawable.ic_note, open = onSongs),
     )
     val kinds = mapOf(
         CollectionType.PLAYLIST to stringResource(R.string.kind_playlist), CollectionType.ALBUM to stringResource(R.string.kind_album),
         CollectionType.ARTIST to stringResource(R.string.kind_artist),
     )
     val lists by collections.lists.collectAsStateWithLifecycle()
+    val smartShelves by collections.smart.collectAsStateWithLifecycle()
     val listSort by collections.shelfSort.collectAsStateWithLifecycle()
     var sorting by remember { mutableStateOf(false) }
     val shown = remember(shelf, type, byName, lists) {
@@ -127,7 +130,8 @@ internal fun ShelfSection(
     }
     // Kendi listelerinin altında; onları aşağı itmesin.
     val smart = if (type != CollectionType.PLAYLIST) emptyList() else SmartList.entries.map { list ->
-        ShelfItem("smart${list.name}", stringResource(list.title), stringResource(R.string.smart_about), false, null, R.drawable.ic_smart) { onOpen(CollectionRef(CollectionType.SMART, list.name)) }
+        val inside = smartShelves?.get(list) ?: SmartShelf()
+        ShelfItem("smart${list.name}", stringResource(list.title), stringResource(R.string.smart_line, songs(inside.count)), false, null, R.drawable.ic_smart, list, inside.covers) { onOpen(CollectionRef(CollectionType.SMART, list.name)) }
     }
     val bar = @Composable {
         Row(Modifier.fillMaxWidth().padding(start = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -141,9 +145,9 @@ internal fun ShelfSection(
             Spacer(Modifier.weight(1f))
             if (type == CollectionType.ALBUM) TextButton(onTidy) { Text(stringResource(R.string.albums_tidy_short)) }
             if (type == CollectionType.PLAYLIST) {
-                TextButton(onTransfer) { Text(stringResource(R.string.transfer_short)) }
-                IconAction(R.drawable.ic_share_near, stringResource(R.string.share_title), onShare)
-                IconAction(R.drawable.ic_add, stringResource(R.string.new_playlist), { naming = true })
+                TextButton(onTransfer, contentPadding = PaddingValues(horizontal = 6.dp)) { Text(stringResource(R.string.transfer_short)) }
+                IconAction(R.drawable.ic_share_near, stringResource(R.string.share_title), onShare, Modifier.width(40.dp))
+                IconAction(R.drawable.ic_add, stringResource(R.string.new_playlist), { naming = true }, Modifier.width(40.dp))
             }
             IconAction(if (grid) R.drawable.ic_list else R.drawable.ic_grid, stringResource(if (grid) R.string.library_list else R.string.library_grid), { library.setGrid(!grid) }, iconSize = 21.dp)
         }
@@ -196,6 +200,7 @@ private fun songs(count: Int) = pluralStringResource(R.plurals.song_count, count
 private fun Art(item: ShelfItem, modifier: Modifier, large: Boolean) {
     val entry = item.entry
     when {
+        item.smart != null -> SmartArt(item.smart, item.covers, modifier, large)
         entry == null -> Box(
             modifier.clip(CoverShape).background(if (item.key == "liked") Brand else MaterialTheme.colorScheme.surfaceContainerHighest), Alignment.Center,
         ) { Icon(painterResource(checkNotNull(item.icon)), null, Modifier.fillMaxSize(0.42f), tint = if (item.key == "liked") BrandInk else Color.White) }

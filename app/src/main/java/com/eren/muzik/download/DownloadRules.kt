@@ -25,7 +25,7 @@ object DownloadRules {
         DownloadError.HIZ_SINIRI -> Next.WaitAll(HOUR_MS)
         DownloadError.BOT_KONTROLU -> if (mode == ResolveMode.FAST && !updated) Next.Try(ResolveMode.COMPAT) else Next.WaitAll(HOUR_MS)
         DownloadError.YAS, DownloadError.BOLGE, DownloadError.YOK, DownloadError.HENUZ_YOK, DownloadError.BOZUK,
-        DownloadError.ESLESMEDI,
+        DownloadError.ESLESMEDI, DownloadError.IZIN_YOK,
         -> Next.Fail
         DownloadError.YER_YOK, DownloadError.MOTOR_YOK -> Next.FailAndStop
         DownloadError.AG_YOK -> Next.WaitNetwork(minOf(30_000L shl networkFailures.coerceIn(0, 6), 30 * 60_000L))

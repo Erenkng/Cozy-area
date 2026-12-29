@@ -594,3 +594,17 @@ Kulaklıkla bak:
 
 - **Geçti (birim test):** robot sorusu yalnız o şarkıyı bekletir; art arda üç şarkıda gelirse ara 2, 4, 8, en çok 10 dakika; başarıda sıfırlanır; hız sınırı kuralı değişmedi.
 - **Denenemedi:** gerçek YouTube engeli. Ağın kendisi işaretliyse bu sürümde de şarkı açılmayabilir.
+
+## 0.52.0: Audius, Jamendo ve sarınca mix (29.12.2026)
+
+- **Geçti (birim test):** yalnız doğrulanmış ve açık şarkılar gelir; kapalıyken istek gitmez; biri bozulunca öteki gelir; yedek şarkı ad, sanatçı ve süre tutunca bulunur; kimlik hata iletisinde görünmez; izin yoksa indirme durur; YouTube vermeyince indirme öteki servisten olur.
+- **Geçti (gerçek oynatıcı servisi, bilgisayarda):** mix şarkı çalarken açılınca geçiş hazırlanır; şarkının sonuna, daha sonuna ve geriye sarınca yer yeniden bulunur; o yere gelince geçiş başlar.
+- **Geçti (ekran görüntüsü):** kaynaklar sayfası, Mix satırının halleri, akıllı liste kapakları dolu ve boşken, listede ve ızgarada; Yenilikler.
+- **Denenemedi:** Audius'un sesi (sunucuları bu ortamdan açılmıyor; arama ve izin bilgileri gerçek cevapla denendi), Jamendo (kimlik gerekiyor), telefonda geçişin sesi, gerçek YouTube engeli.
+
+Telefonda bak:
+
+1. Mix'i açık bir listede çal, son bir dakikaya sar, listeyi aç: "Sıradaki geçiş hazır" yazmalı, geçiş o dakikada olmalı.
+2. Hâlâ karışmıyorsa Mix satırında ne yazdığını söyle.
+3. Aramada altında "Audius" yazan bir şarkıya dokun.
+4. İstersen Ayarlar, Müzik kaynakları'ndan Jamendo'yu aç.

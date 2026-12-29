@@ -355,6 +355,13 @@
     <string name="list_mix">Mix</string>
     <string name="list_mix_on">Şarkılar birbirine karışıyor. Aralarına dokunup geçişi kur.</string>
     <string name="list_mix_off">Şarkıları DJ gibi birbirine bağla.</string>
+    <string name="mix_ready">Sıradaki geçiş hazır · %1$s</string>
+    <string name="mix_preparing">Sıradaki geçiş hazırlanıyor</string>
+    <string name="mix_fetching">Sıradaki geçiş için şarkılar iniyor</string>
+    <string name="mix_next_none">Bu iki şarkı karışmadan art arda çalacak</string>
+    <string name="mix_blocked_room">Oda taklidi açıkken karışmaz. Odayı kapatınca başlar.</string>
+    <string name="mix_blocked_battery">Pil tasarrufu açık olduğu için karışmıyor</string>
+    <string name="mix_blocked_data">Veri tasarrufu açık: yalnız inmiş şarkılar karışır</string>
     <plurals name="list_mix_waiting">
         <item quantity="one">%1$d şarkının hızı, inince ya da çalınca ölçülür</item>
         <item quantity="other">%1$d şarkının hızı, inince ya da çalınca ölçülür</item>
@@ -911,12 +918,19 @@
     <string name="pc_forget_yes">Kaldır</string>
     <string name="pc_permission">Bilgisayarın bu telefonu bulabilsin diye ev ağına erişim izni gerekiyor.</string>
     <string name="pc_permission_note">Müzik arkada çalarken bilgisayar bağlanmak isterse sana bildirimle sorabilsin.</string>
+    <string name="news_free">YouTube dursa da müzik sürer.</string>
+    <string name="news_free_text">Audius ve Jamendo eklendi: sanatçıların kendi yüklediği, ücretsiz müzik.</string>
+    <string-array name="news_free_points">
+        <item>Yedeği hazır|YouTube bir şarkıyı vermezse aynısı orada aranır. Bulunmazsa sırada telefonunda duran şarkıya geçilir.</item>
+        <item>Akıllı listelere kapak|İçlerindeki şarkıların kapaklarından oluşur, şarkılar değiştikçe değişir.</item>
+        <item>Mix artık kaçırmıyor|Şarkının sonuna sarsan da geçiş yapılır; sıradakinin hazır olup olmadığı listede yazar.</item>
+    </string-array>
     <string name="news_pc">Listelerin bilgisayarında da.</string>
     <string name="news_pc_text">Windows için Müzik’i kur, telefonunu bağla. Birinde ne eklersen ötekinde de olur.</string>
     <string-array name="news_pc_points">
-        <item>Bilgisayarda profilini seç, burada ışık inince Onayla</item>
-        <item>Bir yerde eklediğin şarkı, ötekinin listesine de gelir</item>
-        <item>Yalnız aynı Wi-Fi’de ve şifreli, internete çıkmaz</item>
+        <item>Bir kez onayla|Bilgisayarda profilini seç, burada ışık inince Onayla’ya bas.</item>
+        <item>Listeler aynı kalır|Bir yerde eklediğin şarkı ötekinin listesine de gelir.</item>
+        <item>Evden çıkmaz|Yalnız aynı Wi-Fi’de ve şifreli; internete gitmez.</item>
     </string-array>
     <string name="dj_stage">DJ sahnesini aç</string>
     <string name="covers_find">Cover’larını bul</string>
@@ -1225,7 +1239,7 @@
     <string name="part_update">Yeni sürüm ve otomatik kurulum</string>
     <string name="part_other">Ölçümler ve YouTube anahtarı</string>
     <string name="kind_smart">Akıllı liste</string>
-    <string name="smart_about">Akıllı liste · kendini günceller</string>
+    <string name="smart_line">Akıllı liste · %1$s</string>
     <string name="smart_top">En çok çaldıkların</string>
     <string name="smart_month">Son 30 günde eklenenler</string>
     <string name="smart_unheard">Hiç çalınmayanlar</string>
@@ -3220,6 +3234,23 @@
     <string name="listen">Dinle</string>
     <string name="queue_video">Sıraya ekle</string>
     <string name="open_youtube">YouTube’da aç</string>
+    <string name="open_audius">Audius’ta ara</string>
+    <string name="open_jamendo">Jamendo’da aç</string>
+    <string name="audius">Audius</string>
+    <string name="audius_note">Bağımsız sanatçılar. Yalnız doğrulanmış olanlar aramada çıkar; hesap gerekmez.</string>
+    <string name="jamendo">Jamendo</string>
+    <string name="jamendo_note">Serbest lisanslı müzik arşivi. Ücretsiz bir uygulama kimliği ister: siteye üye ol, bir uygulama aç, Client ID’yi buraya yapıştır.</string>
+    <string name="jamendo_on">Açık. Sonuçları aramada çıkar.</string>
+    <string name="jamendo_get">Kimlik al</string>
+    <string name="jamendo_client">Client ID</string>
+    <string name="jamendo_save">Dene ve aç</string>
+    <string name="jamendo_drop">Kapat ve kimliği sil</string>
+    <string name="jamendo_wrong">Jamendo bu kimliği kabul etmedi. Client secret değil, Client ID olmalı.</string>
+    <string name="jamendo_offline">Jamendo’ya ulaşılamadı, biraz sonra yeniden dene.</string>
+    <string name="free_title">Ücretsiz müzik</string>
+    <string name="free_intro">Sanatçıların kendi yüklediği şarkılar. Sesleri YouTube’dan gelmez. Aradığın sözcükler bu servislere de gider.</string>
+    <string name="sources_own">Kendi kaynağın</string>
+    <string name="error_izin_yok">Sanatçı indirmeye izin vermiyor, çevrimiçi dinleyebilirsin</string>
     <string name="open_whole_list">Listenin tamamı</string>
     <string name="youtube_list">YouTube listesi</string>
     <string name="list_choose">Seçip indir</string>
@@ -3260,8 +3291,8 @@
     <string name="download_quality">İndirme kalitesi</string>
     <string name="download_compatible">AAC (önerilen)</string>
     <string name="download_compatible_detail">Yaklaşık 128 kbps, her cihazda açılır, kapağı dosyanın içindedir</string>
-    <string name="sources_title">Kendi kaynakların</string>
-    <string name="sources_note">Kendi müzik sunucundan ya da klasöründen indir</string>
+    <string name="sources_title">Müzik kaynakları</string>
+    <string name="sources_note">Audius, Jamendo ya da kendi sunucun</string>
     <string name="sources_intro">Bir şarkıyı indirirken önce burada eklediklerine bakılır. Orada varsa oradan, yoksa her zamanki gibi iner. Yalnız indirme hakkın olan müzikler için kullan.</string>
     <string name="sources_kind_subsonic">Müzik sunucusu</string>
     <string name="sources_kind_folder">Web klasörü</string>

@@ -307,6 +307,7 @@ Metinler yt-dlp 2026.12.12 kaynağından alındı; işaretli olanlar tahmin, ilk
 | Ağ hatası (tahmin) | `AG_YOK` | Bağlantı gelince sürdür | İnternet yok, bağlanınca sürecek |
 | (25 / 90 sn içinde çözülmedi) | `ZAMAN_ASIMI` | `compat`, sonra güncelle | YouTube zamanında cevap vermedi |
 | (katalog şarkısının karşılığı bulunamadı) | `ESLESMEDI` | Deneme | YouTube'da güvenilir bir karşılığı yok |
+| (ücretsiz müzikte sanatçı indirmeye izin vermiyor) | `IZIN_YOK` | Deneme | Sanatçı indirmeye izin vermiyor, çevrimiçi dinlenir |
 | (inen dosyanın süresi tutmuyor) | `BOZUK` | Deneme | İnen dosya eksik çıktı |
 | (motor açılmadı ya da ilk güncelleme inmedi) | `MOTOR_YOK` | Kuyruğu durdur | İndirme motoru hazırlanamadı |
 | Diğer | `BILINMEYEN` | Bir kez `compat` | İndirilemedi. Günlüğü paylaş |
@@ -987,3 +988,17 @@ Eren "oda sesini her biri için daha gerçekçi yap" dedi. Hesap ölçümlerle k
 - **Çıkan ses de ölçüldü:** bütün zincirden geçen tık, gerçek kayıtlarla aynı betikle ölçüldü. Örneğin spor salonu 1 kHz: kayıt 1,67, çıkan ses 1,63 s; metro 250 Hz: 1,99 ve 1,86 s.
 - **Dayanağı zayıf olanlar:** kulüp, konser salonu, kubbe, tünel, stadyum malzemeden hesaplanır. Konser salonu, dolu Musikverein'in 2,0 saniyesine yakındır; kubbenin uzun bası Süleymaniye'de 100 Hz altında ölçülen 20 saniyeye kadar süren yankıyla uyumludur. Bu yerlerin bant bant ölçümlerine ulaşılamadı.
 
+
+## 0.52.0: Audius, Jamendo ve sarınca mix (29.12.2026)
+
+- `catalog/FreeMusic`: iki servis, hesapsız. Şarkı anahtarı `audius/ID` ve `jamendo/ID`; satırı öteki çevrimiçi şarkılar gibi saklanır ama videosu aranmaz (`FreeSource.of`).
+- Audius'a herkes yüklediği için başkasının şarkısını koyan çok. Yalnız doğrulanmış sanatçılar alınır; ücretli, gizli ve kaldırılmış şarkılar elenir.
+- Jamendo `client_id`'yi yalnız adresin içinde kabul eder. "Anahtar URL'ye girmez" kuralının bilinçli istisnası budur: gizli bir anahtar değil, uygulama kimliğidir. Yine de şifreli saklanır, günlüğe, hata iletisine ve yedeğe girmez. `client_secret` istenmez.
+- İndirme izni sanatçınındır; izin yoksa `IZIN_YOK` ile durur, başka yerden aranmaz.
+- YouTube vermezse `PlaybackSources` ve `DownloadEngine` aynı şarkıyı burada arar: ad ve sanatçı aynı, süre beş saniyeden yakın olmalı. Yanlış şarkı çalmaktansa hata verilir. İnternet yoksa denenmez.
+- Çevrimiçi hiçbir şey açılmayacaksa (bağlantı yok ya da YouTube ara istedi) `skipBroken` sıradaki telefonda duran şarkıya geçer.
+- Mix: `watchMix` hazır geçişi `offer` ile verir. Konum geçişin yerini geçtiyse `MixSides.late` kalan bölümde arar; yetişemezse dinlemeden sade geçer. Üç saniyeden az yer kaldıysa karışmaz.
+- Ses hattının biçimi şarkı başlarken kurulur. Mix şarkı çalarken açılırsa 48 kHz olmayan şarkı karışamazdı; `RateProcessor.missed` bunu bilir, hat bir kez yeniden kurulur.
+- Çevrimiçi şarkı karışmak için tam inmiş olmalı. İleri sarınca arada boşluk kalıyordu; `PlaybackSources.fetch` boşlukları doldurur, oynatıcıyla aynı yeri iki kez indirmez.
+- `mixStatus` sıradaki geçişin halini taşır; liste sayfasındaki Mix satırı onu yazar.
+- Akıllı listelerin kapağı saklanmaz: `CollectionViewModel.smart` her listenin sayısını ve ilk dört farklı kapağını verir, `SmartArt` çizer.

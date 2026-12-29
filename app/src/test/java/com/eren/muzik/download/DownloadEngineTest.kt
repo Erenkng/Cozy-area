@@ -114,6 +114,8 @@ class DownloadEngineTest {
         var archive: LosslessFile? = null
         var archiveBroken = false
         var own: SourceSong? = null
+        var free: (() -> SourceSong)? = null
+        var elsewhere: SourceSong? = null
         val files = mutableListOf<String>()
         val located = mutableMapOf<String, String>()
         var fast = 0 to null as String?
@@ -143,6 +145,7 @@ class DownloadEngineTest {
             },
             { own },
             { LosslessWanted("Şarkı", "Sanatçı", null, 200_000) },
+            { free?.invoke() }, { elsewhere },
             lanes, { 5_000 },
         )
         fun leftovers() = File(cache, "dl").listFiles().orEmpty().map { it.name }
@@ -187,6 +190,32 @@ class DownloadEngineTest {
         s.engine.drain()
         assertEquals(listOf("kaynak.mp3", "kaynak.mp3"), s.files)
         assertTrue(s.runner.modes.isEmpty())
+    }
+
+    @Test
+    fun `ucretsiz muzik servisten iner, izin yoksa durur, youtube'a sorulmaz`() = runTest {
+        val s = Setup(this, "d-audius/a")
+        s.free = { SourceSong("mp3", 0) { to, _ -> to.writeBytes(ByteArray(3)) } }
+        s.engine.drain()
+        assertEquals("DONE", s.store.row("d-audius/a").state)
+        val closed = Setup(this, "d-jamendo/1")
+        closed.engine.drain()
+        assertEquals("FAILED", closed.store.row("d-jamendo/1").state)
+        val away = Setup(this, "d-audius/b")
+        away.free = { throw IOException("kopuk") }
+        assertTrue(away.engine.drain() is DrainResult.Again)
+        assertTrue((s.runner.modes + closed.runner.modes + away.runner.modes).isEmpty())
+    }
+
+    @Test
+    fun `youtube vermeyince oteki servisten iner`() = runTest {
+        val s = Setup(this, "d-a")
+        s.elsewhere = SourceSong("mp3", 0) { to, _ -> to.writeBytes(ByteArray(3)) }
+        repeat(4) { s.runner.script += s.runner.fail(BLOCKED) }
+        s.engine.drain()
+        assertEquals("DONE", s.store.row("d-a").state)
+        assertEquals(listOf("kaynak.mp3"), s.files)
+        assertTrue("önce YouTube denenir", s.runner.modes.isNotEmpty())
     }
 
     @Test

@@ -22,6 +22,9 @@ enum class DownloadError(@param:StringRes val message: Int) {
     /** Katalog şarkısının YouTube'da güvenilir bir karşılığı yok. */
     ESLESMEDI(R.string.error_eslesmedi),
 
+    /** Ücretsiz müzikte sanatçı yalnız dinlemeye izin veriyor. */
+    IZIN_YOK(R.string.error_izin_yok),
+
     /** İnen dosyanın süresi tutmuyor ya da açılmıyor. */
     BOZUK(R.string.error_bozuk),
 

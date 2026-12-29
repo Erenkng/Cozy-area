@@ -34,6 +34,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.eren.muzik.R
+import com.eren.muzik.ui.player.formatTime
+import com.eren.muzik.mix.MixStage
+import com.eren.muzik.mix.MixStatus
 import com.eren.muzik.mix.MixChoice
 import com.eren.muzik.mix.MixHand
 import com.eren.muzik.mix.MixMatch
@@ -41,9 +44,9 @@ import com.eren.muzik.mix.MixSong
 import com.eren.muzik.mix.keyName
 import kotlin.math.roundToInt
 
-/** Çalma listesinin mix'i: aç kapa; açıkken uyumlu sıraya dizme ve plak. [waiting] daha ölçülmemiş şarkı sayısı. */
+/** Çalma listesinin mix'i: aç kapa; açıkken uyumlu sıraya dizme ve plak. [waiting] daha ölçülmemiş şarkı sayısı, [status] bu liste çalıyorsa sıradaki geçişin hali. */
 @Composable
-fun MixBar(on: Boolean, waiting: Int, onToggle: () -> Unit, onSort: () -> Unit, onDeck: () -> Unit) =
+fun MixBar(on: Boolean, waiting: Int, status: MixStatus?, onToggle: () -> Unit, onSort: () -> Unit, onDeck: () -> Unit) =
     Column(Modifier.padding(16.dp, 4.dp, 16.dp, 8.dp).fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Color.White.copy(alpha = 0.08f)).animateContentSize()) {
         Row(
             Modifier.fillMaxWidth().toggleable(on, role = Role.Switch) { onToggle() }.heightIn(min = 60.dp).padding(18.dp, 8.dp),
@@ -53,7 +56,7 @@ fun MixBar(on: Boolean, waiting: Int, onToggle: () -> Unit, onSort: () -> Unit, 
             Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.list_mix), style = MaterialTheme.typography.titleMedium)
                 Text(
-                    if (on && waiting > 0) pluralStringResource(R.plurals.list_mix_waiting, waiting, waiting) else stringResource(if (on) R.string.list_mix_on else R.string.list_mix_off),
+                    status?.takeIf { on }?.let { mixSaid(it) } ?: if (on && waiting > 0) pluralStringResource(R.plurals.list_mix_waiting, waiting, waiting) else stringResource(if (on) R.string.list_mix_on else R.string.list_mix_off),
                     color = Color.White.copy(alpha = 0.72f), style = MaterialTheme.typography.bodySmall,
                 )
             }
@@ -116,3 +119,16 @@ private val MixMatch.label: Int
         MixMatch.FAR -> R.string.match_far
         MixMatch.UNKNOWN -> R.string.match_unknown
     }
+
+/** Sıradaki geçişin hali, bir satırda; söylenecek bir şey yoksa null. */
+@Composable
+private fun mixSaid(status: MixStatus): String? = when (status.stage) {
+    MixStage.OFF -> null
+    MixStage.READY -> stringResource(R.string.mix_ready, formatTime(status.atMs))
+    MixStage.ROOM -> stringResource(R.string.mix_blocked_room)
+    MixStage.BATTERY -> stringResource(R.string.mix_blocked_battery)
+    MixStage.DATA -> stringResource(R.string.mix_blocked_data)
+    MixStage.FETCHING -> stringResource(R.string.mix_fetching)
+    MixStage.PREPARING -> stringResource(R.string.mix_preparing)
+    MixStage.NONE -> stringResource(R.string.mix_next_none)
+}

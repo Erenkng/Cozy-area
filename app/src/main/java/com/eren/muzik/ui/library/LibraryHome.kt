@@ -53,6 +53,7 @@ import com.eren.muzik.R
 import com.eren.muzik.data.CollectionType
 import com.eren.muzik.data.ShelfEntry
 import com.eren.muzik.data.SmartList
+import com.eren.muzik.data.SmartShelf
 import com.eren.muzik.player.PlayContext
 import com.eren.muzik.ui.SongActions
 import com.eren.muzik.ui.collection.CollectionRef
@@ -91,8 +92,7 @@ internal fun LibraryHome(
     val shelf by collections.shelf.collectAsStateWithLifecycle()
     val liked by collections.likedCount.collectAsStateWithLifecycle()
     fun smart(list: SmartList) = CollectionRef(CollectionType.SMART, list.name)
-    val saved by remember { collections.songs(smart(SmartList.DOWNLOADED)) }.collectAsStateWithLifecycle(null)
-    val fresh by remember { collections.songs(smart(SmartList.MONTH)) }.collectAsStateWithLifecycle(null)
+    val smarts by collections.smart.collectAsStateWithLifecycle()
     val lists = collections.lists.collectAsStateWithLifecycle().value.orEmpty()
     // Tek şarkılık albüm kalabalık eder; kendi süzgecinde görünür.
     val albums = remember(shelf) { shelf.orEmpty().filter { it.type == CollectionType.ALBUM && it.count > 1 }.take(12) }
@@ -102,11 +102,11 @@ internal fun LibraryHome(
             Column(Modifier.padding(16.dp, 10.dp, 16.dp, 4.dp), Arrangement.spacedBy(10.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     FixedBox(R.drawable.ic_heart_filled, R.string.liked_songs, liked, Brand, BrandInk, Modifier.weight(1f)) { onOpen(CollectionRef(CollectionType.LIKED)) }
-                    FixedBox(R.drawable.ic_download, R.string.tab_downloads, saved?.size, Color(0xFF2E7D5B), Color.White, Modifier.weight(1f)) { onOpen(smart(SmartList.DOWNLOADED)) }
+                    FixedBox(R.drawable.ic_download, R.string.tab_downloads, smarts?.get(SmartList.DOWNLOADED)?.count, Color(0xFF2E7D5B), Color.White, Modifier.weight(1f)) { onOpen(smart(SmartList.DOWNLOADED)) }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     FixedBox(R.drawable.ic_note, R.string.library_all, songCount, Color(0xFF3E5BB5), Color.White, Modifier.weight(1f), onSongs)
-                    FixedBox(R.drawable.ic_add, R.string.smart_month_short, fresh?.size, Color(0xFFB5593E), Color.White, Modifier.weight(1f)) { onOpen(smart(SmartList.MONTH)) }
+                    FixedBox(R.drawable.ic_add, R.string.smart_month_short, smarts?.get(SmartList.MONTH)?.count, Color(0xFFB5593E), Color.White, Modifier.weight(1f)) { onOpen(smart(SmartList.MONTH)) }
                 }
             }
         }
@@ -128,14 +128,15 @@ internal fun LibraryHome(
         }
         item("smart title") { Heading(R.string.library_smart) }
         item("smart") {
-            LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 items(listOf(SmartList.TOP, SmartList.UNHEARD, SmartList.FORGOTTEN, SmartList.LOSSLESS), key = { it.name }) { list ->
                     val source = remember { MutableInteractionSource() }
-                    Text(
-                        stringResource(list.title),
-                        Modifier.width(150.dp).pressScale(source).snowyCard(list.name, 18.dp, 6.dp).clip(RoundedCornerShape(18.dp)).background(Color.White.copy(alpha = 0.09f)).clickable(source, null, role = Role.Button) { onOpen(smart(list)) }.heightIn(min = 72.dp).padding(14.dp),
-                        style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                    )
+                    val inside = smarts?.get(list) ?: SmartShelf()
+                    Column(Modifier.width(132.dp).pressScale(source).clickable(source, null, role = Role.Button) { onOpen(smart(list)) }) {
+                        SmartArt(list, inside.covers, Modifier.size(132.dp).snowyCard(list.name, 10.dp, 6.dp), large = true)
+                        Text(stringResource(list.title), Modifier.padding(top = 8.dp), style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text(pluralStringResource(R.plurals.song_count, inside.count, inside.count), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, maxLines = 1)
+                    }
                 }
             }
         }
