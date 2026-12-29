@@ -21,7 +21,7 @@
         <item quantity="one">%1$s çalınamadı. YouTube ara istiyor, %2$d dakika sonra yeniden dene. İndirdiklerin çalar.</item>
         <item quantity="other">%1$s çalınamadı. YouTube ara istiyor, %2$d dakika sonra yeniden dene. İndirdiklerin çalar.</item>
     </plurals>
-    <string name="problem_online_busy">%1$s çalınamadı: YouTube bir süre beklememizi istiyor</string>
+    <string name="problem_online_busy">%1$s çalınamadı: YouTube bu şarkıyı şu an vermiyor, birazdan yeniden dene</string>
     <string name="problem_online_gone">%1$s çalınamadı: video kaldırılmış ya da kısıtlı</string>
     <string name="problem_online_engine">%1$s çalınamadı: YouTube motoru hazırlanamadı. İnterneti kontrol edip yeniden dene</string>
     <string name="problem_online_no_match">%1$s çalınamadı: YouTube’da güvenilir bir karşılığı bulunamadı</string>
@@ -356,8 +356,8 @@
     <string name="list_mix_on">Şarkılar birbirine karışıyor. Aralarına dokunup geçişi kur.</string>
     <string name="list_mix_off">Şarkıları DJ gibi birbirine bağla.</string>
     <plurals name="list_mix_waiting">
-        <item quantity="one">%1$d şarkının hızı ölçülüyor</item>
-        <item quantity="other">%1$d şarkının hızı ölçülüyor</item>
+        <item quantity="one">%1$d şarkının hızı, inince ya da çalınca ölçülür</item>
+        <item quantity="other">%1$d şarkının hızı, inince ya da çalınca ölçülür</item>
     </plurals>
     <string name="mix_sort">Uyumlu sırala</string>
     <string name="mix_sorted">Liste birbirine uyan sıraya dizildi.</string>

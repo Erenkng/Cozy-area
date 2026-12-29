@@ -1,5 +1,7 @@
 Android 16 ya da yenisi, 64 bit ARM telefon ve tablet için.
 
+- **YouTube bir şarkıyı vermeyince ötekiler kilitlenmiyor (0.51.1):** yalnız o şarkı bekler, dokunduğun başka şarkı hemen denenir.
+- **Mix’te doğru yazı (0.51.1):** inmemiş şarkıların hızı “ölçülüyor” diye beklemiyor; inince ya da çalınca ölçüldüğü yazıyor.
 - **Odalar gerçeğe yaklaştı (0.51.0):** hepsi baştan hesaplandı. Araba, banyo, oturma odası, merdiven ve metronun yankısı böyle yerlerde kaydedilenle aynı sürede söner; ses ölçülmüş bir kulakla dinlenir, kafanın içinden değil çevrenden gelir. Hoparlörler gerçekte durdukları yerde: arabada kapılarda, kulüpte dört köşede, stadyumda gecikme kuleleriyle.
 - **Altı yeni yer (0.51.0):** Metro, Yüzme havuzu, Kayıt stüdyosu, Sinema, Spor salonu, Amfitiyatro.
 - **Odada yürü (0.51.0):** plana dokun, oraya yürürsün; ayak izlerin kalır, ses de yol boyunca seninle değişir. Yine istersen sürükleyebilirsin. Oda değişince eski plan erir, yenisi gelir.
