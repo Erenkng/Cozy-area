@@ -83,7 +83,7 @@ internal object Scout {
     private const val WANDER = 0.024
 
     /** Yeri seçer, davulları ses üstünde oturtur. */
-    fun plan(a: Heard, b: Heard, soundA: Pcm, soundB: Pcm, turn: Int, hands: Hands = Hands()): MixPlan? = chosen(a, b, soundA, soundB, turn, hands)?.let { it.copy(ride = Ride.of(it, a, b)) }
+    fun plan(a: Heard, b: Heard, soundA: Pcm, soundB: Pcm, turn: Int, hands: Hands = Hands()): MixPlan? = chosen(a, b, soundA, soundB, turn, hands)?.let { if (hands.pro && !hands.mixing.ride) it else it.copy(ride = Ride.of(it, a, b)) }
 
     private fun chosen(a: Heard, b: Heard, soundA: Pcm, soundB: Pcm, turn: Int, hands: Hands): MixPlan? {
         if (hands.mash) mash(a, b)?.let { plan -> if (Align.drift(plan, soundA, soundB) <= WANDER) return Align.of(plan, soundA, soundB) }
@@ -94,10 +94,11 @@ internal object Scout {
 
     internal fun plan(a: Heard, b: Heard, turn: Int, together: Boolean, hands: Hands = Hands()): MixPlan? {
         if (a.shape.end - a.shape.start < 40 || b.shape.end - b.shape.start < 40) return null
-        val blend = if (together) blend(a, b, turn, hands) else null
-        val cut = if (hands.lifts || blend == null || blend.cost >= TOO_MUCH) cut(a, b, turn, hands) else null
+        val blend = if (together && hands.blends) blend(a, b, turn, hands) else null
+        val quick = hands.pro && hands.mixing.length == DjMixing.Length.SHORT
+        val cut = if (hands.cuts && (hands.lifts || quick || blend == null || blend.cost >= TOO_MUCH)) cut(a, b, turn, hands) else null
         // Enerji yükselecekse patlatarak girmek, üst üste binmenin yerini alabilir.
-        if (blend != null && blend.cost < TOO_MUCH && (cut == null || !hands.lifts || cut.cost > blend.cost)) return blend.plan
+        if (blend != null && blend.cost < TOO_MUCH && (cut == null || !hands.lifts && !quick || cut.cost > blend.cost)) return blend.plan
         val others = listOfNotNull(cut, fade(a, b), blend)
         return others.minByOrNull { it.cost }?.plan
     }
@@ -130,11 +131,18 @@ internal object Scout {
         val barB = 4 * period
         val mean = (tail.period + period) / 2
         var best: Choice? = null
+        val taste = if (hands.pro) hands.mixing.length else DjMixing.Length.AUTO
         for (count in listOf(64, 32, 16, 8)) {
             val length = count * mean
-            if (length < 3.5 || length > (if (count == 64) LONGEST else 19.0) || !sure && count > 16) continue
+            if (length < 3.5 || length > (if (count == 64) LONGEST else if (taste == DjMixing.Length.LONG) 26.0 else 19.0) || !sure && count > 16) continue
             // On altı ölçülük geçiş enerjiyi değiştirmez: yükselişte yapılmaz.
-            if (count == 64 && (hands.lifts || !harmony)) continue
+            if (count == 64 && (hands.lifts && taste != DjMixing.Length.LONG || !harmony)) continue
+            if (taste == DjMixing.Length.SHORT && count > 16) continue
+            val sized = when (taste) {
+                DjMixing.Length.AUTO -> when (count) { 64 -> if (hands.pro) -0.04 else 0.04; 32 -> 0.0; 16 -> 0.10; else -> 0.32 }
+                DjMixing.Length.SHORT -> if (count == 8) 0.0 else 0.10
+                DjMixing.Length.LONG -> when (count) { 64 -> -0.20; 32 -> 0.0; 16 -> 0.30; else -> 0.60 }
+            }
             var from = tail.first + ceil((maxOf(a.from + 0.2, a.shape.start + 20) - tail.first) / barA) * barA
             while (from + count * tail.period <= minOf(a.shape.end, a.to) + 0.05) {
                 val middle = from + count / 2 * tail.period
@@ -143,7 +151,7 @@ internal object Scout {
                 val singsA = DoubleArray(PARTS) { a.voice(from + (end - from) * it / PARTS, from + (end - from) * (it + 1) / PARTS) }
                 val looped = if (count >= 16) a.voice(middle - barA, middle) else 1.0
                 val quiet = (a.loud - 9 - a.level(from, middle)).coerceAtLeast(0.0)
-                val baseA = 0.05 * quiet - 0.17 * turnsA(middle) - 0.05 * turnsA(from) - 0.16 * phraseA(middle) + strained + when (count) { 64 -> if (hands.pro) -0.04 else 0.04; 32 -> 0.0; 16 -> 0.10; else -> 0.32 }
+                val baseA = 0.05 * quiet - 0.17 * turnsA(middle) - 0.05 * turnsA(from) - 0.16 * phraseA(middle) + strained + sized
                 var cue = head.first + ceil((maxOf(b.from, b.shape.start - 0.05, 0.0) - head.first) / barB) * barB
                 while (cue + count * period <= minOf(b.to - 1, b.shape.end - 20, b.shape.bodyStart + DEEPEST)) {
                     val swapB = cue + count / 2 * period
@@ -155,7 +163,7 @@ internal object Scout {
                     val baseB = hollow - 0.17 * turnsB(swapB) - 0.05 * turnsB(join) - 0.16 * phraseB(swapB) + lost(a, middle, b, cue) + 0.25 * (singsB[0] + singsB[1]) / 2
                     for (variant in 0..2) {
                         val loop = variant == 2
-                        if (loop && (count < 16 || !sure || looped > 0.35)) continue
+                        if (loop && (count < 16 || !sure || looped > 0.35 || hands.pro && MixStyle.LOOP in hands.mixing.off)) continue
                         val clash = variant == 1
                         if (!harmony && !clash) continue
                         // Ezgilerin duyulma payı; [Blend]'deki eğrilerin kabası.
@@ -294,7 +302,7 @@ internal object Scout {
             sings || turn % 2 == 0 -> MixStyle.ECHO
             else -> MixStyle.REVERB
         }
-        return Choice(MixPlan(cut - barA, cue, 0, tail.period, 0.0, fade = 2 * barA, style = style), 0.45 - (if (hands.lifts && wild) 0.30 else 0.0) + costA + costB)
+        return Choice(MixPlan(cut - barA, cue, 0, tail.period, 0.0, fade = 2 * barA, style = style), 0.45 - (if (hands.lifts && wild) 0.30 else 0.0) - (if (hands.pro && hands.mixing.length == DjMixing.Length.SHORT) 0.25 else 0.0) + costA + costB)
     }
 
     /** Kesimin biçimleri: yükselişte önce tırmanan, inişte önce sönen; söz varken sözü yutan. */

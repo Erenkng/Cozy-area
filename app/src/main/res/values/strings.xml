@@ -960,6 +960,13 @@
         <item>Kendini yinelemez|Geçişi enerjiye göre seçer, aynı numarayı üst üste yapmaz. “Sonraki” deyince şarkı yankıyla söner.</item>
         <item>Sana kalmış|DJ ayarlarında “Usta gibi çalsın”. Kapatırsan şarkılar sonuna dek çalar.</item>
     </string-array>
+    <string name="news_rules">Geçişin kuralı sende.</string>
+    <string name="news_rules_text">DJ şarkıdan nakaratta mı çıksın, sonunda mı? Sıradakine nereden girsin, ne kadar sürsün? Artık sen seçiyorsun.</string>
+    <string-array name="news_rules_points">
+        <item>Beş hazır biçim|Usta, Nakarattan nakarata, Kulüp, Hızlı, Sakin. DJ ayarlarında, Geçişler’de.</item>
+        <item>Efektleri ayıkla|On iki efektten istemediğini kapat, DJ bir daha yapmasın.</item>
+        <item>Beklemeden duy|DJ sayfasında “Sıradaki geçiş”in yanındaki düğme, geçişin az öncesine atlar.</item>
+    </string-array>
     <string name="news_find">Yarım hatırla, tam bulsun.</string>
     <string name="news_find_text">Arama baştan yapıldı: yanlış yazsan da, adını değil sözünü bilsen de şarkı en üstte.</string>
     <string-array name="news_find_queries">
@@ -1616,7 +1623,50 @@
     <string name="set_hooks_note">Her şarkının yalnız en akılda kalan yeri, karışarak arka arkaya. İlk kullanımda şarkılar dinlenip nakaratları bulunur.</string>
     <string name="set_minutes_songs">%1$d dakika, yaklaşık %2$d şarkı</string>
     <string name="dj_pro">Usta gibi çalsın</string>
-    <string name="dj_pro_note">Şarkıyı son nakaratının ardından bırakır, geçişi enerjiye göre seçer, geçince yankıyla sönümler. Kapalıyken şarkılar sonuna dek çalar.</string>
+    <string name="dj_pro_on">Aşağıdaki ayarlara göre geçer.</string>
+    <string name="dj_pro_off">Kapalı. Şarkılar sonuna dek çalar, geçişi uygulama seçer.</string>
+    <string name="mixing_title">Geçişler</string>
+    <string name="mixing_item">%1$s. Nereden çıkıp nereye gireceğini ve efektleri seç.</string>
+    <string name="mixing_now">Çalan şarkı</string>
+    <string name="mixing_next">Sıradaki</string>
+    <string name="plot_hear">Geçişe atla</string>
+    <string name="mixing_leave">Şarkıdan ne zaman çıksın</string>
+    <string name="leave_chorus">Nakaratta</string>
+    <string name="leave_chorus_note">Nakarat biter bitmez sıradakine geçer. Nakaratı bulunamayan şarkı sonuna dek çalar.</string>
+    <string name="leave_last">Son nakarat</string>
+    <string name="leave_last_note">Son nakaratı bekler, kapanış bölümünü atlar.</string>
+    <string name="leave_end">Sonunda</string>
+    <string name="leave_end_note">Şarkılar sonuna dek çalar.</string>
+    <string name="mixing_enter">Sıradakine nereden girsin</string>
+    <string name="enter_start">Başından</string>
+    <string name="enter_start_note">Sıradaki şarkı girişiyle başlar.</string>
+    <string name="enter_chorus">Nakaratından</string>
+    <string name="enter_chorus_note">Nakaratın birkaç saniye öncesinden girer.</string>
+    <string name="mixing_length">Geçiş ne kadar sürsün</string>
+    <string name="length_auto">Otomatik</string>
+    <string name="length_auto_note">İki şarkıya bakıp karar verir.</string>
+    <string name="length_short">Kısa</string>
+    <string name="length_short_note">Hızlı kesmeler ve en çok dört ölçülük geçişler.</string>
+    <string name="length_long">Uzun</string>
+    <string name="length_long_note">Şarkılar uydukça on altı ölçüye kadar birlikte çalar.</string>
+    <string name="mixing_effects">Efektler</string>
+    <string name="mixing_effects_note">İstemediğine dokun, DJ bir daha yapmasın.</string>
+    <string name="mixing_effects_none">Hepsi kapalı: biri kısılırken öteki açılır, efekt olmaz.</string>
+    <string name="mixing_ride">Söze yer aç</string>
+    <string name="mixing_ride_note">İki şarkıda da biri söylüyorsa birinin sesi geri çekilir.</string>
+    <string name="mixing_echo">Geçince yankı</string>
+    <string name="mixing_echo_note">“Sonraki” deyince şarkı bir anda kesilmez, yankıyla söner.</string>
+    <string name="preset_master">Usta</string>
+    <string name="preset_master_note">Son nakarattan sonra, her şarkıya göre</string>
+    <string name="preset_chorus">Nakarattan nakarata</string>
+    <string name="preset_chorus_note">Yalnız en bilinen yerler, ara yok</string>
+    <string name="preset_club">Kulüp</string>
+    <string name="preset_club_note">Uzun, kesintisiz karışımlar</string>
+    <string name="preset_fast">Hızlı</string>
+    <string name="preset_fast_note">İlk nakarattan sonra kısa kesmeler</string>
+    <string name="preset_calm">Sakin</string>
+    <string name="preset_calm_note">Şarkılar tamam, geçişler yumuşak</string>
+    <string name="preset_own">Kendi ayarın</string>
     <string name="plot_title">Sıradaki geçiş</string>
     <string name="plot_bars">%1$d ölçü</string>
     <string name="plot_bpm">%1$d vuruş</string>

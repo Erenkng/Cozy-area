@@ -1,5 +1,7 @@
 Android 16 ya da yenisi, 64 bit ARM telefon ve tablet için.
 
+- **DJ’in geçişleri senin elinde (0.62.0):** şarkıdan nakaratta, son nakarattan sonra ya da sonunda çıkar; sıradakine başından ya da nakaratından girer; geçiş kısa ya da uzun olur. Beş hazır biçim var, efektler tek tek kapanır. DJ ayarları, Geçişler.
+- **Geçişe atla (0.62.0):** DJ sayfasında “Sıradaki geçiş”in yanındaki düğme geçişin sekiz saniye öncesine sarar, beklemeden dinlersin.
 - **Arama baştan yapıldı (0.61.0):** telefonundaki şarkılar yanlış yazsan da, bitişik yazsan da bulunur ve en iyi tutan üstte durur. Aynı adda çok şarkı varsa sevdiğin sanatçınınki öne geçer.
 - **Sözünden bulur (0.61.0):** aklında kalan üç dört sözcüğü yaz, tam hatırlamasan da olur. Önce kayıtlı sözlere, sonra internete bakar ve geçtiği satırı gösterir.
 - **Yeni arama sayfası (0.61.0):** büyük en iyi sonuç kartı, bölüm düğmeleri (Telefonumda, Şarkılar, Sanatçılar, Albümler, Listeler, Sözler), kendi listelerin ve albümlerin, son açtıkların kapaklarıyla.

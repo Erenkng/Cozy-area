@@ -728,3 +728,15 @@ Telefonda bak:
 
 1. Bildiğin bir şarkının sözünden dört beş sözcük yaz, adını yazma. "Sözünden bulundu" kartı gelmeli.
 2. Kitaplığındaki bir şarkıyı bir harf yanlış yaz.
+
+## 0.62.0: DJ'in geçiş ayarları (29.12.2026)
+
+- **Geçti (birim test):** çıkış ve giriş yerleri, süre hesabı, kapatılan efektin yapılmaması, uzunluğun geçişe yansıması, ayarın saklanması ve bozuk kaydın okunması.
+- **Geçti (gerçek oynatıcı servisi):** ayar değişince hazır geçişin yeri değişti; nakaratta çıkıp sıradakine nakaratından girdi.
+- **Geçti (ekran görüntüsü):** ayar sayfası, DJ sayfasındaki satır, Yenilikler.
+- **Denenemedi:** kulakla dinleme.
+
+Telefonda bak:
+
+1. DJ ayarları, Geçişler, "Nakarattan nakarata". DJ sayfasında "Geçişe atla"ya bas.
+2. Bir efekti kapat; birkaç geçiş dinle.

@@ -1097,3 +1097,11 @@ Eren "oda sesini her biri için daha gerçekçi yap" dedi. Hesap ölçümlerle k
 - **`SearchTaste`**: sevilen sanatçıya en çok 22, bilinen şarkıya 8 puan; yalnız adı tutan sonuca eklenir. Hesap ve veri telefonda kalır.
 - **`SearchPlan.best`**: üstteki kart. Sıra: adı yazılan sanatçı, adı tam tutan telefondaki şarkı, internetteki, sözünden bulunan.
 - **`RecentFind`**: son açılanlar, `recent_searches` ayarında satır satır; eski yazılı aramalar okunur. Yedeğe girmez.
+
+## 0.62.0: DJ'in geçiş ayarları (29.12.2026)
+
+- **`mix/DjMixing`**: çıkış (nakarat, son nakarat, son), giriş (baş, nakarat), uzunluk, kapatılan efektler, söze yer açma, yankı. `dj_mixing` ayarında tek satır; yedeğe girer. Yalnız DJ çalarken ve `dj_pro` açıkken geçer; listelerin mix'i etkilenmez.
+- **Nakaratından girme**: `SongShape.entering`, `onlyHook` gibi başlangıcı `Hook.from` yapar ama şarkının sonu aynı kalır. Nakaratı ölçülmemiş ya da başta olan şarkı başından girer.
+- **Nakaratta çıkma**: `Hook.to`. Girildikten sonra en az 40 saniye çalmayacaksa ya da sona 20 saniyeden az kaldıysa son nakarat kuralına düşer.
+- **Kapatılan efekt**: `Hands.pick` önce uygunlardan açık olanı, yoksa aynı türden açık olanı seçer. Üst üste binenlerin ya da kesenlerin hepsi kapalıysa o tür geçiş hiç aranmaz; hepsi kapalıysa sade geçiş yapılır.
+- Ayar değişince hazırlanan geçiş de yenilenir (`Wanted.mixing`). `SongShape.played` set süresine duyulacak kısmı verir.

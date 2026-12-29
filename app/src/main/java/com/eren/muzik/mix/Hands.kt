@@ -5,16 +5,30 @@ package com.eren.muzik.mix
  * geçişlerin biçimi, en yenisi sonda: usta aynı numarayı üst üste yapmaz. [pro] yalnız DJ çalarken; listelerin geçişi ikiliye
  * bağlı kalır ki saklanan liste hep aynı duyulsun.
  */
-data class Hands(val pro: Boolean = false, val flow: Double = 0.0, val recent: List<MixStyle> = emptyList(), val mash: Boolean = false) {
+data class Hands(val pro: Boolean = false, val flow: Double = 0.0, val recent: List<MixStyle> = emptyList(), val mash: Boolean = false, /** Kullanıcının seçtikleri. */ val mixing: DjMixing = DjMixing()) {
     val lifts get() = pro && flow > LIFT
     val calms get() = pro && flow < -LIFT
 
-    /** [wanted] içinden son iki geçişte duyulmamış ilk biçim; hepsi duyulduysa en eskisi. */
-    fun pick(wanted: List<MixStyle>): MixStyle = wanted.firstOrNull { it !in recent.takeLast(2) } ?: wanted.minBy { recent.lastIndexOf(it) }
+    /** İki şarkıyı üst üste bindirebilir mi, birini kesebilir mi? Kullanıcı bütün o tür efektleri kapattıysa hayır. */
+    val blends get() = !pro || OVER.any { it !in mixing.off }
+    val cuts get() = !pro || CUTS.any { it !in mixing.off }
+
+    /**
+     * [some] içinden son iki geçişte duyulmamış ilk biçim; hepsi duyulduysa en eskisi. Kapatılan efekt yapılmaz: uygun
+     * olanların hepsi kapalıysa aynı türden açık olan yapılır.
+     */
+    fun pick(some: List<MixStyle>): MixStyle {
+        val wanted = some.filter { it !in mixing.off }.ifEmpty { (if (some.first() in OVER) OVER else CUTS).filter { it !in mixing.off } }.ifEmpty { some }
+        return choose(wanted)
+    }
+
+    private fun choose(wanted: List<MixStyle>): MixStyle = wanted.firstOrNull { it !in recent.takeLast(2) } ?: wanted.minBy { recent.lastIndexOf(it) }
 
     companion object {
         /** Bundan az değişen enerji aynı sayılır; [com.eren.muzik.dj.DjFeel.energy] ölçüsünde. */
         const val LIFT = 0.45
+        private val OVER = listOf(MixStyle.BLEND, MixStyle.WASH, MixStyle.SINK, MixStyle.JET)
+        private val CUTS = DjMixing.EFFECTS.filter { it.cuts }
     }
 }
 
