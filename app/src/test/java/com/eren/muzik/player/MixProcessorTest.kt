@@ -218,6 +218,29 @@ class MixProcessorTest {
     }
 
     @Test
+    fun `gecilen sarki yankiyla soner, sarinca ve kapaliyken iz kalmaz`() {
+        fun run(spills: Boolean, next: String): List<Short> {
+            val deck = deck(null)
+            deck.processor.spills = spills
+            deck.play("1", a, 0, 48_000 * 10)
+            deck.processor.seek()
+            deck.processor.flush(AudioProcessor.StreamMetadata.DEFAULT)
+            deck.out.clear()
+            deck.play(next, b, 0, 48_000 * 5)
+            return deck.out.toList()
+        }
+        val plain = b.samples.take(48_000 * 5 * 2)
+        val out = run(true, "2")
+        assertEquals("ses uzamaz", plain.size, out.size)
+        fun extra(from: Int, to: Int) = (from * 2 until to * 2).maxOf { abs(out[it] - plain[it]) }
+        assertTrue("başta duyulur ${extra(0, 18_000)}", extra(0, 18_000) > 300)
+        assertTrue("gittikçe azalır", extra(36_000, 54_000) < extra(0, 18_000) * 0.6)
+        assertEquals("iki saniyede biter", 0, extra(18_000 * 5, 48_000 * 5))
+        assertEquals("aynı şarkıda sarmak", plain, run(true, "1"))
+        assertEquals("kapalıyken", plain, run(false, "2"))
+    }
+
+    @Test
     fun `nerede karisir`() {
         fun state(type: String, shuffle: Boolean = false, repeat: RepeatMode = RepeatMode.OFF, at: Int = 0) = QueueState(
             listOf(QueueItem(1, 10, 1.0, Origin.CONTEXT), QueueItem(2, 20, 2.0, Origin.CONTEXT)), at, shuffle, repeat, PlayContext(type),

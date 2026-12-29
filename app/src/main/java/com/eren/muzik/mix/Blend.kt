@@ -40,6 +40,8 @@ internal object Blend {
         val bassHitsA = Split(150.0)
         val bassTuneB = Split(150.0)
         val bassHitsB = Split(150.0)
+        val sideA = Split(180.0)
+        val sideB = Split(180.0)
         val thin = Split(30.0)
         val open = Split(1_500.0)
         val hush = Split(260.0)
@@ -76,10 +78,21 @@ internal object Blend {
             val jet = if (swirl == null) 0.0 else ramp(swap * 0.3, swap)
             val lowA = cos(low)
             val lowB = sin(low)
+            // Söyleyen ses ortadadır; geri çekilecek şarkının yalnız ortası, basın üstünde kısılır. Davul ve yanlar kalır.
+            val time = n / rate
+            val backA = plan.ride?.going(time) ?: 0.0
+            val backB = if (n >= length) 0.0 else plan.ride?.coming(time) ?: 0.0
+            fun middle(deck: Layers, split: Split, back: Double): Double {
+                if (plan.ride == null) return 0.0
+                val x = (deck.tune.left[n] + deck.tune.right[n]) / 2.0
+                return (x - split.low(0, x)) * back
+            }
+            val goneA = middle(deckA, sideA, backA)
+            val goneB = middle(deckB, sideB, backB)
             for (c in 0..1) {
-                val ta = deckA.tune.channel(c)[n].toDouble()
+                val ta = deckA.tune.channel(c)[n].toDouble() - goneA
                 val ha = deckA.hits.channel(c)[n].toDouble()
-                val tb = deckB.tune.channel(c)[n].toDouble()
+                val tb = deckB.tune.channel(c)[n].toDouble() - goneB
                 val hb = deckB.hits.channel(c)[n].toDouble()
                 // Her katın bası ayrılır; pes davul ile bas gitar birlikte gider gelir, üstleri kendi eğrisinde.
                 val lowTuneA = bassTuneA.low(c, ta)

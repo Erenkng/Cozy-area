@@ -7,7 +7,7 @@ import kotlin.math.sqrt
  * Şarkının akılda kalan yeri, saniye. [chorus] nakaratın başı; [from]-[to] nakarat setinde çalınan bölüm: nakarata getiren
  * birkaç saniye ve nakaratın kendisi. [head] bölümün başındaki, [tail] sonundaki vuruşlar.
  */
-data class Hook(val chorus: Double, val from: Double, val to: Double, val head: BeatGrid? = null, val tail: BeatGrid? = null)
+data class Hook(val chorus: Double, val from: Double, val to: Double, val head: BeatGrid? = null, val tail: BeatGrid? = null, /** Nakaratın şarkıdaki son yinelenişinin bittiği yer; yinelenmiyorsa null. */ val last: Double? = null)
 
 /**
  * Nakaratı bulur. Pop şarkısında en çok yinelenen bölüm çoğu kez nakarattır: sesler (on iki nota) zaman içinde kendisiyle
@@ -18,13 +18,20 @@ internal object HookFinder {
     /** Saniyede iki kare. */
     private const val RATE = 2
     private const val WINDOW = 20 * RATE
+    private const val STEP = 2 * RATE
+
+    /** Bundan az benzeyen iki yer aynı nakarat sayılmaz. */
+    private const val SAME = 0.30
 
     /** Bölümün boyu ve nakarattan ne kadar önce başladığı, saniye. */
     const val LENGTH = 56.0
     const val LEAD = 8.0
 
     /** [notes] saniyede on kez on iki ezgi ve on iki bas sesi; [power] saniyede yüz kez güç. [from] ve [to] şarkının dolu bölümü. */
-    fun chorus(notes: FloatArray, power: FloatArray, from: Double, to: Double): Double? {
+    fun chorus(notes: FloatArray, power: FloatArray, from: Double, to: Double): Double? = find(notes, power, from, to)?.first
+
+    /** Nakaratın başı ve son yinelenişinin sonu (yinelenmiyorsa null). */
+    fun find(notes: FloatArray, power: FloatArray, from: Double, to: Double): Pair<Double, Double?>? {
         val first = (from * RATE).toInt()
         val count = (to * RATE).toInt() - first
         if (count < 3 * WINDOW || count > 15 * 60 * RATE) return null
@@ -82,7 +89,24 @@ internal object HookFinder {
         val (at, _) = scored.maxBy { it.second }
         // Yinelenen bölümün içinde nakaratın kapısı: çevrede sesin en çok yükseldiği an.
         val door = (at - 4 * RATE..at + 4 * RATE).filter { it in 0..starts }.maxBy { t -> scored[t].second + 0.05 * (level(t, t + 4 * RATE) - level(t - 4 * RATE, t)).coerceIn(-3.0, 8.0) }
-        return (first + door) / RATE.toDouble()
+        // Aynı ezgi en son nerede? Orada nakarat bitene dek yürünür: profesyonel DJ şarkıyı çoğu kez bundan sonra bırakır.
+        fun alike(u: Int): Double { var sum = 0.0; for (i in 0 until WINDOW) sum += dot(rows[at + i], rows[u + i]); return sum / WINDOW }
+        val near = (0..starts).filter { kotlin.math.abs(it - at) >= WINDOW }.map { it to alike(it) }
+        val most = near.maxOfOrNull { it.second } ?: 0.0
+        var end: Double? = null
+        if (most > SAME) {
+            val again = maxOf(at, near.filter { it.second > 0.72 * most }.maxOf { it.first })
+            var stop = again + WINDOW
+            // Yirmi saniyeden uzun nakarat: iki yineleniş birlikte sürdükçe sürüyordur.
+            val other = if (again == at) near.maxBy { it.second }.first else at
+            while (stop + STEP <= count && other + stop - again + STEP <= count && stop - again < 2 * WINDOW) {
+                val on = (0 until STEP).sumOf { dot(rows[stop + it], rows[other + stop - again + it]) } / STEP
+                if (on < 0.6 * most) break
+                stop += STEP
+            }
+            end = (first + stop) / RATE.toDouble()
+        }
+        return (first + door) / RATE.toDouble() to end
     }
 
     /** Çalınacak bölüm, dolu bölümün içinde. */

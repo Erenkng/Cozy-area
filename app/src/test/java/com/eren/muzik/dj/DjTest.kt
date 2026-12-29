@@ -77,6 +77,7 @@ class DjTest {
 
     private val steps = MutableStateFlow<Int?>(null)
     private var slept = 0
+    private var flows = false
 
     private class Rig(val dj: Dj, val deck: Deck, val prefs: Prefs, val voice: Voice, val source: Source, val settled: IntArray)
 
@@ -87,7 +88,7 @@ class DjTest {
             override fun wallMs() = 1_000L
             override fun elapsedMs() = scope.currentTime
         }
-        val dj = Dj(source, prefs, deck, voice, { block, cue -> "${block.kind}${if (cue.apology) "!" else ""}" to "başlık" }, MutableStateFlow(true), clock, steps = steps, sleep = { slept = it }) { settled[0]++ }
+        val dj = Dj(source, prefs, deck, voice, { block, cue -> "${block.kind}${if (cue.apology) "!" else ""}" to "başlık" }, MutableStateFlow(true), clock, steps = steps, flowed = { flows }, sleep = { slept = it }) { settled[0]++ }
         backgroundScope.launch { dj.watch() }
         runCurrent()
         return Rig(dj, deck, prefs, voice, source, settled)
@@ -177,6 +178,26 @@ class DjTest {
         assertEquals("çalan kesilmez", playing, set.deck.song)
         repeat(5) { play(set) }
         assertTrue(set.source.asked!!.guest.isEmpty())
+    }
+
+    @Test
+    fun `erken birakilan sarki gecilmis sayilmaz, sure yine tutar`() = runTest {
+        // DJ her şarkıyı üç dakika yirmi saniyenin iki dakika onunda bırakıyor.
+        val set = set((1L..60L).map { DjSong(it, "Şarkı $it", "Sanatçı $it", durationMs = 200_000, leaveMs = 130_000, liked = it % 3 == 0L, playCount = 2) })
+        flows = true
+        set.dj.build(DjSet(DjSet.Kind.TIMED, 45))
+        runCurrent()
+        val from = currentTime
+        val heard = LinkedHashSet<Long>()
+        while (heard.size < 50) {
+            heard += set.deck.song
+            val queue = set.deck.queue.value
+            if (queue.currentIndex == queue.items.lastIndex) break
+            play(set, 130_000)
+        }
+        val whole = currentTime - from + 200_000
+        assertTrue("$whole", whole in 42 * 60_000L..48 * 60_000L)
+        assertEquals("hiçbiri geçilmiş sayılmadı", heard.toList(), set.dj.setlist())
     }
 
     @Test

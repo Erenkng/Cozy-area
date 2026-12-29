@@ -185,11 +185,11 @@ class RhythmMeter(private val rate: Int) {
         fun grid(from: Int, to: Int, near: IntRange) = BeatFinder(bands.cut(from * wide, to * wide), wide, notes.values, notes.size / 24, from).find(near.first - from, near.last - from)
         val headTo = minOf(start + SPAN, end)
         val tailFrom = maxOf(bodyEnd - SPAN, 0)
-        val hook = HookFinder.chorus(notes.cut(0, notes.size), power.cut(0, power.size), bodyStart / 100.0, bodyEnd / 100.0)?.let { chorus ->
+        val hook = HookFinder.find(notes.cut(0, notes.size), power.cut(0, power.size), bodyStart / 100.0, bodyEnd / 100.0)?.let { (chorus, last) ->
             val (from, to) = HookFinder.around(chorus, bodyStart / 100.0, bodyEnd / 100.0)
             val a = (from * 100).toInt()
             val b = (to * 100).toInt()
-            Hook(chorus, from, to, grid(a, minOf(a + SPAN, b), a..minOf(a + NEAR, b)), grid(maxOf(b - SPAN, a), b, maxOf(b - NEAR, a)..b))
+            Hook(chorus, from, to, grid(a, minOf(a + SPAN, b), a..minOf(a + NEAR, b)), grid(maxOf(b - SPAN, a), b, maxOf(b - NEAR, a)..b), last)
         }
         return SongShape(
             start / 100.0, end / 100.0, bodyStart / 100.0, bodyEnd / 100.0,

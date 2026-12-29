@@ -41,3 +41,12 @@ Kurallar: her şey telefonda hesaplanır, dinleme geçmişi dışarı çıkmaz, 
 - [x] Sesle iste (`DjEars`)
 - [x] Şarkının hikâyesi (`SongStories`)
 - [x] Ortak DJ (`ShareMessage.Taste`, `Dj.welcome`)
+
+## 0.59.0: usta DJ
+
+- [x] Son nakaratın ardından bırakma (`Hook.last`, `SongShape.leaves`)
+- [x] Cümle başı (`Heard.phrases`)
+- [x] Söze yer açma (`Ride`)
+- [x] Niyet ve yinelememe (`Hands`)
+- [x] On altı ölçülük geçiş
+- [x] Geçince yankı (`MixProcessor.spills`)

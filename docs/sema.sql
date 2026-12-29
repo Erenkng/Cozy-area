@@ -220,5 +220,5 @@ CREATE TABLE song_shapes (                 -- şarkıların birbirine karışmas
   tail_bar REAL,
   method INTEGER NOT NULL DEFAULT 0,       -- ölçen yöntem; eskisi yeniden ölçülür
   sound TEXT,                              -- sesin tınısı, virgülle ayrılmış sayılar; boş: çıkarılamadı, NULL: daha ölçülmedi
-  hook TEXT                                -- nakarat: "nakarat;baş;son;baştaki vuruş;sondaki vuruş"; boş: bulunamadı, NULL: daha aranmadı
+  hook TEXT                                -- nakarat: "nakarat;baş;son;baştaki vuruş;sondaki vuruş;son nakaratın bitişi"; boş: bulunamadı, NULL: daha aranmadı
 );

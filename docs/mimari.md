@@ -1064,3 +1064,14 @@ Eren "oda sesini her biri için daha gerçekçi yap" dedi. Hesap ölçümlerle k
 - Bileşen ağacı görünüşe göre değişmez, yalnız renk ve çizim değişir: `return content()` ile başka yerden kurmak açık sayfayı çökertti (`SaveableStateProvider` anahtarı iki kez).
 - **Expressive**: `GroupKey` (basınca genişleyen, köşesi değişen takım), `WorkLine`/`WorkSpin` (dalgalı çizgi, biçim değiştiren gösterge), `ProgressLine.wavy`, `flatArt` (`MaterialShapes` ve `Morph`). `flatArt` yalnız "Sana özel" rafında ve DJ kartında hareket eder.
 - Yeni kütüphane yok; Material 3 1.5.0 içindekiler kullanıldı. Yazı tipi dört dosya, 540 KB.
+
+## 0.59.0: usta DJ (29.12.2026)
+
+- **`Hands`**: DJ çalarken `pro`. Geçişin niyeti iki şarkının hareketliliğinin farkıdır (`LibraryRepo.moods`); artıysa tırmanan kesimler, eksiyse eriyen biçimler öne geçer. Son iki geçişte duyulan biçim yapılmaz. Listelerin mix'inde `pro` yoktur: aynı ikili hep aynı geçişi alır.
+- **Cümle** (`Heard.phrases`): bölüm yenilikleri dörtlü ve sekizli ölçü dizilişlerine katlanır; gelen şarkıda dolu bölümün başı da sayılır. Basın el değiştirdiği yer cümle başına gelsin diye bedele girer; kesin bir kural değildir, söz ortasında cümle başına zorlanmaz.
+- **`Ride`**: iki şarkıda da söyleyen varken birinin ezgi katının ortası (180 Hz üstü) en çok 14 dB kısılır; bas el değiştirene dek söz gidenin, sonra gelenindir. Davul katı, yanlar ve bas kalır. Son iki vuruşta sıfırlanır ki canlı sese iz bırakmadan bağlansın.
+- **Uzunluk**: 64 vuruş yalnız tonlar uyuyorsa, vuruşlar kesinse ve enerji yükselmiyorsa, en çok 33 saniye. Yüzde beşten çok tempo ayarı bedele girer: profesyonel setlerde tempo ayarlarının yüzde 86,1'i yüzde beşin altında (Kim ve ötekiler, ISMIR 2020; makalenin kendisi buradan açılmadı, rakam arama özetinden). Ton kaydırılmaz.
+- **Bırakma** (`SongShape.leaves`): `Hook.last` son nakaratın bitişidir. Şarkının yüzde 62'si ve 100 saniyesi geçmediyse ya da 20 saniyeden az kazandıracaksa sonuna dek beklenir. Orada ölçülmüş ızgara olmadığı için vuruşlar okunan parçadan çıkarılır (`beatsIn`). Kullanıcı o yeri geçtiyse kapanış beklenir.
+- **Set süresi**: `DjSong.heardMs` bırakılacak yeri sayar; setin son şarkısı tam çalar. Karışarak geçilen şarkı geçilmiş sayılmaz (`Dj.flowed`).
+- **Yankı** (`MixProcessor.spills`): DJ'de şarkı elle geçilince son 375 ms, yeni şarkının başına beş kez azalarak biner. Aynı şarkıda sarınca olmaz.
+- **Saklanan set** duyulan geçişlerle saklanır (`mix_choices`); erken bırakılan şarkıda geçişin biçimi aynı kalır, yeri şarkının sonuna çekilir.

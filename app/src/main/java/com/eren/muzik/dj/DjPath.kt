@@ -45,7 +45,8 @@ internal class DjPath(
                     if (before != null) score += 0.9 * brain.fits(before, song) - 0.5 * apart(before.id, song.id)
                     if (song.artist != null && road.songs.takeLast(2).any { it.artist == song.artist } || song.artist != null && before?.artist == song.artist) score -= 2.2
                     else if (song.artist != null && road.songs.any { it.artist == song.artist }) score -= 1.6
-                    val length = road.length + song.durationMs
+                    // Setin son şarkısı sonuna dek çalar.
+                    val length = road.length + if (last && goal == null) song.durationMs else song.heardMs
                     // Süre yalnız son şarkıya bırakılmaz: her durakta payına yakın durulur.
                     if (!last && fillMs != null) score -= abs(length - fillMs * (i + 1.0) / stops.size) / 45_000.0
                     if (last && fillMs != null) score -= abs(length + (goal?.durationMs ?: 0) - fillMs) / 8_000.0

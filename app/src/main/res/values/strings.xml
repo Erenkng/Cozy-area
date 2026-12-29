@@ -940,6 +940,19 @@
     <string name="pc_forget_yes">Kaldır</string>
     <string name="pc_permission">Bilgisayarın bu telefonu bulabilsin diye ev ağına erişim izni gerekiyor.</string>
     <string name="pc_permission_note">Müzik arkada çalarken bilgisayar bağlanmak isterse sana bildirimle sorabilsin.</string>
+    <string name="news_decks">DJ artık usta.</string>
+    <string name="news_decks_text">Şarkıyı son nakaratının ardından bırakıyor, sıradakini tam cümle başında sokuyor.</string>
+    <string-array name="news_decks_steps">
+        <item>Son nakarat bitiyor</item>
+        <item>Gelen tizinden duyuluyor</item>
+        <item>Bas cümle başında el değiştiriyor</item>
+        <item>Sahne artık onun</item>
+    </string-array>
+    <string-array name="news_decks_points">
+        <item>Söze yer açar|İki kişi aynı anda söylemez: biri söylerken ötekinin sesi geri çekilir.</item>
+        <item>Kendini yinelemez|Geçişi enerjiye göre seçer, aynı numarayı üst üste yapmaz. “Sonraki” deyince şarkı yankıyla söner.</item>
+        <item>Sana kalmış|DJ ayarlarında “Usta gibi çalsın”. Kapatırsan şarkılar sonuna dek çalar.</item>
+    </string-array>
     <string name="news_theme">Material teması.</string>
     <string name="news_theme_text">Material 3 Expressive: renkler duvar kâğıdından, yüzeyler düz, düğmeler bastıkça biçim değiştiriyor.</string>
     <string-array name="news_theme_points">
@@ -1572,6 +1585,12 @@
     <string name="set_hooks">Nakaratlar</string>
     <string name="set_hooks_note">Her şarkının yalnız en akılda kalan yeri, karışarak arka arkaya. İlk kullanımda şarkılar dinlenip nakaratları bulunur.</string>
     <string name="set_minutes_songs">%1$d dakika, yaklaşık %2$d şarkı</string>
+    <string name="dj_pro">Usta gibi çalsın</string>
+    <string name="dj_pro_note">Şarkıyı son nakaratının ardından bırakır, geçişi enerjiye göre seçer, geçince yankıyla sönümler. Kapalıyken şarkılar sonuna dek çalar.</string>
+    <string name="plot_title">Sıradaki geçiş</string>
+    <string name="plot_bars">%1$d ölçü</string>
+    <string name="plot_bpm">%1$d vuruş</string>
+    <string name="plot_bpms">%1$d → %2$d vuruş</string>
     <string name="dj_mash">İki şarkı bir arada</string>
     <string name="dj_mash_note">Hızı ve tonu çok iyi uyan iki şarkı, geçerken yarım dakika kadar birlikte çalar.</string>
     <string name="style_mash">Bir arada</string>

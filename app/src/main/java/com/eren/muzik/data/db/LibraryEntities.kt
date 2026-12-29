@@ -175,7 +175,7 @@ data class SongShapeEntity(
     @ColumnInfo(name = "method", defaultValue = "0") val method: Int = METHOD,
     /** Sesin tınısı, virgülle; boş: çıkarılamadı, NULL: daha ölçülmedi. */
     @ColumnInfo(name = "sound") val sound: String? = null,
-    /** Nakarat: "nakarat;baş;son;baştaki vuruş;sondaki vuruş". Boş: bulunamadı, NULL: daha aranmadı. */
+    /** Nakarat: "nakarat;baş;son;baştaki vuruş;sondaki vuruş;son nakaratın bitişi". Boş: bulunamadı, NULL: daha aranmadı. */
     @ColumnInfo(name = "hook") val hook: String? = null,
 ) {
     /** Ölçülemeyen dosyada null. */
@@ -190,15 +190,15 @@ data class SongShapeEntity(
             songId, shape?.start ?: 0.0, shape?.end ?: 0.0, shape?.bodyStart ?: 0.0, shape?.bodyEnd ?: 0.0,
             shape?.head?.first, shape?.head?.period, shape?.head?.trust, shape?.tail?.first, shape?.tail?.period, shape?.tail?.trust, shape?.key, shape?.head?.bar, shape?.tail?.bar,
             sound = shape?.sound?.joinToString(",") { "%.3f".format(java.util.Locale.ROOT, it) }.orEmpty(),
-            hook = shape?.hook?.let { h -> listOf(h.chorus, h.from, h.to).joinToString(";", transform = ::fine) + ";" + grid(h.head) + ";" + grid(h.tail) }.orEmpty(),
+            hook = shape?.hook?.let { h -> listOf(h.chorus, h.from, h.to).joinToString(";", transform = ::fine) + ";" + grid(h.head) + ";" + grid(h.tail) + ";" + (h.last?.let(::fine) ?: "") }.orEmpty(),
         )
 
         private fun fine(x: Double) = "%.4f".format(java.util.Locale.ROOT, x)
         private fun grid(of: BeatGrid?) = of?.let { listOf(it.first, it.period, it.trust, it.bar).joinToString(",") }.orEmpty()
         private fun readGrid(text: String) = text.split(',').mapNotNull { it.toDoubleOrNull() }.takeIf { it.size == 4 }?.let { (first, period, trust, bar) -> BeatGrid(first, period, trust, bar) }
         internal fun readHook(text: String?): Hook? {
-            val parts = text?.split(';')?.takeIf { it.size == 5 } ?: return null
-            return Hook(parts[0].toDoubleOrNull() ?: return null, parts[1].toDoubleOrNull() ?: return null, parts[2].toDoubleOrNull() ?: return null, readGrid(parts[3]), readGrid(parts[4]))
+            val parts = text?.split(';')?.takeIf { it.size in 5..6 } ?: return null
+            return Hook(parts[0].toDoubleOrNull() ?: return null, parts[1].toDoubleOrNull() ?: return null, parts[2].toDoubleOrNull() ?: return null, readGrid(parts[3]), readGrid(parts[4]), parts.getOrNull(5)?.toDoubleOrNull())
         }
 
         const val METHOD = 1

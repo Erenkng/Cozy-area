@@ -691,3 +691,16 @@ Telefonda bak:
 
 - **Geçti (birim test):** 2.029 cümle, hiçbiri yinelenmiyor; hepsi ad ve sayı yerine konunca 130 karakterin altında kalıyor.
 - **Denenemedi:** yeni cümlelerin DJ'in sesiyle okunuşu.
+
+## 0.59.0: usta DJ (29.12.2026)
+
+- **Geçti (gerçek müzik, 18 sözlü şarkı, JamendoLyrics):** nakaratın bulunduğu yerde yinelenen sözlerin payı 14 şarkıda yüzde 80 ve üstü; son nakaratın bitişi 14 şarkıda sözlerdekiyle 20 saniyeden az farklı, iki şarkıda çok erken (yüzde 62 kuralı onları eliyor).
+- **Geçti (aynı şarkılardan 16 ikili):** iki sesin birlikte duyulma payı 0,35'ten 0,24'e indi; on altı geçişte 5 ayrı biçim (önce 11'i aynıydı); davul kayması en çok 8 ms; saniyeler arası en büyük ses sıçraması ortalama 2,4'ten 2,1 dB'e.
+- **Geçti (birim test, gerçek oynatıcı servisi):** cümle başı, yinelememe, söze yer açma, erken bırakma, set süresi, yankının sönmesi; 200 saniyelik şarkı 148. saniyede bırakıldı.
+- **Denenemedi:** kulakla dinleme. Ölçümler iyi olsa da geçişlerin güzel duyulup duyulmadığına ancak kulak karar verir. Telefonda hazırlık süresi de ölçülmedi.
+
+Telefonda bak:
+
+1. DJ'i başlat, DJ sayfasında "Sıradaki geçiş" yazmalı. Bir iki geçişi dinle.
+2. "Sonraki"ye bas: şarkı yankıyla sönmeli.
+3. DJ ayarlarında "Usta gibi çalsın"ı kapat: şarkılar sonuna dek çalmalı.
