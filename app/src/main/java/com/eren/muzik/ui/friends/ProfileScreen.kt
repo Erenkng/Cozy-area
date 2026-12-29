@@ -1,5 +1,7 @@
 package com.eren.muzik.ui.friends
 
+import com.eren.muzik.ui.theme.OnSolid
+import com.eren.muzik.ui.theme.Solid
 import androidx.compose.runtime.mutableIntStateOf
 import android.graphics.BitmapFactory
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -161,7 +163,7 @@ fun ProfileScreen(onBack: () -> Unit, onTogether: () -> Unit, viewModel: Friends
                 IconAction(R.drawable.ic_close, stringResource(R.string.friends_forget, friend.name), { viewModel.book.forget(friend.id) }, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        Button(onTogether, Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 54.dp), shape = CircleShape, colors = ButtonDefaults.buttonColors(Color.White, BrandInk)) {
+        Button(onTogether, Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 54.dp), shape = CircleShape, colors = ButtonDefaults.buttonColors(Solid, OnSolid)) {
             Text(stringResource(R.string.together_title), style = MaterialTheme.typography.titleMedium)
         }
     }

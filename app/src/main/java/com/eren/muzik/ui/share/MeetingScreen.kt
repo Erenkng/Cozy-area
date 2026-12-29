@@ -1,5 +1,8 @@
 package com.eren.muzik.ui.share
 
+import com.eren.muzik.ui.theme.Solid
+import com.eren.muzik.ui.theme.OnSolid
+import com.eren.muzik.ui.theme.Ink
 import com.eren.muzik.ui.motion.segment
 import androidx.compose.foundation.layout.height
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -175,11 +178,11 @@ fun MeetingScreen(meeting: Meeting, leaving: Boolean, playing: PlayableSong?, vi
                 val blur = (1f - come) * 14.dp.toPx()
                 renderEffect = if (blur > 0.5f && come > 0f) BlurEffect(blur, blur, TileMode.Decal) else null
             }
-            Text(code?.chunked(4)?.joinToString(" ") ?: meeting.peer.name, words(0).fillMaxWidth().padding(horizontal = 24.dp), textAlign = TextAlign.Center, style = MaterialTheme.typography.headlineLarge.copy(fontSize = 27.sp, lineHeight = 33.sp), color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(code?.chunked(4)?.joinToString(" ") ?: meeting.peer.name, words(0).fillMaxWidth().padding(horizontal = 24.dp), textAlign = TextAlign.Center, style = MaterialTheme.typography.headlineLarge.copy(fontSize = 27.sp, lineHeight = 33.sp), color = Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
                 stringResource(if (meeting.linked) R.string.share_linked else if (code != null) R.string.share_code_wait else R.string.share_linking).takeIf { step !is ShareStep.Failed && step !is ShareStep.Finished }.orEmpty(),
                 words(1).fillMaxWidth().padding(top = 2.dp, bottom = 18.dp).semantics { liveRegion = LiveRegionMode.Polite },
-                textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.7f),
+                textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium, color = Ink.copy(alpha = 0.7f),
             )
             AnimatedContent(
                 step, words(2),
@@ -255,8 +258,8 @@ private fun Step(step: ShareStep, meeting: Meeting, playing: PlayableSong?, view
 @Composable
 private fun Panel(title: String, note: String? = null, buttons: @Composable () -> Unit) =
     Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp), Arrangement.spacedBy(10.dp), Alignment.CenterHorizontally) {
-        Text(title, style = MaterialTheme.typography.titleMedium.copy(fontSize = 19.sp, lineHeight = 25.sp), color = Color.White, textAlign = TextAlign.Center, maxLines = 3, overflow = TextOverflow.Ellipsis)
-        if (note != null) Text(note, style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.72f), textAlign = TextAlign.Center, maxLines = 5, overflow = TextOverflow.Ellipsis)
+        Text(title, style = MaterialTheme.typography.titleMedium.copy(fontSize = 19.sp, lineHeight = 25.sp), color = Ink, textAlign = TextAlign.Center, maxLines = 3, overflow = TextOverflow.Ellipsis)
+        if (note != null) Text(note, style = MaterialTheme.typography.bodyMedium, color = Ink.copy(alpha = 0.72f), textAlign = TextAlign.Center, maxLines = 5, overflow = TextOverflow.Ellipsis)
         Column(Modifier.fillMaxWidth().padding(top = 14.dp), Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) { buttons() }
     }
 
@@ -266,11 +269,11 @@ private fun Main(text: Int, modifier: Modifier = Modifier, filled: Boolean = tru
 @Composable
 private fun Main(text: String, modifier: Modifier = Modifier, filled: Boolean = true, enabled: Boolean = true, onClick: () -> Unit) = Button(
     onClick, modifier.fillMaxWidth().heightIn(min = 64.dp), enabled, CircleShape,
-    ButtonDefaults.buttonColors(if (filled) Color.White else Color.White.copy(alpha = 0.16f), if (filled) BrandInk else Color.White),
+    ButtonDefaults.buttonColors(if (filled) Solid else Ink.copy(alpha = 0.16f), if (filled) OnSolid else Ink),
 ) { Text(text, style = MaterialTheme.typography.titleMedium) }
 
 @Composable
-private fun Quiet(text: Int, onClick: () -> Unit) = TextButton(onClick, Modifier.heightIn(min = 48.dp)) { Text(stringResource(text), color = Color.White.copy(alpha = 0.8f)) }
+private fun Quiet(text: Int, onClick: () -> Unit) = TextButton(onClick, Modifier.heightIn(min = 48.dp)) { Text(stringResource(text), color = Ink.copy(alpha = 0.8f)) }
 
 /** Beğenilenler, listeler ve çalan şarkı; birden çoğu seçilebilir. */
 @Composable
@@ -285,7 +288,7 @@ private fun Picker(step: ShareStep.Picking, meeting: Meeting, playing: PlayableS
     Column(Modifier.fillMaxWidth().height(tall * 0.56f).padding(horizontal = 16.dp)) {
         Text(
             if (step.asked) stringResource(R.string.share_asked, meeting.peer.name) else stringResource(R.string.share_pick),
-            Modifier.padding(8.dp, 0.dp, 8.dp, 10.dp), style = MaterialTheme.typography.titleMedium.copy(fontSize = 19.sp, lineHeight = 25.sp), color = Color.White,
+            Modifier.padding(8.dp, 0.dp, 8.dp, 10.dp), style = MaterialTheme.typography.titleMedium.copy(fontSize = 19.sp, lineHeight = 25.sp), color = Ink,
         )
         LazyColumn(Modifier.weight(1f).clip(RoundedCornerShape(24.dp)), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             if (playing != null) item("single") {
@@ -298,7 +301,7 @@ private fun Picker(step: ShareStep.Picking, meeting: Meeting, playing: PlayableS
                     row.name, pluralStringResource(R.plurals.song_count, row.songs.size, row.songs.size), cover?.coverKey, cover?.coverColor, if (row.playlist == null) R.drawable.ic_heart_filled else null, at in chosen,
                 ) { chosen = if (at in chosen) chosen - at else chosen + at }
             }
-            if (list.isEmpty() && playing == null) item { Text(stringResource(R.string.share_nothing), Modifier.padding(16.dp), color = Color.White.copy(alpha = 0.72f)) }
+            if (list.isEmpty() && playing == null) item { Text(stringResource(R.string.share_nothing), Modifier.padding(16.dp), color = Ink.copy(alpha = 0.72f)) }
         }
         Column(Modifier.fillMaxWidth().padding(8.dp, 12.dp, 8.dp, 0.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Main(if (count == 0) stringResource(R.string.share_send) else stringResource(R.string.share_send_count, count), enabled = count > 0) {
@@ -311,17 +314,17 @@ private fun Picker(step: ShareStep.Picking, meeting: Meeting, playing: PlayableS
 
 @Composable
 private fun PickRow(name: String, detail: String, coverKey: String?, coverColor: Int?, icon: Int?, checked: Boolean, onToggle: () -> Unit) = Row(
-    Modifier.fillMaxWidth().background(Color.White.copy(alpha = if (checked) 0.2f else 0.08f)).toggleable(checked, role = Role.Checkbox) { onToggle() }.padding(12.dp, 9.dp),
+    Modifier.fillMaxWidth().background(Ink.copy(alpha = if (checked) 0.2f else 0.08f)).toggleable(checked, role = Role.Checkbox) { onToggle() }.padding(12.dp, 9.dp),
     Arrangement.spacedBy(14.dp), Alignment.CenterVertically,
 ) {
     if (icon == null) Cover(coverKey, coverColor, Modifier.size(52.dp), shape = RoundedCornerShape(12.dp))
-    else Box(Modifier.size(52.dp).clip(RoundedCornerShape(12.dp)).background(Color.White.copy(alpha = 0.12f)), Alignment.Center) { Icon(painterResource(icon), null, tint = Color.White) }
+    else Box(Modifier.size(52.dp).clip(RoundedCornerShape(12.dp)).background(Ink.copy(alpha = 0.12f)), Alignment.Center) { Icon(painterResource(icon), null, tint = Ink) }
     Column(Modifier.weight(1f)) {
-        Text(name, style = MaterialTheme.typography.titleMedium, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(detail, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.7f))
+        Text(name, style = MaterialTheme.typography.titleMedium, color = Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(detail, style = MaterialTheme.typography.bodySmall, color = Ink.copy(alpha = 0.7f))
     }
-    Box(Modifier.size(28.dp).clip(CircleShape).background(if (checked) Color.White else Color.White.copy(alpha = 0.14f)), Alignment.Center) {
-        if (checked) Icon(painterResource(R.drawable.ic_check), null, Modifier.size(18.dp), tint = BrandInk)
+    Box(Modifier.size(28.dp).clip(CircleShape).background(if (checked) Solid else Ink.copy(alpha = 0.14f)), Alignment.Center) {
+        if (checked) Icon(painterResource(R.drawable.ic_check), null, Modifier.size(18.dp), tint = OnSolid)
     }
 }
 

@@ -675,3 +675,14 @@ Telefonda bak:
 2. "Ne çalsın?" kutusunda mikrofona bas, "sakin bir şeyler çal" de.
 3. Bilinen bir şarkı DJ'de çalarken altında hikâyesi çıkmalı; dokununca Vikipedi açılmalı.
 4. Birlikte dinlerken konuğun ayarlarında "DJ beni de bilsin".
+
+## 0.58.0: Material teması (29.12.2026)
+
+- **Geçti (ekran görüntüsü):** ana sayfa, arama, kitaplık, liste, sanatçı, oynatıcı, sözler, sıra, menü, DJ, ayarlar; temayı uygulama açıkken değiştirme (önce çöküyordu, düzeltildi).
+- **Denenemedi:** telefonun kendi duvar kâğıdı renkleri, düğmelerin ve biçimlerin hareketi, tablet ve katlanabilir düzenleri bu temayla.
+
+Telefonda bak:
+
+1. Ayarlar, Görünüm, Tema, Material: ekran hemen değişmeli. Kapak rengi'ne dönünce eskisi gelmeli.
+2. Duvar kâğıdını değiştir: uygulamanın rengi de değişmeli.
+3. Oynatıcıda düğmelere bas, çalarken ilerleme çizgisine bak.

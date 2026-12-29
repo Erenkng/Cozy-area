@@ -1055,3 +1055,12 @@ Eren "oda sesini her biri için daha gerçekçi yap" dedi. Hesap ölçümlerle k
 - **`DjEars`**: `RECORD_AUDIO` yalnız mikrofona basınca istenir. Yalnız telefonun internetsiz tanıması (`createOnDeviceSpeechRecognizer`) kullanılır; internetli tanımaya kendiliğinden düşülmez. Dinlerken müzik durur. Duyulan, yazılmış istek gibi işlenir.
 - **`SongStories`**: yalnız DJ'in şarkıları için, internet varken Türkçe Vikipedi'ye şarkının ve sanatçının adı gider. Madde adı birebir tutmalı, ilk paragraf sanatçıyı ve şarkı olduğunu söylemelidir; yoksa hiçbir şey gösterilmez. Metin maddenin kendi cümlesidir, kaynağıyla yazılır (CC BY-SA). Bulunamayana üç ay bakılmaz.
 - **Ortak DJ**: paylaşım dili 4. Konuk kendi açarsa en sevdiği en çok 60 sanatçının adı ve 1-100 arası payı gider; dinleme geçmişi gitmez. Ev sahibinde yalnız bellektedir, birlikte dinleme bitince silinir. Seçimde payı ev sahibinin kendi olasılığıyla çarpılır: konuk DJ'i ele geçirmez.
+
+## 0.58.0: Material teması (29.12.2026)
+
+- **`Skin`** (`ui/theme`): görünüş `COVER` ya da `MATERIAL`; `theme` ayarı, yedeğe girer. `MainActivity` ayarı ve `dynamicDarkColorScheme`'i açılış ekranı kalkmadan yazar. Yalnız koyu: açık renkli zemin yoktur.
+- Bileşenler iki görünüşte ortaktır, rengini `Ink` (yazı, simge), `Solid`/`OnSolid` (dolu düğme) ve `plate` (kart) üstünden alır. Yeni bileşende `Color.White` yerine bunlar kullanılır; kapağın üstündeki yazı ve çizilmiş sahneler dışında.
+- Düz görünüşte çizilmeyenler: cam (`Glass`), kenar bulanıklığı (`Haze`, `edgeHaze`), akan zemin (`LiquidGround`), kapak ışığı (`coverGlow`), oynatıcının bulanık zemini (`Ambient`), DJ ufku, kar ve yılbaşı, panel arkası bulanıklığı. Tek bulanıklık oynatıcıda kapağın kenarıdır (`MeltingCover`, 20 dp).
+- Bileşen ağacı görünüşe göre değişmez, yalnız renk ve çizim değişir: `return content()` ile başka yerden kurmak açık sayfayı çökertti (`SaveableStateProvider` anahtarı iki kez).
+- **Expressive**: `GroupKey` (basınca genişleyen, köşesi değişen takım), `WorkLine`/`WorkSpin` (dalgalı çizgi, biçim değiştiren gösterge), `ProgressLine.wavy`, `flatArt` (`MaterialShapes` ve `Morph`). `flatArt` yalnız "Sana özel" rafında ve DJ kartında hareket eder.
+- Yeni kütüphane yok; Material 3 1.5.0 içindekiler kullanıldı. Yazı tipi dört dosya, 540 KB.

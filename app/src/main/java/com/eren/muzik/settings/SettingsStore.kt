@@ -1,5 +1,6 @@
 package com.eren.muzik.settings
 
+import com.eren.muzik.ui.theme.AppTheme
 import com.eren.muzik.ui.player.PhoneLook
 import com.eren.muzik.net.DataSaver
 import com.eren.muzik.haptics.BassTuning
@@ -138,6 +139,9 @@ class SettingsStore(private val store: DataStore<Preferences>) : DjPrefs {
     /** Tablette kadran sol köşede. */
     /** Büyük ekranın düzeni; daha seçilmediyse null. */
     val largeLook: Flow<LargeLook?> = read(LARGE_LOOK, LargeLook::of)
+    /** Görünüş: kapak rengi ya da Material. */
+    val theme: Flow<AppTheme> = read(THEME, AppTheme::of)
+    suspend fun setTheme(theme: AppTheme) { store.edit { it[THEME] = theme.name } }
     val phoneLook: Flow<PhoneLook> = read(PHONE_LOOK) { PhoneLook.of(it) ?: PhoneLook.USUAL }
     suspend fun setPhoneLook(value: PhoneLook) { store.edit { it[PHONE_LOOK] = value.name } }
     suspend fun setLargeLook(value: LargeLook) { store.edit { it[LARGE_LOOK] = value.name } }
@@ -618,7 +622,7 @@ class SettingsStore(private val store: DataStore<Preferences>) : DjPrefs {
             "library_grid" to Boolean::class, "library_by_name" to Boolean::class, "complete_tags" to Boolean::class,
             "beat_percent_2" to Int::class, "translation_first" to Boolean::class, "translate_lyrics" to Boolean::class, "download_quality" to String::class, "download_wifi_only" to Boolean::class,
             "translation_model" to String::class, "large_look" to String::class, "find_lyrics" to Boolean::class, "lyric_line" to Boolean::class, "auto_update" to Boolean::class, "near_share" to Boolean::class,
-            "audius" to Boolean::class, "mash" to Boolean::class, "story" to Boolean::class, "dj_guess" to String::class, "phone_look" to String::class, "swipe_mini" to Boolean::class, "pull_search" to Boolean::class, "pull_player" to Boolean::class, "scene" to String::class, "room" to String::class, "wall" to String::class, "device_sounds" to Boolean::class, "shelf_sort" to String::class, "lyrics_files" to Boolean::class, "mix" to String::class, "level" to String::class, "treble" to Boolean::class, "dj_voice" to Boolean::class, "dj_taste" to String::class, "dj_rest" to Int::class, "dj_volume" to Int::class, "snow" to String::class, "seek_step" to Int::class, "winter" to String::class, "effects" to String::class, "dj_memory" to String::class, "sound" to String::class,
+            "audius" to Boolean::class, "theme" to String::class, "mash" to Boolean::class, "story" to Boolean::class, "dj_guess" to String::class, "phone_look" to String::class, "swipe_mini" to Boolean::class, "pull_search" to Boolean::class, "pull_player" to Boolean::class, "scene" to String::class, "room" to String::class, "wall" to String::class, "device_sounds" to Boolean::class, "shelf_sort" to String::class, "lyrics_files" to Boolean::class, "mix" to String::class, "level" to String::class, "treble" to Boolean::class, "dj_voice" to Boolean::class, "dj_taste" to String::class, "dj_rest" to Int::class, "dj_volume" to Int::class, "snow" to String::class, "seek_step" to Int::class, "winter" to String::class, "effects" to String::class, "dj_memory" to String::class, "sound" to String::class,
         )
         val LYRICS_FILES = booleanPreferencesKey("lyrics_files")
         val AUDIUS = booleanPreferencesKey("audius")
@@ -628,6 +632,7 @@ class SettingsStore(private val store: DataStore<Preferences>) : DjPrefs {
         val TREBLE = booleanPreferencesKey("treble")
         val DJ_VOICE = booleanPreferencesKey("dj_voice")
         val STORY = booleanPreferencesKey("story")
+        val THEME = stringPreferencesKey("theme")
         val MASH = booleanPreferencesKey("mash")
         val SNOW = stringPreferencesKey("snow")
         val SEEK_STEP = intPreferencesKey("seek_step")

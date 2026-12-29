@@ -1,5 +1,9 @@
 package com.eren.muzik.ui.mix
 
+import com.eren.muzik.ui.components.WorkSpin
+import com.eren.muzik.ui.theme.OnSolid
+import com.eren.muzik.ui.theme.Solid
+import com.eren.muzik.ui.theme.Ink
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -26,7 +30,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -68,7 +71,6 @@ import com.eren.muzik.ui.components.Cover
 import com.eren.muzik.ui.components.IconAction
 import com.eren.muzik.ui.gesture.rememberHaptics
 import com.eren.muzik.ui.settings.PageColumn
-import com.eren.muzik.ui.theme.BrandInk
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.roundToInt
@@ -95,7 +97,7 @@ fun MixEditScreen(list: Long, from: Long, to: Long, onBack: () -> Unit, viewMode
             Box(Modifier.fillMaxWidth().padding(24.dp, 40.dp), Alignment.Center) {
                 val wrong = trouble
                 if (wrong == null) Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    CircularProgressIndicator(color = Color.White)
+                    WorkSpin(color = Ink)
                     Text(stringResource(R.string.mix_listening), textAlign = TextAlign.Center)
                 } else Text(stringResource(if (wrong == MixTrouble.AWAY) R.string.mix_away else R.string.mix_unreadable), textAlign = TextAlign.Center)
             }
@@ -121,7 +123,7 @@ fun MixEditScreen(list: Long, from: Long, to: Long, onBack: () -> Unit, viewMode
         SongLine(songs.to, facts(b.head, b.key))
         val playing = trial != null
         Button(
-            viewModel::tryOut, Modifier.fillMaxWidth().padding(16.dp, 10.dp).heightIn(min = 54.dp), shape = CircleShape, colors = ButtonDefaults.buttonColors(Color.White, BrandInk),
+            viewModel::tryOut, Modifier.fillMaxWidth().padding(16.dp, 10.dp).heightIn(min = 54.dp), shape = CircleShape, colors = ButtonDefaults.buttonColors(Solid, OnSolid),
         ) {
             Icon(painterResource(if (playing) R.drawable.ic_pause else R.drawable.ic_play), null, Modifier.size(20.dp))
             Text(stringResource(if (playing) R.string.mix_stop else R.string.mix_try), Modifier.padding(start = 8.dp), style = MaterialTheme.typography.titleMedium)
@@ -173,8 +175,8 @@ private fun WaveStrip(wave: Wave, center: Double, bar: Double?, sight: Double, c
     val move by rememberUpdatedState(onMove)
     val now by rememberUpdatedState(center)
     Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-        IconAction(R.drawable.ic_back, stringResource(R.string.mix_back_bar), { move(now - step) }, size = 44.dp, iconSize = 18.dp, tint = Color.White.copy(alpha = if (moves) 1f else 0.25f))
-        Box(Modifier.weight(1f).height(92.dp).clip(RoundedCornerShape(14.dp)).background(Color.White.copy(alpha = 0.06f)).clipToBounds()) {
+        IconAction(R.drawable.ic_back, stringResource(R.string.mix_back_bar), { move(now - step) }, size = 44.dp, iconSize = 18.dp, tint = Ink.copy(alpha = if (moves) 1f else 0.25f))
+        Box(Modifier.weight(1f).height(92.dp).clip(RoundedCornerShape(14.dp)).background(Ink.copy(alpha = 0.06f)).clipToBounds()) {
             val width = remember { mutableFloatStateOf(1f) }
             val drag = rememberDraggableState { delta ->
                 val before = (pulled / width.floatValue * sight / step).roundToInt()
@@ -197,7 +199,7 @@ private fun WaveStrip(wave: Wave, center: Double, bar: Double?, sight: Double, c
                     var x = middle + pulled
                     while (x > 0) x -= (bar * perSecond).toFloat()
                     while (x < size.width) {
-                        drawLine(Color.White, Offset(x, 0f), Offset(x, size.height), 1f, alpha = 0.16f)
+                        drawLine(Ink, Offset(x, 0f), Offset(x, size.height), 1f, alpha = 0.16f)
                         x += (bar * perSecond).toFloat()
                     }
                 }
@@ -221,11 +223,11 @@ private fun WaveStrip(wave: Wave, center: Double, bar: Double?, sight: Double, c
                     val deep = low * 0.86f * size.height
                     if (deep > 2f) drawRoundRect(color, Offset(x, (size.height - deep) / 2), Size(gap * 0.62f, deep), CornerRadius(gap), alpha = if (heard) 1f else 0.2f)
                 }
-                drawLine(Color.White, Offset(middle, 0f), Offset(middle, size.height), 2.dp.toPx())
+                drawLine(Ink, Offset(middle, 0f), Offset(middle, size.height), 2.dp.toPx())
                 if (line != null && abs(line) < sight) drawLine(Color(0xFFFFE27A), Offset(middle + line * perSecond, 0f), Offset(middle + line * perSecond, size.height), 2.dp.toPx())
             }
         }
-        IconAction(R.drawable.ic_forward, stringResource(R.string.mix_next_bar), { move(now + step) }, size = 44.dp, iconSize = 18.dp, tint = Color.White.copy(alpha = if (moves) 1f else 0.25f))
+        IconAction(R.drawable.ic_forward, stringResource(R.string.mix_next_bar), { move(now + step) }, size = 44.dp, iconSize = 18.dp, tint = Ink.copy(alpha = if (moves) 1f else 0.25f))
     }
 }
 
@@ -254,6 +256,6 @@ private fun Styles(choice: MixChoice?, shown: MixChoice, fitting: List<MixStyle>
 
 @Composable
 internal fun Chip(text: String, chosen: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) = Box(
-    modifier.clip(CircleShape).background(if (chosen) Color.White else Color.White.copy(alpha = 0.10f)).selectable(chosen, role = Role.RadioButton, onClick = onClick).heightIn(min = 44.dp).padding(horizontal = 16.dp),
+    modifier.clip(CircleShape).background(if (chosen) Solid else Ink.copy(alpha = 0.10f)).selectable(chosen, role = Role.RadioButton, onClick = onClick).heightIn(min = 44.dp).padding(horizontal = 16.dp),
     Alignment.Center,
-) { Text(text, color = if (chosen) BrandInk else Color.White, style = MaterialTheme.typography.labelLarge, maxLines = 1) }
+) { Text(text, color = if (chosen) OnSolid else Ink, style = MaterialTheme.typography.labelLarge, maxLines = 1) }

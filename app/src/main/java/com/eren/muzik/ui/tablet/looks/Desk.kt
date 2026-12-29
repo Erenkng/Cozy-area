@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.tablet.looks
 
+import com.eren.muzik.ui.theme.Ink
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -65,11 +66,11 @@ internal fun Desk(parts: LookParts, /** DJ sayfası açıkken alt yarıdaki dene
             return@Column
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-            Text(song.title, Modifier.weight(1f, fill = false), Color.White, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(songLine(parts.now, song), color = Color.White.copy(alpha = ReadableColor.SECONDARY_ALPHA), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(song.title, Modifier.weight(1f, fill = false), Ink, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(songLine(parts.now, song), color = Ink.copy(alpha = ReadableColor.SECONDARY_ALPHA), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         val wide = Modifier.fillMaxWidth().padding(horizontal = 12.dp)
-        if (line != null) line(wide) else parts.actions?.let { ProgressLine(parts.positionMs, song.durationMs, Color.White, it.seek, wide) }
+        if (line != null) line(wide) else parts.actions?.let { ProgressLine(parts.positionMs, song.durationMs, Ink, it.seek, wide, waves = parts.now.isPlaying) }
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceEvenly, Alignment.CenterVertically) {
             ShuffleKey(parts, 72.dp, 28.dp)
             Transport(parts, 104.dp, 88.dp, 24.dp, sideIcon = 52.dp)
@@ -78,7 +79,7 @@ internal fun Desk(parts: LookParts, /** DJ sayfası açıkken alt yarıdaki dene
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             // Kapak ile sayfa arasında geçiş; sekmeler sayfa görünürken buradadır.
             if (parts.view == null) TabsRow(parts, Modifier.weight(1f).height(64.dp), settings = true, names = false)
-            else IconAction(R.drawable.ic_back, stringResource(R.string.back), parts.click { parts.show(null) }, size = 64.dp, iconSize = 26.dp, tint = Color.White)
+            else IconAction(R.drawable.ic_back, stringResource(R.string.back), parts.click { parts.show(null) }, size = 64.dp, iconSize = 26.dp, tint = Ink)
             if (parts.view != null) LikeKey(parts, 64.dp) else Spacer(Modifier.width(8.dp))
             ViewKey(parts, StageView.LYRICS, 64.dp, 26.dp)
             ViewKey(parts, StageView.QUEUE, 64.dp, 26.dp)

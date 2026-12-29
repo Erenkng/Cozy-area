@@ -1,7 +1,7 @@
 package com.eren.muzik.ui.collection
 
+import com.eren.muzik.ui.theme.OnSolid
 import com.eren.muzik.ui.theme.Brand
-import com.eren.muzik.ui.theme.BrandInk
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -43,5 +43,5 @@ fun LikedCover(modifier: Modifier = Modifier, shape: Shape = CoverShape) {
     Box(
         modifier.clip(shape).background(Brand),
         contentAlignment = Alignment.Center,
-    ) { Icon(painterResource(R.drawable.ic_heart_filled), null, Modifier.fillMaxSize(0.46f), tint = BrandInk) }
+    ) { Icon(painterResource(R.drawable.ic_heart_filled), null, Modifier.fillMaxSize(0.46f), tint = OnSolid) }
 }

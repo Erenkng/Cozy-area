@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.tablet.looks
 
+import com.eren.muzik.ui.theme.Ink
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
@@ -95,7 +96,7 @@ internal fun RowLook(parts: LookParts) = BoxWithConstraints(Modifier.fillMaxSize
     Box(Modifier.offset(y = high - RowBar).fillMaxWidth().height(RowBar + low).shown { if (opening.moves) segment(p(), 0f, 0.4f) else 1f }.background(MaterialTheme.colorScheme.background))
     ComingTabs(parts, Modifier.at(20.dp, high - 72.dp, 326.dp, 64.dp).then(if (fromMini) Modifier.comes(half - 8.dp, (-14).dp, p) else if (fromFull) Modifier.shown { segment(p(), 0.5f, 0.9f) } else Modifier), p)
     Box(Modifier.at(window - 63.dp, high - 64.dp, 48.dp, 48.dp).shown { if (opening.moves) segment(p(), 0.45f, 0.85f) else 1f }) {
-        IconAction(R.drawable.ic_settings, stringResource(R.string.settings), parts.onSettings, tint = Color.White.copy(alpha = if (parts.inSettings) 1f else 0.72f))
+        IconAction(R.drawable.ic_settings, stringResource(R.string.settings), parts.onSettings, tint = Ink.copy(alpha = if (parts.inSettings) 1f else 0.72f))
     }
     if (song == null) return@BoxWithConstraints
     val actions = parts.actions ?: return@BoxWithConstraints
@@ -159,8 +160,8 @@ internal fun RowLook(parts: LookParts) = BoxWithConstraints(Modifier.fillMaxSize
                     }
                     val length = song.durationMs.coerceAtLeast(1)
                     Box(Modifier.at(half + 24.dp, y + 80.dp, half - 52.dp, 4.dp).drawBehind {
-                        drawRoundRect(Color.White.copy(alpha = 0.22f), cornerRadius = CornerRadius(2.dp.toPx()))
-                        drawRoundRect(Color.White, size = Size(size.width * (parts.positionMs().toFloat() / length).coerceIn(0f, 1f), size.height), cornerRadius = CornerRadius(2.dp.toPx()))
+                        drawRoundRect(Ink.copy(alpha = 0.22f), cornerRadius = CornerRadius(2.dp.toPx()))
+                        drawRoundRect(Ink, size = Size(size.width * (parts.positionMs().toFloat() / length).coerceIn(0f, 1f), size.height), cornerRadius = CornerRadius(2.dp.toPx()))
                     })
                 }
                 RowState.LIST -> {
@@ -170,7 +171,7 @@ internal fun RowLook(parts: LookParts) = BoxWithConstraints(Modifier.fillMaxSize
                         LikeKey(parts)
                         MoreKey(parts)
                     }
-                    ProgressLine(parts.positionMs, song.durationMs, Color.White, actions.seek, Modifier.at(half + 24.dp, y + 122.dp, half - 52.dp, 74.dp).then(if (fromFull) Modifier.comes(0.dp, 20.dp, p) else Modifier))
+                    ProgressLine(parts.positionMs, song.durationMs, Ink, actions.seek, Modifier.at(half + 24.dp, y + 122.dp, half - 52.dp, 74.dp).then(if (fromFull) Modifier.comes(0.dp, 20.dp, p) else Modifier), waves = parts.now.isPlaying)
                     Row(Modifier.at(half + 11.dp, y + 192.dp, half - 26.dp, 48.dp).shown { if (fromFull) segment(p(), 0.6f, 0.9f) else 1f }, Arrangement.SpaceBetween) {
                         ViewKey(parts, StageView.LYRICS)
                         ViewKey(parts, StageView.QUEUE)
@@ -186,13 +187,13 @@ internal fun RowLook(parts: LookParts) = BoxWithConstraints(Modifier.fillMaxSize
                         Names(parts, lookTitle(), MaterialTheme.typography.bodyLarge, Modifier.weight(1f))
                         LikeKey(parts)
                     }
-                    ProgressLine(parts.positionMs, song.durationMs, Color.White, actions.seek, Modifier.at(half + 24.dp, high - 198.dp, half - 52.dp, 74.dp))
+                    ProgressLine(parts.positionMs, song.durationMs, Ink, actions.seek, Modifier.at(half + 24.dp, high - 198.dp, half - 52.dp, 74.dp), waves = parts.now.isPlaying)
                     Row(Modifier.at(half + 11.dp, high - 124.dp, half - 26.dp, 48.dp), Arrangement.SpaceBetween) {
                         ViewKey(parts, StageView.LYRICS)
                         ViewKey(parts, StageView.QUEUE)
                     }
                     Row(Modifier.at(15.dp, high - 124.dp, half - 26.dp, 48.dp), Arrangement.SpaceBetween) {
-                        IconAction(R.drawable.ic_collapse, stringResource(R.string.collapse_player), parts.click { parts.show(null) }, tint = Color.White)
+                        IconAction(R.drawable.ic_collapse, stringResource(R.string.collapse_player), parts.click { parts.show(null) }, tint = Ink)
                         ShuffleKey(parts)
                         RepeatKey(parts)
                         OutputKey(parts)
@@ -247,7 +248,7 @@ private fun RowTable(parts: LookParts, window: Dp, high: Dp) = Box(Modifier.fill
         val style = MaterialTheme.typography.labelMedium
         for ((x, name) in listOf(columns.name to R.string.column_title, columns.artist to R.string.column_artist, columns.album to R.string.column_album)) Text(stringResource(name), Modifier.offset(x, 104.dp), quiet, style = style)
         Text(stringResource(R.string.column_time), Modifier.align(Alignment.TopEnd).offset((-28).dp, 104.dp), quiet, style = style)
-        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.12f)))
+        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(1.dp).background(Ink.copy(alpha = 0.12f)))
     }
 }
 
@@ -265,7 +266,7 @@ private class RowColumns(window: Dp) {
 private fun SongLine(parts: LookParts, item: QueueItem, columns: RowColumns) {
     val song by remember(item.songId) { parts.songOf(item.songId) }.collectAsStateWithLifecycle(null)
     val quiet = MaterialTheme.colorScheme.onSurfaceVariant
-    Box(Modifier.fillMaxWidth().height(RowLine).clickable(role = Role.Button) { parts.jump(item.id) }.drawBehind { drawRect(Color.White.copy(alpha = 0.07f), Offset(columns.name.toPx(), size.height - 1.dp.toPx()), Size(size.width, 1.dp.toPx())) }) {
+    Box(Modifier.fillMaxWidth().height(RowLine).clickable(role = Role.Button) { parts.jump(item.id) }.drawBehind { drawRect(Ink.copy(alpha = 0.07f), Offset(columns.name.toPx(), size.height - 1.dp.toPx()), Size(size.width, 1.dp.toPx())) }) {
         SmallCover(song?.coverKey, song?.coverColor, Modifier.align(Alignment.CenterStart).padding(start = 28.dp).size(36.dp), RoundedCornerShape(8.dp))
         val middle = Modifier.align(Alignment.CenterStart)
         Text(song?.title.orEmpty(), middle.offset(x = columns.name).width(columns.nameWidth), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)

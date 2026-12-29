@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.library
 
+import com.eren.muzik.ui.theme.AppTheme
 import com.eren.muzik.ui.player.PhoneLook
 import com.eren.muzik.settings.BatterySaver
 import com.eren.muzik.net.DataSaver
@@ -315,6 +316,7 @@ class LibraryViewModel(private val app: Application) : AndroidViewModel(app) {
     }
 
     /** Büyük ekranın düzeni; seçilmediyse null. İlk değer gelene dek [LargeLook.USUAL] sayılır. */
+    fun setTheme(theme: AppTheme) { viewModelScope.launch { container.settings.setTheme(theme) } }
     val phoneLook: StateFlow<PhoneLook> = container.settings.phoneLook.stateIn(viewModelScope, SharingStarted.Eagerly, PhoneLook.USUAL)
     fun setPhoneLook(value: PhoneLook) { viewModelScope.launch { container.settings.setPhoneLook(value) } }
     val largeLook: StateFlow<LargeLook?> = container.settings.largeLook.stateIn(viewModelScope, SharingStarted.Eagerly, LargeLook.USUAL)

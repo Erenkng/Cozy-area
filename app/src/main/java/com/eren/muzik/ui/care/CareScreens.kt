@@ -1,5 +1,8 @@
 package com.eren.muzik.ui.care
 
+import com.eren.muzik.ui.theme.OnSolid
+import com.eren.muzik.ui.theme.Solid
+import com.eren.muzik.ui.theme.Ink
 import com.eren.muzik.ui.components.EmptyState
 import android.app.Activity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -50,7 +53,6 @@ import com.eren.muzik.ui.components.SongSheet
 import com.eren.muzik.ui.settings.Item
 import com.eren.muzik.ui.settings.PageColumn
 import com.eren.muzik.ui.settings.Section
-import com.eren.muzik.ui.theme.BrandInk
 import java.time.LocalDate
 
 /** Ayarlardaki yedek bölümü. */
@@ -105,11 +107,11 @@ fun TwinsScreen(viewModel: CareViewModel, onBack: () -> Unit) = PageColumn(strin
                 Text(stringResource(R.string.twins_about), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Button(
                     { confirm.launch(IntentSenderRequest.Builder(viewModel.askTwins(chosen)).build()) },
-                    Modifier.fillMaxWidth().heightIn(min = 54.dp), extras.isNotEmpty(), CircleShape, ButtonDefaults.buttonColors(Color.White, BrandInk),
+                    Modifier.fillMaxWidth().heightIn(min = 54.dp), extras.isNotEmpty(), CircleShape, ButtonDefaults.buttonColors(Solid, OnSolid),
                 ) { Text(stringResource(R.string.twins_delete, extras.size, megabytes(extras.sumOf { it.sizeBytes })), style = MaterialTheme.typography.titleMedium) }
                 found.forEach { group ->
                     val on = group.keep.id !in skipped
-                    Column(Modifier.clip(RoundedCornerShape(24.dp)).background(Color.White.copy(alpha = 0.06f)).padding(14.dp), Arrangement.spacedBy(10.dp)) {
+                    Column(Modifier.clip(RoundedCornerShape(24.dp)).background(Ink.copy(alpha = 0.06f)).padding(14.dp), Arrangement.spacedBy(10.dp)) {
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                             Cover(group.keep.coverKey, group.keep.coverColor, Modifier.size(48.dp), shape = RoundedCornerShape(10.dp))
                             Column(Modifier.weight(1f)) {
@@ -151,7 +153,7 @@ fun EditSongSheet(song: PlayableSong, onSave: (String, String, String) -> Unit, 
             OutlinedTextField(value, { change(it.take(200)) }, Modifier.fillMaxWidth(), label = { Text(stringResource(label)) }, singleLine = true, shape = RoundedCornerShape(18.dp))
         }
         Text(stringResource(R.string.edit_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Button({ onSave(title, artist, album); onDismiss() }, Modifier.fillMaxWidth().heightIn(min = 54.dp), title.isNotBlank(), CircleShape, ButtonDefaults.buttonColors(Color.White, BrandInk)) {
+        Button({ onSave(title, artist, album); onDismiss() }, Modifier.fillMaxWidth().heightIn(min = 54.dp), title.isNotBlank(), CircleShape, ButtonDefaults.buttonColors(Solid, OnSolid)) {
             Text(stringResource(R.string.edit_save), style = MaterialTheme.typography.titleMedium)
         }
     }

@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.player
 
+import com.eren.muzik.ui.theme.Ink
 import kotlin.math.roundToInt
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.Constraints
@@ -166,7 +167,7 @@ private fun SungLine(line: LyricLine, endMs: Long, room: Dp, /** Arka ses. */ sm
                 val high = text.size.height.toFloat() / text.lineCount
                 pieces?.let { drawArriving(it, words, endMs, timed, time(), arrive.value, if (timed) 1f else if (small) 0.55f else 0.80f, top * high, high, roomPx) }
             },
-            style = style, color = Color.White, onTextLayout = { layout = it },
+            style = style, color = Ink, onTextLayout = { layout = it },
         )
     }
 }
@@ -198,13 +199,13 @@ private fun DrawScope.drawArriving(pieces: List<WordPiece>, line: LyricLine, end
         val sung = if (timed) ((time - word.startMs).toFloat() / span).coerceIn(0f, 1f) else 1f
         val part = ((sung - piece.from) / (piece.to - piece.from)).coerceIn(0f, 1f)
         translate(piece.at.x, y + 18.dp.toPx() * (1 - come) - if (timed) 1.dp.toPx() * sung else 0f) {
-            drawText(piece.text, Color.White, alpha = seen * come * if (part >= 1f) most else 0.46f, shadow = shade)
+            drawText(piece.text, Ink, alpha = seen * come * if (part >= 1f) most else 0.46f, shadow = shade)
             if (part > 0f && part < 1f) {
                 val soft = 18.dp.toPx()
                 val width = piece.text.size.width.toFloat()
                 val edge = lerp(-soft, width, part)
-                val brush = if (piece.rtl) Brush.horizontalGradient(0f to Color.Transparent, 1f to Color.White, startX = width - edge - soft, endX = width - edge)
-                else Brush.horizontalGradient(0f to Color.White, 1f to Color.Transparent, startX = edge, endX = edge + soft)
+                val brush = if (piece.rtl) Brush.horizontalGradient(0f to Color.Transparent, 1f to Ink, startX = width - edge - soft, endX = width - edge)
+                else Brush.horizontalGradient(0f to Ink, 1f to Color.Transparent, startX = edge, endX = edge + soft)
                 drawText(piece.text, brush, alpha = seen * come, shadow = Shadow.None)
             }
         }
@@ -219,7 +220,7 @@ private fun Dots(row: LyricRow, modifier: Modifier, time: () -> Long) = Text(
         val radius = 5.dp.toPx() * (1f + 0.12f * sin(time() / 420.0).toFloat())
         repeat(3) { i ->
             val on = (passed - i).coerceIn(0f, 1f)
-            drawCircle(Color.White, lerp(0.8f, 1.15f, on) * radius, androidx.compose.ui.geometry.Offset(6.dp.toPx() + i * 20.dp.toPx(), size.height / 2), alpha = lerp(0.35f, 1f, on))
+            drawCircle(Ink, lerp(0.8f, 1.15f, on) * radius, androidx.compose.ui.geometry.Offset(6.dp.toPx() + i * 20.dp.toPx(), size.height / 2), alpha = lerp(0.35f, 1f, on))
         }
     },
     style = LyricStyle.copy(fontSize = 23.sp, lineHeight = 29.sp),

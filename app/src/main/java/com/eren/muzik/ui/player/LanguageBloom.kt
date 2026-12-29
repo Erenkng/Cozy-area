@@ -1,5 +1,7 @@
 package com.eren.muzik.ui.player
 
+import com.eren.muzik.ui.components.WorkLine
+import com.eren.muzik.ui.theme.Ink
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
@@ -20,7 +22,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -87,28 +88,28 @@ fun LanguageBloom(view: TranslationView, color: Color, onDownload: () -> Unit, o
                 .padding(32.dp, 28.dp, 32.dp, 30.dp),
             Arrangement.spacedBy(10.dp),
         ) {
-            Icon(painterResource(R.drawable.ic_translate), null, Modifier.size(30.dp), tint = Color.White)
+            Icon(painterResource(R.drawable.ic_translate), null, Modifier.size(30.dp), tint = Ink)
             val turkish = Locale.forLanguageTag("tr")
             val names = shown.missing.map { Locale.forLanguageTag(it).getDisplayLanguage(turkish).replaceFirstChar { c -> c.titlecase(turkish) } }
-            Text(stringResource(R.string.languages_title), style = MaterialTheme.typography.headlineSmall, color = Color.White)
+            Text(stringResource(R.string.languages_title), style = MaterialTheme.typography.headlineSmall, color = Ink)
             Text(
                 stringResource(R.string.languages_text, names.joinToString(stringResource(R.string.and)), names.size * MEGABYTES),
-                style = MaterialTheme.typography.bodyLarge, color = Color.White.copy(alpha = 0.85f),
+                style = MaterialTheme.typography.bodyLarge, color = Ink.copy(alpha = 0.85f),
             )
             AnimatedContent(shown.downloading, label = "iniyor") { downloading ->
                 if (downloading) {
                     Column(Modifier.padding(vertical = 16.dp), Arrangement.spacedBy(10.dp)) {
-                        LinearProgressIndicator(Modifier.fillMaxWidth(), color = Color.White, trackColor = Color.White.copy(alpha = 0.25f))
-                        Text(stringResource(R.string.languages_downloading), color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.bodyMedium)
+                        WorkLine(Modifier.fillMaxWidth(), color = Ink, trackColor = Ink.copy(alpha = 0.25f))
+                        Text(stringResource(R.string.languages_downloading), color = Ink.copy(alpha = 0.85f), style = MaterialTheme.typography.bodyMedium)
                     }
                 } else {
                     Column {
-                        if (shown.failed) Text(stringResource(R.string.languages_failed), color = Color.White, style = MaterialTheme.typography.labelLarge)
+                        if (shown.failed) Text(stringResource(R.string.languages_failed), color = Ink, style = MaterialTheme.typography.labelLarge)
                         Row(Modifier.padding(top = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-                            Button(onDownload, Modifier.weight(1f).heightIn(min = 52.dp), shape = CircleShape, colors = ButtonDefaults.buttonColors(Color.White, Color.Black)) {
+                            Button(onDownload, Modifier.weight(1f).heightIn(min = 52.dp), shape = CircleShape, colors = ButtonDefaults.buttonColors(Ink, Color.Black)) {
                                 Text(stringResource(if (shown.failed) R.string.retry else R.string.download))
                             }
-                            TextButton(onDismiss, Modifier.heightIn(min = 52.dp)) { Text(stringResource(R.string.not_now), color = Color.White) }
+                            TextButton(onDismiss, Modifier.heightIn(min = 52.dp)) { Text(stringResource(R.string.not_now), color = Ink) }
                         }
                     }
                 }

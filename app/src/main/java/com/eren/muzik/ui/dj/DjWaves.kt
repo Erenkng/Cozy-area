@@ -1,5 +1,9 @@
 package com.eren.muzik.ui.dj
 
+import com.eren.muzik.ui.theme.Skin
+import com.eren.muzik.ui.theme.OnSolid
+import com.eren.muzik.ui.theme.Solid
+import com.eren.muzik.ui.theme.Ink
 import android.graphics.RuntimeShader
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -35,6 +39,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.eren.muzik.R
+import com.eren.muzik.ui.components.flatArt
 import com.eren.muzik.dj.DjProblem
 import com.eren.muzik.ui.components.PlayButton
 import com.eren.muzik.ui.components.SHADE
@@ -42,7 +47,6 @@ import com.eren.muzik.ui.components.pressScale
 import com.eren.muzik.ui.components.snowyCard
 import com.eren.muzik.ui.motion.Motion
 import com.eren.muzik.ui.motion.flowFrame
-import com.eren.muzik.ui.theme.BrandInk
 
 /** Sana özel rafının ilk kartı. Dokununca DJ'in sahnesi açılır, düğmesi hemen çaldırır. */
 @Composable
@@ -55,11 +59,11 @@ fun DjTile(onOpen: () -> Unit, viewModel: DjViewModel = viewModel()) {
     Column(Modifier.width(212.dp).pressScale(source).clickable(source, null, role = Role.Button, onClick = onOpen), Arrangement.spacedBy(9.dp)) {
         Box(Modifier.fillMaxWidth().snowyCard("dj", 26.dp, 9.dp).aspectRatio(1f).clip(RoundedCornerShape(24.dp)).djWaves(plays)) {
             Text(
-                state.title.takeIf { active } ?: stringResource(R.string.dj), Modifier.padding(16.dp, 13.dp), Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                state.title.takeIf { active } ?: stringResource(R.string.dj), Modifier.padding(16.dp, 13.dp), Skin.paint?.onTertiaryContainer ?: Ink, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.headlineLarge.copy(fontSize = if (active) 25.sp else 38.sp, lineHeight = if (active) 27.sp else 42.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.8).sp),
             )
             Box(Modifier.align(Alignment.BottomEnd).padding(14.dp)) {
-                PlayButton(plays, Color.White, BrandInk, 56.dp, { if (active) viewModel.toggle() else viewModel.start() }, connecting = state.working)
+                PlayButton(plays, Solid, OnSolid, 56.dp, { if (active) viewModel.toggle() else viewModel.start() }, connecting = state.working)
             }
         }
         Text(
@@ -72,6 +76,7 @@ fun DjTile(onOpen: () -> Unit, viewModel: DjViewModel = viewModel()) {
 /** DJ'e özgü zemin: gecenin içinden yükselen, üst üste geçen ışıklı ses dalgaları. DJ çalarken [loud] dalgalar büyür. */
 @Composable
 private fun Modifier.djWaves(loud: Boolean): Modifier {
+    Skin.paint?.let { return flatArt(it, 1, alive = true) }
     val clock = remember { mutableFloatStateOf(LOOP * 0.2f) }
     LaunchedEffect(Unit) { while (Motion.enabled) flowFrame(25) { clock.floatValue = it % (LOOP * 1_000).toLong() / 1_000f } }
     val swell by animateFloatAsState(if (loud) 1f else 0.55f, tween(1_200), label = "dalga")

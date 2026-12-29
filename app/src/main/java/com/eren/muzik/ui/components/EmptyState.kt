@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.components
 
+import com.eren.muzik.ui.theme.Ink
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,6 +25,6 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun EmptyState(icon: Int, text: String, modifier: Modifier = Modifier) =
     Column(modifier.fillMaxWidth().padding(32.dp, 44.dp), Arrangement.spacedBy(18.dp), Alignment.CenterHorizontally) {
-        Box(Modifier.size(76.dp).background(Color.White.copy(alpha = 0.09f), CircleShape), Alignment.Center) { Icon(painterResource(icon), null, Modifier.size(32.dp), tint = Color.White.copy(alpha = 0.85f)) }
-        Text(text, Modifier.widthIn(max = 300.dp), style = MaterialTheme.typography.bodyLarge, color = Color.White.copy(alpha = 0.78f), textAlign = TextAlign.Center)
+        Box(Modifier.size(76.dp).background(Ink.copy(alpha = 0.09f), CircleShape), Alignment.Center) { Icon(painterResource(icon), null, Modifier.size(32.dp), tint = Ink.copy(alpha = 0.85f)) }
+        Text(text, Modifier.widthIn(max = 300.dp), style = MaterialTheme.typography.bodyLarge, color = Ink.copy(alpha = 0.78f), textAlign = TextAlign.Center)
     }

@@ -1,5 +1,8 @@
 package com.eren.muzik.ui.collection
 
+import com.eren.muzik.ui.theme.OnSolid
+import com.eren.muzik.ui.theme.Solid
+import com.eren.muzik.ui.theme.Ink
 import androidx.compose.foundation.layout.Spacer
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -57,7 +60,6 @@ import com.eren.muzik.ui.components.SheetRow
 import com.eren.muzik.ui.components.SongSheet
 import com.eren.muzik.ui.components.groupShape
 import com.eren.muzik.ui.components.rememberReorderState
-import com.eren.muzik.ui.theme.BrandInk
 
 internal val ListSort.label
     get() = when (this) {
@@ -80,7 +82,7 @@ internal val ShelfSort.label
 
 @Composable
 private fun Choice(text: Int, on: Boolean, index: Int, count: Int, onPick: () -> Unit) = Row(
-    Modifier.fillMaxWidth().clip(groupShape(index, count)).background(Color.White.copy(alpha = if (on) 0.2f else 0.09f)).selectable(on, role = Role.RadioButton, onClick = onPick).heightIn(min = 54.dp).padding(horizontal = 18.dp),
+    Modifier.fillMaxWidth().clip(groupShape(index, count)).background(Ink.copy(alpha = if (on) 0.2f else 0.09f)).selectable(on, role = Role.RadioButton, onClick = onPick).heightIn(min = 54.dp).padding(horizontal = 18.dp),
     Arrangement.SpaceBetween, Alignment.CenterVertically,
 ) {
     Text(stringResource(text), style = MaterialTheme.typography.bodyLarge)
@@ -96,7 +98,7 @@ internal fun ListSortSheet(choices: List<ListSort>, order: ListOrder, onChange: 
             choices.forEachIndexed { i, sort -> Choice(sort.label, sort == order.sort, i, choices.size) { onChange(ListOrder(sort)); onDismiss() } }
         }
         Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Color.White.copy(alpha = 0.09f)).toggleable(order.reversed, role = Role.Switch) { onChange(order.copy(reversed = it)) }.heightIn(min = 56.dp).padding(horizontal = 18.dp),
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Ink.copy(alpha = 0.09f)).toggleable(order.reversed, role = Role.Switch) { onChange(order.copy(reversed = it)) }.heightIn(min = 56.dp).padding(horizontal = 18.dp),
             Arrangement.SpaceBetween, Alignment.CenterVertically,
         ) {
             Text(stringResource(R.string.list_reversed), style = MaterialTheme.typography.bodyLarge)
@@ -141,7 +143,7 @@ internal fun ListCoverSheet(playlistId: Long, songs: List<SongListItem>, viewMod
         Text(stringResource(R.string.cover_pick), Modifier.padding(22.dp, 0.dp), style = MaterialTheme.typography.titleMedium)
         Button(
             { pick.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) }, Modifier.fillMaxWidth().padding(horizontal = 16.dp).heightIn(min = 54.dp), shape = CircleShape,
-            colors = ButtonDefaults.buttonColors(Color.White, BrandInk),
+            colors = ButtonDefaults.buttonColors(Solid, OnSolid),
         ) { Text(stringResource(R.string.cover_gallery), style = MaterialTheme.typography.titleMedium) }
         if (covers.isNotEmpty()) {
             Text(stringResource(R.string.cover_from_song), Modifier.padding(22.dp, 6.dp, 22.dp, 0.dp), style = MaterialTheme.typography.titleSmall)

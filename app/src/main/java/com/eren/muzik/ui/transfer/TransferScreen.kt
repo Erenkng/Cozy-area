@@ -1,5 +1,9 @@
 package com.eren.muzik.ui.transfer
 
+import com.eren.muzik.ui.components.WorkLine
+import com.eren.muzik.ui.theme.OnSolid
+import com.eren.muzik.ui.theme.Solid
+import com.eren.muzik.ui.theme.Ink
 import androidx.compose.ui.res.painterResource
 import androidx.compose.material3.Icon
 import androidx.compose.ui.semantics.Role
@@ -28,7 +32,6 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -53,7 +56,6 @@ import com.eren.muzik.transfer.TransferProblem
 import com.eren.muzik.ui.components.Cover
 import com.eren.muzik.ui.components.IconAction
 import com.eren.muzik.ui.components.LocalBottomSpace
-import com.eren.muzik.ui.theme.BrandInk
 import com.eren.muzik.ui.youtube.VideoRow
 import com.eren.muzik.youtube.LinkParser
 import com.eren.muzik.youtube.YouTubeVideo
@@ -123,7 +125,7 @@ fun TransferScreen(shared: String, onBack: () -> Unit, /** Karşılamada null: Y
         if (ready != null && ready.rows.any { it.found }) {
             Button(
                 { viewModel.save(name.trim().ifEmpty { untitled }, onDone) }, Modifier.fillMaxWidth().padding(16.dp, 10.dp).heightIn(min = 54.dp), !ready.saving, CircleShape,
-                ButtonDefaults.buttonColors(Color.White, BrandInk),
+                ButtonDefaults.buttonColors(Solid, OnSolid),
             ) { Text(stringResource(R.string.transfer_save), style = MaterialTheme.typography.titleMedium) }
         }
     }
@@ -132,7 +134,7 @@ fun TransferScreen(shared: String, onBack: () -> Unit, /** Karşılamada null: Y
 /** Bağlantı yapıştırmadan önce: Premium'u olan hesabını bağlasın, bütün listeleri gelsin. */
 @Composable
 private fun SpotifyCard(onOpen: () -> Unit) = Row(
-    Modifier.padding(16.dp, 0.dp, 16.dp, 20.dp).fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Color.White.copy(alpha = 0.08f)).clickable(role = Role.Button, onClick = onOpen).padding(18.dp, 16.dp),
+    Modifier.padding(16.dp, 0.dp, 16.dp, 20.dp).fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Ink.copy(alpha = 0.08f)).clickable(role = Role.Button, onClick = onOpen).padding(18.dp, 16.dp),
     Arrangement.spacedBy(14.dp), Alignment.CenterVertically,
 ) {
     Column(Modifier.weight(1f), Arrangement.spacedBy(3.dp)) {
@@ -169,12 +171,12 @@ private fun Form(state: TransferState, text: String, onText: (String) -> Unit, o
                 },
                 style = MaterialTheme.typography.labelLarge,
             )
-            if (total == 0) LinearProgressIndicator(Modifier.fillMaxWidth()) else LinearProgressIndicator({ done.toFloat() / total }, Modifier.fillMaxWidth())
+            if (total == 0) WorkLine(Modifier.fillMaxWidth()) else WorkLine({ done.toFloat() / total }, Modifier.fillMaxWidth())
             TextButton(viewModel::reset) { Text(stringResource(R.string.dismiss)) }
         }
         else -> {
             if (state is TransferState.Failed) Text(stringResource(state.problem.message), color = MaterialTheme.colorScheme.error)
-            Button(onGo, Modifier.fillMaxWidth().heightIn(min = 54.dp), text.isNotBlank(), CircleShape, ButtonDefaults.buttonColors(Color.White, BrandInk)) {
+            Button(onGo, Modifier.fillMaxWidth().heightIn(min = 54.dp), text.isNotBlank(), CircleShape, ButtonDefaults.buttonColors(Solid, OnSolid)) {
                 Text(stringResource(R.string.transfer_go), style = MaterialTheme.typography.titleMedium)
             }
             Text(stringResource(R.string.transfer_other), color = MaterialTheme.colorScheme.onSurfaceVariant)

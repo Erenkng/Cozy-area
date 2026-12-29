@@ -1,5 +1,6 @@
 package com.eren.muzik.ui
 
+import com.eren.muzik.ui.theme.Ink
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.height
 import androidx.compose.ui.unit.sp
@@ -155,7 +156,7 @@ private fun NavigationPill(selected: Tab, accent: () -> Color, onDj: (() -> Unit
             val at = Offset(cell * (1 + place), NavEdge.toPx())
             val round = CornerRadius(pill.height / 2)
             drawRoundRect(accent(), at, pill, round)
-            drawRoundRect(Color.White.copy(alpha = 0.10f), at, pill, round)
+            drawRoundRect(Ink.copy(alpha = 0.10f), at, pill, round)
         }.selectableGroup(),
     ) {
         val dj = stringResource(R.string.dj)
@@ -163,10 +164,10 @@ private fun NavigationPill(selected: Tab, accent: () -> Color, onDj: (() -> Unit
         Box(
             Modifier.weight(1f).fillMaxHeight().pressScale(source, 0.92f).clickable(source, null, onDj != null, role = Role.Button) { haptics.click(); onDj?.invoke() }.semantics { contentDescription = dj },
             Alignment.Center,
-        ) { Text(dj, Modifier.clearAndSetSemantics { }, Color.White.copy(alpha = if (onDj != null || djHere) 1f else 0.35f), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.3).sp)) }
+        ) { Text(dj, Modifier.clearAndSetSemantics { }, Ink.copy(alpha = if (onDj != null || djHere) 1f else 0.35f), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.3).sp)) }
         Tab.shown.forEach { tab ->
             val on = tab == selected
-            val tint by animateColorAsState(if (on) Color.White else Color.White.copy(alpha = 0.78f), Motion.defaultEffects(), label = "sekme rengi")
+            val tint by animateColorAsState(if (on) Ink else Ink.copy(alpha = 0.78f), Motion.defaultEffects(), label = "sekme rengi")
             val scale by animateFloatAsState(if (on) 1.06f else 1f, Motion.fastSpatial(), label = "sekme boyu")
             val name = stringResource(tab.label)
             Box(Modifier.weight(1f).fillMaxHeight().selectable(on, null, null, role = Role.Tab) { onSelect(tab) }.semantics { contentDescription = name }, Alignment.Center) {
@@ -174,7 +175,7 @@ private fun NavigationPill(selected: Tab, accent: () -> Color, onDj: (() -> Unit
             }
         }
         // Yalnız görüntüsü; dokunuşu üstündeki hızlı düğmede.
-        Box(Modifier.weight(1f).fillMaxHeight(), Alignment.Center) { Icon(painterResource(R.drawable.ic_add), null, Modifier.size(28.dp), tint = Color.White.copy(alpha = 0.78f)) }
+        Box(Modifier.weight(1f).fillMaxHeight(), Alignment.Center) { Icon(painterResource(R.drawable.ic_add), null, Modifier.size(28.dp), tint = Ink.copy(alpha = 0.78f)) }
     }
 }
 

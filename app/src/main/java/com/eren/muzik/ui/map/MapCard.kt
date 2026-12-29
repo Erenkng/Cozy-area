@@ -1,5 +1,7 @@
 package com.eren.muzik.ui.map
 
+import com.eren.muzik.ui.theme.Skin
+import com.eren.muzik.ui.theme.Ink
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -42,14 +44,15 @@ fun MapCard(onOpen: () -> Unit) {
         Arrangement.spacedBy(14.dp), Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
-            Text(stringResource(R.string.map_title), color = Color.White, style = MaterialTheme.typography.titleLarge)
-            Text(stringResource(R.string.map_card), color = Color.White.copy(alpha = 0.88f), style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.map_title), color = Ink, style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.map_card), color = Ink.copy(alpha = 0.88f), style = MaterialTheme.typography.bodyMedium)
         }
-        Icon(painterResource(R.drawable.ic_map), null, Modifier.size(30.dp), Color.White)
+        Icon(painterResource(R.drawable.ic_map), null, Modifier.size(30.dp), Ink)
     }
 }
 
 private fun DrawScope.sky(stars: List<Triple<Float, Float, Float>>) {
+    Skin.paint?.let { return drawRect(it.surfaceContainerHigh) }
     drawRect(Brush.horizontalGradient(listOf(Color(0xFF0E3A4C), Color(0xFF1B1B45), Color(0xFF5A2143))))
-    stars.forEach { (x, y, big) -> drawCircle(Color.White, (0.6f + 1.3f * big * big).dp.toPx(), Offset(size.width * x, size.height * y), alpha = 0.20f + 0.45f * big) }
+    stars.forEach { (x, y, big) -> drawCircle(Ink, (0.6f + 1.3f * big * big).dp.toPx(), Offset(size.width * x, size.height * y), alpha = 0.20f + 0.45f * big) }
 }

@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.collection
 
+import com.eren.muzik.ui.theme.Ink
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TextField
@@ -274,7 +275,7 @@ fun CollectionScreen(
                             Icon(painterResource(R.drawable.ic_heart_filled), stringResource(R.string.liked_songs), Modifier.align(Alignment.CenterStart).padding(start = 3.dp).size(10.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         val linked = mix.on && seeking == null
-                        if (!linked) HorizontalDivider(Modifier.align(Alignment.BottomEnd).padding(start = 78.dp, end = 16.dp), 0.6.dp, Color.White.copy(alpha = 0.12f))
+                        if (!linked) HorizontalDivider(Modifier.align(Alignment.BottomEnd).padding(start = 78.dp, end = 16.dp), 0.6.dp, Ink.copy(alpha = 0.12f))
                     }
                         val next = shown.getOrNull(at + 1)
                         // Arama sürerken yan yana duranlar listede yan yana değildir.
@@ -365,7 +366,7 @@ private fun PlaylistMenu(
         // Düzenlerken çıkış her zaman görünür olsun.
         if (editing) TextButton(onEdit) { Text(stringResource(R.string.done)) }
         Box {
-            IconAction(R.drawable.ic_more, stringResource(R.string.more), { open = true }, Modifier.onMesh(), tint = Color.White)
+            IconAction(R.drawable.ic_more, stringResource(R.string.more), { open = true }, Modifier.onMesh(), tint = Ink)
             if (open) {
                 MenuSheet(
                     name,

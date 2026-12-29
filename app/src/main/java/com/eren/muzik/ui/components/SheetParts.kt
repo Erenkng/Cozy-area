@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.components
 
+import com.eren.muzik.ui.theme.Ink
 import androidx.compose.foundation.background
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -70,8 +71,8 @@ fun SongSheetBody(
             cover(Modifier.size(76.dp))
             Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
                 Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = ReadableColor.SECONDARY_ALPHA), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (note != null) Text(note, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = ReadableColor.SECONDARY_ALPHA), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = Ink.copy(alpha = ReadableColor.SECONDARY_ALPHA), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (note != null) Text(note, style = MaterialTheme.typography.bodySmall, color = Ink.copy(alpha = ReadableColor.SECONDARY_ALPHA), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             action()
         }
@@ -82,7 +83,7 @@ fun SongSheetBody(
             Column(Modifier.padding(22.dp, 4.dp, 22.dp, 12.dp), Arrangement.spacedBy(8.dp)) {
                 facts.forEach { (name, value) ->
                     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(16.dp)) {
-                        Text(name, Modifier.width(120.dp), color = Color.White.copy(alpha = ReadableColor.SECONDARY_ALPHA), style = MaterialTheme.typography.bodyMedium)
+                        Text(name, Modifier.width(120.dp), color = Ink.copy(alpha = ReadableColor.SECONDARY_ALPHA), style = MaterialTheme.typography.bodyMedium)
                         Text(value, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
                     }
                 }
@@ -96,7 +97,7 @@ fun SheetRow(@DrawableRes icon: Int, text: String, modifier: Modifier = Modifier
     modifier.fillMaxWidth().clickable(enabled, role = Role.Button, onClick = onClick).heightIn(min = 52.dp).padding(horizontal = 22.dp),
     Arrangement.spacedBy(18.dp), Alignment.CenterVertically,
 ) {
-    val tint = Color.White.copy(alpha = if (enabled) 1f else 0.5f)
+    val tint = Ink.copy(alpha = if (enabled) 1f else 0.5f)
     Icon(painterResource(icon), null, Modifier.size(23.dp), tint = tint)
     Text(text, style = MaterialTheme.typography.bodyLarge, color = tint)
 }
@@ -108,7 +109,7 @@ fun groupShape(index: Int, count: Int): RoundedCornerShape {
     return RoundedCornerShape(top, top, bottom, bottom)
 }
 
-private fun Modifier.grouped(index: Int, count: Int) = clip(groupShape(index, count)).background(Color.White.copy(alpha = 0.09f))
+private fun Modifier.grouped(index: Int, count: Int) = clip(groupShape(index, count)).background(Ink.copy(alpha = 0.09f))
 
 /** Üç nokta menüsü: adı ve satırları olan küçük panel. */
 @Composable

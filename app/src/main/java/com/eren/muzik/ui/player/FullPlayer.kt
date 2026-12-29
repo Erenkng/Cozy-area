@@ -1,5 +1,13 @@
 package com.eren.muzik.ui.player
 
+import com.eren.muzik.ui.components.PlayPauseIcon
+import androidx.compose.material3.ColorScheme
+import com.eren.muzik.ui.components.Morphing
+import com.eren.muzik.ui.components.GroupKey
+import com.eren.muzik.ui.theme.Skin
+import com.eren.muzik.ui.theme.OnSolid
+import com.eren.muzik.ui.theme.Solid
+import com.eren.muzik.ui.theme.Ink
 import com.eren.muzik.ui.components.snowy
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.SizeTransform
@@ -223,9 +231,12 @@ fun FullPlayer(
     // Sayfaların zemin rengi; kapaklar yüklendikçe dolar.
     val pageColors = remember { mutableStateMapOf<Long, Color>() }
     val pageCovers = remember { mutableStateMapOf<Long, String>() }
-    val background = rememberFlowingColor(cover, Color(ReadableColor.ambient(song.coverColor ?: fallback))) { page ->
+    // Düz görünüşte zemin temanın yüzeyidir; kapak onun içinde erir.
+    val flowing = rememberFlowingColor(cover, Color(ReadableColor.ambient(song.coverColor ?: fallback))) { page ->
         items.getOrNull(page)?.let { pageColors[it.id] }
     }
+    val ground = rememberUpdatedState(MaterialTheme.colorScheme.surface)
+    val background: State<Color> = if (Skin.flat) ground else flowing
     FollowSongEnd(
         cover.mix,
         next = (queue.currentIndex + 1).takeIf { it in items.indices } ?: -1,
@@ -268,7 +279,7 @@ fun FullPlayer(
     var lastSaying by remember { mutableStateOf(saying) }
     val mixing = LocalMixing.current
     LaunchedEffect(saying) { if (saying != null) lastSaying = saying }
-    CompositionLocalProvider(LocalContentColor provides Color.White) {
+    CompositionLocalProvider(LocalContentColor provides Ink) {
         // Kapalıyken yerleştirilmez: çizilmez, dokunulmaz, ekran okuyucu görmez. Ama ölçülmüş ve hazırdır.
         BoxWithConstraints(modifier.fillMaxSize().layout { inside, room -> inside.measure(room).run { layout(width, height) { if (sheet.visible) place(0, 0) } } }) {
             // Kısa ekranda ya da büyük yazıda kapak küçülür, düğmeler hep görünür kalır.
@@ -351,7 +362,7 @@ fun FullPlayer(
                                     lyrics.saved?.let { LyricsMenu(it, translation, beatPercent, liveMs, actions.lyrics) }
                                 } else {
                                     IconAction(R.drawable.ic_playlist_add, stringResource(R.string.add_to_playlist), actions.addToPlaylist)
-                                    LikeButton(song.id, song.liked, Color.White, onClick = { haptics.confirm(); actions.like() })
+                                    LikeButton(song.id, song.liked, Ink, onClick = { haptics.confirm(); actions.like() })
                                 }
                             }
                         }
@@ -372,7 +383,7 @@ fun FullPlayer(
                             verticalArrangement = Arrangement.SpaceBetween,
                         ) {
                             Spacer(Modifier)
-                            ProgressLine(positionMs, song.durationMs, Color.White, actions.seek) {
+                            ProgressLine(positionMs, song.durationMs, Ink, actions.seek, waves = playing) {
                                 // Şarkılar karışırken ya da mix hazırlanırken burada yalnız o yazar; yan yana sığmazlar.
                                 AnimatedContent(mixing.on to LocalMaking.current, contentAlignment = Alignment.Center, transitionSpec = { (fadeIn(Motion.defaultEffects()) + scaleIn(Motion.defaultSpatial(), 0.85f)) togetherWith fadeOut(Motion.fade()) using SizeTransform(clip = false) }, label = "hap") { (mixes, making) ->
                                     if (mixes) MixingPill(mixing, Modifier.minimumInteractiveComponentSize())
@@ -398,7 +409,7 @@ fun FullPlayer(
                         translationY = sheet.miniTopPx.floatValue * (1 - sheet.progress)
                     },
                 )
-                GrowCard(growing, { Color.White.copy(alpha = 0.16f).compositeOver(background.value) }) { which ->
+                GrowCard(growing, { Ink.copy(alpha = 0.16f).compositeOver(background.value) }) { which ->
                     when (which) {
                         Growing.OUTPUT -> OutputCard(output, { permissionTurn++ }) {
                             growing.close()
@@ -607,7 +618,7 @@ internal fun SongTitle(song: PlayableSong, now: NowPlaying, index: Int, onArtist
                 songLine(now, shown),
                 Modifier.clickable(enabled = shown.artistId != null || shown.online && shown.artist != null, onClickLabel = stringResource(R.string.open_artist), onClick = onArtist),
                 style = MaterialTheme.typography.bodyLarge,
-                color = Color.White.copy(alpha = ReadableColor.SECONDARY_ALPHA),
+                color = Ink.copy(alpha = ReadableColor.SECONDARY_ALPHA),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -640,6 +651,8 @@ private fun RunningTitle(title: String) {
  */
 @Composable
 internal fun Ambient(cover: CoverPagerState, coverOf: (Int) -> String?, current: String?, modifier: Modifier) {
+    // Düz görünüşte oynatıcının tek bulanıklığı kapağın kenarındadır ([MeltingCover]).
+    if (Skin.flat) return
     val covers = LocalCovers.current
     val fallback by rememberUpdatedState(current)
     // Sayfa ve payı; yalnız çizerken okunur.
@@ -738,8 +751,8 @@ internal fun DjPill(song: PlayableSong, clock: State<Float>, /** DJ çalıyor; d
             .clickable(onClickLabel = label, role = Role.Button, onClick = onClick).padding(horizontal = 13.dp, vertical = 5.dp),
         Arrangement.spacedBy(6.dp), Alignment.CenterVertically,
     ) {
-        Icon(painterResource(if (fresh) R.drawable.ic_refresh else R.drawable.ic_headphones), label, Modifier.size(16.dp), tint = Color.White)
-        Text(stringResource(R.string.dj), style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.ExtraBold), color = Color.White)
+        Icon(painterResource(if (fresh) R.drawable.ic_refresh else R.drawable.ic_headphones), label, Modifier.size(16.dp), tint = Ink)
+        Text(stringResource(R.string.dj), style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.ExtraBold), color = Ink)
     }
 }
 
@@ -747,6 +760,7 @@ internal fun DjPill(song: PlayableSong, clock: State<Float>, /** DJ çalıyor; d
 @Composable
 private fun MainControls(now: NowPlaying, background: State<Color>, haptics: Haptics, actions: PlayerActions) {
     fun withClick(action: () -> Unit): () -> Unit = { haptics.click(); action() }
+    Skin.paint?.let { return FlatControls(it, now, ::withClick, actions) }
     Row(
         Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -754,10 +768,10 @@ private fun MainControls(now: NowPlaying, background: State<Color>, haptics: Hap
     ) {
         ToggleIcon(
             R.drawable.ic_shuffle, stringResource(if (now.shuffle) R.string.shuffle_on else R.string.shuffle_off),
-            now.shuffle, Color.White, actions.shuffle,
+            now.shuffle, Ink, actions.shuffle,
         )
         IconAction(R.drawable.ic_previous, stringResource(R.string.previous), withClick(actions.previous), size = 64.dp, iconSize = 42.dp)
-        Box(Modifier.snowy(14, 38.dp, 7.dp)) { PlayButton(now.isPlaying, Color.Transparent, Color.White, 76.dp, withClick(actions.toggle), connecting = now.connecting) }
+        Box(Modifier.snowy(14, 38.dp, 7.dp)) { PlayButton(now.isPlaying, Color.Transparent, Ink, 76.dp, withClick(actions.toggle), connecting = now.connecting) }
         IconAction(R.drawable.ic_next, stringResource(R.string.next), withClick(actions.next), size = 64.dp, iconSize = 42.dp)
         ToggleIcon(
             if (now.repeat == RepeatMode.ONE) R.drawable.ic_repeat_one else R.drawable.ic_repeat,
@@ -768,9 +782,28 @@ private fun MainControls(now: NowPlaying, background: State<Color>, haptics: Hap
                     RepeatMode.ONE -> R.string.repeat_one
                 },
             ),
-            now.repeat != RepeatMode.OFF, Color.White, actions.repeat,
+            now.repeat != RepeatMode.OFF, Ink, actions.repeat,
         )
     }
+}
+
+/** Aynı beş düğme Material 3 Expressive takımıyla: basılan genişler, komşuları daralır, köşeler biçim değiştirir. */
+@Composable
+private fun FlatControls(paint: ColorScheme, now: NowPlaying, click: (() -> Unit) -> () -> Unit, actions: PlayerActions) = Row(Modifier.fillMaxWidth().height(80.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+    @Composable
+    fun Toggle(icon: Int, label: String, on: Boolean, action: () -> Unit) =
+        GroupKey(icon, label, if (on) paint.tertiaryContainer else paint.surfaceContainerHigh, if (on) paint.onTertiaryContainer else paint.onSurfaceVariant, 0.62f, if (on) 14.dp else 26.dp, 24.dp, click(action))
+    Toggle(R.drawable.ic_shuffle, stringResource(if (now.shuffle) R.string.shuffle_on else R.string.shuffle_off), now.shuffle, actions.shuffle)
+    GroupKey(R.drawable.ic_previous, stringResource(R.string.previous), paint.secondaryContainer, paint.onSecondaryContainer, 0.9f, 26.dp, 32.dp, click(actions.previous))
+    val plays = now.isPlaying || now.connecting
+    GroupKey(paint.primary, stringResource(if (plays) R.string.pause else R.string.play), 1.35f, if (plays) 24.dp else 40.dp, click(actions.toggle)) {
+        if (now.connecting) Morphing(Modifier.size(52.dp), paint.onPrimary) else PlayPauseIcon(plays, paint.onPrimary, 40.dp)
+    }
+    GroupKey(R.drawable.ic_next, stringResource(R.string.next), paint.secondaryContainer, paint.onSecondaryContainer, 0.9f, 26.dp, 32.dp, click(actions.next))
+    Toggle(
+        if (now.repeat == RepeatMode.ONE) R.drawable.ic_repeat_one else R.drawable.ic_repeat,
+        stringResource(when (now.repeat) { RepeatMode.OFF -> R.string.repeat_off; RepeatMode.ALL -> R.string.repeat_all; RepeatMode.ONE -> R.string.repeat_one }), now.repeat != RepeatMode.OFF, actions.repeat,
+    )
 }
 
 /** Altta iki hap: ses çıkışı; uyku zamanlayıcı ve sıra. */
@@ -788,9 +821,9 @@ private fun BottomPills(output: Output, growing: GrowState, sleepMinutes: Int?, 
                 R.drawable.ic_lyrics,
                 stringResource(if (lyricsOpen) R.string.lyrics_close else R.string.lyrics_open),
                 actions.toggleLyrics,
-                if (lyricsOpen) Modifier.background(Color.White, CircleShape) else Modifier,
+                if (lyricsOpen) Modifier.background(Solid, CircleShape) else Modifier,
                 size = 44.dp,
-                tint = if (lyricsOpen) Color.Black else Color.White.copy(alpha = if (hasLyrics) 1f else 0.55f),
+                tint = if (lyricsOpen) (if (Skin.flat) OnSolid else Color.Black) else Ink.copy(alpha = if (hasLyrics) 1f else 0.55f),
             )
             val sleep = stringResource(R.string.sleep_timer)
             Row(
@@ -832,11 +865,11 @@ private fun Pill(icon: Int, text: String, modifier: Modifier, detail: String?, o
     ) {
         Icon(painterResource(icon), null, Modifier.size(22.dp))
         Text(text, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        if (detail != null) Text(detail, style = MaterialTheme.typography.labelLarge, color = Color.White.copy(alpha = 0.78f))
+        if (detail != null) Text(detail, style = MaterialTheme.typography.labelLarge, color = Ink.copy(alpha = 0.78f))
     }
 }
 
-private val PillColor = Color.White.copy(alpha = 0.12f)
+private val PillColor get() = Skin.paint?.secondaryContainer ?: Ink.copy(alpha = 0.12f)
 
 /** Oynatıcı zemininin görünen penceresi: miniyken hap, tam boyda ekranın tamamı. */
 private class PlayerWindow(private val inset: Float, private val bottom: Float, private val radius: Float) : Shape {

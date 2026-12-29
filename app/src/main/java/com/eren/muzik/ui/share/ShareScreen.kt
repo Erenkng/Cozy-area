@@ -1,5 +1,8 @@
 package com.eren.muzik.ui.share
 
+import com.eren.muzik.ui.theme.OnSolid
+import com.eren.muzik.ui.theme.Solid
+import com.eren.muzik.ui.theme.Ink
 import com.eren.muzik.share.Invite
 import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.setValue
@@ -91,7 +94,7 @@ internal fun ByCode(viewModel: ShareViewModel) = Column(Modifier.padding(top = 1
         if (ready) viewModel.enterCode(typed, unknown)
     }
     Text(stringResource(R.string.share_code_title), style = MaterialTheme.typography.titleMedium)
-    Button({ viewModel.showCode(unknown) }, Modifier.fillMaxWidth().heightIn(min = 54.dp), shape = CircleShape, colors = ButtonDefaults.buttonColors(Color.White, BrandInk)) {
+    Button({ viewModel.showCode(unknown) }, Modifier.fillMaxWidth().heightIn(min = 54.dp), shape = CircleShape, colors = ButtonDefaults.buttonColors(Solid, OnSolid)) {
         Text(stringResource(R.string.share_code_show), style = MaterialTheme.typography.titleMedium)
     }
     OutlinedTextField(
@@ -105,7 +108,7 @@ internal fun ByCode(viewModel: ShareViewModel) = Column(Modifier.padding(top = 1
 @Composable
 internal fun Missing(text: Int, button: Int, onClick: () -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
     Text(stringResource(text), style = MaterialTheme.typography.titleMedium)
-    Button(onClick, Modifier.fillMaxWidth().heightIn(min = 54.dp), shape = CircleShape, colors = ButtonDefaults.buttonColors(Color.White, BrandInk)) {
+    Button(onClick, Modifier.fillMaxWidth().heightIn(min = 54.dp), shape = CircleShape, colors = ButtonDefaults.buttonColors(Solid, OnSolid)) {
         Text(stringResource(button), style = MaterialTheme.typography.titleMedium)
     }
 }
@@ -121,7 +124,7 @@ internal fun Phones(searching: Boolean, modifier: Modifier) {
         val gap = lerp(size.width * 0.24f, phone.width * 0.09f, near)
         val center = Offset(size.width / 2, size.height / 2)
         val ring = ((t - 0.46f) / 0.4f)
-        if (ring in 0f..1f && clock != null) drawCircle(Color.White, size.height * lerp(0.1f, 0.62f, ring), center - Offset(0f, phone.height * 0.2f), 0.4f * (1f - ring), Stroke(2.dp.toPx()))
+        if (ring in 0f..1f && clock != null) drawCircle(Ink, size.height * lerp(0.1f, 0.62f, ring), center - Offset(0f, phone.height * 0.2f), 0.4f * (1f - ring), Stroke(2.dp.toPx()))
         phone(center + Offset(gap, -gap * 0.25f), phone)
         phone(center - Offset(gap, -gap * 0.25f), phone)
     }
@@ -131,6 +134,6 @@ private fun DrawScope.phone(center: Offset, size: Size) {
     val corner = CornerRadius(20.dp.toPx())
     val at = center - Offset(size.width / 2, size.height / 2)
     drawRoundRect(BrandInk, at, size, corner)
-    drawRoundRect(Color.White.copy(alpha = 0.5f), at, size, corner, style = Stroke(2.dp.toPx()))
+    drawRoundRect(Ink.copy(alpha = 0.5f), at, size, corner, style = Stroke(2.dp.toPx()))
     drawRecord(center - Offset(0f, size.height * 0.16f), size.width * 0.3f, BrandInk)
 }

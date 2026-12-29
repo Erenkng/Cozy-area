@@ -1,5 +1,7 @@
 package com.eren.muzik.ui.player
 
+import com.eren.muzik.ui.theme.Solid
+import com.eren.muzik.ui.theme.Ink
 import com.eren.muzik.ui.motion.Power
 import com.eren.muzik.ui.components.WaitingRing
 import com.eren.muzik.translate.TranslationModel
@@ -123,12 +125,12 @@ fun LyricsPanel(view: LyricsView, translation: TranslationView, liveMs: () -> Lo
         when {
             lyrics != null && lyrics.timed -> FlowingLyrics(lyrics, turkish, translation.first, saved.offsetMs, view.songId, liveMs, isPlaying, above, bottomPx, onSeek) { index -> editing = index }
             lyrics != null -> Column(Modifier.fillMaxSize().softEdges(bottomPx).verticalScroll(rememberScrollState()).padding(24.dp, 40.dp, 24.dp, 300.dp), Arrangement.spacedBy(10.dp)) {
-                Text(stringResource(R.string.lyrics_untimed), style = MaterialTheme.typography.labelMedium, color = Color.White.copy(alpha = 0.7f))
+                Text(stringResource(R.string.lyrics_untimed), style = MaterialTheme.typography.labelMedium, color = Ink.copy(alpha = 0.7f))
                 lyrics.plain.orEmpty().split('\n').forEachIndexed { i, line ->
                     val other = turkish?.getOrNull(i)?.takeIf { it.isNotBlank() && it != line }
                     Column(Modifier.animateContentSize(Motion.defaultSpatial())) {
                         Text(if (translation.first && other != null) other else line, style = LyricStyle.copy(fontSize = 25.sp, lineHeight = 32.sp))
-                        other?.let { Text(if (translation.first) line else it, style = MaterialTheme.typography.titleMedium, color = Color.White.copy(alpha = 0.72f)) }
+                        other?.let { Text(if (translation.first) line else it, style = MaterialTheme.typography.titleMedium, color = Ink.copy(alpha = 0.72f)) }
                     }
                 }
             }
@@ -145,8 +147,8 @@ fun LyricsPanel(view: LyricsView, translation: TranslationView, liveMs: () -> Lo
                 }
                 Text(stringResource(text), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
                 if (!view.searching) {
-                    TextButton(actions.search) { Text(stringResource(R.string.lyrics_search), color = Color.White) }
-                    TextButton(actions.load) { Text(stringResource(R.string.lyrics_load), color = Color.White) }
+                    TextButton(actions.search) { Text(stringResource(R.string.lyrics_search), color = Ink) }
+                    TextButton(actions.load) { Text(stringResource(R.string.lyrics_load), color = Ink) }
                 }
             }
         }
@@ -161,11 +163,11 @@ internal fun TranslateButton(view: TranslationView, onClick: () -> Unit) = Box(c
         R.drawable.ic_translate,
         stringResource(if (view.on) R.string.translate_off else R.string.translate_on),
         onClick,
-        if (filled) Modifier.background(Color.White, CircleShape) else Modifier,
-        tint = if (filled) Color.Black else Color.White.copy(alpha = if (view.on && !view.needed) 0.4f else 1f),
+        if (filled) Modifier.background(Solid, CircleShape) else Modifier,
+        tint = if (filled) Color.Black else Ink.copy(alpha = if (view.on && !view.needed) 0.4f else 1f),
     )
-    if (view.working) WaitingRing(Modifier.size(44.dp), if (filled) Color.Black else Color.White, 2.dp)
-    if (view.on && view.missing.isNotEmpty()) Box(Modifier.align(Alignment.TopEnd).padding(9.dp).size(9.dp).background(Color.White, CircleShape))
+    if (view.working) WaitingRing(Modifier.size(44.dp), if (filled) Color.Black else Ink, 2.dp)
+    if (view.on && view.missing.isNotEmpty()) Box(Modifier.align(Alignment.TopEnd).padding(9.dp).size(9.dp).background(Solid, CircleShape))
 }
 
 /** Söz ayarları: şarkı panelleri gibi alttan, şarkının renginde çıkar. */
@@ -187,7 +189,7 @@ internal fun LyricsMenu(saved: SongLyrics, translation: TranslationView, beatPer
             if (saved.lyrics?.timed == true) {
                 // Art arda basılabilsin diye panel kapanmaz. Kart köşesi 28 = düğme 20 + boşluk 8.
                 Row(
-                    Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Color.White.copy(alpha = 0.10f)).padding(8.dp),
+                    Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Ink.copy(alpha = 0.10f)).padding(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     val shift = String.format(LocalLocale.current.platformLocale, "%+.1f", saved.offsetMs / 1000f)
@@ -227,7 +229,7 @@ private fun RedoSheet(saved: SongLyrics, cloud: Boolean, onDismiss: () -> Unit, 
             TranslationModel.entries.forEach { model ->
                 val locked = model != TranslationModel.PHONE && !cloud
                 Row(
-                    Modifier.fillMaxWidth().background(Color.White.copy(alpha = if (model == now) 0.18f else 0.10f))
+                    Modifier.fillMaxWidth().background(Ink.copy(alpha = if (model == now) 0.18f else 0.10f))
                         .clickable(role = Role.Button) { onDismiss(); if (locked) actions.deepL() else actions.redo(model) }.padding(18.dp, 13.dp),
                     Arrangement.spacedBy(14.dp), Alignment.CenterVertically,
                 ) {
@@ -252,14 +254,14 @@ private fun MainLyricChoice(translationFirst: Boolean, onChoose: (Boolean) -> Un
     Text(stringResource(R.string.main_lyric), Modifier.padding(start = 6.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     val place by animateFloatAsState(if (translationFirst) 1f else 0f, Motion.defaultSpatial(), label = "büyük yazılan")
     Row(
-        Modifier.fillMaxWidth().height(48.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.10f)).padding(4.dp).drawBehind {
+        Modifier.fillMaxWidth().height(48.dp).clip(CircleShape).background(Ink.copy(alpha = 0.10f)).padding(4.dp).drawBehind {
             val half = size.width / 2
-            drawRoundRect(Color.White, Offset(half * place, 0f), Size(half, size.height), CornerRadius(size.height / 2))
+            drawRoundRect(Ink, Offset(half * place, 0f), Size(half, size.height), CornerRadius(size.height / 2))
         }.selectableGroup(),
     ) {
         listOf(false to R.string.main_lyric_original, true to R.string.main_lyric_translation).forEach { (value, label) ->
             Box(Modifier.weight(1f).fillMaxHeight().selectable(translationFirst == value, null, null, role = Role.RadioButton) { onChoose(value) }, Alignment.Center) {
-                Text(stringResource(label), style = MaterialTheme.typography.labelLarge, color = if (translationFirst == value) Color.Black else Color.White)
+                Text(stringResource(label), style = MaterialTheme.typography.labelLarge, color = if (translationFirst == value) Color.Black else Ink)
             }
         }
     }
@@ -267,7 +269,7 @@ private fun MainLyricChoice(translationFirst: Boolean, onChoose: (Boolean) -> Un
 
 @Composable
 private fun ShiftButton(text: Int, onClick: () -> Unit) = Box(
-    Modifier.height(40.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.16f)).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 16.dp),
+    Modifier.height(40.dp).clip(CircleShape).background(Ink.copy(alpha = 0.16f)).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 16.dp),
     Alignment.Center,
 ) { Text(stringResource(text), style = MaterialTheme.typography.labelLarge) }
 
@@ -283,11 +285,11 @@ private fun EditTranslation(original: String, current: String, onDismiss: () -> 
             text, { text = it }, Modifier.fillMaxWidth(), placeholder = { Text(stringResource(R.string.edit_translation_hint)) }, shape = RoundedCornerShape(20.dp),
             keyboardOptions = KeyboardOptions(KeyboardCapitalization.Sentences, imeAction = ImeAction.Done), keyboardActions = KeyboardActions { onSave(text.text) },
             colors = TextFieldDefaults.colors(
-                focusedContainerColor = Color.White.copy(alpha = 0.12f), unfocusedContainerColor = Color.White.copy(alpha = 0.12f),
-                focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent, cursorColor = Color.White,
+                focusedContainerColor = Ink.copy(alpha = 0.12f), unfocusedContainerColor = Ink.copy(alpha = 0.12f),
+                focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent, cursorColor = Ink,
             ),
         )
         Text(stringResource(R.string.edit_translation_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Button({ onSave(text.text) }, Modifier.fillMaxWidth().height(52.dp), shape = CircleShape, colors = ButtonDefaults.buttonColors(Color.White, Color.Black)) { Text(stringResource(R.string.save)) }
+        Button({ onSave(text.text) }, Modifier.fillMaxWidth().height(52.dp), shape = CircleShape, colors = ButtonDefaults.buttonColors(Ink, Color.Black)) { Text(stringResource(R.string.save)) }
     }
 }

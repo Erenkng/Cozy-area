@@ -1,5 +1,9 @@
 package com.eren.muzik.ui.share
 
+import com.eren.muzik.ui.theme.Skin
+import com.eren.muzik.ui.theme.OnSolid
+import com.eren.muzik.ui.theme.Solid
+import com.eren.muzik.ui.theme.Ink
 import android.graphics.BitmapFactory
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -193,12 +197,12 @@ internal fun TogetherLive(now: TogetherState, playing: PlayableSong?, viewModel:
         }
     }
     LaunchedEffect(note) { if (note != null) { delay(3_200); note = null } }
-    Box(Modifier.fillMaxSize().background(Color.Black)) {
+    Box(Modifier.fillMaxSize().background(Skin.paint?.surface ?: Color.Black)) {
         val mesh = if (now.leads) rememberMeshColors(playing?.coverKey, playing?.coverColor, exact = true) else guestMesh(now.cover, theirs)
         LiquidGround(mesh, title, rememberCoverClock(now.playing && !now.held), remember { BeatFlow() }) { 1f }
         // Yazılar her kapakta okunsun.
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.22f), 0.5f to Color.Black.copy(alpha = 0.16f), 1f to Color.Black.copy(alpha = 0.5f))))
-        CompositionLocalProvider(LocalContentColor provides Color.White) {
+        CompositionLocalProvider(LocalContentColor provides Ink) {
             LazyColumn(Modifier.fillMaxSize().statusBarsPadding(), contentPadding = PaddingValues(bottom = 28.dp + LocalBottomSpace.current), horizontalAlignment = Alignment.CenterHorizontally) {
                 item("top") { Top(now, name, friends, mine, theirs, onBack) { settings = true } }
                 item("cover") {
@@ -209,7 +213,7 @@ internal fun TogetherLive(now: TogetherState, playing: PlayableSong?, viewModel:
                                 title ?: stringResource(R.string.together_nothing), Modifier.basicMarquee(iterations = 3, initialDelayMillis = 2_500, velocity = 34.dp), maxLines = 1,
                                 style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
                             )
-                            Text(artist.orEmpty(), color = Color.White.copy(alpha = 0.72f), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(artist.orEmpty(), color = Ink.copy(alpha = 0.72f), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         Voices(now, viewModel, (if (now.leads) playing?.durationMs else now.song?.durationMs) ?: 0, mine, theirs)
                         Keys(now, name) { haptics.click(); viewModel.together.press(it) }
@@ -220,7 +224,7 @@ internal fun TogetherLive(now: TogetherState, playing: PlayableSong?, viewModel:
                 item("end") {
                     Text(
                         stringResource(R.string.together_finish), Modifier.padding(top = 18.dp).clip(CircleShape).clickable(role = Role.Button) { haptics.click(); viewModel.meeting.end() }.heightIn(min = 48.dp).padding(24.dp, 13.dp),
-                        color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.labelLarge,
+                        color = Ink.copy(alpha = 0.8f), style = MaterialTheme.typography.labelLarge,
                     )
                 }
             }
@@ -229,8 +233,8 @@ internal fun TogetherLive(now: TogetherState, playing: PlayableSong?, viewModel:
                 val last = remember { arrayOf("") }
                 note?.let { last[0] = it }
                 Text(
-                    last[0], Modifier.padding(horizontal = 24.dp).clip(CircleShape).background(Color.White).padding(18.dp, 11.dp).semantics { liveRegion = LiveRegionMode.Polite },
-                    color = BrandInk, style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    last[0], Modifier.padding(horizontal = 24.dp).clip(CircleShape).background(Solid).padding(18.dp, 11.dp).semantics { liveRegion = LiveRegionMode.Polite },
+                    color = OnSolid, style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -259,18 +263,18 @@ private fun Top(now: TogetherState, name: String, friends: FriendsViewModel, min
                 },
                 Alignment.Center,
             ) { picture() }
-            Ringed(lerp(mine, Color.White, 0.35f), 0f, Modifier) { MyAvatar(friends, 47.dp) }
-            Ringed(lerp(theirs, Color.White, 0.35f), 180f, Modifier.offset(x = (-14).dp)) { PeerAvatar(now, friends, 47.dp) }
+            Ringed(lerp(mine, Ink, 0.35f), 0f, Modifier) { MyAvatar(friends, 47.dp) }
+            Ringed(lerp(theirs, Ink, 0.35f), 180f, Modifier.offset(x = (-14).dp)) { PeerAvatar(now, friends, 47.dp) }
         }
         Text(stringResource(R.string.together_with, name), Modifier.padding(top = 8.dp), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
         AnimatedContent(said(now), transitionSpec = { fadeIn(Motion.fade()) togetherWith fadeOut(Motion.fade()) }, contentKey = { it.filterNot(Char::isDigit) }, label = "durum") {
-            Text(it, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = Color.White.copy(alpha = 0.74f), textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium)
+            Text(it, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = Ink.copy(alpha = 0.74f), textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium)
         }
     }
 }
 
 @Composable
-private fun Round(icon: Int, label: String, modifier: Modifier, onClick: () -> Unit) = IconAction(icon, label, onClick, modifier.clip(CircleShape).background(Color.White.copy(alpha = 0.14f)), size = 48.dp)
+private fun Round(icon: Int, label: String, modifier: Modifier, onClick: () -> Unit) = IconAction(icon, label, onClick, modifier.clip(CircleShape).background(Ink.copy(alpha = 0.14f)), size = 48.dp)
 
 @Composable
 private fun Art(now: TogetherState, playing: PlayableSong?) {
@@ -281,12 +285,12 @@ private fun Art(now: TogetherState, playing: PlayableSong?) {
     Box(Modifier.widthIn(max = most).fillMaxWidth().aspectRatio(1f).graphicsLayer { scaleX = big; scaleY = big }.shadow(30.dp, shape).clip(shape)) {
         if (now.leads) Cover(playing?.coverKey, playing?.coverColor, Modifier.fillMaxSize(), large = true, shape = shape)
         else {
-            Box(Modifier.fillMaxSize().background(Color.White.copy(alpha = 0.10f)), Alignment.Center) { Icon(painterResource(R.drawable.ic_note), null, Modifier.size(72.dp), Color.White.copy(alpha = 0.6f)) }
+            Box(Modifier.fillMaxSize().background(Ink.copy(alpha = 0.10f)), Alignment.Center) { Icon(painterResource(R.drawable.ic_note), null, Modifier.size(72.dp), Ink.copy(alpha = 0.6f)) }
             picture(now.cover)?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
         }
         // Gelen şarkı kapağın altından dolar.
         val arriving = now.arriving
-        if (arriving != null) Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(6.dp).background(Color.Black.copy(alpha = 0.4f))) { Box(Modifier.fillMaxWidth(arriving).height(6.dp).background(Color.White)) }
+        if (arriving != null) Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(6.dp).background(Color.Black.copy(alpha = 0.4f))) { Box(Modifier.fillMaxWidth(arriving).height(6.dp).background(Solid)) }
     }
 }
 
@@ -314,7 +318,7 @@ private fun Voices(now: TogetherState, viewModel: ShareViewModel, duration: Long
         Canvas(Modifier.fillMaxWidth().height(34.dp)) {
             val x = if (duration > 0) size.width * at / duration else 0f
             val line = 3.5.dp.toPx()
-            if (x < size.width) drawLine(Color.White.copy(alpha = 0.26f), Offset(x + 10.dp.toPx(), center.y), Offset(size.width, center.y), line, StrokeCap.Round)
+            if (x < size.width) drawLine(Ink.copy(alpha = 0.26f), Offset(x + 10.dp.toPx(), center.y), Offset(size.width, center.y), line, StrokeCap.Round)
             fun wave(shift: Float, ink: Color) = drawPath(
                 Path().apply {
                     val steps = (x / 3.dp.toPx()).toInt().coerceIn(1, 220)
@@ -329,15 +333,15 @@ private fun Voices(now: TogetherState, viewModel: ShareViewModel, duration: Long
                 ink, style = Stroke(line, cap = StrokeCap.Round),
             )
             if (x > 1f) {
-                wave((1f - same) * 2.6f, lerp(lerp(theirs, Color.White, 0.3f), Color.White, same))
-                wave(0f, lerp(lerp(mine, Color.White, 0.3f), Color.White, same))
+                wave((1f - same) * 2.6f, lerp(lerp(theirs, Ink, 0.3f), Ink, same))
+                wave(0f, lerp(lerp(mine, Ink, 0.3f), Ink, same))
             }
-            drawCircle(Color.White, 6.5.dp.toPx(), Offset(x, center.y))
+            drawCircle(Ink, 6.5.dp.toPx(), Offset(x, center.y))
         }
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
             val digits = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum")
-            Text(formatTime(at), color = Color.White.copy(alpha = 0.72f), style = digits)
-            Text(formatTime(duration), color = Color.White.copy(alpha = 0.72f), style = digits)
+            Text(formatTime(at), color = Ink.copy(alpha = 0.72f), style = digits)
+            Text(formatTime(duration), color = Ink.copy(alpha = 0.72f), style = digits)
         }
     }
 }
@@ -348,10 +352,10 @@ private fun Keys(now: TogetherState, name: String, onKey: (TogetherKey) -> Unit)
     val free = now.mayPress || now.held
     Row(Modifier.fillMaxWidth().graphicsLayer { alpha = if (free) 1f else 0.38f }.padding(vertical = 4.dp), Arrangement.SpaceEvenly, Alignment.CenterVertically) {
         IconAction(R.drawable.ic_previous, stringResource(R.string.previous), { if (now.mayPress) onKey(TogetherKey.PREVIOUS) }, size = 68.dp, iconSize = 44.dp)
-        PlayButton(now.playing && !now.held, Color.Transparent, Color.White, 84.dp, { if (free) onKey(TogetherKey.TOGGLE) })
+        PlayButton(now.playing && !now.held, Color.Transparent, Ink, 84.dp, { if (free) onKey(TogetherKey.TOGGLE) })
         IconAction(R.drawable.ic_next, stringResource(R.string.next), { if (now.mayPress) onKey(TogetherKey.NEXT) }, size = 68.dp, iconSize = 44.dp)
     }
-    if (!now.mayPress) Text(stringResource(R.string.together_keys_theirs, name), color = Color.White.copy(alpha = 0.72f), style = MaterialTheme.typography.bodySmall)
+    if (!now.mayPress) Text(stringResource(R.string.together_keys_theirs, name), color = Ink.copy(alpha = 0.72f), style = MaterialTheme.typography.bodySmall)
 }
 
 private val CHEERS = listOf("❤️", "🔥", "😂", "🎉", "👏", "😍")
@@ -361,7 +365,7 @@ private val CHEERS = listOf("❤️", "🔥", "😂", "🎉", "👏", "😍")
 private fun Cheers(onCheer: (Int) -> Unit) = Row(Modifier.fillMaxWidth().padding(top = 12.dp), Arrangement.SpaceBetween) {
     val names = stringArrayResource(R.array.together_cheers)
     CHEERS.forEachIndexed { i, face ->
-        Box(Modifier.size(48.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.14f)).clickable(role = Role.Button) { onCheer(i) }.semantics { contentDescription = names[i] }, Alignment.Center) {
+        Box(Modifier.size(48.dp).clip(CircleShape).background(Ink.copy(alpha = 0.14f)).clickable(role = Role.Button) { onCheer(i) }.semantics { contentDescription = names[i] }, Alignment.Center) {
             Text(face, Modifier.clearAndSetSemantics { }, fontSize = 22.sp)
         }
     }
@@ -420,10 +424,10 @@ private fun Shared(now: TogetherState, name: String, friends: FriendsViewModel, 
     Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(stringResource(R.string.together_queue), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
         if (now.leads || now.rich) Row(
-            Modifier.clip(CircleShape).background(Color.White).clickable(role = Role.Button, onClick = onAdd).heightIn(min = 44.dp).padding(start = 12.dp, end = 18.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically,
+            Modifier.clip(CircleShape).background(Solid).clickable(role = Role.Button, onClick = onAdd).heightIn(min = 44.dp).padding(start = 12.dp, end = 18.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically,
         ) {
             Icon(painterResource(R.drawable.ic_add), null, Modifier.size(20.dp), BrandInk)
-            Text(stringResource(R.string.together_add), color = BrandInk, style = MaterialTheme.typography.labelLarge)
+            Text(stringResource(R.string.together_add), color = OnSolid, style = MaterialTheme.typography.labelLarge)
         }
     }
     val quiet = when {
@@ -431,7 +435,7 @@ private fun Shared(now: TogetherState, name: String, friends: FriendsViewModel, 
         now.next.isEmpty() -> stringResource(R.string.together_queue_empty)
         else -> null
     }
-    if (quiet != null) Text(quiet, Modifier.padding(20.dp, 10.dp, 20.dp, 6.dp), color = Color.White.copy(alpha = 0.72f), style = MaterialTheme.typography.bodyMedium)
+    if (quiet != null) Text(quiet, Modifier.padding(20.dp, 10.dp, 20.dp, 6.dp), color = Ink.copy(alpha = 0.72f), style = MaterialTheme.typography.bodyMedium)
     now.next.forEach { song -> NextLine(song, now, name, friends) }
 }
 
@@ -439,14 +443,14 @@ private fun Shared(now: TogetherState, name: String, friends: FriendsViewModel, 
 private fun NextLine(song: NextSong, now: TogetherState, name: String, friends: FriendsViewModel) = Row(
     Modifier.fillMaxWidth().padding(20.dp, 7.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically,
 ) {
-    Box(Modifier.size(46.dp).clip(RoundedCornerShape(10.dp)).background(Color.White.copy(alpha = 0.12f)), Alignment.Center) {
-        Icon(painterResource(R.drawable.ic_note), null, Modifier.size(20.dp), Color.White.copy(alpha = 0.6f))
+    Box(Modifier.size(46.dp).clip(RoundedCornerShape(10.dp)).background(Ink.copy(alpha = 0.12f)), Alignment.Center) {
+        Icon(painterResource(R.drawable.ic_note), null, Modifier.size(20.dp), Ink.copy(alpha = 0.6f))
         picture(song.art)?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
     }
     Column(Modifier.weight(1f)) {
         Text(song.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
         val by = if (!song.guest) null else if (now.leads) stringResource(R.string.together_by, name) else stringResource(R.string.together_by_me)
-        Text(listOfNotNull(song.artist, by).joinToString(" · "), color = Color.White.copy(alpha = 0.68f), style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(listOfNotNull(song.artist, by).joinToString(" · "), color = Ink.copy(alpha = 0.68f), style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
     if (song.guest) if (now.leads) PeerAvatar(now, friends, 28.dp, Modifier.clearAndSetSemantics { }) else MyAvatar(friends, 28.dp, Modifier.clearAndSetSemantics { })
 }
@@ -458,7 +462,7 @@ private fun Settings(now: TogetherState, name: String, viewModel: ShareViewModel
     Column(Modifier.navigationBarsPadding().padding(20.dp, 0.dp, 20.dp, 18.dp), Arrangement.spacedBy(16.dp)) {
         Text(stringResource(if (now.leads) R.string.together_you_lead else R.string.together_they_lead, name), style = MaterialTheme.typography.bodyLarge)
         if (now.leads && now.rich) Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Color.White.copy(alpha = 0.09f)).toggleable(now.guestKeys, role = Role.Switch) { haptics.click(); viewModel.together.allowKeys(it) }.padding(18.dp, 14.dp),
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Ink.copy(alpha = 0.09f)).toggleable(now.guestKeys, role = Role.Switch) { haptics.click(); viewModel.together.allowKeys(it) }.padding(18.dp, 14.dp),
             Arrangement.spacedBy(14.dp), Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
@@ -468,7 +472,7 @@ private fun Settings(now: TogetherState, name: String, viewModel: ShareViewModel
             Switch(now.guestKeys, null)
         }
         if (!now.leads && now.blends) Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Color.White.copy(alpha = 0.09f)).toggleable(now.tasted, role = Role.Switch) { haptics.click(); viewModel.together.shareTaste(it) }.padding(18.dp, 14.dp),
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Ink.copy(alpha = 0.09f)).toggleable(now.tasted, role = Role.Switch) { haptics.click(); viewModel.together.shareTaste(it) }.padding(18.dp, 14.dp),
             Arrangement.spacedBy(14.dp), Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
@@ -480,8 +484,8 @@ private fun Settings(now: TogetherState, name: String, viewModel: ShareViewModel
         if (now.leads && now.tasted) Text(stringResource(R.string.together_dj_on, name), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
         if (!now.leads) Delay(now.delayMs, viewModel.together::setDelay)
         Box(
-            Modifier.fillMaxWidth().clip(CircleShape).background(Color.White).clickable(role = Role.Button) { haptics.click(); onDismiss(); viewModel.meeting.end() }.heightIn(min = 54.dp), Alignment.Center,
-        ) { Text(stringResource(R.string.together_finish), color = BrandInk, style = MaterialTheme.typography.titleMedium) }
+            Modifier.fillMaxWidth().clip(CircleShape).background(Solid).clickable(role = Role.Button) { haptics.click(); onDismiss(); viewModel.meeting.end() }.heightIn(min = 54.dp), Alignment.Center,
+        ) { Text(stringResource(R.string.together_finish), color = OnSolid, style = MaterialTheme.typography.titleMedium) }
     }
 }
 
@@ -496,7 +500,7 @@ private fun Delay(ms: Int, onChange: (Int) -> Unit) = Column(Modifier.fillMaxWid
     }
     Slider(
         ms.toFloat(), { onChange((it / 10).roundToInt() * 10) }, Modifier.semantics { contentDescription = label; stateDescription = value }, valueRange = -500f..500f, steps = 99,
-        colors = SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = Color.White, inactiveTrackColor = Color.White.copy(alpha = 0.2f), activeTickColor = Color.Transparent, inactiveTickColor = Color.Transparent),
+        colors = SliderDefaults.colors(thumbColor = Ink, activeTrackColor = Ink, inactiveTrackColor = Ink.copy(alpha = 0.2f), activeTickColor = Color.Transparent, inactiveTickColor = Color.Transparent),
     )
     Text(stringResource(R.string.together_delay_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
@@ -523,7 +527,7 @@ internal fun TogetherPill(now: TogetherState, friends: FriendsViewModel, modifie
         PeerAvatar(now, friends, 34.dp, Modifier.offset(x = (-9).dp))
     }
     val name = now.friend?.name ?: now.peer.name
-    Text(stringResource(R.string.together_with, name), Modifier.weight(1f, fill = false), color = Color.White, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    Text(stringResource(R.string.together_with, name), Modifier.weight(1f, fill = false), color = Ink, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
     // İki kişinin renginde çubuklar; eşlenince aynı anda oynar.
     val clock = rememberCoverClock(now.playing && !now.held, restMs = 40)
     val same by animateFloatAsState(if (now.sync == Sync.TOGETHER) 1f else 0f, Motion.slowSpatial(), label = "hap")
@@ -534,7 +538,7 @@ internal fun TogetherPill(now: TogetherState, friends: FriendsViewModel, modifie
             val shift = if (i % 2 == 0) 0f else (1f - same) * 2.4f
             val high = if (now.playing && !now.held) 0.35f + 0.6f * kotlin.math.abs(sin(clock.value * 4.2f + (i / 2) * 0.9f + shift)) else 0.25f
             val x = size.width * (i + 0.5f) / 4
-            drawLine(lerp(if (i % 2 == 0) mine else theirs, Color.White, 0.3f), Offset(x, center.y - size.height * high / 2), Offset(x, center.y + size.height * high / 2), 3.dp.toPx(), StrokeCap.Round)
+            drawLine(lerp(if (i % 2 == 0) mine else theirs, Ink, 0.3f), Offset(x, center.y - size.height * high / 2), Offset(x, center.y + size.height * high / 2), 3.dp.toPx(), StrokeCap.Round)
         }
     }
     Spacer(Modifier)

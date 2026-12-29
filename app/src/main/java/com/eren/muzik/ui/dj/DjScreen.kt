@@ -1,5 +1,10 @@
 package com.eren.muzik.ui.dj
 
+import com.eren.muzik.ui.components.WorkLine
+import com.eren.muzik.ui.theme.plate
+import com.eren.muzik.ui.theme.OnSolid
+import com.eren.muzik.ui.theme.Solid
+import com.eren.muzik.ui.theme.Ink
 import com.eren.muzik.ui.tablet.TabletShape
 import com.eren.muzik.ui.tablet.LocalTabletShape
 import androidx.compose.material3.LocalContentColor
@@ -25,7 +30,6 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.Animatable
 import androidx.compose.runtime.key
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.material3.LinearProgressIndicator
 import com.eren.muzik.ui.components.snowy
 import com.eren.muzik.ui.components.LocalSnow
 import com.eren.muzik.ui.components.PercentSlider
@@ -304,9 +308,9 @@ fun DjScreen(onBack: () -> Unit, viewModel: DjViewModel = viewModel()) {
         val tall = maxHeight
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = tall).statusBarsPadding().padding(bottom = LocalBottomSpace.current), Arrangement.SpaceBetween, Alignment.CenterHorizontally) {
             Row(Modifier.fillMaxWidth().padding(6.dp, 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconAction(R.drawable.ic_back, stringResource(R.string.back), onBack, tint = Color.White)
-                Text(stringResource(R.string.dj), Modifier.weight(1f), Color.White, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
-                IconAction(R.drawable.ic_settings, stringResource(R.string.dj_settings), { settings = true }, tint = Color.White)
+                IconAction(R.drawable.ic_back, stringResource(R.string.back), onBack, tint = Ink)
+                Text(stringResource(R.string.dj), Modifier.weight(1f), Ink, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+                IconAction(R.drawable.ic_settings, stringResource(R.string.dj_settings), { settings = true }, tint = Ink)
             }
             Box {
             AnimatedContent(
@@ -315,10 +319,10 @@ fun DjScreen(onBack: () -> Unit, viewModel: DjViewModel = viewModel()) {
                 modifier = Modifier.padding(24.dp, if (shape == null) 20.dp else 12.dp).semantics { if (!talking) liveRegion = LiveRegionMode.Polite },
             ) { (playing, title, line) ->
                 Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
-                    if (playing && title != null) Text(title, color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.titleMedium, maxLines = if (shape == null) 2 else 1, overflow = TextOverflow.Ellipsis)
+                    if (playing && title != null) Text(title, color = Ink.copy(alpha = 0.85f), style = MaterialTheme.typography.titleMedium, maxLines = if (shape == null) 2 else 1, overflow = TextOverflow.Ellipsis)
                     val big = (if (playing) line ?: title else null) ?: stringResource(R.string.dj_hello)
                     SpokenLine(big, word, playing && talking, stageStyle(big))
-                    if (!playing) Text(stringResource(R.string.dj_intro), color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.bodyLarge)
+                    if (!playing) Text(stringResource(R.string.dj_intro), color = Ink.copy(alpha = 0.85f), style = MaterialTheme.typography.bodyLarge)
                 }
             }
             }
@@ -359,12 +363,12 @@ private fun DjControls(viewModel: DjViewModel, modifier: Modifier) = Column(modi
     val less = { haptics.click(); changing = false; viewModel.less() }
     val change = { haptics.click(); changing = true; viewModel.change() }
     if (!active) Button(
-        { haptics.click(); viewModel.start() }, Modifier.fillMaxWidth().snowyCard("başlat", 34.dp, 9.dp).heightIn(min = 68.dp), !state.working, CircleShape, ButtonDefaults.buttonColors(Color.White, BrandInk, Color.White.copy(alpha = 0.5f), BrandInk),
+        { haptics.click(); viewModel.start() }, Modifier.fillMaxWidth().snowyCard("başlat", 34.dp, 9.dp).heightIn(min = 68.dp), !state.working, CircleShape, ButtonDefaults.buttonColors(Solid, OnSolid, Solid.copy(alpha = 0.5f), OnSolid),
     ) { Text(stringResource(if (state.working) R.string.dj_working else R.string.dj_start), style = MaterialTheme.typography.titleLarge) }
     // Yandaki düğmelerin ortası çalma düğmesininkiyle aynı hizada; yazıları altta.
     else if (LocalTabletShape.current == null) Row(Modifier.fillMaxWidth(), Arrangement.SpaceEvenly) {
         StageButton(R.drawable.ic_remove, R.string.dj_less, !state.working, onClick = less)
-        PlayButton(now.isPlaying, Color.Transparent, Color.White, 88.dp, { haptics.click(); viewModel.toggle() }, connecting = state.working)
+        PlayButton(now.isPlaying, Color.Transparent, Ink, 88.dp, { haptics.click(); viewModel.toggle() }, connecting = state.working)
         StageButton(R.drawable.ic_refresh, R.string.dj_change, !state.working, turning = changing && state.working, onClick = change)
     } else Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) {
         WidePill(R.drawable.ic_remove, R.string.dj_less, !state.working, false, Modifier.weight(1f), less)
@@ -376,9 +380,9 @@ private fun DjControls(viewModel: DjViewModel, modifier: Modifier) = Column(modi
         Modifier.fillMaxWidth().snowyCard("istek", 29.dp, 7.dp).clip(CircleShape).background(ChipGround).clickable(!state.working, role = Role.Button) { asking = true }.heightIn(min = 56.dp).padding(horizontal = 22.dp),
         Arrangement.spacedBy(14.dp), Alignment.CenterVertically,
     ) {
-        Icon(painterResource(R.drawable.ic_search), null, Modifier.size(22.dp), tint = Color.White)
+        Icon(painterResource(R.drawable.ic_search), null, Modifier.size(22.dp), tint = Ink)
         Text(stringResource(R.string.dj_ask), style = MaterialTheme.typography.titleMedium)
-        Text(stringResource(R.string.dj_ask_hint), Modifier.weight(1f), Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(stringResource(R.string.dj_ask_hint), Modifier.weight(1f), Ink.copy(alpha = 0.85f), style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
     var building by rememberSaveable { mutableStateOf(false) }
     val saved by viewModel.saved.collectAsStateWithLifecycle()
@@ -400,7 +404,7 @@ private fun SetProgress(viewModel: DjViewModel, state: DjState, durationMs: Long
     val set = state.set
     val rules = remember(state.rules) { viewModel.parts(state.rules) }
     if (set == null && rules.isEmpty()) return
-    Column(modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Color.Black.copy(alpha = 0.22f)).padding(18.dp, 13.dp), Arrangement.spacedBy(10.dp)) {
+    Column(modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(plate(0.22f)).padding(18.dp, 13.dp), Arrangement.spacedBy(10.dp)) {
         if (set != null) {
             val here by produceState(0L, state.setHeard, durationMs) { while (true) { value = state.setHeard + if (set.kind == DjSet.Kind.HOOKS) 0 else viewModel.position().coerceIn(0, durationMs.coerceAtLeast(0)); delay(1_000) } }
             val pace by viewModel.pace.collectAsStateWithLifecycle()
@@ -412,21 +416,21 @@ private fun SetProgress(viewModel: DjViewModel, state: DjState, durationMs: Long
                 else -> stringResource(R.string.set_ending)
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(text, Modifier.weight(1f), Color.White, style = MaterialTheme.typography.titleSmall)
-                if (set.kind == DjSet.Kind.SLEEP) Icon(painterResource(R.drawable.ic_moon), null, Modifier.size(18.dp), Color.White.copy(alpha = 0.8f))
+                Text(text, Modifier.weight(1f), Ink, style = MaterialTheme.typography.titleSmall)
+                if (set.kind == DjSet.Kind.SLEEP) Icon(painterResource(R.drawable.ic_moon), null, Modifier.size(18.dp), Ink.copy(alpha = 0.8f))
             }
             val length = state.setLength
             if (set.curve.isNotEmpty() && length > 0) Canvas(Modifier.fillMaxWidth().height(54.dp)) { drawCurve(set.curve, here.toFloat() / length) }
-            else if (length > 0) LinearProgressIndicator({ (here.toFloat() / length).coerceIn(0f, 1f) }, Modifier.fillMaxWidth(), Color.White, Color.White.copy(alpha = 0.16f))
+            else if (length > 0) WorkLine({ (here.toFloat() / length).coerceIn(0f, 1f) }, Modifier.fillMaxWidth(), Ink, Ink.copy(alpha = 0.16f))
         }
         if (rules.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             rules.forEach { (without, text) ->
                 val drop = stringResource(R.string.order_drop, text)
                 Row(
-                    Modifier.clip(CircleShape).background(Color.White.copy(alpha = 0.14f)).clickable(!state.working, onClickLabel = drop, role = Role.Button) { viewModel.rule(without) }.heightIn(min = 40.dp).padding(start = 14.dp, end = 10.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically,
+                    Modifier.clip(CircleShape).background(Ink.copy(alpha = 0.14f)).clickable(!state.working, onClickLabel = drop, role = Role.Button) { viewModel.rule(without) }.heightIn(min = 40.dp).padding(start = 14.dp, end = 10.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically,
                 ) {
-                    Text(text, color = Color.White, style = MaterialTheme.typography.labelLarge)
-                    Icon(painterResource(R.drawable.ic_close), null, Modifier.size(15.dp), Color.White.copy(alpha = 0.8f))
+                    Text(text, color = Ink, style = MaterialTheme.typography.labelLarge)
+                    Icon(painterResource(R.drawable.ic_close), null, Modifier.size(15.dp), Ink.copy(alpha = 0.8f))
                 }
             }
         }
@@ -445,12 +449,12 @@ internal fun DjSheet(onStage: () -> Unit, onDismiss: () -> Unit, viewModel: DjVi
         Column(Modifier.padding(horizontal = 6.dp), Arrangement.spacedBy(4.dp)) {
             Text(state.title?.takeIf { active } ?: stringResource(R.string.dj), style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
             val said = state.problem?.let { stringResource(it.text) } ?: state.line?.takeIf { active } ?: stringResource(R.string.dj_intro)
-            Text(said, color = if (state.problem != null) MaterialTheme.colorScheme.error else Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.bodyMedium, maxLines = 4, overflow = TextOverflow.Ellipsis)
+            Text(said, color = if (state.problem != null) MaterialTheme.colorScheme.error else Ink.copy(alpha = 0.8f), style = MaterialTheme.typography.bodyMedium, maxLines = 4, overflow = TextOverflow.Ellipsis)
         }
         val why by viewModel.why.collectAsStateWithLifecycle()
         if (active) WhyLine(why)
         DjControls(viewModel, Modifier)
-        TextButton(onStage, Modifier.align(Alignment.CenterHorizontally).heightIn(min = 48.dp)) { Text(stringResource(R.string.dj_stage), color = Color.White) }
+        TextButton(onStage, Modifier.align(Alignment.CenterHorizontally).heightIn(min = 48.dp)) { Text(stringResource(R.string.dj_stage), color = Ink) }
     }
 }
 
@@ -465,19 +469,19 @@ private val DjProblem.text
 /** Masada duran katlanabilirin alt yarısında, kadranın yanında. */
 @Composable
 internal fun DjDeck(modifier: Modifier, viewModel: DjViewModel = viewModel()) =
-    Column(modifier.verticalScroll(rememberScrollState()).padding(16.dp, 14.dp), Arrangement.Center) { CompositionLocalProvider(LocalContentColor provides Color.White) { DjControls(viewModel, Modifier) } }
+    Column(modifier.verticalScroll(rememberScrollState()).padding(16.dp, 14.dp), Arrangement.Center) { CompositionLocalProvider(LocalContentColor provides Ink) { DjControls(viewModel, Modifier) } }
 
 @Composable
 private fun WidePill(icon: Int, label: Int, enabled: Boolean, turning: Boolean, modifier: Modifier, onClick: () -> Unit) = Row(
     modifier.clip(CircleShape).background(ChipGround).clickable(enabled, role = Role.Button, onClick = onClick).heightIn(min = 52.dp).padding(horizontal = 8.dp),
     Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally), Alignment.CenterVertically,
 ) {
-    Icon(painterResource(icon), null, Modifier.size(20.dp).spins(turning), tint = Color.White.copy(alpha = if (enabled || turning) 1f else 0.4f))
-    Text(stringResource(label), color = Color.White.copy(alpha = if (enabled) 1f else 0.5f), style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    Icon(painterResource(icon), null, Modifier.size(20.dp).spins(turning), tint = Ink.copy(alpha = if (enabled || turning) 1f else 0.4f))
+    Text(stringResource(label), color = Ink.copy(alpha = if (enabled) 1f else 0.5f), style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
 }
 
 /** Beyaz yazı her kapağın renginde okunsun diye zemin aydınlatılmaz, koyulaştırılır. */
-private val ChipGround = Color.Black.copy(alpha = 0.22f)
+private val ChipGround get() = plate(0.28f)
 
 /**
  * Duygular: en çok üçü seçilip harmanlanır. İki duyguda paylarını kaydırıcı belirler. Seçerken müzik değişmez; düğmeye
@@ -498,7 +502,7 @@ private fun Moods(chosen: DjBlend, enabled: Boolean, onFeel: (DjBlend) -> Unit) 
                 Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
             ) {
                 Box(Modifier.size(10.dp).drawBehind { drawCircle(lerp(Color(mood.color), BrandInk, lit)) })
-                Text(stringResource(mood.label), color = lerp(Color.White, BrandInk, lit), style = MaterialTheme.typography.labelLarge)
+                Text(stringResource(mood.label), color = lerp(Ink, BrandInk, lit), style = MaterialTheme.typography.labelLarge)
             }
     }
     // Tablette hepsi görünür. Dar yerde iki sıra birlikte kayar; on iki duygu tek sırada uzak kalıyordu.
@@ -520,14 +524,14 @@ private fun Moods(chosen: DjBlend, enabled: Boolean, onFeel: (DjBlend) -> Unit) 
             })
             Slider(
                 share.toFloat(), { draft = draft.share(it.toInt()) }, Modifier.semantics { contentDescription = name; stateDescription = said }, valueRange = 10f..90f,
-                colors = SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = Color.Transparent, inactiveTrackColor = Color.Transparent),
+                colors = SliderDefaults.colors(thumbColor = Ink, activeTrackColor = Color.Transparent, inactiveTrackColor = Color.Transparent),
             )
         }
-        Text(said, Modifier.clearAndSetSemantics { }, Color.White.copy(alpha = 0.9f), style = MaterialTheme.typography.labelMedium)
+        Text(said, Modifier.clearAndSetSemantics { }, Ink.copy(alpha = 0.9f), style = MaterialTheme.typography.labelMedium)
         }
     }
     AnimatedVisibility(draft != chosen) {
-        Button({ onFeel(draft) }, Modifier.fillMaxWidth().heightIn(min = 52.dp), enabled, CircleShape, ButtonDefaults.buttonColors(Color.White, BrandInk)) {
+        Button({ onFeel(draft) }, Modifier.fillMaxWidth().heightIn(min = 52.dp), enabled, CircleShape, ButtonDefaults.buttonColors(Solid, OnSolid)) {
             Text(stringResource(if (draft.parts.isEmpty()) R.string.mood_clear else R.string.mood_apply), style = MaterialTheme.typography.titleMedium)
         }
     }
@@ -560,7 +564,7 @@ private fun SetCover(song: PlayableSong, playing: Boolean, modifier: Modifier, o
     Box(modifier.size(72.dp), Alignment.Center) {
         Cover(
             song.coverKey, song.coverColor,
-            Modifier.size(size).then(if (playing) Modifier.border(3.dp, Color.White, RoundedCornerShape(corner)) else Modifier).clip(RoundedCornerShape(corner))
+            Modifier.size(size).then(if (playing) Modifier.border(3.dp, Ink, RoundedCornerShape(corner)) else Modifier).clip(RoundedCornerShape(corner))
                 .clickable(onClickLabel = stringResource(R.string.play), role = Role.Button, onClick = onClick).semantics { contentDescription = song.title; selected = playing },
             shape = RoundedCornerShape(corner),
         )
@@ -574,8 +578,8 @@ private fun StageButton(icon: Int, label: Int, enabled: Boolean, turning: Boolea
     Box(
         Modifier.pressScale(source, 0.92f).size(64.dp).clip(CircleShape).raised().clickable(source, null, enabled, role = Role.Button, onClick = onClick).semantics { contentDescription = text },
         Alignment.Center,
-    ) { Icon(painterResource(icon), null, Modifier.size(28.dp).spins(turning), tint = Color.White.copy(alpha = if (enabled || turning) 1f else 0.4f)) }
-    Text(text, Modifier.clearAndSetSemantics { }, Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center, maxLines = 1)
+    ) { Icon(painterResource(icon), null, Modifier.size(28.dp).spins(turning), tint = Ink.copy(alpha = if (enabled || turning) 1f else 0.4f)) }
+    Text(text, Modifier.clearAndSetSemantics { }, Ink.copy(alpha = 0.8f), style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center, maxLines = 1)
 }
 
 @Composable
@@ -597,7 +601,7 @@ private fun DjSettings(viewModel: DjViewModel) = Column(Modifier.navigationBarsP
     val stories by viewModel.stories.collectAsStateWithLifecycle()
     Column(Modifier.clip(RoundedCornerShape(24.dp))) { SwitchItem(stringResource(R.string.dj_story_title), stringResource(R.string.dj_story_note), stories, viewModel::setStories) }
     val pack by viewModel.pack.collectAsStateWithLifecycle()
-    if (voice) Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Color.White.copy(alpha = 0.06f)).padding(18.dp), Arrangement.spacedBy(14.dp)) {
+    if (voice) Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Ink.copy(alpha = 0.06f)).padding(18.dp), Arrangement.spacedBy(14.dp)) {
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
                 Text(stringResource(R.string.dj_jessica), style = MaterialTheme.typography.titleMedium)
@@ -608,9 +612,9 @@ private fun DjSettings(viewModel: DjViewModel) = Column(Modifier.navigationBarsP
                     style = MaterialTheme.typography.bodySmall, color = quiet,
                 )
             }
-            if (!pack.ready && pack.part == null) IconAction(R.drawable.ic_download, stringResource(R.string.download), { haptics.click(); viewModel.fetchVoice(asked = true) }, Modifier.background(Color.White.copy(alpha = 0.12f), CircleShape), tint = Color.White)
+            if (!pack.ready && pack.part == null) IconAction(R.drawable.ic_download, stringResource(R.string.download), { haptics.click(); viewModel.fetchVoice(asked = true) }, Modifier.background(Ink.copy(alpha = 0.12f), CircleShape), tint = Ink)
         }
-        pack.part?.let { part -> LinearProgressIndicator({ part }, Modifier.fillMaxWidth()) }
+        pack.part?.let { part -> WorkLine({ part }, Modifier.fillMaxWidth()) }
         val volume by viewModel.volume.collectAsStateWithLifecycle()
         key(volume) { PercentSlider(stringResource(R.string.dj_volume), volume, viewModel::setVolume) }
         Text(stringResource(R.string.dj_volume_note), style = MaterialTheme.typography.bodySmall, color = quiet)
@@ -672,7 +676,7 @@ private fun Wish(viewModel: DjViewModel, enabled: Boolean, onAsk: (String) -> Un
     Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
         listOf(R.string.dj_wish_new, R.string.dj_wish_old, R.string.dj_wish_liked, R.string.dj_wish_90).forEach { wish ->
             val said = stringResource(wish)
-            Box(Modifier.clip(CircleShape).background(Color.White.copy(alpha = 0.10f)).clickable(enabled, role = Role.Button) { send(said) }.heightIn(min = 48.dp).padding(horizontal = 18.dp), Alignment.Center) {
+            Box(Modifier.clip(CircleShape).background(Ink.copy(alpha = 0.10f)).clickable(enabled, role = Role.Button) { send(said) }.heightIn(min = 48.dp).padding(horizontal = 18.dp), Alignment.Center) {
                 Text(said, style = MaterialTheme.typography.labelLarge)
             }
         }
@@ -694,7 +698,7 @@ private fun Mic(viewModel: DjViewModel, enabled: Boolean, onHeard: (String) -> U
             haptics.click()
             if (busy) viewModel.stopListening() else if (!enabled) Unit else if (viewModel.mayHear) viewModel.listen { said -> heard(said) } else ask.launch(Manifest.permission.RECORD_AUDIO)
         },
-        tint = Color.White,
+        tint = Ink,
     )
 }
 
@@ -705,9 +709,9 @@ private fun <T> Choices(title: String, options: List<T>, chosen: T, name: @Compo
         options.forEach { option ->
             val on = option == chosen
             Box(
-                Modifier.weight(1f).clip(CircleShape).background(if (on) Color.White else Color.White.copy(alpha = 0.10f)).selectable(on, role = Role.RadioButton) { onChoose(option) }.heightIn(min = 48.dp),
+                Modifier.weight(1f).clip(CircleShape).background(if (on) Solid else Ink.copy(alpha = 0.10f)).selectable(on, role = Role.RadioButton) { onChoose(option) }.heightIn(min = 48.dp),
                 Alignment.Center,
-            ) { Text(name(option), style = MaterialTheme.typography.labelLarge, color = if (on) BrandInk else Color.White, maxLines = 1) }
+            ) { Text(name(option), style = MaterialTheme.typography.labelLarge, color = if (on) OnSolid else Ink, maxLines = 1) }
         }
     }
 }

@@ -1,5 +1,7 @@
 package com.eren.muzik.ui.components
 
+import com.eren.muzik.ui.theme.Skin
+import com.eren.muzik.ui.theme.Ink
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.StrokeJoin
@@ -126,11 +128,12 @@ fun PlayButton(
 /** Üstten ışık alan cam: ortası aydınlık, kenarında ince parıltı. */
 private fun Modifier.glassy(corner: () -> Float) = drawBehind {
     val round = CornerRadius(size.minDimension * corner().coerceIn(0f, 50f) / 100f)
+    Skin.paint?.let { return@drawBehind drawRoundRect(it.secondaryContainer, cornerRadius = round) }
     val line = 1.2.dp.toPx()
-    drawRoundRect(Brush.verticalGradient(0f to Color.White.copy(alpha = 0.30f), 1f to Color.White.copy(alpha = 0.12f)), cornerRadius = round)
-    drawRoundRect(Brush.radialGradient(0f to Color.White.copy(alpha = 0.22f), 1f to Color.Transparent, center = Offset(size.width / 2, 0f), radius = size.width * 0.7f), cornerRadius = round)
+    drawRoundRect(Brush.verticalGradient(0f to Ink.copy(alpha = 0.30f), 1f to Ink.copy(alpha = 0.12f)), cornerRadius = round)
+    drawRoundRect(Brush.radialGradient(0f to Ink.copy(alpha = 0.22f), 1f to Color.Transparent, center = Offset(size.width / 2, 0f), radius = size.width * 0.7f), cornerRadius = round)
     drawRoundRect(
-        Brush.verticalGradient(0f to Color.White.copy(alpha = 0.65f), 0.5f to Color.White.copy(alpha = 0.12f), 1f to Color.White.copy(alpha = 0.28f)),
+        Brush.verticalGradient(0f to Ink.copy(alpha = 0.65f), 0.5f to Ink.copy(alpha = 0.12f), 1f to Ink.copy(alpha = 0.28f)),
         Offset(line / 2, line / 2), Size(size.width - line, size.height - line), round, style = Stroke(line),
     )
 }

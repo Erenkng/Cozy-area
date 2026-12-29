@@ -1,5 +1,8 @@
 package com.eren.muzik.ui.home
 
+import com.eren.muzik.ui.theme.OnSolid
+import com.eren.muzik.ui.theme.Solid
+import com.eren.muzik.ui.theme.Ink
 import com.eren.muzik.ui.dj.DjTile
 import com.eren.muzik.ui.components.snowyCard
 import androidx.compose.ui.semantics.semantics
@@ -20,7 +23,6 @@ import com.eren.muzik.catalog.FreshRelease
 import com.eren.muzik.data.title
 import com.eren.muzik.data.about
 import androidx.compose.ui.platform.LocalResources
-import com.eren.muzik.ui.theme.BrandInk
 import com.eren.muzik.data.StatsRange
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -118,7 +120,7 @@ fun MixShelf(mixes: List<Mix>, onOpen: (String) -> Unit, onDj: (() -> Unit)? = n
         val face = remember(mix) { mix.songs.takeIf { mix.kind == MixKind.ARTIST }?.firstOrNull { it.artist == mix.name && it.coverKey != null } }
         LiveCard(
             mix.title(), if (mix.kind == MixKind.ARTIST) pluralStringResource(R.plurals.song_count, mix.songs.size, mix.songs.size) else mix.about(), mix.kind.cover, mixColors(mix),
-            face?.let { song -> { place -> Cover(song.coverKey, song.coverColor, place, shape = CircleShape) } },
+            face?.let { song -> { place -> Cover(song.coverKey, song.coverColor, place, shape = CircleShape) } }, own = true,
         ) { onOpen(mix.id) }
     }
 }
@@ -133,10 +135,10 @@ private fun mixColors(mix: Mix?): List<Color> {
 }
 
 @Composable
-private fun LiveCard(name: String, about: String, style: CoverStyle, colors: List<Color>, picture: (@Composable (Modifier) -> Unit)?, onOpen: () -> Unit) {
+private fun LiveCard(name: String, about: String, style: CoverStyle, colors: List<Color>, picture: (@Composable (Modifier) -> Unit)?, /** "Sana özel" rafında: düz görünüşte yalnız onlar hareket eder. */ own: Boolean = false, onOpen: () -> Unit) {
     val source = remember { MutableInteractionSource() }
     Column(Modifier.width(212.dp).pressScale(source).clickable(source, null, role = Role.Button, onClick = onOpen), Arrangement.spacedBy(9.dp)) {
-        LiveCover(name, style, Modifier.fillMaxWidth().snowyCard(name, 26.dp, 9.dp).aspectRatio(1f), colors, picture = picture)
+        LiveCover(name, style, Modifier.fillMaxWidth().snowyCard(name, 26.dp, 9.dp).aspectRatio(1f), colors, alive = own, picture = picture)
         Text(about, Modifier.padding(horizontal = 2.dp), MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
@@ -172,7 +174,7 @@ fun PicksShelf(picks: List<Suggestion>, load: suspend (String) -> File?, onPlay:
             Text(stringResource(R.string.picks), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium.copy(fontSize = 20.sp))
             Text(stringResource(R.string.picks_about), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
         }
-        IconAction(R.drawable.ic_play, stringResource(R.string.picks_play), { onPlay(videos, videos.first()) }, Modifier.background(Color.White, CircleShape), size = 48.dp, iconSize = 20.dp, tint = BrandInk)
+        IconAction(R.drawable.ic_play, stringResource(R.string.picks_play), { onPlay(videos, videos.first()) }, Modifier.background(Solid, CircleShape), size = 48.dp, iconSize = 20.dp, tint = OnSolid)
     }
     BoxWithConstraints {
         // Bir sonraki sütunun ucu görünür: yana kaydığı belli olsun.
@@ -223,7 +225,7 @@ fun SummaryCard(summary: ListeningSummary, onOpen: () -> Unit) {
     val source = remember { MutableInteractionSource() }
     val shape = RoundedCornerShape(28.dp)
     Column(
-        Modifier.padding(horizontal = 16.dp).fillMaxWidth().pressScale(source, 0.98f).snowyCard("özet", 28.dp, 9.dp).clip(shape).background(Color.White.copy(alpha = 0.06f)).border(1.dp, Color.White.copy(alpha = 0.09f), shape)
+        Modifier.padding(horizontal = 16.dp).fillMaxWidth().pressScale(source, 0.98f).snowyCard("özet", 28.dp, 9.dp).clip(shape).background(Ink.copy(alpha = 0.06f)).border(1.dp, Ink.copy(alpha = 0.09f), shape)
             .clickable(source, null, role = Role.Button, onClick = onOpen).padding(20.dp),
         Arrangement.spacedBy(16.dp),
     ) {
@@ -266,7 +268,7 @@ private fun DayBars(summary: ListeningSummary, height: Int) {
                 Box(
                     Modifier.fillMaxWidth().height(height.dp).drawBehind {
                         val bar = (size.height * minutes / most * grow.value).coerceAtLeast(6.dp.toPx())
-                        drawRoundRect(if (today) accent else Color.White.copy(alpha = if (minutes == 0) 0.12f else 0.34f), Offset(0f, size.height - bar), Size(size.width, bar), CornerRadius(8.dp.toPx().coerceAtMost(minOf(bar, size.width) / 2)))
+                        drawRoundRect(if (today) accent else Ink.copy(alpha = if (minutes == 0) 0.12f else 0.34f), Offset(0f, size.height - bar), Size(size.width, bar), CornerRadius(8.dp.toPx().coerceAtMost(minOf(bar, size.width) / 2)))
                     },
                 )
                 Text(
@@ -358,10 +360,10 @@ fun SummaryScreen(viewModel: HomeViewModel, onBack: () -> Unit) {
                 Row(Modifier.padding(20.dp, 4.dp).selectableGroup(), Arrangement.spacedBy(8.dp)) {
                     StatsRange.entries.forEach { option ->
                         Box(
-                            Modifier.clip(CircleShape).background(if (option == range) Color.White else Color.White.copy(alpha = 0.12f)).selectable(option == range, role = Role.RadioButton) { range = option }
+                            Modifier.clip(CircleShape).background(if (option == range) Solid else Ink.copy(alpha = 0.12f)).selectable(option == range, role = Role.RadioButton) { range = option }
                                 .heightIn(min = 48.dp).padding(horizontal = 20.dp),
                             Alignment.Center,
-                        ) { Text(stringResource(option.label), style = MaterialTheme.typography.labelLarge, color = if (option == range) BrandInk else Color.White) }
+                        ) { Text(stringResource(option.label), style = MaterialTheme.typography.labelLarge, color = if (option == range) OnSolid else Ink) }
                     }
                 }
             }
@@ -382,7 +384,7 @@ fun SummaryScreen(viewModel: HomeViewModel, onBack: () -> Unit) {
             top(R.string.week_artists, week.artists, round = true)
             top(R.string.week_songs, week.songs, round = false)
         }
-        IconAction(R.drawable.ic_back, stringResource(R.string.back), onBack, Modifier.padding(12.dp, 42.dp).onMesh(), tint = Color.White)
+        IconAction(R.drawable.ic_back, stringResource(R.string.back), onBack, Modifier.padding(12.dp, 42.dp).onMesh(), tint = Ink)
     }
 }
 
@@ -393,8 +395,8 @@ private fun androidx.compose.foundation.lazy.LazyListScope.top(title: Int, list:
         // Satırın zemini, birinciye göre payı kadar dolar.
         val part = entry.minutes.toFloat() / list.first().minutes.coerceAtLeast(1)
         Row(
-            Modifier.padding(16.dp, 4.dp).fillMaxWidth().height(64.dp).clip(RoundedCornerShape(20.dp)).background(Color.White.copy(alpha = 0.05f))
-                .drawBehind { drawRect(Color.White.copy(alpha = 0.09f), size = Size(size.width * part, size.height)) }.padding(10.dp),
+            Modifier.padding(16.dp, 4.dp).fillMaxWidth().height(64.dp).clip(RoundedCornerShape(20.dp)).background(Ink.copy(alpha = 0.05f))
+                .drawBehind { drawRect(Ink.copy(alpha = 0.09f), size = Size(size.width * part, size.height)) }.padding(10.dp),
             Arrangement.spacedBy(14.dp), Alignment.CenterVertically,
         ) {
             Cover(entry.coverKey, entry.coverColor, Modifier.fillMaxHeight().width(44.dp), shape = if (round) CircleShape else RoundedCornerShape(10.dp), crop = true)

@@ -1,5 +1,7 @@
 package com.eren.muzik.ui.player
 
+import com.eren.muzik.ui.theme.Solid
+import com.eren.muzik.ui.theme.Ink
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.res.painterResource
 import androidx.compose.material3.Icon
@@ -112,7 +114,7 @@ fun MiniPlayer(
         bump.snapTo(1.18f)
         bump.animateTo(1f, Motion.fastSpatial())
     }
-    CompositionLocalProvider(LocalContentColor provides Color.White) {
+    CompositionLocalProvider(LocalContentColor provides Ink) {
         Row(
             modifier
                 .padding(horizontal = MiniMargin)
@@ -157,7 +159,7 @@ fun MiniPlayer(
             val effect = stringResource(R.string.scene_title)
             val sounds = scene.heard.map { stringResource(it.first.label) }.joinToString(" + ").ifEmpty { stringResource(R.string.scene_off) }
             IconButton(onScene, Modifier.size(44.dp).semantics { contentDescription = effect; stateDescription = sounds }) {
-                if (scene.on) Box(Modifier.size(32.dp).background(Color.White, CircleShape), Alignment.Center) {
+                if (scene.on) Box(Modifier.size(32.dp).background(Solid, CircleShape), Alignment.Center) {
                     // İki efekt çapraz durur.
                     val heard = scene.heard
                     if (heard.size == 1) SceneArt(heard[0].first, BrandInk, Modifier.size(20.dp))
@@ -166,7 +168,7 @@ fun MiniPlayer(
                         SceneArt(heard[1].first, BrandInk, Modifier.align(Alignment.BottomEnd).padding(end = 4.dp, bottom = 5.dp).size(13.dp))
                     }
                 }
-                else Icon(painterResource(R.drawable.ic_effect), null, Modifier.size(22.dp), Color.White.copy(alpha = 0.85f))
+                else Icon(painterResource(R.drawable.ic_effect), null, Modifier.size(22.dp), Ink.copy(alpha = 0.85f))
             }
             val label = stringResource(if (now.isPlaying || now.connecting) R.string.pause else R.string.play)
             IconButton(onToggle, Modifier.size(46.dp).semantics { contentDescription = label }) {
@@ -177,13 +179,13 @@ fun MiniPlayer(
                         val inset = Offset(line.width / 2, line.width / 2)
                         val ring = Size(size.width - line.width, size.height - line.width)
                         val played = (positionMs().toFloat() / song.durationMs.coerceAtLeast(1)).coerceIn(0f, 1f)
-                        drawArc(Color.White.copy(alpha = 0.22f), 0f, 360f, false, inset, ring, style = line)
-                        if (played > 0f) drawArc(Color.White, -90f, 360f * played, false, inset, ring, style = line)
+                        drawArc(Ink.copy(alpha = 0.22f), 0f, 360f, false, inset, ring, style = line)
+                        if (played > 0f) drawArc(Ink, -90f, 360f * played, false, inset, ring, style = line)
                     },
                     contentAlignment = Alignment.Center,
                 ) {
-                    PlayPauseIcon(now.isPlaying || now.connecting, Color.White, 18.dp)
-                    if (now.connecting) WaitingRing(Modifier.size(36.dp), Color.White, 2.5.dp)
+                    PlayPauseIcon(now.isPlaying || now.connecting, Ink, 18.dp)
+                    if (now.connecting) WaitingRing(Modifier.size(36.dp), Ink, 2.5.dp)
                 }
             }
             IconAction(R.drawable.ic_next, stringResource(R.string.next), onNext)
@@ -210,7 +212,7 @@ private fun MiniSong(song: PlayableSong, line: String, modifier: Modifier, plain
         Column {
             Text(shown.title, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (mixing?.on == true) MixingShort(mixing, MaterialTheme.typography.bodySmall)
-            else Text(under, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = ReadableColor.SECONDARY_ALPHA), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            else Text(under, style = MaterialTheme.typography.bodySmall, color = Ink.copy(alpha = ReadableColor.SECONDARY_ALPHA), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }

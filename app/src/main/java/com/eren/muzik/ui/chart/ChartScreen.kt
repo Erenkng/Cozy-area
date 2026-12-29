@@ -1,5 +1,7 @@
 package com.eren.muzik.ui.chart
 
+import com.eren.muzik.ui.components.WorkLine
+import com.eren.muzik.ui.theme.Ink
 import com.eren.muzik.ui.components.snowyCard
 import com.eren.muzik.ui.components.CoverStyle
 import com.eren.muzik.ui.radio.ArtistMix
@@ -38,7 +40,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.clickable
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -121,7 +122,7 @@ fun ChartScreen(
                                 onPlay = { onPlay(songs, songs.first()) }, onShuffle = { onShuffle(songs) },
                                 following = isFollowed, onFollow = { viewModel.setFollowed(list.title, id.substringAfterLast('-'), !isFollowed) }, extra = download,
                             )
-                            IconAction(R.drawable.ic_back, stringResource(R.string.back), onBack, Modifier.statusBarsPadding().padding(12.dp, 6.dp).onMesh(), tint = Color.White)
+                            IconAction(R.drawable.ic_back, stringResource(R.string.back), onBack, Modifier.statusBarsPadding().padding(12.dp, 6.dp).onMesh(), tint = Ink)
                         }
                         return@item
                     }
@@ -147,7 +148,7 @@ fun ChartScreen(
                 item("empty") {
                     Column(Modifier.statusBarsPadding().padding(12.dp, 6.dp)) {
                         IconAction(R.drawable.ic_back, stringResource(R.string.back), onBack)
-                        if (loaded.loading) LinearProgressIndicator(Modifier.fillMaxWidth().padding(16.dp))
+                        if (loaded.loading) WorkLine(Modifier.fillMaxWidth().padding(16.dp))
                         else Text(stringResource(R.string.chart_missing), Modifier.padding(16.dp))
                     }
                 }

@@ -1,5 +1,8 @@
 package com.eren.muzik.ui.search
 
+import com.eren.muzik.ui.components.WorkLine
+import com.eren.muzik.ui.theme.Solid
+import com.eren.muzik.ui.theme.Ink
 import com.eren.muzik.ui.components.snowy
 import com.eren.muzik.ui.radio.FoundMixes
 import com.eren.muzik.stream.OnlineResults
@@ -40,7 +43,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -285,15 +287,15 @@ private fun BestResult(song: YouTubeVideo, load: suspend (String) -> File?, modi
         Row(Modifier.padding(10.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
             Thumbnail(song, load, Modifier.size(112.dp))
             Column(Modifier.weight(1f), Arrangement.spacedBy(3.dp)) {
-                Text(stringResource(R.string.best_result), style = MaterialTheme.typography.labelMedium, color = Color.White.copy(alpha = 0.85f))
-                Text(song.shownTitle(), style = MaterialTheme.typography.headlineSmall, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(song.channel.orEmpty(), style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.85f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(stringResource(R.string.best_result), style = MaterialTheme.typography.labelMedium, color = Ink.copy(alpha = 0.85f))
+                Text(song.shownTitle(), style = MaterialTheme.typography.headlineSmall, color = Ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(song.channel.orEmpty(), style = MaterialTheme.typography.bodyMedium, color = Ink.copy(alpha = 0.85f), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Box(Modifier.size(48.dp).background(Color.White, CircleShape), Alignment.Center) {
+                Box(Modifier.size(48.dp).background(Solid, CircleShape), Alignment.Center) {
                     Icon(painterResource(R.drawable.ic_play), null, Modifier.size(24.dp), tint = Color.Black)
                 }
-                IconAction(R.drawable.ic_more, stringResource(R.string.video_more, song.shownTitle()), onMore, tint = Color.White)
+                IconAction(R.drawable.ic_more, stringResource(R.string.video_more, song.shownTitle()), onMore, tint = Ink)
             }
         }
     }
@@ -360,7 +362,7 @@ private fun LazyListScope.onlineSongs(
         item("loading") {
             Column(Modifier.padding(16.dp, 10.dp), Arrangement.spacedBy(8.dp)) {
                 if (!found.searching) Text(stringResource(R.string.search_also_youtube), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-                LinearProgressIndicator(Modifier.fillMaxWidth())
+                WorkLine(Modifier.fillMaxWidth())
             }
         }
     } else if (found.offline) {

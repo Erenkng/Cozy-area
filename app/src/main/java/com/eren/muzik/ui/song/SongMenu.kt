@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.song
 
+import com.eren.muzik.ui.theme.Ink
 import java.time.format.DateTimeFormatter
 import java.time.ZoneId
 import java.time.Instant
@@ -90,7 +91,7 @@ fun SongMenu(target: SongMenuTarget, details: PlayableSong?, downloading: Boolea
                 factsOpen = facts,
                 // Panelin köşesi 32, çevresindeki boşluk 20: iç köşe 12.
                 cover = { Cover(song.coverKey, song.coverColor, it, large = true, shape = RoundedCornerShape(12.dp)) },
-                action = { LikeButton(song.id, details?.liked ?: song.liked, Color.White, actions.like) },
+                action = { LikeButton(song.id, details?.liked ?: song.liked, Ink, actions.like) },
             )
         }
     }

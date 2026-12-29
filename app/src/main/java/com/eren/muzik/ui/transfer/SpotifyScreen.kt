@@ -1,5 +1,10 @@
 package com.eren.muzik.ui.transfer
 
+import com.eren.muzik.ui.components.WorkSpin
+import com.eren.muzik.ui.components.WorkLine
+import com.eren.muzik.ui.theme.OnSolid
+import com.eren.muzik.ui.theme.Solid
+import com.eren.muzik.ui.theme.Ink
 import android.content.ClipData
 import android.content.ClipboardManager
 import androidx.compose.foundation.background
@@ -18,9 +23,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -52,7 +55,6 @@ import com.eren.muzik.transfer.SpotifyAccount
 import com.eren.muzik.transfer.SpotifyList
 import com.eren.muzik.transfer.SpotifyProblem
 import com.eren.muzik.ui.settings.PageColumn
-import com.eren.muzik.ui.theme.BrandInk
 import com.eren.muzik.ui.chart.RemoteImage
 
 /** Spotify hesabını bağlama ve listeleri topluca getirme. */
@@ -85,14 +87,14 @@ private fun Connect(viewModel: SpotifyViewModel, busy: Boolean, problem: Spotify
     OutlinedTextField(client, { client = it.trim().take(64) }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.spotify_field)) }, singleLine = true, isError = problem == SpotifyProblem.BAD_ID, shape = MaterialTheme.shapes.large)
     problem?.let { Text(stringResource(it.message), color = MaterialTheme.colorScheme.error) }
     Button(
-        { viewModel.connect(client) { browser.openUri(it) } }, Modifier.fillMaxWidth().heightIn(min = 54.dp), client.isNotBlank() && !busy, CircleShape, ButtonDefaults.buttonColors(Color.White, BrandInk),
+        { viewModel.connect(client) { browser.openUri(it) } }, Modifier.fillMaxWidth().heightIn(min = 54.dp), client.isNotBlank() && !busy, CircleShape, ButtonDefaults.buttonColors(Solid, OnSolid),
     ) { Text(stringResource(if (busy) R.string.spotify_busy else R.string.spotify_connect), style = MaterialTheme.typography.titleMedium) }
     Text(stringResource(R.string.spotify_privacy), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
 }
 
 @Composable
 private fun Step(number: Int, text: String, action: String?, onAction: () -> Unit) = Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-    Box(Modifier.size(28.dp).background(Color.White.copy(alpha = 0.1f), CircleShape), Alignment.Center) { Text("$number", style = MaterialTheme.typography.labelLarge) }
+    Box(Modifier.size(28.dp).background(Ink.copy(alpha = 0.1f), CircleShape), Alignment.Center) { Text("$number", style = MaterialTheme.typography.labelLarge) }
     Column(Modifier.weight(1f)) {
         Text(text)
         if (action != null) TextButton(onAction) { Text(action) }
@@ -109,7 +111,7 @@ private fun Lists(viewModel: SpotifyViewModel, busy: Boolean, problem: SpotifyPr
     }
     val all = lists
     if (all == null) {
-        if (busy) Box(Modifier.fillMaxWidth().padding(40.dp), Alignment.Center) { CircularProgressIndicator(color = Color.White) }
+        if (busy) Box(Modifier.fillMaxWidth().padding(40.dp), Alignment.Center) { WorkSpin(color = Ink) }
     } else {
         // Anahtar kimliktir; Beğenilen Şarkılar'ınki boş metin.
         var chosen by remember(all) { mutableStateOf(emptySet<String>()) }
@@ -120,7 +122,7 @@ private fun Lists(viewModel: SpotifyViewModel, busy: Boolean, problem: SpotifyPr
             all.forEach { list -> ListRow(list, list.id.orEmpty() in chosen, viewModel) { on -> chosen = if (on) chosen + list.id.orEmpty() else chosen - list.id.orEmpty() } }
         }
         Button(
-            { viewModel.start(all.filter { it.id.orEmpty() in chosen }) }, Modifier.fillMaxWidth().heightIn(min = 54.dp), chosen.isNotEmpty(), CircleShape, ButtonDefaults.buttonColors(Color.White, BrandInk),
+            { viewModel.start(all.filter { it.id.orEmpty() in chosen }) }, Modifier.fillMaxWidth().heightIn(min = 54.dp), chosen.isNotEmpty(), CircleShape, ButtonDefaults.buttonColors(Solid, OnSolid),
         ) { Text(if (chosen.isEmpty()) stringResource(R.string.spotify_fetch_none) else pluralStringResource(R.plurals.spotify_fetch, chosen.size, chosen.size), style = MaterialTheme.typography.titleMedium) }
     }
     TextButton(viewModel::forget) { Text(stringResource(R.string.spotify_forget)) }
@@ -130,14 +132,14 @@ private fun Lists(viewModel: SpotifyViewModel, busy: Boolean, problem: SpotifyPr
 private fun ListRow(list: SpotifyList, chosen: Boolean, viewModel: SpotifyViewModel, onChange: (Boolean) -> Unit) = Row(
     Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).toggleable(chosen, role = Role.Checkbox, onValueChange = onChange).padding(vertical = 6.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically,
 ) {
-    if (list.id == null) Box(Modifier.size(52.dp).clip(RoundedCornerShape(10.dp)).background(Color.White.copy(alpha = 0.12f)), Alignment.Center) { Icon(painterResource(R.drawable.ic_heart_filled), null, Modifier.size(24.dp)) }
+    if (list.id == null) Box(Modifier.size(52.dp).clip(RoundedCornerShape(10.dp)).background(Ink.copy(alpha = 0.12f)), Alignment.Center) { Icon(painterResource(R.drawable.ic_heart_filled), null, Modifier.size(24.dp)) }
     else RemoteImage(list.coverUrl, viewModel::thumbnail, Modifier.size(52.dp).clip(RoundedCornerShape(10.dp)))
     Column(Modifier.weight(1f)) {
         Text(list.name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelLarge)
         val about = listOfNotNull(list.count.takeIf { it >= 0 }?.let { pluralStringResource(R.plurals.song_count, it, it) }, list.owner).joinToString(" · ")
         if (about.isNotEmpty()) Text(about, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall)
     }
-    Checkbox(chosen, null, colors = CheckboxDefaults.colors(checkedColor = Color.White, checkmarkColor = BrandInk))
+    Checkbox(chosen, null, colors = CheckboxDefaults.colors(checkedColor = Solid, checkmarkColor = OnSolid))
 }
 
 @Composable
@@ -146,7 +148,7 @@ private fun Running(now: SpotifyProgress, viewModel: SpotifyViewModel) {
         Text(stringResource(R.string.spotify_at, now.at, now.lists), color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(now.name, style = MaterialTheme.typography.headlineSmall)
         Text(if (now.total == 0) stringResource(R.string.transfer_reading) else stringResource(if (now.reading) R.string.transfer_reading_songs else R.string.transfer_matching, now.done, now.total), style = MaterialTheme.typography.labelLarge)
-        if (now.total == 0) LinearProgressIndicator(Modifier.fillMaxWidth()) else LinearProgressIndicator({ now.done.toFloat() / now.total }, Modifier.fillMaxWidth())
+        if (now.total == 0) WorkLine(Modifier.fillMaxWidth()) else WorkLine({ now.done.toFloat() / now.total }, Modifier.fillMaxWidth())
         Text(stringResource(R.string.spotify_stay), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
         TextButton(viewModel::stop) { Text(stringResource(R.string.spotify_stop)) }
     } else {
@@ -161,7 +163,7 @@ private fun Running(now: SpotifyProgress, viewModel: SpotifyViewModel) {
         }
     }
     if (now.refused.isNotEmpty()) Text(stringResource(R.string.spotify_refused, now.refused.joinToString(", ")), color = MaterialTheme.colorScheme.onSurfaceVariant)
-    if (now.over) Button(viewModel::clear, Modifier.fillMaxWidth().heightIn(min = 54.dp), shape = CircleShape, colors = ButtonDefaults.buttonColors(Color.White, BrandInk)) { Text(stringResource(R.string.done), style = MaterialTheme.typography.titleMedium) }
+    if (now.over) Button(viewModel::clear, Modifier.fillMaxWidth().heightIn(min = 54.dp), shape = CircleShape, colors = ButtonDefaults.buttonColors(Solid, OnSolid)) { Text(stringResource(R.string.done), style = MaterialTheme.typography.titleMedium) }
 }
 
 private val SpotifyProblem.message: Int

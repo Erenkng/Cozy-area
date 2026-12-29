@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.motion
 
+import com.eren.muzik.ui.theme.Skin
 import kotlinx.coroutines.flow.first
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.getValue
@@ -38,7 +39,7 @@ object Effects {
         set(value) { own = value }
 
     /** Odak dışı söz satırlarının ve geçişlerin bulanıklığı. */
-    val softens get() = level != EffectsLevel.LIGHT
+    val softens get() = level != EffectsLevel.LIGHT && !Skin.flat
 }
 
 /**

@@ -1,5 +1,7 @@
 package com.eren.muzik.ui.library
 
+import com.eren.muzik.ui.theme.Skin
+import com.eren.muzik.ui.theme.Ink
 import com.eren.muzik.ui.tablet.LocalTabletShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -102,11 +104,11 @@ internal fun LibraryHome(
             Column(Modifier.padding(16.dp, 10.dp, 16.dp, 4.dp), Arrangement.spacedBy(10.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     FixedBox(R.drawable.ic_heart_filled, R.string.liked_songs, liked, Brand, BrandInk, Modifier.weight(1f)) { onOpen(CollectionRef(CollectionType.LIKED)) }
-                    FixedBox(R.drawable.ic_download, R.string.tab_downloads, smarts?.get(SmartList.DOWNLOADED)?.count, Color(0xFF2E7D5B), Color.White, Modifier.weight(1f)) { onOpen(smart(SmartList.DOWNLOADED)) }
+                    FixedBox(R.drawable.ic_download, R.string.tab_downloads, smarts?.get(SmartList.DOWNLOADED)?.count, Color(0xFF2E7D5B), Ink, Modifier.weight(1f)) { onOpen(smart(SmartList.DOWNLOADED)) }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    FixedBox(R.drawable.ic_note, R.string.library_all, songCount, Color(0xFF3E5BB5), Color.White, Modifier.weight(1f), onSongs)
-                    FixedBox(R.drawable.ic_add, R.string.smart_month_short, smarts?.get(SmartList.MONTH)?.count, Color(0xFFB5593E), Color.White, Modifier.weight(1f)) { onOpen(smart(SmartList.MONTH)) }
+                    FixedBox(R.drawable.ic_note, R.string.library_all, songCount, Color(0xFF3E5BB5), Ink, Modifier.weight(1f), onSongs)
+                    FixedBox(R.drawable.ic_add, R.string.smart_month_short, smarts?.get(SmartList.MONTH)?.count, Color(0xFFB5593E), Ink, Modifier.weight(1f)) { onOpen(smart(SmartList.MONTH)) }
                 }
             }
         }
@@ -157,10 +159,10 @@ private fun FixedBox(icon: Int, title: Int, count: Int?, ground: Color, ink: Col
     // Büyük ekranda sayfa telefonunkinden dardır; adlar kesilmesin.
     val narrow = LocalTabletShape.current != null
     Row(
-        modifier.pressScale(source).snowyCard(title, 16.dp, 6.dp).clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = 0.09f)).clickable(source, null, role = Role.Button, onClick = onOpen).heightIn(min = 60.dp).padding(8.dp),
+        modifier.pressScale(source).snowyCard(title, 16.dp, 6.dp).clip(RoundedCornerShape(16.dp)).background(Ink.copy(alpha = 0.09f)).clickable(source, null, role = Role.Button, onClick = onOpen).heightIn(min = 60.dp).padding(8.dp),
         Arrangement.spacedBy(if (narrow) 8.dp else 10.dp), Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(if (narrow) 36.dp else 44.dp).background(ground, RoundedCornerShape(10.dp)), Alignment.Center) { Icon(painterResource(icon), null, Modifier.size(21.dp), tint = ink) }
+        Box(Modifier.size(if (narrow) 36.dp else 44.dp).background(Skin.paint?.secondaryContainer ?: ground, RoundedCornerShape(if (Skin.flat) 14.dp else 10.dp)), Alignment.Center) { Icon(painterResource(icon), null, Modifier.size(21.dp), tint = Skin.paint?.onSecondaryContainer ?: ink) }
         Column(Modifier.weight(1f)) {
             Text(stringResource(title), style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (count != null) Text(pluralStringResource(R.plurals.song_count, count, count), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, maxLines = 1)
@@ -209,7 +211,7 @@ internal fun LibrarySearchBox(text: String, onText: (String) -> Unit) {
         leadingIcon = { Icon(painterResource(R.drawable.ic_search), null, Modifier.padding(start = 6.dp)) },
         trailingIcon = { if (text.isNotEmpty()) IconAction(R.drawable.ic_close, stringResource(R.string.clear_search), { onText("") }) },
         singleLine = true, shape = CircleShape, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions { focus.clearFocus() },
-        colors = TextFieldDefaults.colors(focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent, focusedContainerColor = Color.White.copy(alpha = 0.14f), unfocusedContainerColor = Color.White.copy(alpha = 0.09f)),
+        colors = TextFieldDefaults.colors(focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent, focusedContainerColor = Ink.copy(alpha = 0.14f), unfocusedContainerColor = Ink.copy(alpha = 0.09f)),
     )
 }
 

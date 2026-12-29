@@ -1,5 +1,7 @@
 package com.eren.muzik.ui.home
 
+import com.eren.muzik.ui.theme.Skin
+import com.eren.muzik.ui.theme.Ink
 import com.eren.muzik.ui.map.MapCard
 import com.eren.muzik.ui.tablet.LocalTabletShape
 import com.eren.muzik.ui.components.WinterItem
@@ -246,7 +248,7 @@ private fun LazyListScope.tiles(shown: List<SongListItem>, all: List<SongListIte
 @Composable
 private fun Tile(song: SongListItem, isCurrent: Boolean, modifier: Modifier, onMenu: () -> Unit, onPlay: () -> Unit) {
     val surface = MaterialTheme.colorScheme.surfaceVariant
-    val color = song.coverColor?.let { Color(ReadableColor.background(ReadableColor.mix(surface.toArgb(), it, 0.45))) } ?: surface
+    val color = Skin.paint?.surfaceContainerHigh ?: song.coverColor?.let { Color(ReadableColor.background(ReadableColor.mix(surface.toArgb(), it, 0.45))) } ?: surface
     val source = remember { MutableInteractionSource() }
     Row(
         modifier
@@ -263,7 +265,7 @@ private fun Tile(song: SongListItem, isCurrent: Boolean, modifier: Modifier, onM
             song.title,
             Modifier.weight(1f).padding(horizontal = 10.dp),
             style = if (isCurrent) MaterialTheme.typography.labelLarge else MaterialTheme.typography.bodyMedium,
-            color = Color.White,
+            color = Ink,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
@@ -313,7 +315,7 @@ private fun LazyListScope.recentShelf(list: List<RecentItem>, wide: Boolean, son
 @Composable
 private fun AlbumCard(album: RecentAlbum, modifier: Modifier, onOpen: () -> Unit) {
     val source = remember { MutableInteractionSource() }
-    val behind = Color(ReadableColor.background(album.coverColor ?: MaterialTheme.colorScheme.surfaceVariant.toArgb()))
+    val behind = Skin.paint?.surfaceContainerHighest ?: Color(ReadableColor.background(album.coverColor ?: MaterialTheme.colorScheme.surfaceVariant.toArgb()))
     Column(modifier.pressScale(source).clickable(source, null, role = Role.Button, onClick = onOpen)) {
         Box(Modifier.fillMaxWidth().aspectRatio(1f)) {
             Box(Modifier.fillMaxSize().padding(start = 12.dp, end = 12.dp, bottom = 12.dp).background(behind, MaterialTheme.shapes.medium))

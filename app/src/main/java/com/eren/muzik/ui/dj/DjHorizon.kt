@@ -1,5 +1,7 @@
 package com.eren.muzik.ui.dj
 
+import com.eren.muzik.ui.theme.Skin
+import com.eren.muzik.ui.theme.Ink
 import com.eren.muzik.ui.motion.flowFrame
 import androidx.compose.ui.graphics.Shadow
 import com.eren.muzik.ui.components.SPARK
@@ -50,6 +52,7 @@ import kotlin.math.exp
  */
 @Composable
 internal fun DjHorizon(coverKey: String?, coverColor: Int?, playing: Boolean, talking: Boolean, working: Boolean, word: Int, mood: String?, beat: BeatFlow, modifier: Modifier, edge: Float = 0.52f) {
+    if (Skin.flat) return Spacer(modifier)
     val running = playing || talking || working
     var time by remember { mutableFloatStateOf(4f) }
     val said = remember { FloatArray(WORDS) { -10f } }
@@ -125,11 +128,11 @@ internal fun SpokenLine(line: String, word: Int, talking: Boolean, style: TextSt
                 val lit = (said - i).coerceIn(0f, 1f)
                 // Tam o an söylenen, arkasında yumuşak bir ışık taşır.
                 val now = (1f - kotlin.math.abs(said - i - 1f)).coerceIn(0f, 1f)
-                withStyle(SpanStyle(Color.White.copy(alpha = 0.40f + 0.60f * lit), shadow = Shadow(Color.White.copy(alpha = 0.55f * now), blurRadius = 1f + 26f * now))) { append(part) }
+                withStyle(SpanStyle(Ink.copy(alpha = 0.40f + 0.60f * lit), shadow = Shadow(Ink.copy(alpha = 0.55f * now), blurRadius = 1f + 26f * now))) { append(part) }
             }
         }
     }
-    Text(text, modifier, Color.White, style = style)
+    Text(text, modifier, Ink, style = style)
 }
 
 /** Sözün boyu uzunluğuna göre: kısa söz ekranı doldurur, uzunu sığar. */

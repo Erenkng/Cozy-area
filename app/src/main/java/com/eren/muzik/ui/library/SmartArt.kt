@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.library
 
+import com.eren.muzik.ui.theme.Skin
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -14,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.res.painterResource
 import com.eren.muzik.R
@@ -46,7 +48,7 @@ private val SmartList.tone: Color
 @Composable
 internal fun SmartArt(list: SmartList, covers: List<Pair<String, Int?>>, modifier: Modifier, large: Boolean) = BoxWithConstraints(modifier.clip(CoverShape)) {
     if (covers.isEmpty()) {
-        Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(lerp(list.tone, Color.White, 0.16f), lerp(list.tone, Color.Black, 0.35f)))), Alignment.Center) {
+        Box(Modifier.fillMaxSize().background(Skin.paint?.let { SolidColor(it.secondaryContainer) } ?: Brush.linearGradient(listOf(lerp(list.tone, Color.White, 0.16f), lerp(list.tone, Color.Black, 0.35f)))), Alignment.Center) {
             Icon(painterResource(list.icon), null, Modifier.fillMaxSize(0.42f), tint = Color.White)
         }
         return@BoxWithConstraints

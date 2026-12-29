@@ -1,5 +1,12 @@
 package com.eren.muzik.ui.player
 
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.material3.ColorScheme
+import com.eren.muzik.ui.motion.flowFrame
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableFloatStateOf
+import com.eren.muzik.ui.theme.Skin
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.draw.clip
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -63,9 +70,15 @@ fun ProgressLine(
     color: Color,
     onSeek: (Long) -> Unit,
     modifier: Modifier = Modifier,
+    /** Çalıyor: düz görünüşte çizginin çalınan kısmı dalgalanır. */
+    waves: Boolean = false,
     middle: @Composable () -> Unit = {},
 ) {
     var dragged by remember { mutableStateOf<Float?>(null) }
+    val flat = Skin.paint
+    val swell by animateFloatAsState(if (waves && dragged == null && Motion.enabled) 1f else 0f, Motion.defaultEffects(), label = "dalga")
+    val flow = remember { mutableFloatStateOf(0f) }
+    if (flat != null) LaunchedEffect(waves) { while (waves && Motion.enabled) flowFrame { flow.floatValue = it % 1_600 / 1_600f } }
     val duration by rememberUpdatedState(durationMs.coerceAtLeast(1))
     val seek by rememberUpdatedState(onSeek)
     val position by rememberUpdatedState(positionMs)
@@ -127,6 +140,7 @@ fun ProgressLine(
             val y = size.height / 2
             val x = size.width * fraction()
             val line = 4.dp.toPx()
+            if (flat != null) return@Canvas wavy(flat, x, y, swell, flow.floatValue, dragged != null)
             drawLine(color.copy(alpha = 0.3f), Offset(x, y), Offset(size.width, y), line, StrokeCap.Round)
             if (cane && x > line) {
                 val half = 3.2.dp.toPx()
@@ -174,4 +188,27 @@ fun formatTime(ms: Long): String {
     val hours = seconds / 3600
     val rest = "%d:%02d".format(seconds / 60 % 60, seconds % 60)
     return if (hours == 0L) rest else "$hours:${rest.padStart(5, '0')}"
+}
+
+/** Expressive ilerleme: çalınan kısım [swell] kadar dalgalı, tutamak dik bir çubuk, kalan kısım aradan sonra düz ve ucunda nokta. */
+private fun DrawScope.wavy(paint: ColorScheme, x: Float, y: Float, swell: Float, flow: Float, held: Boolean) {
+    val line = 5.dp.toPx()
+    val gap = 7.dp.toPx()
+    val long = 34.dp.toPx()
+    val high = 3.6.dp.toPx() * swell
+    val end = x - gap
+    if (end > line) {
+        val path = Path()
+        var at = line / 2
+        fun up(px: Float) = y + high * kotlin.math.sin((px / long - flow) * 2 * Math.PI.toFloat())
+        path.moveTo(at, up(at))
+        while (at < end) { at = minOf(at + 2.dp.toPx(), end); path.lineTo(at, up(at)) }
+        drawPath(path, paint.primary, style = Stroke(line, cap = StrokeCap.Round))
+    }
+    if (x + gap < size.width - line) {
+        drawLine(paint.secondaryContainer, Offset(x + gap, y), Offset(size.width - line / 2, y), line, StrokeCap.Round)
+        drawCircle(paint.primary, line / 2.6f, Offset(size.width - line / 2, y))
+    }
+    val thumb = if (held) 3.dp.toPx() else 5.dp.toPx()
+    drawLine(paint.primary, Offset(x, y - 15.dp.toPx()), Offset(x, y + 15.dp.toPx()), thumb, StrokeCap.Round)
 }

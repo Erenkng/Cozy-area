@@ -1,5 +1,9 @@
 package com.eren.muzik.ui
 
+import com.eren.muzik.ui.theme.Skin
+import com.eren.muzik.ui.theme.OnSolid
+import com.eren.muzik.ui.theme.Solid
+import com.eren.muzik.ui.theme.Ink
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.EnterTransition
@@ -88,7 +92,6 @@ import com.eren.muzik.ui.player.rememberCoverClock
 import com.eren.muzik.ui.components.rememberBackdrop
 import com.eren.muzik.ui.components.feeds
 import com.eren.muzik.ui.components.Backdrop
-import com.eren.muzik.ui.theme.BrandInk
 import com.eren.muzik.ui.song.HeldSong
 import com.eren.muzik.ui.song.Held
 import com.eren.muzik.ui.home.QuickActions
@@ -730,8 +733,8 @@ fun AppScreen(
     val snowMode by library.snow.collectAsStateWithLifecycle()
     val today by produceState(java.time.LocalDate.now()) { while (true) { delay(20_000); value = java.time.LocalDate.now() } }
     val stopped by rememberSnowStop()
-    val snow = rememberSnow(snowMode.falls(today.month) && stopped == null)
-    val festive = snowMode.festive(today)
+    val snow = rememberSnow(snowMode.falls(today.month) && stopped == null && !Skin.flat)
+    val festive = snowMode.festive(today) && !Skin.flat
     val winter by library.winter.collectAsStateWithLifecycle()
     val homeOnly = tab == Tab.HOME && pages.isEmpty() && !sheet.visible
     SideEffect { snow.festive = festive; snow.look = winter; snow.home = homeOnly }
@@ -1316,10 +1319,10 @@ private fun GlassNotice(data: SnackbarData, backdrop: Backdrop?) = Row(
     Modifier.padding(horizontal = 12.dp, vertical = 8.dp).fillMaxWidth().glass(30.dp, backdrop = backdrop).heightIn(min = 58.dp).padding(22.dp, 7.dp, 8.dp, 7.dp).semantics { liveRegion = LiveRegionMode.Polite },
     Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
 ) {
-    Text(data.visuals.message, Modifier.weight(1f), Color.White, style = MaterialTheme.typography.bodyLarge, maxLines = 3, overflow = TextOverflow.Ellipsis)
+    Text(data.visuals.message, Modifier.weight(1f), Ink, style = MaterialTheme.typography.bodyLarge, maxLines = 3, overflow = TextOverflow.Ellipsis)
     data.visuals.actionLabel?.let { label ->
-        Box(Modifier.clip(CircleShape).background(Color.White).clickable(role = Role.Button) { data.performAction() }.heightIn(min = 44.dp).padding(horizontal = 18.dp), Alignment.Center) {
-            Text(label, color = BrandInk, style = MaterialTheme.typography.labelLarge)
+        Box(Modifier.clip(CircleShape).background(Solid).clickable(role = Role.Button) { data.performAction() }.heightIn(min = 44.dp).padding(horizontal = 18.dp), Alignment.Center) {
+            Text(label, color = OnSolid, style = MaterialTheme.typography.labelLarge)
         }
     }
 }

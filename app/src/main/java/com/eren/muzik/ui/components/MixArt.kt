@@ -1,5 +1,7 @@
 package com.eren.muzik.ui.components
 
+import com.eren.muzik.ui.theme.Skin
+import com.eren.muzik.ui.theme.plate
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
@@ -52,7 +54,6 @@ import com.eren.muzik.R
 import com.eren.muzik.core.TextKey
 import com.eren.muzik.radio.GenreColors
 import com.eren.muzik.ui.motion.Motion
-import com.eren.muzik.ui.theme.BrandInk
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -72,18 +73,18 @@ fun mixIndex(name: String): Int = abs(TextKey.norm(name).hashCode() % 997)
 fun MixCard(name: String, note: String?, index: Int, modifier: Modifier, working: Boolean = false, picture: (@Composable (Modifier) -> Unit)? = null, onClick: () -> Unit) {
     val source = remember { MutableInteractionSource() }
     val turn = spin(working)
-    BoxWithConstraints(modifier.pressScale(source, 0.96f).snowyCard(name, 26.dp, 9.dp).clip(RoundedCornerShape(26.dp)).drawBehind { ground(index) }.clickable(source, null, role = Role.Button, onClick = onClick)) {
+    BoxWithConstraints(modifier.pressScale(source, 0.96f).snowyCard(name, 26.dp, 9.dp).clip(RoundedCornerShape(26.dp)).then(Skin.paint?.let { Modifier.flatArt(it, index) } ?: Modifier.drawBehind { ground(index) }).clickable(source, null, role = Role.Button, onClick = onClick)) {
         val wide = maxWidth > maxHeight * 1.25f
         val text = if (wide) maxWidth * 0.62f else maxWidth
         // Plak kartın dışına taşar; yazıya yer kalır.
         val disc = if (wide) maxHeight * 1.12f else maxWidth * 0.94f
         Box(Modifier.align(Alignment.BottomEnd).offset(disc * 0.24f, disc * (if (wide) 0.24f else 0.27f)).size(disc)) {
             if (picture != null) picture(Modifier.fillMaxSize().padding(disc * 0.05f).clip(CircleShape))
-            Box(Modifier.fillMaxSize().drawBehind { plate(index, picture != null, working, turn.value) })
+            if (!Skin.flat) Box(Modifier.fillMaxSize().drawBehind { plate(index, picture != null, working, turn.value) })
         }
         Column(Modifier.padding(16.dp, 14.dp), Arrangement.spacedBy(2.dp)) {
-            Text(name, Modifier.width(text), Color.White, style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp, lineHeight = 23.sp, fontWeight = FontWeight.ExtraBold), maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (note != null) Text(note, color = Color.White.copy(alpha = 0.82f), style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(name, Modifier.width(text), Skin.paint?.card(index)?.second ?: Color.White, style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp, lineHeight = 23.sp, fontWeight = FontWeight.ExtraBold), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (note != null) Text(note, color = (Skin.paint?.card(index)?.second ?: Color.White).copy(alpha = 0.82f), style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }

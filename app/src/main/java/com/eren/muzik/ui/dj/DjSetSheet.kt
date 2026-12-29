@@ -1,5 +1,8 @@
 package com.eren.muzik.ui.dj
 
+import com.eren.muzik.ui.theme.OnSolid
+import com.eren.muzik.ui.theme.Solid
+import com.eren.muzik.ui.theme.Ink
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
@@ -69,7 +72,6 @@ import com.eren.muzik.data.SongListItem
 import com.eren.muzik.dj.DjSet
 import com.eren.muzik.ui.components.Cover
 import com.eren.muzik.ui.settings.SwitchItem
-import com.eren.muzik.ui.theme.BrandInk
 import kotlin.math.roundToInt
 
 /** Hazır gidişler; hepsi parmakla değiştirilebilir. */
@@ -155,21 +157,21 @@ internal fun DjSetSheet(viewModel: DjViewModel, onBuild: (DjSet) -> Unit) = Colu
                 },
             )
         },
-        Modifier.fillMaxWidth().heightIn(min = 58.dp), ready, CircleShape, ButtonDefaults.buttonColors(Color.White, BrandInk),
+        Modifier.fillMaxWidth().heightIn(min = 58.dp), ready, CircleShape, ButtonDefaults.buttonColors(Solid, OnSolid),
     ) { Text(stringResource(R.string.set_start), style = MaterialTheme.typography.titleMedium) }
 }
 
 @Composable
 private fun Chip(text: String, on: Boolean, onClick: () -> Unit) = Box(
-    Modifier.clip(CircleShape).background(if (on) Color.White else Color.White.copy(alpha = 0.10f)).selectable(on, role = Role.RadioButton, onClick = onClick).heightIn(min = 48.dp).padding(horizontal = 18.dp), Alignment.Center,
-) { Text(text, color = if (on) BrandInk else Color.White, style = MaterialTheme.typography.labelLarge, maxLines = 1) }
+    Modifier.clip(CircleShape).background(if (on) Solid else Ink.copy(alpha = 0.10f)).selectable(on, role = Role.RadioButton, onClick = onClick).heightIn(min = 48.dp).padding(horizontal = 18.dp), Alignment.Center,
+) { Text(text, color = if (on) OnSolid else Ink, style = MaterialTheme.typography.labelLarge, maxLines = 1) }
 
 @Composable
 private fun Amount(title: String, value: Int, range: IntRange, step: Int, onChange: (Int) -> Unit) = Column(Modifier.padding(horizontal = 6.dp)) {
     Text(title, style = MaterialTheme.typography.titleMedium)
     Slider(
         value.toFloat(), { onChange((it / step).roundToInt() * step) }, Modifier.semantics { contentDescription = title }, valueRange = range.first.toFloat()..range.last.toFloat(),
-        colors = SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = Color.White, inactiveTrackColor = Color.White.copy(alpha = 0.18f)),
+        colors = SliderDefaults.colors(thumbColor = Ink, activeTrackColor = Ink, inactiveTrackColor = Ink.copy(alpha = 0.18f)),
     )
 }
 
@@ -198,7 +200,7 @@ internal fun DrawScope.drawCurve(points: List<Float>, done: Float? = null) {
     val i = place.toInt().coerceAtMost(points.size - 2)
     // Eğriyle aynı yumuşak geçiş, nokta çizginin üstünde dursun.
     val part = (place - i).let { t -> 3 * t * t - 2 * t * t * t }
-    drawCircle(Color.White, 6.dp.toPx(), Offset(x, at(i).y + (at(i + 1).y - at(i).y) * part))
+    drawCircle(Ink, 6.dp.toPx(), Offset(x, at(i).y + (at(i + 1).y - at(i).y) * part))
 }
 
 /** Parmağın geçtiği yer çizginin yeni yeridir. */
@@ -209,7 +211,7 @@ private fun CurveEditor(points: List<Float>, onChange: (List<Float>) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(stringResource(R.string.set_wild), Modifier.padding(horizontal = 6.dp), Wild, style = MaterialTheme.typography.labelMedium)
         Canvas(
-            Modifier.fillMaxWidth().height(190.dp).clip(RoundedCornerShape(24.dp)).background(Color.White.copy(alpha = 0.06f)).semantics { contentDescription = name }.pointerInput(Unit) {
+            Modifier.fillMaxWidth().height(190.dp).clip(RoundedCornerShape(24.dp)).background(Ink.copy(alpha = 0.06f)).semantics { contentDescription = name }.pointerInput(Unit) {
                 awaitEachGesture {
                     val down = awaitFirstDown()
                     var last = down.position
@@ -238,7 +240,7 @@ private fun CurveEditor(points: List<Float>, onChange: (List<Float>) -> Unit) {
                 }
             },
         ) {
-            for (i in 1..3) drawRoundRect(Color.White.copy(alpha = 0.06f), Offset(0f, size.height * i / 4), Size(size.width, 1.dp.toPx()), CornerRadius.Zero)
+            for (i in 1..3) drawRoundRect(Ink.copy(alpha = 0.06f), Offset(0f, size.height * i / 4), Size(size.width, 1.dp.toPx()), CornerRadius.Zero)
             drawCurve(now)
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp), Arrangement.SpaceBetween) {
@@ -263,12 +265,12 @@ private fun GoalPicker(viewModel: DjViewModel, chosen: SongListItem?, onChoose: 
 
 @Composable
 private fun SongChoice(song: SongListItem, on: Boolean, onClick: () -> Unit) = Row(
-    Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Color.White.copy(alpha = if (on) 0.16f else 0.06f)).clickable(role = Role.Button, onClick = onClick).padding(10.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
+    Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Ink.copy(alpha = if (on) 0.16f else 0.06f)).clickable(role = Role.Button, onClick = onClick).padding(10.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
 ) {
     Cover(song.coverKey, song.coverColor, Modifier.size(46.dp), shape = RoundedCornerShape(10.dp))
     Column(Modifier.weight(1f)) {
         Text(song.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(song.artist.orEmpty(), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
-    if (on) Icon(painterResource(R.drawable.ic_close), stringResource(R.string.set_goal_change), Modifier.size(20.dp), Color.White)
+    if (on) Icon(painterResource(R.drawable.ic_close), stringResource(R.string.set_goal_change), Modifier.size(20.dp), Ink)
 }

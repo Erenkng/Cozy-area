@@ -1,5 +1,8 @@
 package com.eren.muzik.ui.sources
 
+import com.eren.muzik.ui.theme.OnSolid
+import com.eren.muzik.ui.theme.Solid
+import com.eren.muzik.ui.theme.Ink
 import android.os.Build
 import android.Manifest
 import android.app.Application
@@ -65,7 +68,6 @@ import com.eren.muzik.download.SourceKind
 import com.eren.muzik.download.SourceProblem
 import com.eren.muzik.net.Http
 import com.eren.muzik.ui.settings.PageColumn
-import com.eren.muzik.ui.theme.BrandInk
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -183,7 +185,7 @@ fun SourcesScreen(onBack: () -> Unit, viewModel: SourcesViewModel = viewModel())
         if (sources.isNotEmpty()) {
             Column(Modifier.clip(RoundedCornerShape(24.dp)), Arrangement.spacedBy(2.dp)) {
                 sources.forEach { source ->
-                    Row(Modifier.fillMaxWidth().background(Color.White.copy(alpha = 0.06f)).padding(16.dp, 10.dp, 6.dp, 10.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().background(Ink.copy(alpha = 0.06f)).padding(16.dp, 10.dp, 6.dp, 10.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
                         Icon(painterResource(if (source.kind == SourceKind.SUBSONIC) R.drawable.ic_cloud else R.drawable.ic_folder), null, Modifier.size(22.dp))
                         Column(Modifier.weight(1f)) {
                             Text(source.name, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -197,10 +199,10 @@ fun SourcesScreen(onBack: () -> Unit, viewModel: SourcesViewModel = viewModel())
         Row(Modifier.fillMaxWidth().selectableGroup(), Arrangement.spacedBy(8.dp)) {
             SourceKind.entries.forEach { option ->
                 Box(
-                    Modifier.weight(1f).clip(CircleShape).background(if (option == kind) Color.White else Color.White.copy(alpha = 0.10f))
+                    Modifier.weight(1f).clip(CircleShape).background(if (option == kind) Solid else Ink.copy(alpha = 0.10f))
                         .selectable(option == kind, role = Role.RadioButton) { kind = option; viewModel.edited() }.heightIn(min = 48.dp),
                     Alignment.Center,
-                ) { Text(stringResource(option.label), style = MaterialTheme.typography.labelLarge, color = if (option == kind) BrandInk else Color.White) }
+                ) { Text(stringResource(option.label), style = MaterialTheme.typography.labelLarge, color = if (option == kind) OnSolid else Ink) }
             }
         }
         Text(stringResource(if (kind == SourceKind.SUBSONIC) R.string.sources_about_subsonic else R.string.sources_about_folder), color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -219,7 +221,7 @@ fun SourcesScreen(onBack: () -> Unit, viewModel: SourcesViewModel = viewModel())
             AddState.Added -> Text(stringResource(R.string.sources_added), style = MaterialTheme.typography.labelLarge)
             else -> Unit
         }
-        Button(::tryAdd, Modifier.fillMaxWidth().height(54.dp), state != AddState.Testing && url.isNotBlank() && (kind == SourceKind.FOLDER || user.isNotBlank()), CircleShape, ButtonDefaults.buttonColors(Color.White, BrandInk)) {
+        Button(::tryAdd, Modifier.fillMaxWidth().height(54.dp), state != AddState.Testing && url.isNotBlank() && (kind == SourceKind.FOLDER || user.isNotBlank()), CircleShape, ButtonDefaults.buttonColors(Solid, OnSolid)) {
             Text(stringResource(if (state == AddState.Testing) R.string.sources_testing else R.string.sources_add), style = MaterialTheme.typography.titleMedium)
         }
         Text(stringResource(R.string.sources_privacy), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -238,7 +240,7 @@ private fun FreePart(viewModel: SourcesViewModel) {
     Text(stringResource(R.string.free_intro), Modifier.padding(16.dp, 0.dp, 16.dp, 12.dp), MaterialTheme.colorScheme.onSurfaceVariant)
     Section(null) {
         SwitchItem(stringResource(R.string.audius), stringResource(R.string.audius_note), audius, viewModel::setAudius)
-        Column(Modifier.fillMaxWidth().background(Color.White.copy(alpha = 0.06f)).padding(18.dp, 14.dp), Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.fillMaxWidth().background(Ink.copy(alpha = 0.06f)).padding(18.dp, 14.dp), Arrangement.spacedBy(10.dp)) {
             Text(stringResource(R.string.jamendo), style = MaterialTheme.typography.bodyLarge)
             Text(stringResource(if (joined) R.string.jamendo_on else R.string.jamendo_note), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
             if (joined) TextButton(viewModel::dropClient) { Text(stringResource(R.string.jamendo_drop)) }
@@ -249,7 +251,7 @@ private fun FreePart(viewModel: SourcesViewModel) {
                     keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Ascii, imeAction = ImeAction.Done), keyboardActions = KeyboardActions { viewModel.saveClient(typed) },
                 )
                 if (state == ClientState.WRONG || state == ClientState.OFFLINE) Text(stringResource(if (state == ClientState.WRONG) R.string.jamendo_wrong else R.string.jamendo_offline), color = MaterialTheme.colorScheme.error)
-                Button({ viewModel.saveClient(typed) }, Modifier.fillMaxWidth().height(50.dp), typed.isNotBlank() && state != ClientState.TESTING, CircleShape, ButtonDefaults.buttonColors(Color.White, BrandInk)) {
+                Button({ viewModel.saveClient(typed) }, Modifier.fillMaxWidth().height(50.dp), typed.isNotBlank() && state != ClientState.TESTING, CircleShape, ButtonDefaults.buttonColors(Solid, OnSolid)) {
                     Text(stringResource(if (state == ClientState.TESTING) R.string.sources_testing else R.string.jamendo_save))
                 }
             }

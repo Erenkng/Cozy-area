@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.tablet.looks
 
+import com.eren.muzik.ui.theme.Ink
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
@@ -139,7 +140,7 @@ internal fun EveningLook(parts: LookParts) = BoxWithConstraints(Modifier.fillMax
                 ViewKey(parts, StageView.LYRICS)
                 LikeKey(parts)
             }
-            ProgressLine(parts.positionMs, song.durationMs, Color.White, actions.seek, Modifier.align(Alignment.BottomCenter).padding(bottom = 88.dp).fillMaxWidth().padding(horizontal = 24.dp).shown(late))
+            ProgressLine(parts.positionMs, song.durationMs, Ink, actions.seek, Modifier.align(Alignment.BottomCenter).padding(bottom = 88.dp).fillMaxWidth().padding(horizontal = 24.dp).shown(late), waves = parts.now.isPlaying)
             Row(Modifier.align(Alignment.BottomCenter).padding(bottom = 32.dp).fillMaxWidth().padding(horizontal = 12.dp).shown(late), Arrangement.SpaceBetween) {
                 ShuffleKey(parts)
                 RepeatKey(parts)
@@ -182,7 +183,7 @@ internal fun EveningHeader(parts: LookParts, edits: Boolean, modifier: Modifier,
         )
     }
     SleepKey(parts, 44.dp, 22.dp)
-    IconAction(if (edits) R.drawable.ic_close else R.drawable.ic_queue, stringResource(if (edits) R.string.evening_done else R.string.evening_edit), parts.click { parts.show(if (edits) null else StageView.QUEUE) }, size = 44.dp, iconSize = 22.dp, tint = Color.White)
+    IconAction(if (edits) R.drawable.ic_close else R.drawable.ic_queue, stringResource(if (edits) R.string.evening_done else R.string.evening_edit), parts.click { parts.show(if (edits) null else StageView.QUEUE) }, size = 44.dp, iconSize = 22.dp, tint = Ink)
     MoreKey(parts, 44.dp, 22.dp)
 }
 

@@ -1,5 +1,7 @@
 package com.eren.muzik.ui.components
 
+import com.eren.muzik.ui.theme.OnSolid
+import com.eren.muzik.ui.theme.Ink
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -11,7 +13,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.RowScope
-import com.eren.muzik.ui.theme.BrandInk
 import com.eren.muzik.ui.motion.Motion
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.draw.clip
@@ -115,13 +116,13 @@ fun ArtistHero(
             maxLines = if (text.length > 16) 2 else 1,
             autoSize = TextAutoSize.StepBased(22.sp, 52.sp, 1.sp),
         )
-        if (facts.isNotEmpty()) Text(facts, Modifier.padding(24.dp, 2.dp), style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.85f), textAlign = TextAlign.Center)
+        if (facts.isNotEmpty()) Text(facts, Modifier.padding(24.dp, 2.dp), style = MaterialTheme.typography.bodyMedium, color = Ink.copy(alpha = 0.85f), textAlign = TextAlign.Center)
         // Dört düğme tek parça gibi durur; basılan genişler, ötekiler yer açar.
         Row(Modifier.fillMaxWidth().padding(16.dp, 18.dp, 16.dp, 22.dp).height(66.dp), Arrangement.spacedBy(4.dp)) {
             Joined(R.drawable.ic_play, stringResource(R.string.play), 1.7f, enabled, 33.dp, 14.dp, colors.accent, colors.ground, onPlay, showText = true)
-            Joined(R.drawable.ic_shuffle, stringResource(R.string.shuffle_play), 1f, enabled, 14.dp, 14.dp, null, Color.White, onShuffle)
-            Joined(if (following) R.drawable.ic_check else R.drawable.ic_add, stringResource(if (following) R.string.following else R.string.follow), 1f, true, 14.dp, 14.dp, if (following) Color.White else null, if (following) BrandInk else Color.White, onFollow)
-            if (onQueue != null) Joined(R.drawable.ic_queue_add, stringResource(R.string.queue_all), 1f, enabled, 14.dp, 33.dp, null, Color.White, onQueue)
+            Joined(R.drawable.ic_shuffle, stringResource(R.string.shuffle_play), 1f, enabled, 14.dp, 14.dp, null, Ink, onShuffle)
+            Joined(if (following) R.drawable.ic_check else R.drawable.ic_add, stringResource(if (following) R.string.following else R.string.follow), 1f, true, 14.dp, 14.dp, if (following) Ink else null, if (following) OnSolid else Ink, onFollow)
+            if (onQueue != null) Joined(R.drawable.ic_queue_add, stringResource(R.string.queue_all), 1f, enabled, 14.dp, 33.dp, null, Ink, onQueue)
             else extra(Modifier.weight(1f).fillMaxHeight(), RoundedCornerShape(14.dp, 33.dp, 33.dp, 14.dp))
         }
     }
@@ -135,7 +136,7 @@ private fun RowScope.Joined(icon: Int, label: String, share: Float, enabled: Boo
     val weight by animateFloatAsState(if (pressed) share + 0.45f else share, Motion.fastSpatial(), label = "genişlik")
     val shape = RoundedCornerShape(start, end, end, start)
     Row(
-        Modifier.weight(weight.coerceAtLeast(0.2f)).fillMaxHeight().graphicsLayer { alpha = if (enabled) 1f else 0.45f }.then(if (ground != null) Modifier.clip(shape).background(ground) else Modifier.glass(shape, Color.White.copy(alpha = 0.15f)))
+        Modifier.weight(weight.coerceAtLeast(0.2f)).fillMaxHeight().graphicsLayer { alpha = if (enabled) 1f else 0.45f }.then(if (ground != null) Modifier.clip(shape).background(ground) else Modifier.glass(shape, Ink.copy(alpha = 0.15f)))
             .clickable(source, LocalIndication.current, enabled, role = Role.Button) { onClick() }.semantics { contentDescription = label },
         Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally), Alignment.CenterVertically,
     ) {

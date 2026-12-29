@@ -1,5 +1,7 @@
 package com.eren.muzik.ui.tablet.looks
 
+import com.eren.muzik.ui.theme.Solid
+import com.eren.muzik.ui.theme.Ink
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -96,14 +98,14 @@ private fun LookGrid(chosen: LargeLook?, song: PlayableSong?, modifier: Modifier
                     val on = look == chosen
                     val shape = RoundedCornerShape(28.dp)
                     Column(
-                        Modifier.width(wide).fillMaxHeight().clip(shape).background(Color.White.copy(alpha = if (on) 0.16f else 0.07f)).then(if (on) Modifier.border(2.dp, Color.White, shape) else Modifier)
+                        Modifier.width(wide).fillMaxHeight().clip(shape).background(Ink.copy(alpha = if (on) 0.16f else 0.07f)).then(if (on) Modifier.border(2.dp, Ink, shape) else Modifier)
                             .selectable(on, role = Role.RadioButton) { haptics.confirm(); onChoose(look) }.padding(14.dp),
                         Arrangement.spacedBy(6.dp),
                     ) {
                         LookPicture(look, ink, time, look.ordinal * 0.12f, Modifier.fillMaxWidth())
                         Row(Modifier.padding(top = 6.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
                             Text(stringResource(look.label), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                            if (on) Icon(painterResource(R.drawable.ic_check), null, Modifier.background(Color.White, CircleShape).padding(3.dp).size(14.dp), BrandInk)
+                            if (on) Icon(painterResource(R.drawable.ic_check), null, Modifier.background(Solid, CircleShape).padding(3.dp).size(14.dp), BrandInk)
                         }
                         Text(stringResource(look.note), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                     }
@@ -127,14 +129,14 @@ internal fun PhoneLooksScreen(chosen: PhoneLook, song: PlayableSong?, onChoose: 
                     val on = look == chosen
                     val shape = RoundedCornerShape(28.dp)
                     Column(
-                        Modifier.weight(1f).fillMaxHeight().clip(shape).background(Color.White.copy(alpha = if (on) 0.16f else 0.07f)).then(if (on) Modifier.border(2.dp, Color.White, shape) else Modifier)
+                        Modifier.weight(1f).fillMaxHeight().clip(shape).background(Ink.copy(alpha = if (on) 0.16f else 0.07f)).then(if (on) Modifier.border(2.dp, Ink, shape) else Modifier)
                             .selectable(on, role = Role.RadioButton) { haptics.confirm(); onChoose(look) }.padding(14.dp),
                         Arrangement.spacedBy(6.dp), Alignment.CenterHorizontally,
                     ) {
                         PhonePicture(look, ink, time, look.ordinal * 0.14f, Modifier.fillMaxWidth(0.82f))
                         Row(Modifier.fillMaxWidth().padding(top = 6.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
                             Text(stringResource(look.label), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                            if (on) Icon(painterResource(R.drawable.ic_check), null, Modifier.background(Color.White, CircleShape).padding(3.dp).size(14.dp), BrandInk)
+                            if (on) Icon(painterResource(R.drawable.ic_check), null, Modifier.background(Solid, CircleShape).padding(3.dp).size(14.dp), BrandInk)
                         }
                         Text(stringResource(look.note), Modifier.fillMaxWidth(), MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                     }

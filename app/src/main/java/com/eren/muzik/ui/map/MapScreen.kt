@@ -1,5 +1,9 @@
 package com.eren.muzik.ui.map
 
+import com.eren.muzik.ui.components.WorkSpin
+import com.eren.muzik.ui.theme.Solid
+import com.eren.muzik.ui.theme.OnSolid
+import com.eren.muzik.ui.theme.Ink
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -37,7 +41,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -108,7 +111,6 @@ import com.eren.muzik.ui.components.LocalBottomSpace
 import com.eren.muzik.ui.gesture.rememberHaptics
 import com.eren.muzik.ui.motion.Motion
 import com.eren.muzik.ui.motion.flowFrame
-import com.eren.muzik.ui.theme.BrandInk
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlin.math.PI
@@ -153,10 +155,10 @@ fun MapScreen(songs: SongActions, onBack: () -> Unit, onKept: (name: String, id:
     val scene by viewModel.scene.collectAsStateWithLifecycle()
     val touch by viewModel.touch.collectAsStateWithLifecycle()
     Box(Modifier.fillMaxSize().background(NIGHT)) {
-        CompositionLocalProvider(LocalContentColor provides Color.White) {
+        CompositionLocalProvider(LocalContentColor provides Ink) {
             val now = scene
             when {
-                now == null -> CircularProgressIndicator(Modifier.align(Alignment.Center), Color.White.copy(alpha = 0.8f))
+                now == null -> WorkSpin(Modifier.align(Alignment.Center), Ink.copy(alpha = 0.8f))
                 now.songs.isEmpty() -> Box(Modifier.align(Alignment.Center)) { EmptyState(R.drawable.ic_map, stringResource(R.string.map_empty)) }
                 else -> Sky(now, touch, songs, onKept, viewModel)
             }
@@ -335,7 +337,7 @@ private fun Sky(scene: MapScene, touch: Boolean, songs: SongActions, onKept: (St
         }
         if (route.isEmpty()) {
             if (drawing) Text(stringResource(if (touch) R.string.map_draw_how else R.string.map_draw_off), Modifier.fillMaxWidth().padding(24.dp, 0.dp, 24.dp, 10.dp), style = MaterialTheme.typography.bodyMedium)
-            else if (scene.unmeasured > scene.songs.size / 5) Text(stringResource(R.string.map_unmeasured, scene.unmeasured), Modifier.fillMaxWidth().padding(24.dp, 0.dp, 24.dp, 10.dp), Color.White.copy(alpha = 0.75f), style = MaterialTheme.typography.bodySmall)
+            else if (scene.unmeasured > scene.songs.size / 5) Text(stringResource(R.string.map_unmeasured, scene.unmeasured), Modifier.fillMaxWidth().padding(24.dp, 0.dp, 24.dp, 10.dp), Ink.copy(alpha = 0.75f), style = MaterialTheme.typography.bodySmall)
             LazyRow(contentPadding = PaddingValues(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 item("draw") { Pill(stringResource(if (drawing) R.string.map_draw_stop else R.string.map_draw), R.drawable.ic_pen, drawing || !touch) { haptics.click(); path.clear(); drawing = !drawing } }
                 if (current >= 0) item("here") { Pill(stringResource(R.string.map_from_here), R.drawable.ic_target, false) { haptics.click(); show(MapRoute.from(map, current), false) } }
@@ -382,7 +384,7 @@ private fun Found(songs: List<com.eren.muzik.data.SongListItem>, drawn: Boolean,
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(pluralStringResource(R.plurals.song_count, songs.size, songs.size) + " · " + durationText(songs.sumOf { it.durationMs }), style = MaterialTheme.typography.titleMedium)
-            Text(stringResource(R.string.map_ends, songs.first().title, songs.last().title), color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(stringResource(R.string.map_ends, songs.first().title, songs.last().title), color = Ink.copy(alpha = 0.8f), style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         IconAction(R.drawable.ic_close, stringResource(R.string.map_clear), onClose)
     }
@@ -401,9 +403,9 @@ private fun Round(icon: Int, label: Int, onClick: () -> Unit) = IconAction(icon,
 
 @Composable
 private fun Pill(text: String, icon: Int?, on: Boolean, modifier: Modifier = Modifier, ground: Color = PANEL, onClick: () -> Unit) {
-    val ink = if (on) BrandInk else Color.White
+    val ink = if (on) OnSolid else Ink
     Row(
-        modifier.clip(CircleShape).background(if (on) Color.White else ground).clickable(role = Role.Button, onClick = onClick).heightIn(min = 48.dp).padding(horizontal = 16.dp),
+        modifier.clip(CircleShape).background(if (on) Solid else ground).clickable(role = Role.Button, onClick = onClick).heightIn(min = 48.dp).padding(horizontal = 16.dp),
         Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), Alignment.CenterVertically,
     ) {
         if (icon != null) Icon(painterResource(icon), null, Modifier.size(20.dp), ink)
@@ -425,7 +427,7 @@ private fun glows(scene: MapScene): List<Glow> {
         hue to if (song.liked || song.playCount > most * 0.5f) 2 else if (song.playCount > most * 0.12f) 1 else 0
     }.map { (kind, own) ->
         val (hue, size) = kind
-        val color = if (hue < 0) Color(0xFFE6EAFF) else lerp(Color.hsv(hue * 30f + 15f, 0.62f, 1f), Color.White, 0.22f)
+        val color = if (hue < 0) Color(0xFFE6EAFF) else lerp(Color.hsv(hue * 30f + 15f, 0.62f, 1f), Ink, 0.22f)
         Glow(color, 0.8f + 0.5f * size, own.toIntArray())
     }
 }
@@ -469,7 +471,7 @@ private fun Stars(
             // Uçtaki yön adları ekranın kenarında bekler, dışarı kaçmaz.
             val x = (spot.x - word.size.width / 2).coerceIn(14.dp.toPx(), size.width - word.size.width - 14.dp.toPx())
             val y = (spot.y - word.size.height / 2).coerceIn(92.dp.toPx(), size.height - camera.low - 74.dp.toPx())
-            drawText(word, Color.White, Offset(x, y), alpha = 0.40f * born * wideView)
+            drawText(word, Ink, Offset(x, y), alpha = 0.40f * born * wideView)
         }
         // Takımyıldızların çizgileri.
         val thread = (camera.scale / 30.dp.toPx()).coerceIn(0.35f, 1f)
@@ -477,7 +479,7 @@ private fun Stars(
             cluster.lines.forEach { (a, b) ->
                 val p = at(a)
                 val q = at(b)
-                if (screen.contains(p) || screen.contains(q)) drawLine(Color.White, p, q, 1.dp.toPx(), alpha = 0.20f * thread * dim * born)
+                if (screen.contains(p) || screen.contains(q)) drawLine(Ink, p, q, 1.dp.toPx(), alpha = 0.20f * thread * dim * born)
             }
         }
         val base = (camera.scale * 0.13f).coerceIn(1.1.dp.toPx(), 3.6.dp.toPx())
@@ -488,14 +490,14 @@ private fun Stars(
             val blink = 0.86f + 0.14f * sin(time * 2 * PI.toFloat() / 6f + g * 1.7f)
             // Işık merkezden dışa üç katta söner; ortası beyaza yakın.
             HALO.forEach { (wide, strong) -> drawPoints(points, PointMode.Points, glow.color, base * glow.size * wide, StrokeCap.Round, alpha = strong * dim * blink * born) }
-            drawPoints(points, PointMode.Points, lerp(glow.color, Color.White, 0.55f), base * glow.size * 1.5f, StrokeCap.Round, alpha = dim * blink * born)
+            drawPoints(points, PointMode.Points, lerp(glow.color, Ink, 0.55f), base * glow.size * 1.5f, StrokeCap.Round, alpha = dim * blink * born)
         }
         drawPath(path, camera, width)
         drawRoute(route, ::at, shown(), base)
         if (current >= 0) at(current).let { spot ->
             val wave = if (playing) time * 0.6f % 1f else 0.25f
-            drawCircle(Color.White, base * 2.2f + 16.dp.toPx() * wave, spot, alpha = 0.7f * (1f - wave), style = Stroke(1.8.dp.toPx()))
-            drawCircle(Color.White, base * 1.5f, spot)
+            drawCircle(Ink, base * 2.2f + 16.dp.toPx() * wave, spot, alpha = 0.7f * (1f - wave), style = Stroke(1.8.dp.toPx()))
+            drawCircle(Ink, base * 1.5f, spot)
         }
         drawNames(names, camera, dim * born)
         // Başlığın arkası koyulur ki yıldızların üstünde okunsun.
@@ -521,8 +523,8 @@ private fun DrawScope.drawPath(path: List<Spot>, camera: Camera, width: Float) {
     if (path.size < 2) return
     val line = Path()
     path.forEachIndexed { i, spot -> camera.toScreen(spot.x, spot.y).let { if (i == 0) line.moveTo(it.x, it.y) else line.lineTo(it.x, it.y) } }
-    drawPath(line, Color.White, 0.13f, Stroke(2 * width * camera.scale, cap = StrokeCap.Round, join = StrokeJoin.Round))
-    drawPath(line, Color.White, 0.55f, Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+    drawPath(line, Ink, 0.13f, Stroke(2 * width * camera.scale, cap = StrokeCap.Round, join = StrokeJoin.Round))
+    drawPath(line, Ink, 0.55f, Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
 }
 
 /** Seçilen yol: yıldızdan yıldıza sırayla uzayan ışıklı çizgi. */
@@ -542,7 +544,7 @@ private fun DrawScope.drawRoute(route: List<Int>, at: (Int) -> Offset, shown: Fl
         val lit = (reach - i).coerceIn(0f, 1f)
         if (lit <= 0f) return@forEachIndexed
         drawCircle(GOLD, base * 3.2f * lit, at(star), alpha = 0.25f)
-        drawCircle(Color.White, base * (if (i == 0) 1.9f else 1.4f) * lit, at(star))
+        drawCircle(Ink, base * (if (i == 0) 1.9f else 1.4f) * lit, at(star))
     }
 }
 
@@ -556,7 +558,7 @@ private fun DrawScope.drawNames(names: List<Pair<com.eren.muzik.map.Cluster, Tex
         val box = Rect(Offset(spot.x - text.size.width / 2, spot.y + away), Size(text.size.width.toFloat(), text.size.height.toFloat()))
         if (box.right < 0 || box.left > size.width || box.bottom < 0 || box.top > size.height || taken.any { it.overlaps(box.inflate(room)) }) continue
         taken += box
-        drawText(text, Color.White, box.topLeft, alpha = 0.82f * alpha)
+        drawText(text, Ink, box.topLeft, alpha = 0.82f * alpha)
         if (taken.size >= 14) return
     }
 }
@@ -584,7 +586,7 @@ private fun Faces(scene: MapScene, camera: Camera, route: List<Int>) {
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Cover(song.coverKey, song.coverColor, Modifier.size(42.dp), shape = CircleShape, crop = true)
-                Text(song.title, Modifier.padding(top = 2.dp), Color.White, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(song.title, Modifier.padding(top = 2.dp), Ink, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }

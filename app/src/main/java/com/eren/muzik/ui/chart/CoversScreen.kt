@@ -1,5 +1,7 @@
 package com.eren.muzik.ui.chart
 
+import com.eren.muzik.ui.components.WorkLine
+import com.eren.muzik.ui.theme.Ink
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -13,7 +15,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -83,14 +84,14 @@ fun CoversScreen(
             }
             if (page == CoverPage.Loading || found?.checking == true) item("checking") {
                 Column(Modifier.fillMaxWidth().padding(24.dp, 16.dp, 24.dp, 4.dp), Arrangement.spacedBy(10.dp)) {
-                    LinearProgressIndicator(Modifier.fillMaxWidth(), Color.White, Color.White.copy(alpha = 0.18f))
+                    WorkLine(Modifier.fillMaxWidth(), Ink, Ink.copy(alpha = 0.18f))
                     Text(stringResource(if (found == null) R.string.covers_looking else R.string.covers_checking), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
                 }
             }
             if (page == CoverPage.Offline) item("offline") {
                 Column(Modifier.padding(24.dp, 20.dp)) {
                     Text(stringResource(R.string.covers_offline), style = MaterialTheme.typography.bodyLarge)
-                    TextButton({ attempt++ }) { Text(stringResource(R.string.covers_retry), color = Color.White) }
+                    TextButton({ attempt++ }) { Text(stringResource(R.string.covers_retry), color = Ink) }
                 }
             }
             if (found != null && all.isEmpty()) item("none") { Text(stringResource(R.string.covers_none), Modifier.padding(24.dp, 20.dp), style = MaterialTheme.typography.bodyLarge) }
@@ -117,7 +118,7 @@ fun CoversScreen(
             rows(maybe, maybe.map { it.video })
             if (found != null || page == CoverPage.Offline) item("youtube") {
                 Row(Modifier.fillMaxWidth().padding(16.dp, 14.dp), Arrangement.Center, Alignment.CenterVertically) {
-                    TextButton({ browser.openUri("https://www.youtube.com/results?search_query=" + Http.encode("$title cover")) }) { Text(stringResource(R.string.covers_youtube), color = Color.White) }
+                    TextButton({ browser.openUri("https://www.youtube.com/results?search_query=" + Http.encode("$title cover")) }) { Text(stringResource(R.string.covers_youtube), color = Ink) }
                 }
             }
         }

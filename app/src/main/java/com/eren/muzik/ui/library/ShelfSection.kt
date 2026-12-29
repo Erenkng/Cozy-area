@@ -1,5 +1,7 @@
 package com.eren.muzik.ui.library
 
+import com.eren.muzik.ui.theme.OnSolid
+import com.eren.muzik.ui.theme.Ink
 import com.eren.muzik.ui.collection.label
 import com.eren.muzik.ui.collection.ShelfSortSheet
 import com.eren.muzik.ui.components.snowyCard
@@ -11,7 +13,6 @@ import com.eren.muzik.data.SmartList
 import com.eren.muzik.data.SmartShelf
 import androidx.compose.material3.TextButton
 import com.eren.muzik.ui.theme.Brand
-import com.eren.muzik.ui.theme.BrandInk
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.layout.offset
 import androidx.compose.animation.Crossfade
@@ -203,7 +204,7 @@ private fun Art(item: ShelfItem, modifier: Modifier, large: Boolean) {
         item.smart != null -> SmartArt(item.smart, item.covers, modifier, large)
         entry == null -> Box(
             modifier.clip(CoverShape).background(if (item.key == "liked") Brand else MaterialTheme.colorScheme.surfaceContainerHighest), Alignment.Center,
-        ) { Icon(painterResource(checkNotNull(item.icon)), null, Modifier.fillMaxSize(0.42f), tint = if (item.key == "liked") BrandInk else Color.White) }
+        ) { Icon(painterResource(checkNotNull(item.icon)), null, Modifier.fillMaxSize(0.42f), tint = if (item.key == "liked") OnSolid else Ink) }
         entry.type == CollectionType.PLAYLIST -> Collage(entry.covers, modifier, large, CoverShape)
         else -> Cover(entry.covers.firstOrNull()?.first, entry.covers.firstOrNull()?.second, modifier, large, if (entry.type == CollectionType.ARTIST) CircleShape else CoverShape, crop = entry.type == CollectionType.ARTIST)
     }

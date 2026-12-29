@@ -1,5 +1,8 @@
 package com.eren.muzik.ui.update
 
+import com.eren.muzik.ui.theme.OnSolid
+import com.eren.muzik.ui.theme.Solid
+import com.eren.muzik.ui.theme.Ink
 import com.eren.muzik.ui.components.snowyCard
 import android.app.Application
 import android.content.Context
@@ -41,7 +44,6 @@ import com.eren.muzik.R
 import com.eren.muzik.ui.settings.Item
 import com.eren.muzik.ui.settings.Section
 import com.eren.muzik.ui.settings.SwitchItem
-import com.eren.muzik.ui.theme.BrandInk
 import com.eren.muzik.update.UpdateState
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
@@ -105,7 +107,7 @@ fun UpdateCard(viewModel: UpdateViewModel = viewModel()) {
     if (release == null && !(asked && loading != null)) return
     var asking by remember { mutableStateOf(false) }
     Row(
-        Modifier.fillMaxWidth().padding(16.dp, 0.dp, 16.dp, 12.dp).snowyCard("güncelleme", 22.dp, 8.dp).clip(RoundedCornerShape(22.dp)).background(Color.White.copy(alpha = 0.1f)).padding(16.dp, 10.dp, 10.dp, 10.dp),
+        Modifier.fillMaxWidth().padding(16.dp, 0.dp, 16.dp, 12.dp).snowyCard("güncelleme", 22.dp, 8.dp).clip(RoundedCornerShape(22.dp)).background(Ink.copy(alpha = 0.1f)).padding(16.dp, 10.dp, 10.dp, 10.dp),
         Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
@@ -115,7 +117,7 @@ fun UpdateCard(viewModel: UpdateViewModel = viewModel()) {
             )
             if (release != null) Text(if (ready != null) stringResource(R.string.update_restart_note) else stringResource(R.string.update_download, release.megabytes), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
-        if (release != null) Button({ asked = true; if (!viewModel.get()) asking = true }, colors = ButtonDefaults.buttonColors(Color.White, BrandInk)) {
+        if (release != null) Button({ asked = true; if (!viewModel.get()) asking = true }, colors = ButtonDefaults.buttonColors(Solid, OnSolid)) {
             Text(stringResource(if (ready != null) R.string.update_install else R.string.update_get))
         }
     }

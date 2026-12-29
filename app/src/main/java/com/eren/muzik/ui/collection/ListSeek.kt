@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.collection
 
+import com.eren.muzik.ui.theme.Ink
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
@@ -127,22 +128,22 @@ fun SeekField(pull: SeekPull, text: String?, onText: (String) -> Unit, onOpen: (
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(
-            Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(Color.Black.copy(alpha = 0.30f)).background(Color.White.copy(alpha = 0.17f)).heightIn(min = 48.dp).padding(start = 16.dp),
+            Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(Color.Black.copy(alpha = 0.30f)).background(Ink.copy(alpha = 0.17f)).heightIn(min = 48.dp).padding(start = 16.dp),
             Arrangement.spacedBy(10.dp), Alignment.CenterVertically,
         ) {
-            Icon(painterResource(R.drawable.ic_search), null, Modifier.size(19.dp), tint = Color.White.copy(alpha = 0.8f))
+            Icon(painterResource(R.drawable.ic_search), null, Modifier.size(19.dp), tint = Ink.copy(alpha = 0.8f))
             BasicTextField(
                 text.orEmpty(), { onText(it.take(60)) }, Modifier.weight(1f).focusRequester(focus).onFocusChanged { if (it.isFocused && !writing) onOpen() },
-                textStyle = MaterialTheme.typography.bodyLarge.copy(color = Color.White), singleLine = true, cursorBrush = SolidColor(Color.White),
+                textStyle = MaterialTheme.typography.bodyLarge.copy(color = Ink), singleLine = true, cursorBrush = SolidColor(Ink),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions { manager.clearFocus() },
             ) { field ->
                 Box(Modifier.heightIn(min = 48.dp), Alignment.CenterStart) {
-                    if (text.isNullOrEmpty()) Text(stringResource(R.string.list_seek), color = Color.White.copy(alpha = 0.72f), style = MaterialTheme.typography.bodyLarge, maxLines = 1)
+                    if (text.isNullOrEmpty()) Text(stringResource(R.string.list_seek), color = Ink.copy(alpha = 0.72f), style = MaterialTheme.typography.bodyLarge, maxLines = 1)
                     field()
                 }
             }
-            if (!text.isNullOrEmpty()) IconAction(R.drawable.ic_close, stringResource(R.string.clear_search), { onText("") }, iconSize = 19.dp, tint = Color.White)
+            if (!text.isNullOrEmpty()) IconAction(R.drawable.ic_close, stringResource(R.string.clear_search), { onText("") }, iconSize = 19.dp, tint = Ink)
         }
-        if (writing) TextButton(onClose) { Text(stringResource(R.string.cancel), color = Color.White) }
+        if (writing) TextButton(onClose) { Text(stringResource(R.string.cancel), color = Ink) }
     }
 }

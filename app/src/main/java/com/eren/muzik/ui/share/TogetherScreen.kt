@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.share
 
+import com.eren.muzik.ui.theme.Ink
 import android.content.Intent
 import android.provider.Settings
 import androidx.compose.animation.AnimatedContent
@@ -103,8 +104,8 @@ private fun Meet(viewModel: ShareViewModel, friends: FriendsViewModel, onBack: (
         LazyColumn(Modifier.fillMaxSize().statusBarsPadding(), contentPadding = PaddingValues(bottom = 28.dp + LocalBottomSpace.current), horizontalAlignment = Alignment.CenterHorizontally) {
             item("top") {
                 Row(Modifier.fillMaxWidth().padding(12.dp, 6.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                    IconAction(R.drawable.ic_back, stringResource(R.string.back), onBack, Modifier.clip(CircleShape).background(Color.White.copy(alpha = 0.12f)), size = 48.dp)
-                    Row(Modifier.clip(CircleShape).background(Color.White.copy(alpha = 0.12f)).clickable(role = Role.Button, onClick = onProfile).heightIn(min = 48.dp).padding(16.dp, 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    IconAction(R.drawable.ic_back, stringResource(R.string.back), onBack, Modifier.clip(CircleShape).background(Ink.copy(alpha = 0.12f)), size = 48.dp)
+                    Row(Modifier.clip(CircleShape).background(Ink.copy(alpha = 0.12f)).clickable(role = Role.Button, onClick = onProfile).heightIn(min = 48.dp).padding(16.dp, 6.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(profile?.name?.ifBlank { null } ?: stringResource(R.string.profile_make), style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
@@ -113,7 +114,7 @@ private fun Meet(viewModel: ShareViewModel, friends: FriendsViewModel, onBack: (
             item("words") {
                 Column(Modifier.widthIn(max = 460.dp).padding(28.dp, 0.dp, 28.dp, 18.dp), Arrangement.spacedBy(6.dp), Alignment.CenterHorizontally) {
                     Text(stringResource(R.string.together_title), style = MaterialTheme.typography.headlineLarge, textAlign = TextAlign.Center)
-                    Text(stringResource(if (known.isEmpty()) R.string.together_lead else R.string.friends_call_note), color = Color.White.copy(alpha = 0.74f), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
+                    Text(stringResource(if (known.isEmpty()) R.string.together_lead else R.string.friends_call_note), color = Ink.copy(alpha = 0.74f), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
                     if (known.isNotEmpty()) FindFriends(friends)
                 }
             }
@@ -129,7 +130,7 @@ private fun Meet(viewModel: ShareViewModel, friends: FriendsViewModel, onBack: (
 }
 
 @Composable
-private fun Card(content: @Composable () -> Unit) = Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Color.White.copy(alpha = 0.08f)).padding(18.dp, 14.dp, 18.dp, 18.dp)) { content() }
+private fun Card(content: @Composable () -> Unit) = Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Ink.copy(alpha = 0.08f)).padding(18.dp, 14.dp, 18.dp, 18.dp)) { content() }
 
 /** Ortada sen, çevrende arkadaşların; yanında olan yaklaşır ve parlar. Dokununca çağrılır. */
 @Composable
@@ -141,7 +142,7 @@ private fun Around(known: List<Friend>, near: String?, friends: FriendsViewModel
         repeat(4) { i ->
             // Halkalar senden dışarı yayılır.
             val t = ((clock.value * 0.16f + i / 4f) % 1f)
-            drawCircle(Color.White.copy(alpha = 0.20f * (1f - t)), lerp(least, most, t), style = Stroke(1.5.dp.toPx()))
+            drawCircle(Ink.copy(alpha = 0.20f * (1f - t)), lerp(least, most, t), style = Stroke(1.5.dp.toPx()))
         }
     }
     val room = maxWidth
@@ -156,12 +157,12 @@ private fun Around(known: List<Friend>, near: String?, friends: FriendsViewModel
             }.clip(RoundedCornerShape(24.dp)).clickable(onClickLabel = stringResource(R.string.together_call), role = Role.Button) { friends.call(friend) }.padding(6.dp),
             Arrangement.spacedBy(4.dp), Alignment.CenterHorizontally,
         ) {
-            Avatar(friend, friends, if (here) 74.dp else 62.dp, if (here) Modifier.border(3.dp, Color.White, CircleShape) else Modifier)
+            Avatar(friend, friends, if (here) 74.dp else 62.dp, if (here) Modifier.border(3.dp, Ink, CircleShape) else Modifier)
             Text(friend.name, Modifier.widthIn(max = 84.dp), style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (here) Text(stringResource(R.string.together_beside), color = Color.White.copy(alpha = 0.74f), style = MaterialTheme.typography.labelSmall)
+            if (here) Text(stringResource(R.string.together_beside), color = Ink.copy(alpha = 0.74f), style = MaterialTheme.typography.labelSmall)
         }
     }
-    MyAvatar(friends, 96.dp, Modifier.border(4.dp, Color.White.copy(alpha = 0.9f), CircleShape))
+    MyAvatar(friends, 96.dp, Modifier.border(4.dp, Ink.copy(alpha = 0.9f), CircleShape))
 }
 
 /** Telefonları değdirme; olmuyorsa ne yapılacağı. */
@@ -193,7 +194,7 @@ private fun How() {
                 Icon(painterResource(if (open) R.drawable.ic_close else R.drawable.ic_add), null, Modifier.size(20.dp))
             }
             if (open) listOf(R.string.together_lead, R.string.together_how, R.string.together_needs).forEach {
-                Text(stringResource(it), Modifier.padding(top = 8.dp), color = Color.White.copy(alpha = 0.74f), style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(it), Modifier.padding(top = 8.dp), color = Ink.copy(alpha = 0.74f), style = MaterialTheme.typography.bodyMedium)
             }
         }
     }

@@ -1,5 +1,7 @@
 package com.eren.muzik.ui.sound
 
+import com.eren.muzik.ui.theme.Solid
+import com.eren.muzik.ui.theme.Ink
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -131,7 +133,7 @@ private fun ShelfButton(shelf: RoomShelf, room: RoomTuning, onClick: () -> Unit)
     val on = shelf.has(room.place)
     val first = shelf.rooms.firstOrNull()?.takeIf { !on && shelf.rooms.size >= RoomShelf.MOST }
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Color.White.copy(alpha = 0.09f)).toggleable(on, role = Role.Switch) { onClick() }.padding(18.dp, 12.dp),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Ink.copy(alpha = 0.09f)).toggleable(on, role = Role.Switch) { onClick() }.padding(18.dp, 12.dp),
         Arrangement.spacedBy(14.dp), Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
@@ -147,8 +149,8 @@ private fun ShelfButton(shelf: RoomShelf, room: RoomTuning, onClick: () -> Unit)
 
 @Composable
 private fun RoomCard(place: RoomPlace, on: Boolean, modifier: Modifier, onClick: () -> Unit) = Column(
-    modifier.clip(RoundedCornerShape(22.dp)).background(Color.White.copy(alpha = if (on) 0.22f else 0.08f))
-        .then(if (on) Modifier.border(2.dp, Color.White, RoundedCornerShape(22.dp)) else Modifier).toggleable(on, role = Role.Checkbox) { onClick() }.padding(8.dp, 10.dp),
+    modifier.clip(RoundedCornerShape(22.dp)).background(Ink.copy(alpha = if (on) 0.22f else 0.08f))
+        .then(if (on) Modifier.border(2.dp, Ink, RoundedCornerShape(22.dp)) else Modifier).toggleable(on, role = Role.Checkbox) { onClick() }.padding(8.dp, 10.dp),
     Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally,
 ) {
     Canvas(Modifier.fillMaxWidth().height(82.dp)) { roomPlan(place, roomArea(place, size, 2.dp.toPx())) }
@@ -251,13 +253,13 @@ private fun RoomStage(tuning: RoomTuning, walk: RoomWalk, playing: Boolean, onCh
             }
         }
         if (tuning.place == RoomPlace.OFF) Text(
-            stringResource(R.string.room_pick), Modifier.align(Alignment.Center).padding(40.dp), Color.White, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center,
+            stringResource(R.string.room_pick), Modifier.align(Alignment.Center).padding(40.dp), Ink, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center,
         ) else {
-            IconAction(R.drawable.ic_close, stringResource(R.string.room_close), { haptics.click(); onChange(tuning.copy(place = RoomPlace.OFF)) }, Modifier.align(Alignment.TopEnd).padding(8.dp).background(Color.Black.copy(alpha = 0.32f), CircleShape), tint = Color.White)
+            IconAction(R.drawable.ic_close, stringResource(R.string.room_close), { haptics.click(); onChange(tuning.copy(place = RoomPlace.OFF)) }, Modifier.align(Alignment.TopEnd).padding(8.dp).background(Color.Black.copy(alpha = 0.32f), CircleShape), tint = Ink)
         }
         IconAction(
             if (playing) R.drawable.ic_pause else R.drawable.ic_play, stringResource(if (playing) R.string.pause else R.string.play), { haptics.click(); onPlay() },
-            Modifier.align(Alignment.BottomEnd).padding(12.dp).background(Color.White, CircleShape), tint = Color.Black,
+            Modifier.align(Alignment.BottomEnd).padding(12.dp).background(Solid, CircleShape), tint = Color.Black,
         )
     }
 }
@@ -286,13 +288,13 @@ internal fun DrawScope.roomSound(room: Rect, me: Offset, wave: Float, tuning: Ro
             val box = Offset(room.left + room.width * x, room.top + room.height * if (y <= 0.1f) 0.07f else (FRONT + (0.96f - FRONT) * (y - 0.2f) / 0.74f).coerceIn(0.07f, 0.95f))
             repeat(3) { i ->
                 val part = (wave + i / 3f) % 1f
-                drawCircle(Color.White, part * room.width * 0.75f, box, alpha = (1 - part) * 0.34f, style = Stroke(2.dp.toPx()))
+                drawCircle(Ink, part * room.width * 0.75f, box, alpha = (1 - part) * 0.34f, style = Stroke(2.dp.toPx()))
             }
             // Yakındaki hoparlörün çizgisi kalın ve parlak: en çok onu duyarsın.
             val near = (1 - (ear - box).getDistance() / (room.height * 0.9f)).coerceIn(0f, 1f)
-            drawLine(Color.White.copy(alpha = 0.4f + 0.55f * near), box, ear, (1.2f + 2.6f * near).dp.toPx(), StrokeCap.Round)
+            drawLine(Ink.copy(alpha = 0.4f + 0.55f * near), box, ear, (1.2f + 2.6f * near).dp.toPx(), StrokeCap.Round)
             // Sahne kalabalıksa yalnız uçtakilerin yansıması çizilir, plan çizgiye boğulmasın.
-            if (big < 1 && x in 0.3f..0.7f) { drawRoundRect(Color(0xFF141418), box - Offset(15.dp.toPx(), 10.dp.toPx()) * big, Size(30.dp.toPx(), 20.dp.toPx()) * big, CornerRadius(6.dp.toPx() * big)); drawCircle(Color.White, 5.5.dp.toPx() * big, box, style = Stroke(2.dp.toPx() * big)); continue }
+            if (big < 1 && x in 0.3f..0.7f) { drawRoundRect(Color(0xFF141418), box - Offset(15.dp.toPx(), 10.dp.toPx()) * big, Size(30.dp.toPx(), 20.dp.toPx()) * big, CornerRadius(6.dp.toPx() * big)); drawCircle(Ink, 5.5.dp.toPx() * big, box, style = Stroke(2.dp.toPx() * big)); continue }
             // Duvardan dönen yollar: hoparlörün aynadaki eşinden çekilen çizginin duvara değdiği yer.
             val side = if (x < 0.5f) room.left else room.right
             val mirror = Offset(2 * side - box.x, box.y)
@@ -300,17 +302,17 @@ internal fun DrawScope.roomSound(room: Rect, me: Offset, wave: Float, tuning: Ro
             val floor = Offset(box.x, 2 * room.bottom - box.y)
             val low = Offset(floor.x + (ear.x - floor.x) * ((room.bottom - floor.y) / (ear.y - floor.y)), room.bottom)
             for (turn in listOf(hit, low)) {
-                val color = Color.White.copy(alpha = 0.12f + 0.3f * strength * tuning.place.bounce.toFloat())
+                val color = Ink.copy(alpha = 0.12f + 0.3f * strength * tuning.place.bounce.toFloat())
                 drawLine(color, box, turn, 1.4.dp.toPx())
                 drawLine(color, turn, ear, 1.4.dp.toPx())
                 // Yolda ilerleyen ses.
                 val first = (turn - box).getDistance()
                 val way = wave * (first + (ear - turn).getDistance())
                 val dot = if (way < first) box + (turn - box) * (way / first.coerceAtLeast(1f)) else turn + (ear - turn) * ((way - first) / (ear - turn).getDistance().coerceAtLeast(1f))
-                drawCircle(Color.White, 2.6.dp.toPx(), dot, alpha = 0.8f)
+                drawCircle(Ink, 2.6.dp.toPx(), dot, alpha = 0.8f)
             }
             drawRoundRect(Color(0xFF141418), box - Offset(15.dp.toPx(), 10.dp.toPx()) * big, Size(30.dp.toPx(), 20.dp.toPx()) * big, CornerRadius(6.dp.toPx() * big))
-            drawCircle(Color.White, 5.5.dp.toPx() * big * (1 + 0.12f * (1 - wave)), box, style = Stroke(2.dp.toPx() * big))
+            drawCircle(Ink, 5.5.dp.toPx() * big * (1 + 0.12f * (1 - wave)), box, style = Stroke(2.dp.toPx() * big))
         }
     }
     // Ayak izleri, arkada kalanlar silinerek.
@@ -319,8 +321,8 @@ internal fun DrawScope.roomSound(room: Rect, me: Offset, wave: Float, tuning: Ro
         val foot = roomSpot(room, print.at)
         rotate(print.turn * 180 / PI.toFloat(), foot) {
             val aside = (if (print.left) -4.2f else 4.2f).dp.toPx()
-            drawOval(Color.White, foot + Offset(aside - 2.1.dp.toPx(), -4.6.dp.toPx()), Size(4.2.dp.toPx(), 6.6.dp.toPx()), alpha = clear * 0.8f)
-            drawOval(Color.White, foot + Offset(aside - 1.6.dp.toPx(), 2.8.dp.toPx()), Size(3.2.dp.toPx(), 3.2.dp.toPx()), alpha = clear * 0.8f)
+            drawOval(Ink, foot + Offset(aside - 2.1.dp.toPx(), -4.6.dp.toPx()), Size(4.2.dp.toPx(), 6.6.dp.toPx()), alpha = clear * 0.8f)
+            drawOval(Ink, foot + Offset(aside - 1.6.dp.toPx(), 2.8.dp.toPx()), Size(3.2.dp.toPx(), 3.2.dp.toPx()), alpha = clear * 0.8f)
         }
     }
     if (walk == null) roomListener(ear, null)
@@ -329,14 +331,14 @@ internal fun DrawScope.roomSound(room: Rect, me: Offset, wave: Float, tuning: Ro
 /** Dinleyen, [ear] noktasında. */
 private fun DrawScope.roomListener(ear: Offset, walk: RoomWalk?) {
     val lift = walk?.lift ?: 0f
-    walk?.landing?.let { if (it < 1f) drawCircle(Color.White, (16 + 34 * it).dp.toPx(), ear, alpha = (1 - it) * (1 - it) * 0.7f, style = Stroke((3 - 2 * it).dp.toPx())) }
+    walk?.landing?.let { if (it < 1f) drawCircle(Ink, (16 + 34 * it).dp.toPx(), ear, alpha = (1 - it) * (1 - it) * 0.7f, style = Stroke((3 - 2 * it).dp.toPx())) }
     // Sen: kulaklıklı bir baş, hoparlöre dönük. Tutulunca yerden kalkar, gölgesi altında kalır; yürürken gidişe eğilir.
     val r = 15.dp.toPx() * (1 + 0.24f * lift)
     val head = ear - Offset(0f, 9.dp.toPx() * lift)
     if (lift > 0.01f) drawOval(Color.Black, ear + Offset(-r * 0.9f, r * 0.45f), Size(r * 1.8f, r * 0.8f), alpha = 0.34f * lift.coerceAtMost(1f))
-    drawCircle(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.34f + 0.2f * lift), Color.Transparent), head, r * (2.1f + 0.5f * lift)), r * (2.1f + 0.5f * lift), head)
+    drawCircle(Brush.radialGradient(listOf(Ink.copy(alpha = 0.34f + 0.2f * lift), Color.Transparent), head, r * (2.1f + 0.5f * lift)), r * (2.1f + 0.5f * lift), head)
     rotate(walk?.lean ?: 0f, head + Offset(0f, r)) {
-        drawCircle(Color.White, r, head)
+        drawCircle(Ink, r, head)
         val ink = Color(0xFF17171B)
         drawArc(ink, 180f, 180f, false, head - Offset(r * 0.62f, r * 0.62f), Size(r * 1.24f, r * 1.24f), style = Stroke(r * 0.2f))
         for (one in listOf(-1, 1)) drawRoundRect(ink, head + Offset(one * r * 0.62f - r * 0.17f, -r * 0.08f), Size(r * 0.34f, r * 0.62f), CornerRadius(r * 0.17f))
