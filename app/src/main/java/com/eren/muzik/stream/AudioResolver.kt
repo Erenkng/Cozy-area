@@ -38,8 +38,14 @@ class AudioResolver(private val motor: Motor, private val clock: Clock, private 
     /** Son başarıdan beri kaç kez geri çevrildik; ara her seferinde ikiye katlanır. */
     @Volatile private var refusals = 0
 
+    /** "Robot musun" denen şarkılar ve yeniden sorulabilecekleri an. Çoğu kez tek videodadır; öteki şarkılar beklemez. */
+    private val refused = ConcurrentHashMap<String, Long>()
+
+    /** Son başarıdan beri art arda kaç ayrı şarkıda "robot musun" dendi. */
+    private val robots = AtomicInteger()
+
     /** YouTube'un isteksiz olduğu dönem: kullanıcının dokunmadığı hiçbir şey sorulmaz. */
-    val strained: Boolean get() = refusals > 0
+    val strained: Boolean get() = refusals > 0 || robots.get() > 0
 
     /** Yeniden sorulabilmesine kaç dakika var; ara yoksa null. */
     val restMinutes: Int? get() = (restUntil - clock.elapsedMs()).takeIf { restUntil != Long.MIN_VALUE && it > 0 }?.let { ((it + 59_999) / 60_000).toInt() }
@@ -60,24 +66,38 @@ class AudioResolver(private val motor: Motor, private val clock: Clock, private 
         val formats = rejected?.format ?: quality.formats()
         found[key]?.takeIf { it !== rejected && it.validUntil > clock.wallMs() }?.let { return@withLock it }
         found.remove(key)
-        if (clock.elapsedMs() < restUntil) throw OnlineAudioException(ProblemKind.ONLINE_BUSY)
+        if (clock.elapsedMs() < maxOf(restUntil, refused[videoId] ?: Long.MIN_VALUE)) throw OnlineAudioException(ProblemKind.ONLINE_BUSY)
         prepare()
         // Hızlı modun adresi geri çevrildiyse aynı yolu deneme.
         val modes = if (rejected == null) listOf(ResolveMode.FAST, ResolveMode.COMPAT) else listOf(ResolveMode.COMPAT)
         var error = DownloadError.BILINMEYEN
         for (mode in modes) {
             val result = run(videoId, mode, formats)
-            result.address?.let { refusals = 0; found[key] = it; return@withLock it }
+            result.address?.let { return@withLock keep(videoId, key, it) }
             error = result.error
             if (error in FINAL) break
         }
         if (error !in FINAL && motor.refresh()) {
-            run(videoId, ResolveMode.FAST, formats).address?.let { refusals = 0; found[key] = it; return@withLock it }
+            run(videoId, ResolveMode.FAST, formats).address?.let { return@withLock keep(videoId, key, it) }
         }
-        // "Çok istek" kesin bir sınırdır, uzun beklenir. "Robot musun" çoğu kez tek videoda ya da kısa sürelidir.
-        val rest = if (error == DownloadError.HIZ_SINIRI) REST_MS else if (error == DownloadError.BOT_KONTROLU) SHORT_REST_MS else 0
-        if (rest > 0) restUntil = clock.elapsedMs() + minOf(rest shl refusals++.coerceAtMost(5), LONGEST_REST_MS)
+        val now = clock.elapsedMs()
+        // "Çok istek" kesin bir sınırdır: bütün şarkılar uzun bekler. "Robot musun" önce yalnız o şarkıyı bekletir; art arda
+        // üç ayrı şarkıda sorulursa ağın kendisine soruluyordur, hepsine kısa ara verilir.
+        if (error == DownloadError.HIZ_SINIRI) restUntil = now + minOf(REST_MS shl refusals++.coerceAtMost(5), LONGEST_REST_MS)
+        else if (error == DownloadError.BOT_KONTROLU) {
+            refused[videoId] = now + SHORT_REST_MS
+            val row = robots.incrementAndGet() - ROBOTS
+            if (row >= 0) restUntil = maxOf(restUntil, now + minOf(SHORT_REST_MS shl row.coerceAtMost(5), REST_MS))
+        }
         throw OnlineAudioException(error.toKind())
+    }
+
+    private fun keep(videoId: String, key: String, address: AudioAddress): AudioAddress {
+        refusals = 0
+        robots.set(0)
+        refused.remove(videoId)
+        found[key] = address
+        return address
     }
 
     private class Result(val address: AudioAddress?, val error: DownloadError)
@@ -109,6 +129,7 @@ class AudioResolver(private val motor: Motor, private val clock: Clock, private 
     companion object {
         private const val REST_MS = 10 * 60 * 1000L
         private const val SHORT_REST_MS = 2 * 60 * 1000L
+        private const val ROBOTS = 3
         private const val LONGEST_REST_MS = 60 * 60 * 1000L
 
         /** Başka modla da değişmeyecek hatalar. */

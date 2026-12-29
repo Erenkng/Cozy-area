@@ -112,23 +112,42 @@ class AudioResolverTest {
     }
 
     @Test
-    fun `robot sorusu surerse ara kisa baslar, her seferinde uzar, basarida sifirlanir`() {
+    fun `robot sorusu yalniz o sarkiyi bekletir, otekiler sorulur`() {
         runner.updateFails = true
-        val rests = List(7) {
+        runner.answers += listOf(robot, robot)
+        assertEquals(ProblemKind.ONLINE_BUSY, problem())
+        val asked = runner.modes.size
+        assertEquals("aynı şarkı hemen yeniden sorulmaz", ProblemKind.ONLINE_BUSY, problem())
+        assertEquals(asked, runner.modes.size)
+        assertEquals(null, resolver.restMinutes)
+        assertTrue("sıradakiler önden sorulmaz", resolver.strained)
+        runner.answers += found("a")
+        runBlocking { resolver.resolve("öteki", OnlineQuality.HIGH) }
+        assertFalse(resolver.strained)
+        clock.now += 2 * 60_000L
+        runner.answers += found("b")
+        resolve()
+    }
+
+    @Test
+    fun `robot sorusu art arda uc sarkida gelirse hepsine kisa ara verilir`() {
+        runner.updateFails = true
+        fun ask(id: String) = assertThrows(OnlineAudioException::class.java) { runBlocking { resolver.resolve(id, OnlineQuality.HIGH) } }.kind
+        val rests = List(7) { i ->
             runner.answers += listOf(robot, robot)
-            assertEquals(ProblemKind.ONLINE_BUSY, problem())
-            val minutes = resolver.restMinutes!!
+            assertEquals(ProblemKind.ONLINE_BUSY, ask("şarkı$i"))
+            val minutes = resolver.restMinutes ?: 0
             val asked = runner.modes.size
-            assertEquals("arada istek gitmez", ProblemKind.ONLINE_BUSY, problem())
-            assertEquals(asked, runner.modes.size)
+            if (minutes > 0) ask("başka$i")
+            assertEquals("arada istek gitmez", asked, runner.modes.size)
             clock.now += minutes * 60_000L
             minutes
         }
-        assertEquals(listOf(2, 4, 8, 16, 32, 60, 60), rests)
-        assertTrue(resolver.strained)
+        assertEquals(listOf(0, 0, 2, 4, 8, 10, 10), rests)
         runner.answers += found("a")
         resolve()
         assertFalse(resolver.strained)
+        assertEquals(null, resolver.restMinutes)
     }
 
     @Test

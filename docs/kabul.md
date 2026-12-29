@@ -589,3 +589,8 @@ Kulaklıkla bak:
 1. Araba, Banyo, Metro, Sinema ve Spor salonunu sırayla dinle. Hangisi hâlâ yapay geliyor?
 2. Tünelde arkaya geç; şarkının kendisi de duyulmalı.
 3. Kulüpte sola, sağa, arkaya gez; bas ve kulelerin yeri değişmeli.
+
+## 0.51.1: YouTube bir şarkıda durunca (29.12.2026)
+
+- **Geçti (birim test):** robot sorusu yalnız o şarkıyı bekletir; art arda üç şarkıda gelirse ara 2, 4, 8, en çok 10 dakika; başarıda sıfırlanır; hız sınırı kuralı değişmedi.
+- **Denenemedi:** gerçek YouTube engeli. Ağın kendisi işaretliyse bu sürümde de şarkı açılmayabilir.
