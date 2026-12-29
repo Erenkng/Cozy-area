@@ -76,6 +76,7 @@ import android.os.Build
 import kotlinx.coroutines.launch
 import com.eren.muzik.widget.PlayerWidget
 import com.eren.muzik.data.PlayableSong
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import com.eren.muzik.transfer.PlaylistReader
 import com.eren.muzik.translate.DeepL
@@ -285,6 +286,9 @@ class AppContainer(private val context: Context) {
     /** Süren ya da az önce biten şarkı karışımı; oynatma servisi yazar. */
     val mixing = MutableStateFlow<Mixing?>(null)
 
+    /** Çalan şarkı hakkında ekrandan gelen küçük işaretler; [com.eren.muzik.dj.DjSignal]. */
+    val signals = MutableSharedFlow<Int>(extraBufferCapacity = 4)
+
     /** Sıradaki geçiş ne durumda. */
     val mixStatus = MutableStateFlow(MixStatus())
 
@@ -406,12 +410,13 @@ class AppContainer(private val context: Context) {
 
     val dj by lazy {
         Dj(
-            library = DjLibrary(libraryRepo, database.playbackDao(), catalogRepo, onlineSongs, artistInfoRepo, followedArtists, { online.first() }, clock),
+            library = DjLibrary(libraryRepo, database.playbackDao(), catalogRepo, onlineSongs, artistInfoRepo, followedArtists, { online.first() }, { deviceSounds.device.value?.key }, clock),
             settings,
             object : DjDeck {
                 override val queue = playbackQueue.state
                 override fun start(songs: List<Long>) = playerConnection.startDj(songs)
                 override fun extend(songs: List<Long>, now: Boolean) = playerConnection.extendDj(songs, now)
+                override fun swap(songs: List<Long>) = playerConnection.swapDj(songs)
             },
             djVoice, { block, cue -> djLines.of(block, cue) to djLines.title(block, cue.moods) }, playing, clock,
             mixed = { mixing.first { it == null } },

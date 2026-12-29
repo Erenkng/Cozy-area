@@ -636,3 +636,16 @@ Saatte bak:
 
 1. Telefonda bir liste çal, saatte oynatıcıyı aç: kapak ve sıra görünmeli.
 2. Sıradan bir şarkıya dokun, telefonda o çalmalı.
+
+## 0.55.0: DJ'in beyni (29.12.2026)
+
+- **Geçti (birim test):** geçmenin anlamı, bıkkınlık, yan yana dinlenenler ve sıra, salı ile cumartesi sabahı, araba ile kulaklık, dönem, bu gece, tını, oturum süresi, nedenler, konular, tahminin öğrenmesi ve kötüleşince geri dönmesi; geçilince kalan şarkıların değişmesi, tutmayan denemeden dönüş.
+- **Geçti (uydurma dinleyici, kırk akşam):** bitirilen şarkı payı ilk günler yüzde 54, son günler yüzde 73; öğrenmeyen yüzde 38.
+- **Geçti (hız):** 4.000 şarkı ve 9.000 dinlemede karar bilgisayarda 0,1 saniyenin altında.
+- **Denenemedi:** gerçek dinleyici. Uydurma dinleyicinin kuralları gerçek zevkten basittir; asıl sonuç "Son şarkıların kaçını bildim" satırında görülecek. Eski kitaplığın tınısı telefon şarjdayken ölçülür, ilk günler benzerlik daha az şey bilir.
+
+Telefonda bak:
+
+1. DJ'i başlat, çalan şarkının altında "Neden bu şarkı?" yazmalı; dokununca açılmalı.
+2. İki hareketli şarkıyı art arda geç: sıradakiler sakinleşmeli.
+3. DJ ayarları, Seni böyle tanıyorum: yazanlar doğru mu?

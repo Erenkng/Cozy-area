@@ -8,6 +8,7 @@ import com.eren.muzik.data.CatalogTrack
 import com.eren.muzik.data.LibraryRepo
 import com.eren.muzik.data.db.FollowedArtistDao
 import com.eren.muzik.data.db.PlaybackDao
+import java.util.concurrent.ConcurrentHashMap
 import com.eren.muzik.stream.OnlineSongs
 import com.eren.muzik.stream.toVideo
 import kotlinx.coroutines.Dispatchers
@@ -17,9 +18,12 @@ import java.io.IOException
 import java.time.Instant
 import java.time.ZoneId
 
+/** Seçim yapılırken bilinmesi gerekenler. [tonight] bu oturumda dinlenenler ve değerleri. */
+class DjAsk(val restDays: Int, val blend: DjBlend, val guess: DjGuess = DjGuess(), val tonight: List<Pair<Long, Double>> = emptyList())
+
 /** DJ'in kitaplıktan ve katalogdan istedikleri. Testte sahtesi kullanılır. */
 interface DjSource {
-    suspend fun brain(restDays: Int, blend: DjBlend): DjBrain
+    suspend fun brain(ask: DjAsk): DjBrain
     suspend fun online(): Boolean
 
     /** İnternetten bölüm; olmuyorsa null. [heard] kitaplıktaki ve bu oturumdaki şarkıların anahtarları. */
@@ -41,13 +45,18 @@ class DjLibrary(
     private val artists: ArtistInfoRepo,
     private val followed: FollowedArtistDao,
     private val connected: suspend () -> Boolean,
+    /** Sesin şimdi çıktığı aygıt. */
+    private val device: () -> String?,
     private val clock: Clock,
 ) : DjSource {
     override suspend fun online() = connected()
 
-    override suspend fun brain(restDays: Int, blend: DjBlend): DjBrain {
-        val feels = if (blend.parts.isEmpty()) emptyMap() else library.minors().let { minors -> library.moods().mapValues { (id, energy) -> DjFeel(energy, minors[id]) } }
+    override suspend fun brain(ask: DjAsk): DjBrain {
+        val feels = library.minors().let { minors -> library.moods().mapValues { (id, energy) -> DjFeel(energy, minors[id]) } }
         val events = playback.events(clock.wallMs() - 200L * DAY_MS)
+        val sounds = DjSounds(library.sounds())
+        val topics = topics()
+        val lists = playback.listCounts().associate { it.songId to it.lists }
         val local = library.songs("").first()
         val years = library.years()
         // İnternetten dinlenenler de zevki anlatır.
@@ -56,9 +65,24 @@ class DjLibrary(
             val blocked = library.playable(local.map { it.id }).filter { it.neverPlay }.mapTo(HashSet()) { it.id }
             val songs = local.map { DjSong(it.id, it.title, it.artist, null, it.durationMs, it.liked, it.playCount, years[it.id], local = !it.online, blocked = it.missing || it.id in blocked) } +
                 others.map { DjSong(it.id, it.title, it.artist, it.artistId, it.durationMs, it.liked, it.playCount, null, local = !it.online, blocked = it.missing || it.neverPlay) }
-            DjBrain(songs, events.map { DjPlay(it.songId, it.startedAt, it.listenedMs, it.endReason == "completed") }, clock.wallMs(), ZoneId.systemDefault(), restDays, blend = blend, feels = feels)
+            val plays = events.map { DjPlay(it.songId, it.startedAt, it.listenedMs, it.endReason == "completed", it.signals, it.device) }
+            val now = clock.wallMs()
+            val know = DjKnow(songs, plays, now, ZoneId.systemDefault(), feels, sounds, topics, lists, device())
+            DjBrain(songs, plays, now, ZoneId.systemDefault(), ask.restDays, blend = ask.blend, feels = feels, know = know, guess = ask.guess, tonight = ask.tonight)
         }
     }
+
+    /** Sözler değişmedikçe yeniden okunmaz: şarkı başına bir kez. */
+    private suspend fun topics(): Map<Long, Set<DjTopic>> {
+        val now = playback.stamps()
+        val new = now.filter { read[it.songId]?.first != it.fetchedAt }.map { it.songId }
+        for (part in new.chunked(100)) {
+            val rows = playback.contents(part)
+            withContext(Dispatchers.Default) { rows.forEach { read[it.songId] = it.fetchedAt to DjTopics.of(it.content.orEmpty()) } }
+        }
+        return read.mapValues { it.value.second }
+    }
+    private val read = ConcurrentHashMap<Long, Pair<Long, Set<DjTopic>>>()
 
     override suspend fun discover(kind: DjKind, artists: List<String>, heard: Set<String>): DjBlock? = quietly {
         if (kind == DjKind.RELEASE) release(artists, heard) else artists.take(8).shuffled().take(3).firstNotNullOfOrNull { name ->

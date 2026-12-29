@@ -28,7 +28,7 @@ data class BackupList(val name: String, val createdAt: Long, val songs: List<Int
 
 /** Elle kurulan geçiş; [from] ve [to] yedekteki sıra numaraları. */
 data class BackupMix(val from: Int, val to: Int, val style: String, val length: Int, val leave: Double, val enter: Double)
-data class BackupPlay(val song: Int, val startedAt: Long, val listenedMs: Long, val reason: String)
+data class BackupPlay(val song: Int, val startedAt: Long, val listenedMs: Long, val reason: String, val signals: Int = 0, val device: String? = null)
 data class BackupFollow(val name: String, val number: String?, val at: Long)
 
 /** Tek dosyalık yedek. Müzik dosyaları, kapaklar ve API anahtarları içinde yoktur. */
@@ -49,7 +49,7 @@ data class Backup(
         append("""],"lists":[""")
         lists.joinTo(this, ",") { """{"name":${Json.quote(it.name)},"at":${it.createdAt},"songs":${it.songs},"mix":${it.mix},"mixes":${it.choices.joinToString(",", "[", "]") { one -> """[${one.from},${one.to},${Json.quote(one.style)},${one.length},${one.leave},${one.enter}]""" }}}""" }
         append("""],"plays":[""")
-        plays.joinTo(this, ",") { """[${it.song},${it.startedAt},${it.listenedMs},${Json.quote(it.reason)}]""" }
+        plays.joinTo(this, ",") { """[${it.song},${it.startedAt},${it.listenedMs},${Json.quote(it.reason)},${it.signals},${Json.quote(it.device)}]""" }
         append("""],"follows":[""")
         follows.joinTo(this, ",") { """{"name":${Json.quote(it.name)},"no":${Json.quote(it.number)},"at":${it.at}}""" }
         append("""],"settings":{""")
@@ -76,8 +76,8 @@ data class Backup(
                 json.long("created") ?: 0, songs,
                 json.objects("lists").mapNotNull { list -> list.text("name")?.let { BackupList(it, list.long("at") ?: 0, list.list("songs").places(), list.bool("mix"), list.list("mixes").mapNotNull { row -> mix(row, songs.size) }) } },
                 json.list("plays").mapNotNull { row ->
-                    val (song, at, ms, reason) = (row as? List<*>)?.takeIf { it.size == 4 } ?: return@mapNotNull null
-                    if (song !is Double || at !is Double || ms !is Double || reason !in REASONS || song.toInt() !in songs.indices) null else BackupPlay(song.toInt(), at.toLong(), ms.toLong(), reason as String)
+                    val (song, at, ms, reason) = (row as? List<*>)?.takeIf { it.size in 4..6 } ?: return@mapNotNull null
+                    if (song !is Double || at !is Double || ms !is Double || reason !in REASONS || song.toInt() !in songs.indices) null else BackupPlay(song.toInt(), at.toLong(), ms.toLong(), reason as String, ((row as List<*>).getOrNull(4) as? Double)?.toInt() ?: 0, row.getOrNull(5) as? String)
                 },
                 json.objects("follows").mapNotNull { follow -> follow.text("name")?.let { BackupFollow(it, follow.text("no"), follow.long("at") ?: 0) } },
                 json.obj("settings")?.let(::settings).orEmpty(),

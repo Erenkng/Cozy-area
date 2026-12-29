@@ -121,6 +121,13 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.eren.muzik.MuzikApp
 import com.eren.muzik.R
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.flow.combine
+import com.eren.muzik.ui.settings.Item
+import com.eren.muzik.dj.DjGuess
+import com.eren.muzik.dj.DjPortrait
+import com.eren.muzik.dj.DjWhy
 import com.eren.muzik.dj.DjMemory
 import com.eren.muzik.dj.DjProblem
 import com.eren.muzik.dj.DjState
@@ -174,6 +181,11 @@ class DjViewModel(app: Application) : AndroidViewModel(app) {
     /** Çalan bölümün şarkıları, çalınacakları sırayla. */
     val songs: StateFlow<List<PlayableSong>> = state.map { it.songs }.distinctUntilChanged().mapLatest { ids -> container.libraryRepo.playable(ids).associateBy { it.id }.let { known -> ids.mapNotNull(known::get) } }.shared(emptyList())
 
+    /** Çalan şarkının seçilme nedenleri; DJ'in seçtiği değilse null. */
+    val why: StateFlow<List<DjWhy>?> = combine(state, now.map { it.song?.id }.distinctUntilChanged()) { state, id -> id?.takeIf { it in state.songs } }.distinctUntilChanged().mapLatest { id -> id?.let { withContext(Dispatchers.Default) { dj.why(it) } } }.shared(null)
+
+    suspend fun portrait(): DjPortrait = dj.portrait()
+
     fun play(songId: Long) {
         container.playerConnection.queueState.value.items.findLast { it.songId == songId }?.let { container.playerConnection.jumpTo(it.id) }
     }
@@ -189,7 +201,7 @@ class DjViewModel(app: Application) : AndroidViewModel(app) {
     fun setVoice(on: Boolean) = run { container.settings.setDjVoice(on) }
     fun setTaste(taste: DjTaste) = run { container.settings.setDjTaste(taste) }
     fun setRest(days: Int) = run { container.settings.setDjRest(days) }
-    fun forget() = run { container.settings.setDjMemory(DjMemory()) }
+    fun forget() = run { container.settings.setDjMemory(DjMemory()); container.settings.setDjGuess(DjGuess()) }
 
     private fun run(action: suspend () -> Unit) {
         viewModelScope.launch { action() }
@@ -254,6 +266,8 @@ fun DjScreen(onBack: () -> Unit, viewModel: DjViewModel = viewModel()) {
                 // Kapakların üst kenarına ilişir, düzeni itmez. Büyük ekranda oynatıcının köşesinde zaten yazar.
                 androidx.compose.animation.AnimatedVisibility(mixing.on && shape == null, enter = fadeIn(Motion.defaultEffects()), exit = fadeOut(Motion.fade())) { MixingPill(mixing) }
             }
+            val why by viewModel.why.collectAsStateWithLifecycle()
+            if (active) WhyLine(why, Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
             // Masada denetimler alt yarıdadır ([DjDeck]).
             if (shape != TabletShape.TABLETOP) DjControls(viewModel, Modifier.padding(16.dp, 6.dp, 16.dp, 16.dp))
         }
@@ -310,6 +324,8 @@ internal fun DjSheet(onStage: () -> Unit, onDismiss: () -> Unit, viewModel: DjVi
             val said = state.problem?.let { stringResource(it.text) } ?: state.line?.takeIf { active } ?: stringResource(R.string.dj_intro)
             Text(said, color = if (state.problem != null) MaterialTheme.colorScheme.error else Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.bodyMedium, maxLines = 4, overflow = TextOverflow.Ellipsis)
         }
+        val why by viewModel.why.collectAsStateWithLifecycle()
+        if (active) WhyLine(why)
         DjControls(viewModel, Modifier)
         TextButton(onStage, Modifier.align(Alignment.CenterHorizontally).heightIn(min = 48.dp)) { Text(stringResource(R.string.dj_stage), color = Color.White) }
     }
@@ -442,6 +458,9 @@ private fun StageButton(icon: Int, label: Int, enabled: Boolean, turning: Boolea
 private fun DjSettings(viewModel: DjViewModel) = Column(Modifier.navigationBarsPadding().verticalScroll(rememberScrollState()).padding(16.dp, 0.dp, 16.dp, 20.dp), Arrangement.spacedBy(20.dp)) {
     val haptics = rememberHaptics()
     val quiet = MaterialTheme.colorScheme.onSurfaceVariant
+    var knows by remember { mutableStateOf(false) }
+    if (knows) SongSheet({ knows = false }) { DjPortraitSheet(viewModel::portrait) }
+    Column(Modifier.clip(RoundedCornerShape(24.dp))) { Item(stringResource(R.string.dj_knows), stringResource(R.string.dj_knows_note)) { haptics.click(); knows = true } }
     val taste by viewModel.taste.collectAsStateWithLifecycle()
     Choices(stringResource(R.string.dj_taste), DjTaste.entries, taste, { stringResource(it.label) }) { haptics.click(); viewModel.setTaste(it) }
     val rest by viewModel.rest.collectAsStateWithLifecycle()

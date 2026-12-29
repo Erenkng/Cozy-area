@@ -45,9 +45,9 @@ class QueueRepo(private val dao: PlaybackDao, private val clock: Clock) {
 
     suspend fun savePosition(itemId: Long, positionMs: Long) = dao.savePosition(itemId, positionMs, clock.wallMs())
 
-    suspend fun recordPlay(songId: Long, startedAt: Long, listenedMs: Long, endReason: String, counts: Boolean) =
+    suspend fun recordPlay(songId: Long, startedAt: Long, listenedMs: Long, endReason: String, counts: Boolean, signals: Int = 0, device: String? = null) =
         dao.recordPlay(
-            PlayEventEntity(songId = songId, startedAt = startedAt, listenedMs = listenedMs, endReason = endReason),
+            PlayEventEntity(songId = songId, startedAt = startedAt, listenedMs = listenedMs, endReason = endReason, signals = signals, device = device),
             counts,
         )
 }

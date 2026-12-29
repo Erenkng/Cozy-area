@@ -164,6 +164,12 @@ class PlayerConnection(
         }
     }
 
+    /** Çalan kesilmeden, listeden gelip bekleyenlerin yerine bunlar geçer. */
+    fun swapDj(songs: List<Long>, from: PlayContext = DJ) = command { player ->
+        val state = queue.state.value
+        if (state.context == from && state.items.isNotEmpty()) rearrange(player, engine.extend(state, songs, replace = true))
+    }
+
     fun shuffleAll(songs: List<Long>, from: PlayContext) = start(songs, null, from, shuffle = true)
 
     private fun start(songs: List<Long>, tapped: Long?, from: PlayContext, shuffle: Boolean) = command { player ->

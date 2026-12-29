@@ -11,7 +11,7 @@ data class DjCue(val hour: Int? = null, val apology: Boolean = false, val from: 
 )
 
 /** DJ'in fark ettiği şey ve sayısı. */
-data class DjRemark(val kind: Kind, val number: Int = 0) {
+data class DjRemark(val kind: Kind, val number: Int = 0, val name: String? = null) {
     enum class Kind {
         /** Günler sonra dönüldü; [number] gün. */
         BACK,
@@ -39,6 +39,15 @@ data class DjRemark(val kind: Kind, val number: Int = 0) {
 
         /** [number] şarkıdır hiçbir şey atlanmadı. */
         STREAK,
+
+        /** Haftanın bu saatinde hep [name] dinleniyor. */
+        HABIT,
+
+        /** Son haftalarda [name] öne çıktı. */
+        PERIOD,
+
+        /** Yeni bir şey denendi, tutmadı; tanıdığa dönülüyor. */
+        TRIED,
 
         /** Kendi fikri; araya sıkıştırır. */
         ASIDE,
@@ -80,6 +89,24 @@ internal class DjMind {
         streak = 0
         pending = if (changes >= 3) DjRemark(DjRemark.Kind.RESTLESS, changes) else DjRemark(DjRemark.Kind.CHANGED)
     }
+
+    /** Denenen yeni şarkı geçildi. */
+    fun tried() {
+        streak = 0
+        pending = DjRemark(DjRemark.Kind.TRIED)
+    }
+
+    /** Oturumun başında, söylenecek başka bir şey yoksa: bu saatin alışkanlığı ya da dönem. Aynı şey iki oturum üst üste söylenmez. [block] söylenene uyan bölüm; yoksa söylenmez. */
+    fun knows(habit: String?, period: String?, block: (DjRemark) -> DjBlock?): DjBlock? {
+        if (pending != null) return null
+        val turn = lastKnown
+        val remark = (if (period != null && turn != period) DjRemark(DjRemark.Kind.PERIOD, name = period) else if (habit != null && turn != habit) DjRemark(DjRemark.Kind.HABIT, name = habit) else null) ?: return null
+        val found = block(remark) ?: return null
+        pending = remark
+        lastKnown = remark.name
+        return found
+    }
+    private var lastKnown: String? = null
 
     fun refused() {
         streak = 0

@@ -75,6 +75,9 @@ import com.eren.muzik.MainActivity
 import com.eren.muzik.MuzikApp
 import com.eren.muzik.R
 import com.eren.muzik.data.OnlineUri
+import android.content.IntentFilter
+import android.content.BroadcastReceiver
+import com.eren.muzik.dj.DjSignal
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.SettableFuture
@@ -187,6 +190,7 @@ class PlaybackService : MediaLibraryService() {
         watchOnlineSong()
         watchWidget()
         watchOutsideQueue()
+        watchSignals()
         scope.launch {
             while (isActive) {
                 delay(SAVE_EVERY_MS)
@@ -209,7 +213,7 @@ class PlaybackService : MediaLibraryService() {
         container.levelGain = { 0.0 }
         container.refreshWidget()
         if (player.mediaItemCount > 0) queue.savePosition(player.currentPosition)
-        tracker.finish(completed = false)?.let(queue::record)
+        tracker.finish(completed = false)?.let(::record)
         scope.cancel()
         session.release()
         player.release()
@@ -220,7 +224,8 @@ class PlaybackService : MediaLibraryService() {
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             val finishedItself = reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO ||
                 reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT
-            tracker.finish(finishedItself)?.let(queue::record)
+            if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_SEEK) tracker.mark(DjSignal.NEXT)
+            tracker.finish(finishedItself)?.let(::record)
             if (finishedItself) container.sleepTimer.songEnded()
             val itemId = mediaItem?.mediaId?.toLongOrNull() ?: return
             // Karışım sürerken "sonraki" dendi: gelen zaten çalıyordu, başa dönmesin.
@@ -247,7 +252,7 @@ class PlaybackService : MediaLibraryService() {
             if (playbackState == Player.STATE_READY && duration > 0 && song != null && onlineItem) {
                 scope.launch { container.libraryRepo.fillDuration(song, duration) }
             }
-            if (playbackState == Player.STATE_ENDED) tracker.finish(completed = true)?.let(queue::record)
+            if (playbackState == Player.STATE_ENDED) tracker.finish(completed = true)?.let(::record)
         }
 
         override fun onPlayerError(error: PlaybackException) {
@@ -260,7 +265,10 @@ class PlaybackService : MediaLibraryService() {
         }
 
         override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) {
-            if (reason == Player.DISCONTINUITY_REASON_SEEK) seeks.value++
+            if (reason != Player.DISCONTINUITY_REASON_SEEK) return
+            seeks.value++
+            val length = player.duration
+            if (oldPosition.mediaItemIndex == newPosition.mediaItemIndex && length > 0 && oldPosition.positionMs > length * 0.4 && newPosition.positionMs < 10_000) tracker.mark(DjSignal.REPLAYED)
         }
 
         override fun onTracksChanged(tracks: Tracks) {
@@ -663,6 +671,24 @@ class PlaybackService : MediaLibraryService() {
      */
     private fun outside(queue: Boolean): Player.Commands =
         MediaSession.ConnectionResult.DEFAULT_PLAYER_COMMANDS.buildUpon().removeIf(Player.COMMAND_GET_TIMELINE, !queue).build()
+
+    private fun record(play: PlayResult) = queue.record(play, if (cars.value.isNotEmpty()) SoundDevice.CAR else container.deviceSounds.device.value?.key)
+
+    /** Çalarken sesin açılması ve sözlerin okunması: şarkının sevildiğini gösteren küçük işaretler. */
+    private fun watchSignals() = scope.launch {
+        launch { container.signals.collect(tracker::mark) }
+        callbackFlow {
+            val receiver = object : BroadcastReceiver() {
+                override fun onReceive(context: Context, intent: Intent) {
+                    val before = intent.getIntExtra("android.media.EXTRA_PREV_VOLUME_STREAM_VALUE", -1)
+                    val now = intent.getIntExtra("android.media.EXTRA_VOLUME_STREAM_VALUE", -1)
+                    if (intent.getIntExtra("android.media.EXTRA_VOLUME_STREAM_TYPE", -1) == AudioManager.STREAM_MUSIC && before in 1 until now) trySend(Unit)
+                }
+            }
+            registerReceiver(receiver, IntentFilter("android.media.VOLUME_CHANGED_ACTION"), Context.RECEIVER_NOT_EXPORTED)
+            awaitClose { unregisterReceiver(receiver) }
+        }.collect { if (player.isPlaying) tracker.mark(DjSignal.LOUDER) }
+    }
 
     private fun watchOutsideQueue() = scope.launch {
         queue.state.map { it.items.size <= SHOWN_QUEUE }.distinctUntilChanged().collect { shows ->

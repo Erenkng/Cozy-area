@@ -6,6 +6,11 @@ data class SoundDevice(val name: String, val kind: Kind) {
 
     /** Aynı adlı kablolu ve Bluetooth aygıt ayrı sayılır. */
     val key: String get() = "${kind.name}|$name"
+
+    companion object {
+        /** Araba ekranından çalınıyor; hangi araba olduğu sorulmaz. */
+        const val CAR = "CAR"
+    }
 }
 
 /** Bir aygıtın hatırlanan sesi. [usedAt] duvar saati, milisaniye. */

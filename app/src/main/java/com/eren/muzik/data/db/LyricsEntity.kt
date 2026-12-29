@@ -29,6 +29,9 @@ data class LyricsEntity(
     @ColumnInfo(name = "translation_source") val translationSource: String? = null,
 )
 
+data class LyricsStamp(val songId: Long, val fetchedAt: Long)
+data class LyricsText(val songId: Long, val fetchedAt: Long, val content: String?)
+
 /** Dosyası telefonda olan şarkının bulunan sözü. */
 data class LyricsOnPhone(
     val title: String,

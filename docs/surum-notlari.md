@@ -1,5 +1,9 @@
 Android 16 ya da yenisi, 64 bit ARM telefon ve tablet için.
 
+- **DJ seni tanıyor (0.55.0):** şarkıyı nerede geçtiğine, başa sarmana, sesi açmana, listelerine bakar; haftanın hangi saatinde, hangi kulaklıkta ne dinlediğini, hangi şarkıları yan yana sevdiğini öğrenir. Sık geçmeye başladığın sevdiğin şarkıyı bir süre dinlendirir.
+- **Neden bu şarkı? (0.55.0):** DJ’in çaldığı şarkının altında nedeni yazar, dokununca hepsi açılır.
+- **Geçince hemen anlıyor (0.55.0):** bir şarkıyı geçersen sıradakiler ona göre değişir. Yeni bir şey denedi ve tutmadıysa ikincisini beklemeden tanıdığa döner.
+- **Seni böyle tanıyorum (0.55.0):** DJ ayarlarında. Öğrendikleri ve son şarkıların kaçında doğru tahmin ettiği yazar. Hepsi telefonunda kalır, istersen sıfırlarsın.
 - **Saatte sıra ve kapak (0.54.1):** saatteki oynatıcı sıradaki şarkıları yeniden görüyor, kapağa ulaşabildiği bir adres alıyor. Bin şarkıdan uzun sıra saate gönderilmez, telefon takılmasın diye.
 - **Altı oynatıcı tasarımı (0.54.0):** katlanabilir telefondaki beş tasarım normal telefona da geldi: Yan sayfalar, Tam kapak, Açılan satır, Akşam planı ve Cetvel. İlk oynatıcı da duruyor. Güncellemeden sonra tanıtımda ya da Ayarlar, Görünüm, Oynatıcı tasarımı’nda seçilir.
 - **Listede çekince arama (0.53.0):** arama listenin tepesinde gizli durur; en üstteyken aşağı çekince gelir. Yazdıkça yalnız bulunan şarkılar kalır. Büyüteç düğmesi de açar; Ayarlar, Görünüm’den kapatılır.

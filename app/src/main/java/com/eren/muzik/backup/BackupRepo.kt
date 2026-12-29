@@ -39,7 +39,7 @@ class BackupRepo(
             now(),
             songs.map { BackupSong(it.title, it.titleRaw, it.artist, it.album, it.durationMs, it.key, it.liked, it.neverPlay, it.playCount, it.lastPlayedAt, it.userEdited) },
             care.playlists().map { list -> BackupList(list.name, list.createdAt, byList[list.id].orEmpty().mapNotNull { places[it.songId] }, list.mix, choices(list.id, places)) },
-            events.mapNotNull { event -> places[event.songId]?.let { BackupPlay(it, event.startedAt, event.listenedMs, event.endReason) } },
+            events.mapNotNull { event -> places[event.songId]?.let { BackupPlay(it, event.startedAt, event.listenedMs, event.endReason, event.signals, event.device) } },
             follows.observe().first().map { BackupFollow(it.name, it.number, it.followedAt) },
             settings.export(),
         )
@@ -74,7 +74,7 @@ class BackupRepo(
                 if (pair !in made) MixChoiceEntity(id, pair.first, pair.second, one.style, one.length, one.leave, one.enter).choice()?.let { collections.setMixChoice(id, pair.first, pair.second, it) }
             }
         }
-        care.addEvents(backup.plays.mapNotNull { play -> ids[play.song]?.let { PlayEventEntity(songId = it, startedAt = play.startedAt, listenedMs = play.listenedMs, endReason = play.reason) } })
+        care.addEvents(backup.plays.mapNotNull { play -> ids[play.song]?.let { PlayEventEntity(songId = it, startedAt = play.startedAt, listenedMs = play.listenedMs, endReason = play.reason, signals = play.signals, device = play.device) } })
         val followed = follows.observe().first().mapTo(HashSet()) { it.nameKey }
         backup.follows.forEach { follow -> TextKey.norm(follow.name).takeIf { it !in followed }?.let { follows.add(FollowedArtistEntity(it, follow.name, follow.number, follow.at)) } }
         settings.import(backup.settings)

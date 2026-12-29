@@ -934,6 +934,18 @@
     <string name="pc_forget_yes">Kaldır</string>
     <string name="pc_permission">Bilgisayarın bu telefonu bulabilsin diye ev ağına erişim izni gerekiyor.</string>
     <string name="pc_permission_note">Müzik arkada çalarken bilgisayar bağlanmak isterse sana bildirimle sorabilsin.</string>
+    <string name="news_brain">DJ artık seni tanıyor.</string>
+    <string name="news_brain_text">Şarkıların birbiriyle, saatle ve seninle ilişkisini öğreniyor. Her seçiminin bir nedeni var.</string>
+    <string-array name="news_brain_reasons">
+        <item>Bu saatte hep böyle dinliyorsun</item>
+        <item>Az önceki şarkıyla aynı havada</item>
+        <item>Severdin, üç aydır açmadın</item>
+    </string-array>
+    <string-array name="news_brain_points">
+        <item>Neden bu şarkı?|DJ sayfasında çalan şarkının altında yazar, dokununca bütün nedenler açılır.</item>
+        <item>Kendini sınıyor|Her şarkıda bitirip bitirmeyeceğini tahmin eder, yanıldıkça düzelir.</item>
+        <item>Geçtiğinden anlıyor|Bir şarkıyı geçince sıradakileri hemen değiştirir. Öğrendikleri DJ ayarlarında.</item>
+    </string-array>
     <string name="news_players">Oynatıcını seç.</string>
     <string name="news_players_text">Katlanabilir telefondaki beş oynatıcı tasarımı artık senin telefonunda da var; ilkiyle altı oldu.</string>
     <string-array name="news_players_points">
@@ -1482,6 +1494,62 @@
     <string name="dj_empty">DJ için yeterli şarkı yok. Telefona en az üç şarkı ekle.</string>
     <string name="dj_not_found">Buna uygun bir şey bulunamadı. Başka türlü yazmayı dene.</string>
     <string name="dj_offline">Bu istek kitaplığında yok, aramak için internet gerekiyor.</string>
+    <string name="topic_love">aşk</string>
+    <string name="topic_breakup">ayrılık</string>
+    <string name="topic_longing">özlem</string>
+    <string name="topic_night">gece</string>
+    <string name="topic_road">yol</string>
+    <string name="topic_summer">yaz</string>
+    <string name="topic_rain">yağmur ve kış</string>
+    <string name="topic_party">eğlence</string>
+    <string name="topic_anger">isyan</string>
+    <string name="topic_hope">umut</string>
+    <string name="dj_why">Neden bu şarkı?</string>
+    <string name="dj_why_none">Belirgin bir nedeni yok; bölüme yakışır diye denedim.</string>
+    <string name="dj_why_tonight">Az önce sonuna kadar dinlediğin “%1$s” ile aynı havada.</string>
+    <string name="dj_why_after">“%1$s” bitince bunu dinlemeyi seviyorsun.</string>
+    <string name="dj_why_together">“%1$s” ile hep aynı günlerde dinliyorsun.</string>
+    <string name="dj_why_sounds">Hiç dinlemedin ama sevdiğin “%1$s” şarkısına benziyor.</string>
+    <string name="dj_why_time">Haftanın bu saatinde dinlediklerine uyuyor.</string>
+    <string name="dj_why_time_artist">Haftanın bu saatinde en çok %1$s dinliyorsun.</string>
+    <string name="dj_why_place">Sesi buradan dinlerken böyle şarkılar açıyorsun.</string>
+    <string name="dj_why_period">Son üç haftadır %1$s eskisinden çok çalıyor.</string>
+    <string name="dj_why_period_decade">Son üç haftadır %1$d–%2$d arası şarkıları daha çok dinliyorsun.</string>
+    <string name="dj_why_missed">Severdin, %1$d aydır açmadın.</string>
+    <string name="dj_why_often">Son iki haftada %1$d kez dinledin.</string>
+    <string name="dj_why_finished">Bugüne kadar %1$d kez sonuna dek dinledin.</string>
+    <string name="dj_why_liked">Beğendiklerinin arasında.</string>
+    <string name="dj_why_artist">%1$s en çok dinlediklerinden.</string>
+    <string name="dj_why_unheard">Telefonunda duruyor ama hiç dinlemedin.</string>
+    <string name="dj_why_found">%1$s dinleyenler bunu da seviyor.</string>
+    <string name="dj_why_asked">Sen istedin.</string>
+    <string name="dj_knows">Seni böyle tanıyorum</string>
+    <string name="dj_knows_note">DJ’in dinlediklerinden öğrendikleri. Hepsi telefonunda kalır.</string>
+    <string name="dj_knows_empty">Seni daha tanımıyorum. Birkaç gün dinle, burası dolar.</string>
+    <string name="dj_knows_from">%1$d dinlemeden öğrendim.</string>
+    <string name="dj_knows_score">Bildiğim şarkılar</string>
+    <string name="dj_knows_score_text">Son %1$d şarkının %2$d tanesinde bitirip bitirmeyeceğini doğru bildim.</string>
+    <string name="slot_workday_morning">Hafta içi sabahları</string>
+    <string name="slot_workday_evening">Hafta içi akşamları</string>
+    <string name="slot_night">Gece yarısı</string>
+    <string name="slot_weekend">Hafta sonu</string>
+    <string name="habit_artist">En çok %1$s.</string>
+    <string name="habit_lively">Hareketli dinliyorsun.</string>
+    <string name="habit_calm">Sakin dinliyorsun.</string>
+    <string name="habit_middle">Ne çok hareketli ne çok sakin.</string>
+    <string name="dj_knows_period">Bu aralar</string>
+    <string name="dj_knows_period_artist">%1$s eskisinden çok çalıyor.</string>
+    <string name="dj_knows_period_decade">%1$d–%2$d arası şarkılara döndün.</string>
+    <string name="dj_knows_livelier">Eskisinden hareketli dinliyorsun.</string>
+    <string name="dj_knows_calmer">Eskisinden sakin dinliyorsun.</string>
+    <string name="dj_knows_pair">Yan yana sevdiklerin</string>
+    <string name="dj_knows_pair_text">“%1$s” ile “%2$s”.</string>
+    <string name="dj_knows_tired">Dinlendirdiklerim</string>
+    <string name="dj_knows_tired_text">%1$s. Sık geçmeye başladın, bir süre çalmayacağım.</string>
+    <string name="dj_knows_topics">Sözlerin konusu</string>
+    <string name="dj_knows_topics_text">Son iki ayda en çok %1$s.</string>
+    <string name="dj_knows_minutes">Bu saatte</string>
+    <string name="dj_knows_minutes_text">Genelde %1$d dakika dinliyorsun.</string>
     <string name="dj_forget">DJ’in öğrendiklerini sıfırla</string>
     <string name="dj_forgotten">Sıfırlandı. Dinleme geçmişin duruyor.</string>
     <string-array name="dj_morning">
@@ -2395,6 +2463,57 @@
         <item>Özlemedim desem yalan olur, %1$d gün geçmiş.</item>
         <item>%1$d gün müziksiz mi geçti, yoksa beni mi aldattın?</item>
         <item>Kapı %1$d gündür açıktı. Gel, otur.</item>
+    </string-array>
+    <string-array name="dj_habit">
+        <item>Bu saatin sahibi belli: %1$s. Ben de bozmam.</item>
+        <item>Hep bu saatlerde %1$s açıyorsun, fark etmedim sanma.</item>
+        <item>Saatime baktım, %1$s vakti gelmiş.</item>
+        <item>Bu saatler sende %1$s demek, onu öğrendim.</item>
+        <item>Alışkanlığın tuttu: bu vakit %1$s vakti.</item>
+        <item>Bu saatte seni %1$s ile bulurum hep.</item>
+        <item>Haftanın bu anı %1$s kokuyor, bilirim.</item>
+        <item>Yine aynı saat, yine aklımda %1$s var.</item>
+        <item>Bu vakitte %1$s dinlemeden duramıyorsun, haklısın da.</item>
+        <item>Saat konuşuyor zaten: sırada %1$s havası var.</item>
+        <item>Seni tanıyorum artık, bu saat %1$s saati.</item>
+        <item>Bu saatlerin değişmez konuğu %1$s, başlıyoruz.</item>
+        <item>Programımız sabit: bu vakit %1$s çevresinde geziyoruz.</item>
+        <item>Kaç haftadır bu saatte %1$s açıyorsun, düzeni bozmayalım.</item>
+        <item>Bu saatte kulağın %1$s arıyor, yakındayım.</item>
+    </string-array>
+    <string-array name="dj_period">
+        <item>Bu aralar bir %1$s dönemindesin, ayak uyduruyorum.</item>
+        <item>Son haftalarda %1$s başka çalıyor sende, görüyorum.</item>
+        <item>Şu sıralar %1$s ağır basıyor, not aldım.</item>
+        <item>Bu ayın yıldızı sende %1$s olmuş.</item>
+        <item>Son günlerde %1$s dilinden düşmüyor, anladım.</item>
+        <item>Yeni bir döneme girmişsin, adı da %1$s.</item>
+        <item>Üç haftadır %1$s tarafındasın, ben de oradayım.</item>
+        <item>Bu aralar kalbin %1$s ile atıyor sanki.</item>
+        <item>Fark ettim, %1$s son zamanlarda hepsinin önüne geçti.</item>
+        <item>Son haftaların özeti tek isim: %1$s.</item>
+        <item>Bir %1$s rüzgârıdır gidiyor, ben de kapıldım.</item>
+        <item>Bu ay %1$s ayı ilan edildi, haberin olsun.</item>
+        <item>Eskiden bu kadar %1$s dinlemezdin, sevdim bu değişimi.</item>
+        <item>Şu günlerde dönüp dolaşıp %1$s açıyorsun, biliyorum.</item>
+        <item>Son zamanlarda %1$s ile aran çok iyi, hayırlı olsun.</item>
+    </string-array>
+    <string-array name="dj_tried">
+        <item>Yeniyi denedik, olmadı. Tanıdığa dönüyorum.</item>
+        <item>Tamam, o sana göre değilmiş. Bildiğimiz yerden devam.</item>
+        <item>Denemesi benden, kararı senden. Dönüyoruz.</item>
+        <item>Yabancı geldi, anladım. Eski dostlara geçelim.</item>
+        <item>Bunu tutturamadım, güvenli limana çekiyorum.</item>
+        <item>Merak ettim, sordum, hayır dedin. Saygı duyarım.</item>
+        <item>Yeni tanışma kısa sürdü, tanıdık yüzlere dönelim.</item>
+        <item>Olsun, en azından denedik. Şimdi bildiğin sulardayız.</item>
+        <item>O kapıyı kapattım, bildiğimiz odaya geçiyoruz.</item>
+        <item>Zevkini biraz daha öğrendim. Tanıdık devam.</item>
+        <item>Keşif bugünlük bu kadar, evimize dönelim.</item>
+        <item>Aldım mesajı. Sevdiklerinden seçiyorum.</item>
+        <item>Bu risk tutmadı, telafisi hemen geliyor.</item>
+        <item>Not ettim: böylesini sevmiyorsun. Geri dönüyoruz.</item>
+        <item>Yeni arkadaş ısınamadı, eskiler toplansın.</item>
     </string-array>
     <string-array name="dj_year_end">
         <item>Yıl bitiyor, güzel şarkılar kalsın.</item>

@@ -37,6 +37,7 @@ class DjTest {
             val next = engine.extend(queue.value, songs, replace = now)
             queue.value = if (now) engine.setCurrent(next, next.items.first { it.id > before }.id) else next
         }
+        override fun swap(songs: List<Long>) { queue.value = engine.extend(queue.value, songs, replace = true) }
         fun next() { queue.value = queue.value.let { it.copy(currentIndex = it.currentIndex + 1) } }
         val song get() = queue.value.current!!.songId
     }
@@ -47,6 +48,8 @@ class DjTest {
         override val djRest = MutableStateFlow(3)
         override val djMemory = MutableStateFlow(DjMemory())
         override val djBlend = MutableStateFlow(DjBlend())
+        override val djGuess = MutableStateFlow(DjGuess())
+        override suspend fun setDjGuess(guess: DjGuess) { djGuess.value = guess }
         override suspend fun setDjBlend(blend: DjBlend) { djBlend.value = blend }
         override suspend fun setDjMemory(memory: DjMemory) { djMemory.value = memory }
     }
@@ -59,7 +62,7 @@ class DjTest {
     }
 
     private class Source(private val songs: List<DjSong>, var online: Boolean = false, var slow: Long = 0, var stubborn: Boolean = false) : DjSource {
-        override suspend fun brain(restDays: Int, blend: DjBlend) = DjBrain(songs, emptyList(), 0, ZoneOffset.UTC, restDays, Random(4), blend, feels)
+        override suspend fun brain(ask: DjAsk) = DjBrain(songs, emptyList(), 0, ZoneOffset.UTC, ask.restDays, Random(4), ask.blend, feels, guess = ask.guess, tonight = ask.tonight)
         var feels = emptyMap<Long, DjFeel>()
         override suspend fun online() = online
         override suspend fun feeling(blend: DjBlend, heard: Set<String>) = DjBlock(DjKind.REQUEST, listOf(701, 702, 703, 704))
@@ -83,6 +86,45 @@ class DjTest {
         backgroundScope.launch { dj.watch() }
         runCurrent()
         return Rig(dj, deck, prefs, voice, source, settled)
+    }
+
+    @Test
+    fun `gecilen sarkidan sonra bolumun kalani yeniden tartilir, tahmin sinanir`() = runTest {
+        // Tekler hareketli, çiftler sakin; hareketli geçilince kalan hareketliler değişmeli.
+        val set = set((1L..40L).map { DjSong(it, "Şarkı $it", "Sanatçı $it", durationMs = 200_000, liked = true, playCount = 3) })
+        set.source.feels = (1L..40L).associateWith { DjFeel(if (it % 2 == 1L) 1.5 else -1.5) }
+        set.prefs.djBlend.value = DjBlend()
+        set.dj.start()
+        runCurrent()
+        var swapped = false
+        repeat(6) {
+            val before = set.deck.queue.value.items.map { it.songId }
+            val lively = set.deck.song % 2 == 1L
+            advanceTimeBy(if (lively) 5_000L else 199_000L)
+            set.deck.next()
+            runCurrent()
+            if (lively && set.deck.queue.value.items.map { it.songId } != before) swapped = true
+        }
+        assertTrue(swapped)
+        assertTrue("her biten şarkıda tahmin sınandı", set.prefs.djGuess.value != DjGuess())
+        assertTrue("neden sorulunca cevap var", set.dj.why(set.deck.song).isNotEmpty())
+        assertTrue("DJ'in seçmediği şarkının nedeni yok", set.dj.why(9_999).isEmpty())
+    }
+
+    @Test
+    fun `denenen yeni sarki tutmazsa ikincisi beklenmez`() = runTest {
+        val set = set()
+        set.source.online = true
+        set.prefs.djTaste.value = DjTaste.NEW
+        set.dj.start()
+        runCurrent()
+        var tries = 0
+        while (set.dj.state.value.line != "DISCOVER" && tries++ < 40) { set.dj.change(); runCurrent() }
+        assertEquals("DISCOVER", set.dj.state.value.line)
+        advanceTimeBy(4_000)
+        set.deck.next()
+        runCurrent()
+        assertTrue(set.dj.state.value.line!!, !set.dj.state.value.line!!.startsWith("DISCOVER"))
     }
 
     @Test

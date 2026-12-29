@@ -26,6 +26,8 @@ data class SongShape(
     val head: BeatGrid?, val tail: BeatGrid?,
     /** 0-11 majör, 12-23 minör; belirsizse null. */
     val key: Int?,
+    /** Sesin tınısı ([Timbre]); çıkarılamadıysa null. */
+    val sound: List<Float>? = null,
 )
 
 /** İki tarafı da ikinin kuvveti olan hızlı Fourier dönüşümü; tabloları bir kez kurulur. */
@@ -184,6 +186,7 @@ class RhythmMeter(private val rate: Int) {
         return SongShape(
             start / 100.0, end / 100.0, bodyStart / 100.0, bodyEnd / 100.0,
             grid(start, headTo, (bodyStart - NEAR / 3).coerceIn(start, maxOf(start, headTo - NEAR)).let { it..minOf(it + NEAR, headTo) }), grid(tailFrom, bodyEnd, maxOf(bodyEnd - NEAR, tailFrom)..bodyEnd), key(chroma),
+            Timbre.of(bands.values, wide, bodyStart, bodyEnd) { band -> (edges[band] + edges[band + 1]) / 2.0 * rate / SIZE },
         )
     }
 

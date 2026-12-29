@@ -39,6 +39,9 @@ enum class DjKind {
     REQUEST;
 
     val online get() = this == DISCOVER || this == RELEASE
+
+    /** Kullanıcının daha önce duymadığı şarkılar. */
+    val daring get() = this == DISCOVER || this == UNHEARD || this == RELEASE
 }
 
 /** Ne kadar yeni şey çalsın? */
@@ -61,7 +64,7 @@ data class DjSong(
     val key: String get() = TextKey.norm(title) + "|" + TextKey.norm(artist.orEmpty())
 }
 
-data class DjPlay(val songId: Long, val startedAt: Long, val listenedMs: Long, val completed: Boolean) {
+data class DjPlay(val songId: Long, val startedAt: Long, val listenedMs: Long, val completed: Boolean, /** [DjSignal] bitleri. */ val signals: Int = 0, /** Sesin çıktığı aygıt; eski satırda null. */ val device: String? = null) {
     /** Yarım dakikadan önce geçildi. */
     val skipped get() = !completed && listenedMs < 30_000
 }
@@ -107,7 +110,10 @@ data class DjMemory(val scores: Map<DjKind, Pair<Double, Double>> = emptyMap()) 
  */
 class DjBrain(songs: List<DjSong>, private val plays: List<DjPlay>, private val now: Long, private val zone: ZoneId, private val restDays: Int, private val random: Random = Random.Default,
     /** Seçilen duygular ve ölçülen şarkılar. */
-    blend: DjBlend = DjBlend(), feels: Map<Long, DjFeel> = emptyMap(),
+    blend: DjBlend = DjBlend(), private val feels: Map<Long, DjFeel> = emptyMap(),
+    val know: DjKnow = DjKnow(songs, plays, now, zone, feels), private val guess: DjGuess = DjGuess(),
+    /** Bu oturumda dinlenenler ve değerleri, eskiden yeniye. */
+    private val tonight: List<Pair<Long, Double>> = emptyList(),
 ) {
     private val usable = songs.filter { !it.blocked && it.durationMs in 60_000..900_000 }
 
@@ -117,6 +123,7 @@ class DjBrain(songs: List<DjSong>, private val plays: List<DjPlay>, private val 
         fits.take(maxOf(LEAST_POOL, fits.count { it.second >= SUITS })).map { it.first }
     }
     private val byId = usable.associateBy { it.id }
+    private val everyId = songs.associateBy { it.id }
     private val last = plays.groupBy { it.songId }.mapValues { (_, rows) -> rows.maxOf { it.startedAt } }
 
     /** Kitaplıktaki ve dinlenmiş bütün şarkılar; keşifte bunlar çıkmaz. */
@@ -127,31 +134,45 @@ class DjBrain(songs: List<DjSong>, private val plays: List<DjPlay>, private val 
     private val rested: Set<Long> = rested(suited)
 
     private fun rested(songs: List<DjSong>): Set<Long> {
-        val skipped = plays.filter { it.skipped && now - it.startedAt < SKIP_REST_DAYS * DAY_MS }.mapTo(HashSet()) { it.songId }
+        val skipped = plays.filter { it.skipped && now - it.startedAt < SKIP_REST_DAYS * DAY_MS }.mapTo(HashSet()) { it.songId } + know.tired
         fun after(ms: Long) = songs.filter { it.id !in skipped && now - (last[it.id] ?: 0) > ms }.mapTo(HashSet()) { it.id }
         // Küçük kitaplıkta bu kadar dinlendirince çalacak şarkı kalmaz.
         return after(restDays * DAY_MS).takeIf { it.size >= LEAST_POOL } ?: after(DAY_MS / 2).takeIf { it.size >= LEAST_POOL } ?: songs.mapTo(HashSet()) { it.id }
     }
 
-    private val songScore: Map<Long, Double> = plays.groupBy { it.songId }.mapValues { (_, rows) ->
-        rows.sumOf { play -> 0.5.pow((now - play.startedAt).toDouble() / DAY_MS / HALF_LIFE_DAYS) * if (play.skipped) -1.2 else if (play.completed) 1.0 else 0.4 }
+    /** [previous] hemen önce çalan. */
+    fun signs(song: DjSong, previous: Long? = null): DjSigns {
+        val unknown = song.playCount == 0 && song.id !in last
+        val before = previous?.let(everyId::get)
+        return DjSigns(
+            know.love(song), know.artist(song), know.chosen(song), know.worn(song), know.time(song), know.place(song), know.period(song), know.tonight(song, tonight),
+            previous?.let { know.follows(it, song.id) } ?: 0.0, before?.let { know.near(it, song) * 2 - 0.8 } ?: 0.0, if (unknown) know.kin(song) else 0.0, if (unknown) 1.0 else 0.0,
+        )
     }
-    private val artistScore: Map<String, Double> = usable.filter { it.artist != null }.groupBy { it.artist!! }.mapValues { (_, own) -> own.sumOf { (songScore[it.id] ?: 0.0) + if (it.liked) 1.5 else 0.0 } / sqrt(own.size.toDouble()) }
-    private val bestArtist = artistScore.values.maxOrNull()?.coerceAtLeast(1.0) ?: 1.0
 
-    private fun score(song: DjSong): Double = (songScore[song.id] ?: 0.0).coerceIn(-3.0, 5.0) / 2 + (if (song.liked) 1.2 else 0.0) + 1.5 * (song.artist?.let(artistScore::get) ?: 0.0) / bestArtist + 1.4 * random.nextDouble()
+    /** Bu şarkıyı bitirme olasılığı. */
+    fun chance(song: DjSong, previous: Long? = null): Double = guess.of(signs(song, previous))
+    fun song(id: Long): DjSong? = everyId[id]
+
+    private fun score(song: DjSong): Double = chance(song).coerceIn(0.01, 0.99).let { ln(it / (1 - it)) } + 1.5 * random.nextDouble()
 
     /** Puanda şans payı var; her şarkı bir kez puanlanır, yoksa sıralama kendiyle çelişir. */
     private fun ranked(songs: List<DjSong>) = songs.map { it to score(it) }.sortedByDescending { it.second }.map { it.first }
 
     /** Sevilen sanatçılar, en sevilenden. */
-    val artists: List<String> = artistScore.entries.filter { it.value > 0 }.sortedByDescending { it.value }.map { it.key }
+    val artists: List<String> = know.artistLove.entries.filter { it.value > 0 }.sortedByDescending { it.value }.map { it.key }
+
+    /**
+     * Denenmemişe ne kadar yer var? Üst üste iki şarkı tuttuysa çok; son şarkı geçildiyse neredeyse hiç: önce tanıdık bir
+     * şarkıyla güven tazelenir.
+     */
+    private val daring: Double = tonight.takeLast(2).map { it.second }.let { recent -> if (recent.isEmpty()) 0.7 else if (recent.last() < -0.2) 0.12 else if (recent.size == 2 && recent.all { it > 0.3 }) 1.3 else 0.8 }
 
     /** Denenecek türler, öncelik sırasıyla. [recent] son bölümler; art arda aynısı gelmez. */
     fun order(memory: DjMemory, recent: List<DjKind>, taste: DjTaste, online: Boolean): List<DjKind> = DjKind.entries
         .filter { it != DjKind.REQUEST && (online || !it.online) && it != recent.lastOrNull() }
         .mapNotNull { kind ->
-            val wish = wish(kind, taste)
+            val wish = wish(kind, taste) * if (kind.daring) daring else 1.0
             if (wish == 0.0) return@mapNotNull null
             val (up, down) = memory.scores[kind] ?: (0.0 to 0.0)
             // Bir önceki bölümden önce gelen de biraz beklesin.
@@ -219,12 +240,63 @@ class DjBrain(songs: List<DjSong>, private val plays: List<DjPlay>, private val 
         for (most in 1..2) {
             for (song in ranked) if (out.size < SIZE && song !in out && (song.artist == null || out.count { it.artist == song.artist } < most)) out += song
         }
-        return apart(out.toList()).takeIf { it.size >= LEAST }
+        return chained(out.toList()).takeIf { it.size >= LEAST }
     }
 
-    private fun apart(songs: List<DjSong>): List<DjSong> {
+    /** İlki yerinde kalır; sonrakiler bir öncekine en çok yakışan. Yan yana tutmayan ikili ve aynı sanatçı ayrılır. */
+    private fun chained(songs: List<DjSong>): List<DjSong> {
         val left = songs.toMutableList()
-        return buildList { while (left.isNotEmpty()) add(left.removeAt(left.indexOfFirst { it.artist == null || it.artist != lastOrNull()?.artist }.coerceAtLeast(0))) }
+        return buildList {
+            while (left.isNotEmpty()) {
+                val before = lastOrNull()
+                val next = if (before == null) left.first() else left.maxBy { fits(before, it) - if (it.artist != null && it.artist == before.artist) 5 else 0 }
+                left -= next
+                add(next)
+            }
+        }
+    }
+
+    /** [b], [a]'nın ardından ne kadar yakışır; geçmişteki sonuç benzerlikten ağır basar. */
+    fun fits(a: DjSong, b: DjSong): Double = 1.4 * know.follows(a.id, b.id) + 0.5 * know.near(a, b)
+
+    /** [songs] sıradakiler; az önce olanlardan sonra umudu azalan varsa yerine aynı sayıda daha iyisi, yoksa null. */
+    fun better(songs: List<Long>, used: Set<Long>): List<Long>? {
+        val known = songs.mapNotNull(byId::get)
+        if (known.size != songs.size || known.isEmpty()) return null
+        val hope = known.map { chance(it) }.average()
+        val pool = suited.filter { it.local && it.id in rested && it.id !in used && it.id !in songs && (it.playCount > 0 || it.liked) }
+        val best = pick(pool)?.take(songs.size)?.takeIf { it.size == songs.size } ?: return null
+        return best.map { it.id }.takeIf { best.map { chance(it) }.average() > hope + 0.12 }
+    }
+
+    /** Şarkının seçilme nedenleri, en güçlüsü başta; en çok [most]. [kind] ve [facts] içinde geldiği bölüm. */
+    fun why(id: Long, previous: Long?, kind: DjKind?, facts: DjFacts?, most: Int = 3): List<DjWhy> {
+        val song = everyId[id] ?: return listOfNotNull(facts?.name?.takeIf { kind == DjKind.DISCOVER }?.let { DjWhy(DjWhy.Kind.FOUND, it) })
+        val signs = signs(song, previous)
+        val found = ArrayList<Pair<DjWhy, Double>>()
+        fun add(why: DjWhy, strength: Double) { if (strength > 0) found += why to strength }
+        if (kind == DjKind.REQUEST) add(DjWhy(DjWhy.Kind.ASKED, facts?.name), 3.0)
+        if (kind == DjKind.DISCOVER && facts?.name != null) add(DjWhy(DjWhy.Kind.FOUND, facts.name), 2.5)
+        val good = tonight.lastOrNull { it.second > 0.3 && it.first != id }?.first?.let(everyId::get)
+        if (good != null && signs.tonight > 0.25) add(DjWhy(DjWhy.Kind.TONIGHT, good.title), 1.4 * signs.tonight)
+        val before = previous?.let(everyId::get)
+        if (before != null && signs.follows > 0.3) add(DjWhy(DjWhy.Kind.AFTER, before.title), 1.6 * signs.follows)
+        val mate = know.companion(song)
+        if (mate != null) add(DjWhy(DjWhy.Kind.TOGETHER, mate.first.title), 0.9 * mate.second)
+        val kin = know.nearestLoved(song)
+        if (kin != null && kin.second > 0.6 && signs.unknown > 0) add(DjWhy(DjWhy.Kind.SOUNDS, kin.first.title), 1.3 * kin.second)
+        if (signs.time > 0.35) add(DjWhy(DjWhy.Kind.TIME, song.artist.takeIf { it != null && it == know.habit?.artist }), signs.time)
+        if (signs.place > 0.4) add(DjWhy(DjWhy.Kind.PLACE), 0.9 * signs.place)
+        if (song.artist != null && song.artist == know.period.artist) add(DjWhy(DjWhy.Kind.PERIOD, song.artist), 1.1)
+        else if (song.year != null && song.year / 10 * 10 == know.period.decade) add(DjWhy(DjWhy.Kind.PERIOD, number = song.year / 10 * 10), 1.0)
+        val away = know.daysSince(id)
+        if (away != null && away > 45 && (song.liked || song.playCount >= 2)) add(DjWhy(DjWhy.Kind.MISSED, number = (away / 30).toInt()), 1.2)
+        know.recentCount(id, 14).let { if (it >= 2) add(DjWhy(DjWhy.Kind.OFTEN, number = it), 0.3 + 0.15 * it) }
+        know.finished(id).let { if (it >= 3) add(DjWhy(DjWhy.Kind.FINISHED, number = it), 0.55) }
+        if (song.liked) add(DjWhy(DjWhy.Kind.LIKED), 0.6)
+        if (song.artist != null && song.artist in artists.take(5)) add(DjWhy(DjWhy.Kind.ARTIST, song.artist), 0.5)
+        if (signs.unknown > 0 && song.local) add(DjWhy(DjWhy.Kind.UNHEARD), 0.4)
+        return found.sortedByDescending { it.second }.map { it.first }.distinctBy { it.kind }.take(most)
     }
 
     private fun hour(at: Long) = Instant.ofEpochMilli(at).atZone(zone).hour
@@ -253,7 +325,6 @@ class DjBrain(songs: List<DjSong>, private val plays: List<DjPlay>, private val 
         /** Şarkının duyguya uymuş sayıldığı sınır. */
         private const val SUITS = 0.5
         private const val SKIP_REST_DAYS = 14
-        private const val HALF_LIFE_DAYS = 30.0
         private const val DAY_MS = 24 * 60 * 60 * 1000L
     }
 }
