@@ -22,6 +22,8 @@ data class OnlineResults(
     val query: String = "",
     val tracks: List<CatalogTrack> = emptyList(),
     val videos: List<YouTubeVideo> = emptyList(),
+    /** Audius ve Jamendo. */
+    val free: List<CatalogTrack> = emptyList(),
     val artists: List<CatalogList> = emptyList(),
     val albums: List<CatalogList> = emptyList(),
     /** YouTube'daki herkese açık listeler. */
@@ -31,11 +33,11 @@ data class OnlineResults(
     val searchingVideos: Boolean = false,
     val offline: Boolean = false,
 ) {
-    val shown: List<YouTubeVideo> by lazy { SearchBlend.merge(query, tracks, videos) }
+    val shown: List<YouTubeVideo> by lazy { SearchBlend.merge(query, tracks + free, videos) }
 }
 
 /** Çevrimiçi arama: katalog hemen, YouTube yazı durunca. Telefonda da bilgisayarda da aynıdır. */
-class OnlineSearch(private val catalog: CatalogRepo, private val youTube: YouTubeSearch, /** Motor olmazsa, kullanıcının anahtarıyla. */ private val keyed: YouTubeRepo, private val scope: CoroutineScope) {
+class OnlineSearch(private val catalog: CatalogRepo, private val youTube: YouTubeSearch, /** Motor olmazsa, kullanıcının anahtarıyla. */ private val keyed: YouTubeRepo, private val scope: CoroutineScope, private val free: suspend (String) -> List<CatalogTrack> = { emptyList() }) {
     private val _results = MutableStateFlow(OnlineResults())
     val results: StateFlow<OnlineResults> = _results
     private var searchJob: Job? = null
@@ -61,7 +63,12 @@ class OnlineSearch(private val catalog: CatalogRepo, private val youTube: YouTub
             } catch (_: IOException) {
                 null
             }
-            _results.update { it.copy(tracks = page?.tracks.orEmpty(), videos = emptyList(), lists = emptyList(), next = page?.next, searching = false, searchingVideos = true, offline = page == null) }
+            _results.update { it.copy(tracks = page?.tracks.orEmpty(), videos = emptyList(), free = emptyList(), lists = emptyList(), next = page?.next, searching = false, searchingVideos = true, offline = page == null) }
+            // YouTube'dan da katalogdan da bağımsız: ikisi bozukken de sonuç gelir.
+            launch {
+                val more = free(text).filter { SearchBlend.matches(text, it.title, it.artist) }
+                _results.update { it.copy(free = more, offline = it.offline && more.isEmpty()) }
+            }
             // Şarkılar önce; sanatçı ve albümler arkalarından gelir.
             launch {
                 val artists = orEmpty { catalog.artists(text) }
@@ -81,7 +88,7 @@ class OnlineSearch(private val catalog: CatalogRepo, private val youTube: YouTub
                 _results.update { it.copy(lists = lists) }
             }
             val videos = findVideos(text)
-            _results.update { it.copy(videos = videos.orEmpty(), searchingVideos = false, offline = it.offline && videos == null) }
+            _results.update { it.copy(videos = videos.orEmpty(), searchingVideos = false, offline = it.offline && videos == null && it.free.isEmpty()) }
         }
     }
 

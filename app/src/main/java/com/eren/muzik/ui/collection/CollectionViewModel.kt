@@ -26,6 +26,11 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.eren.muzik.MuzikApp
 import com.eren.muzik.data.CollectionType
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import com.eren.muzik.data.SmartShelf
+import com.eren.muzik.data.SmartList
 import com.eren.muzik.data.SongListItem
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
@@ -49,11 +54,17 @@ class CollectionViewModel(app: Application) : AndroidViewModel(app) {
     private val scan by lazy { (app as MuzikApp).container.soundScan }
 
     val playlists = repo.playlists.shared()
+
+    /** Çalan listenin sıradaki geçişi ne durumda. */
+    val mixStatus = (app as MuzikApp).container.mixStatus
     val albums = repo.albums.shared()
     val artists = repo.artists.shared()
     val folders = repo.folders.shared()
     val likedCount = repo.likedCount.shared()
     val shelf = repo.shelf.shared()
+
+    /** Akıllı listelerin sayısı ve kapakları; şarkılar değiştikçe kendileri de değişir. */
+    val smart: StateFlow<Map<SmartList, SmartShelf>?> = combine(SmartList.entries.map { list -> repo.songs(CollectionType.SMART, list.name).map { list to SmartShelf.of(it) }.distinctUntilChanged() }) { it.toMap() }.flowOn(Dispatchers.Default).shared()
 
     val shelfSort: StateFlow<ShelfSort> = settings.shelfSort.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ShelfSort.RECENT)
 

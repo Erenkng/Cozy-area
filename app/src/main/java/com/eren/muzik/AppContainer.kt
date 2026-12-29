@@ -1,5 +1,8 @@
 package com.eren.muzik
 
+import com.eren.muzik.catalog.FreeMusic
+import com.eren.muzik.download.SourceSong
+
 import com.eren.muzik.transfer.TransferTrack
 import com.eren.muzik.share.ShareSong
 import com.eren.muzik.stream.TransferWork
@@ -41,6 +44,7 @@ import com.eren.muzik.radio.RadioLibrary
 import com.eren.muzik.radio.RadioDeck
 import com.eren.muzik.radio.Radio
 import com.eren.muzik.mix.Mixing
+import com.eren.muzik.mix.MixStatus
 import com.eren.muzik.mix.MixDirector
 import com.eren.muzik.library.SongDecoder
 import com.eren.muzik.library.SongPeaks
@@ -281,6 +285,9 @@ class AppContainer(private val context: Context) {
     /** Süren ya da az önce biten şarkı karışımı; oynatma servisi yazar. */
     val mixing = MutableStateFlow<Mixing?>(null)
 
+    /** Sıradaki geçiş ne durumda. */
+    val mixStatus = MutableStateFlow(MixStatus())
+
     /** Karışımda konumun ne kadar ileri alındığı; oynatma servisi verir. */
     @Volatile var mixAheadMs: () -> Long = { 0 }
 
@@ -305,7 +312,17 @@ class AppContainer(private val context: Context) {
 
     /** Oynatıcının okuduğu yer. */
     @get:OptIn(UnstableApi::class)
-    val playbackSources: PlaybackSources by lazy { PlaybackSources(context, { saving().quality((if (isMetered()) settings.mobileQuality else settings.wifiQuality).first()) }, { videoLocator.videoId(it) }, { videoLocator.known(it) }) { audioResolver } }
+    val playbackSources: PlaybackSources by lazy { PlaybackSources(context, { saving().quality((if (isMetered()) settings.mobileQuality else settings.wifiQuality).first()) }, { videoLocator.videoId(it) }, { videoLocator.known(it) }, freeMusic::audio, ::elsewhere) { audioResolver } }
+
+    /** Hesapsız dinlenen iki servis: Audius ve Jamendo. */
+    val jamendoClient: ApiKeyStore = KeystoreApiKeyStore(context, "jamendo")
+    val freeMusic by lazy { FreeMusic(http, { settings.audius.first() }, { jamendoClient.get() }) }
+
+    /** Sanatçı izin veriyorsa inecek dosya. */
+    private suspend fun freeFile(key: String): SourceSong? =
+        freeMusic.audio(key)?.takeIf { it.downloadable }?.let { audio -> SourceSong("mp3", 0) { to, _ -> http.download(audio.url, to, 0) {} } }
+
+    private suspend fun elsewhere(key: String): String? = libraryRepo.onlineRow(OnlineUri.of(key))?.let { row -> row.artist?.let { freeMusic.match(row.title, it, row.durationMs) } }
     val coverFinder by lazy { CoverFinder(deezer, LrcLib(http)) }
     val lyricsRepo by lazy { LyricsRepo(database.lyricsDao(), LrcLib(http), clock) { settings.findLyrics.first() } }
     private val deezer = DeezerCatalog(http)
@@ -370,6 +387,8 @@ class AppContainer(private val context: Context) {
             },
             lossless = ArchiveLossless(http),
             own = ownSources::find,
+            free = ::freeFile,
+            elsewhere = { wanted -> freeMusic.match(wanted.title, wanted.artist, wanted.durationMs)?.let { freeFile(it) } },
             wanted = { key -> libraryRepo.onlineRow(OnlineUri.of(key))?.let { row -> row.artist?.let { LosslessWanted(row.title, it, row.album, row.durationMs) } } },
         )
     }

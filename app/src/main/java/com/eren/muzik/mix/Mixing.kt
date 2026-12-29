@@ -1,5 +1,11 @@
 package com.eren.muzik.mix
 
+/** Sıradaki geçişin hali; liste sayfasında yazar ki neden karışmadığı bilinsin. */
+enum class MixStage { OFF, ROOM, BATTERY, DATA, FETCHING, PREPARING, READY, NONE }
+
+/** [list] çalan çalma listesi; [atMs] hazırsa geçişin gidende başlayacağı yer. */
+data class MixStatus(val list: Long? = null, val stage: MixStage = MixStage.OFF, val atMs: Long = 0)
+
 /** Çalınmaya hazır karışım; [from] ve [to] sıra öğelerinin kimliği. */
 class ReadyMix(val from: String, val to: String, val mix: Mix)
 

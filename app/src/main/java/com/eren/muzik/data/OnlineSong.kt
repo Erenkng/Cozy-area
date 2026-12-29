@@ -35,7 +35,7 @@ object OnlineUri {
     /** Çevrimiçi değilse null. */
     fun key(uri: String): String? = uri.takeIf { it.startsWith("$SCHEME:") }?.substring(SCHEME.length + 1)
 
-    /** Katalog şarkısının videosu çalınca bulunur. */
+    /** Katalog şarkısının videosu çalınca bulunur. Audius ve Jamendo şarkısı da böyle yazılır ama videosu aranmaz (FreeSource). */
     fun isCatalog(key: String) = '/' in key
 }
 

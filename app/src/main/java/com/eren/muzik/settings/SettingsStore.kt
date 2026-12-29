@@ -316,6 +316,10 @@ class SettingsStore(private val store: DataStore<Preferences>) : DjPrefs {
     }
 
     /** Kullanıcının indirme kaynakları; parolaları burada değil, şifreli depodadır. */
+    /** Aramada Audius'taki doğrulanmış sanatçılar da çıksın mı. */
+    val audius: Flow<Boolean> = read(AUDIUS) { it != false }
+    suspend fun setAudius(value: Boolean) { store.edit { it[AUDIUS] = value } }
+
     val ownSources: Flow<List<OwnSource>> = read(OWN_SOURCES, OwnSource::restore)
     suspend fun setOwnSources(sources: List<OwnSource>) {
         store.edit { it[OWN_SOURCES] = OwnSource.save(sources) }
@@ -594,9 +598,10 @@ class SettingsStore(private val store: DataStore<Preferences>) : DjPrefs {
             "library_grid" to Boolean::class, "library_by_name" to Boolean::class, "complete_tags" to Boolean::class,
             "beat_percent_2" to Int::class, "translation_first" to Boolean::class, "translate_lyrics" to Boolean::class, "download_quality" to String::class, "download_wifi_only" to Boolean::class,
             "translation_model" to String::class, "large_look" to String::class, "find_lyrics" to Boolean::class, "lyric_line" to Boolean::class, "auto_update" to Boolean::class, "near_share" to Boolean::class,
-            "swipe_mini" to Boolean::class, "pull_player" to Boolean::class, "scene" to String::class, "room" to String::class, "wall" to String::class, "device_sounds" to Boolean::class, "shelf_sort" to String::class, "lyrics_files" to Boolean::class, "mix" to String::class, "level" to String::class, "treble" to Boolean::class, "dj_voice" to Boolean::class, "dj_taste" to String::class, "dj_rest" to Int::class, "dj_volume" to Int::class, "snow" to String::class, "seek_step" to Int::class, "winter" to String::class, "effects" to String::class, "dj_memory" to String::class, "sound" to String::class,
+            "audius" to Boolean::class, "swipe_mini" to Boolean::class, "pull_player" to Boolean::class, "scene" to String::class, "room" to String::class, "wall" to String::class, "device_sounds" to Boolean::class, "shelf_sort" to String::class, "lyrics_files" to Boolean::class, "mix" to String::class, "level" to String::class, "treble" to Boolean::class, "dj_voice" to Boolean::class, "dj_taste" to String::class, "dj_rest" to Int::class, "dj_volume" to Int::class, "snow" to String::class, "seek_step" to Int::class, "winter" to String::class, "effects" to String::class, "dj_memory" to String::class, "sound" to String::class,
         )
         val LYRICS_FILES = booleanPreferencesKey("lyrics_files")
+        val AUDIUS = booleanPreferencesKey("audius")
         val OWN_SOURCES = stringPreferencesKey("own_sources")
         val MIX = stringPreferencesKey("mix")
         val LEVEL = stringPreferencesKey("level")

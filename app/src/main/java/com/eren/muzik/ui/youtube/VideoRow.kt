@@ -32,6 +32,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.eren.muzik.R
+import com.eren.muzik.catalog.FreeSource
 import com.eren.muzik.core.TitleRules
 import com.eren.muzik.data.OnlineUri
 import com.eren.muzik.ui.components.IconAction
@@ -74,7 +75,7 @@ fun VideoRow(
             overflow = TextOverflow.Ellipsis,
         )
         Text(
-            if (video.available) listOfNotNull(video.channel, video.durationMs?.let(::formatTime), stringResource(R.string.youtube).takeIf { !OnlineUri.isCatalog(video.id) }).joinToString(" · ") else stringResource(R.string.video_unavailable),
+            if (video.available) listOfNotNull(video.channel, video.durationMs?.let(::formatTime), sourceName(video.id)).joinToString(" · ") else stringResource(R.string.video_unavailable),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
@@ -83,6 +84,14 @@ fun VideoRow(
     }
     trailing()
 } }
+
+/** Sesin geldiği yer; katalog şarkısında yazılmaz. */
+@Composable
+internal fun sourceName(id: String): String? = when (FreeSource.of(id)) {
+    FreeSource.AUDIUS -> stringResource(R.string.audius)
+    FreeSource.JAMENDO -> stringResource(R.string.jamendo)
+    null -> stringResource(R.string.youtube).takeIf { !OnlineUri.isCatalog(id) }
+}
 
 class VideoSwipe(val enabled: Boolean, val onQueue: (YouTubeVideo) -> Unit, val onLike: (YouTubeVideo) -> Unit, val onMenu: (YouTubeVideo) -> Unit)
 

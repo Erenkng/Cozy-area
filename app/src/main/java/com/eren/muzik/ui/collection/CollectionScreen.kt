@@ -126,6 +126,7 @@ fun CollectionScreen(
     val all = list.orEmpty()
     val isPlaylist = ref.type == CollectionType.PLAYLIST
     val from = PlayContext(ref.type.dbName, ref.id)
+    val status by viewModel.mixStatus.collectAsStateWithLifecycle()
     val listId = ref.id.toLongOrNull()?.takeIf { isPlaylist }
     val mix by remember(ref) { listId?.let(viewModel::mix) ?: flowOf(ListMix()) }.collectAsStateWithLifecycle(ListMix())
     val tempos by remember(ref, mix.on) { listId?.takeIf { mix.on }?.let(viewModel::mixSongs) ?: flowOf(emptyMap()) }.collectAsStateWithLifecycle(emptyMap())
@@ -186,7 +187,7 @@ fun CollectionScreen(
             }
             if (listId != null && !editing && all.size > 1) item("mix") {
                 MixBar(
-                    mix.on, tempos.values.count { it.bpm == null }.takeIf { tempos.isNotEmpty() } ?: 0,
+                    mix.on, tempos.values.count { it.bpm == null }.takeIf { tempos.isNotEmpty() } ?: 0, status.takeIf { it.list == listId },
                     onToggle = { viewModel.setMix(listId, !mix.on) },
                     onSort = { viewModel.sortForMix(listId, all.map { it.id }, tempos) { before -> onSorted(listId, before) } },
                     onDeck = { if (songs.currentId == null) songs.playInOrder(all, from); onDeck() },

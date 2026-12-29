@@ -1,6 +1,7 @@
 package com.eren.muzik.download
 
 import java.io.IOException
+import com.eren.muzik.catalog.FreeSource
 import com.eren.muzik.core.Clock
 import com.eren.muzik.data.DownloadJob
 import com.eren.muzik.data.DownloadQuality
@@ -76,6 +77,10 @@ class DownloadEngine(
     private val own: suspend (LosslessWanted) -> SourceSong?,
     /** Kayıpsızı aranacak ad ve süre; bilinmiyorsa null. */
     private val wanted: suspend (key: String) -> LosslessWanted?,
+    /** Audius ya da Jamendo şarkısının dosyası; sanatçı indirmeye izin vermiyorsa null. Bağlantı yoksa IOException. */
+    private val free: suspend (key: String) -> SourceSong? = { null },
+    /** YouTube vermeyince aynı şarkının indirilebilir hali. */
+    private val elsewhere: suspend (LosslessWanted) -> SourceSong? = { null },
     private val lanes: Int = 3,
     private val betweenMs: (careful: Boolean) -> Long = { if (it) Random.nextLong(5_000, 10_000) else Random.nextLong(800, 1_800) },
 ) {
@@ -161,6 +166,7 @@ class DownloadEngine(
         var mode = memory.startMode()
         var updated = false
         try {
+            if (FreeSource.of(job.videoId) != null) return takeFree(job)
             if (takeOther(job, own)) return null
             if (quality() == DownloadQuality.LOSSLESS && takeOther(job, ::archived)) return null
             while (true) {
@@ -178,7 +184,10 @@ class DownloadEngine(
                 }
                 checkNotNull(error)
                 if (attempt.audio == null && DownloadRules.blamesMode(error)) memory.record(mode, success = false)
-                when (val next = DownloadRules.next(error, mode, updated, job.attempt)) {
+                val next = DownloadRules.next(error, mode, updated, job.attempt)
+                // YouTube vermiyor: beklemeden ya da vazgeçmeden önce aynı şarkı öteki servislerde aranır.
+                if ((next is DownloadRules.Next.WaitAll || next == DownloadRules.Next.Fail) && takeOther(job, elsewhere)) return null
+                when (next) {
                     is DownloadRules.Next.Try -> mode = next.mode
                     DownloadRules.Next.Update -> {
                         updated = true
@@ -206,6 +215,24 @@ class DownloadEngine(
             withContext(NonCancellable) { store.requeue(job.id) }
             throw e
         }
+    }
+
+    /** Servisin kendi dosyası; YouTube'da karşılığı aranmaz. */
+    private suspend fun takeFree(job: DownloadJob): DrainResult? {
+        store.started(job.id, ResolveMode.FAST.csvName)
+        val song = try {
+            free(job.videoId) ?: return fail(job, DownloadError.IZIN_YOK, emptyList())
+        } catch (_: IOException) {
+            null
+        }
+        if (song != null) {
+            if (takeOther(job) { song }) return null
+            // Servise ulaşılıyor ama dosya bir türlü inmiyor: sonsuza dek denenmez.
+            if (job.attempt >= FREE_TRIES) return fail(job, DownloadError.AG_YOK, emptyList())
+        }
+        val wait = DownloadRules.next(DownloadError.AG_YOK, ResolveMode.FAST, false, job.attempt) as DownloadRules.Next.WaitNetwork
+        store.waitNetwork(job.id, DownloadError.AG_YOK.name)
+        return DrainResult.Again(wait.ms)
     }
 
     /** İndi ya da iptal edildiyse true. Yoksa veya bir şey ters giderse YouTube yolu sürer. */
@@ -342,6 +369,7 @@ class DownloadEngine(
     }
 
     companion object {
+        const val FREE_TRIES = 5
         /** YouTube dışından inen dosyanın geçici adı. */
         const val OTHER = "kaynak"
         private const val FAST_MS = 25_000L

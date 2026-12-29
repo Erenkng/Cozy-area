@@ -30,6 +30,13 @@ enum class CollectionType(val dbName: String) {
 /** İçeriği dinledikçe değişen hazır listeler; elle düzenlenmez. [DOWNLOADED] uygulamanın indirdikleri, yenisi üstte. */
 enum class SmartList { DOWNLOADED, TOP, MONTH, UNHEARD, FORGOTTEN, LOSSLESS }
 
+/** Akıllı listenin raftaki hali; [covers] birbirinden farklı ilk dört kapak. */
+data class SmartShelf(val count: Int = 0, val covers: List<Pair<String, Int?>> = emptyList()) {
+    companion object {
+        fun of(songs: List<SongListItem>) = SmartShelf(songs.size, songs.asSequence().mapNotNull { song -> song.coverKey?.takeIf(String::isNotEmpty)?.let { it to song.coverColor } }.distinctBy { it.first }.take(4).toList())
+    }
+}
+
 data class CollectionRow(
     val id: String,
     val title: String,

@@ -17,11 +17,16 @@ import kotlin.math.sqrt
 class RateProcessor : BaseAudioProcessor() {
     /** Yeni şarkının biçimi kurulurken okunur. */
     @Volatile var wanted = false
+
+    /** Çalan şarkı, karışım kapalıyken kuruldu: açılsa da bu şarkı karışamaz, yeniden kurulmalı. */
+    @Volatile var missed = false
+        private set
     private var resampler: Resampler? = null
 
     override fun onConfigure(inputAudioFormat: AudioProcessor.AudioFormat): AudioProcessor.AudioFormat {
         val fits = inputAudioFormat.encoding == C.ENCODING_PCM_16BIT && inputAudioFormat.sampleRate in 8_000..Pcm.RATE && inputAudioFormat.channelCount in 1..2
         val same = inputAudioFormat.sampleRate == Pcm.RATE && inputAudioFormat.channelCount == 2
+        missed = !wanted && fits && !same
         return if (wanted && fits && !same) AudioProcessor.AudioFormat(Pcm.RATE, 2, C.ENCODING_PCM_16BIT) else AudioProcessor.AudioFormat.NOT_SET
     }
 

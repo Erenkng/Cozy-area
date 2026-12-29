@@ -1,5 +1,10 @@
 Android 16 ya da yenisi, 64 bit ARM telefon ve tablet için.
 
+- **Mix artık sona sarınca da çalışıyor (0.52.0):** şarkının son dakikasına sarınca geçişin yeri geride kalıyor, şarkılar karışmadan art arda çalıyordu. Artık kalan bölümde yeni bir yer bulunur. Mix’i şarkı çalarken açarsan ilk geçiş de olur, çevrimiçi şarkıların eksik kalan bölümü tamamlanır.
+- **Mix’in durumu listede yazıyor (0.52.0):** geçiş hazır mı, şarkının neresinde, karışmıyorsa neden; örneğin oda taklidi açık olduğu için.
+- **Audius ve Jamendo (0.52.0):** sanatçıların kendi yüklediği ücretsiz müzik aramada çıkar. Audius’ta yalnız doğrulanmış sanatçılar; Jamendo ücretsiz bir kimlik ister. Ayarlar, Müzik kaynakları.
+- **Akıllı listelerin kapağı var (0.52.0):** içlerindeki şarkıların kapaklarından oluşur, şarkılar değiştikçe değişir; yanında kaç şarkı olduğu yazar. Boş listenin kendi rengi ve simgesi var.
+- **YouTube çalışmayınca müzik sürüyor (0.52.0):** aynı şarkı Audius ve Jamendo’da aranır, bulunamazsa sırada telefonunda duran ilk şarkıya geçilir. İndirmeler de aynı yolu dener.
 - **YouTube bir şarkıyı vermeyince ötekiler kilitlenmiyor (0.51.1):** yalnız o şarkı bekler, dokunduğun başka şarkı hemen denenir.
 - **Mix’te doğru yazı (0.51.1):** inmemiş şarkıların hızı “ölçülüyor” diye beklemiyor; inince ya da çalınca ölçüldüğü yazıyor.
 - **Odalar gerçeğe yaklaştı (0.51.0):** hepsi baştan hesaplandı. Araba, banyo, oturma odası, merdiven ve metronun yankısı böyle yerlerde kaydedilenle aynı sürede söner; ses ölçülmüş bir kulakla dinlenir, kafanın içinden değil çevrenden gelir. Hoparlörler gerçekte durdukları yerde: arabada kapılarda, kulüpte dört köşede, stadyumda gecikme kuleleriyle.

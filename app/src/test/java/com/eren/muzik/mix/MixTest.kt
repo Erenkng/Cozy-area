@@ -58,6 +58,21 @@ class MixTest {
     private fun off(time: Double, first: Double, period: Double) = ((time - first) / period).let { abs(it - Math.round(it)) * period }
 
     @Test
+    fun `sarkinin sonuna sarilinca kalan yerde yine karisir`() {
+        val a = FakeSong.make(120.0, 120, 0.3)
+        val b = FakeSong.make(122.0, 100, 0.2, seed = 2)
+        val sides = MixSides(FakeSong.shape(a)!!, FakeSong.shape(b)!!, FakeSong.pcm(a, 70 * Pcm.RATE), FakeSong.pcm(b, 0, 78 * Pcm.RATE), 1)
+        for (after in listOf(80.0, 95.0, 104.0, 110.0, 114.0)) {
+            val plan = checkNotNull(sides.late(after)) { "$after" }
+            assertTrue("$after: ${plan.from}", plan.from >= after && plan.from + plan.length <= 120.05)
+            val near = sides.around(plan)
+            val mix = MixRender.render(plan, near.going, near.coming, 0.0, 0.0)
+            assertTrue(mix.sound.any { abs(it.toInt()) > 3_000 })
+        }
+        assertNull("iki saniyede karışmaz", sides.late(118.0))
+    }
+
+    @Test
     fun `tempo ve vuruslarin yeri bulunur`() {
         for ((i, bpm) in listOf(75.0, 92.3, 104.0, 120.0, 127.96, 140.0, 172.0).withIndex()) {
             val first = 0.21 + i * 0.07

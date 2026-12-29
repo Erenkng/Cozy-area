@@ -67,7 +67,7 @@ data class VideoList(
 class YouTubeViewModel(app: Application) : AndroidViewModel(app) {
     private val container = (app as MuzikApp).container
     private val repo = container.youTubeRepo
-    private val search = OnlineSearch(container.catalogRepo, container.youTubeSearch, repo, viewModelScope)
+    private val search = OnlineSearch(container.catalogRepo, container.youTubeSearch, repo, viewModelScope, container.freeMusic::search)
     private val _playlist = MutableStateFlow(VideoList())
     private var playlistJob: Job? = null
 

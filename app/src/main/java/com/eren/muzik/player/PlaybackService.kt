@@ -33,6 +33,11 @@ import androidx.media3.exoplayer.audio.DefaultAudioSink.AudioTrackBufferSizeProv
 import androidx.media3.exoplayer.audio.DefaultAudioTrackBufferSizeProvider
 import kotlinx.coroutines.flow.MutableStateFlow
 import com.eren.muzik.mix.MixDirector
+import com.eren.muzik.mix.MixChoice
+import com.eren.muzik.mix.MixPair
+import com.eren.muzik.mix.MixStage
+import com.eren.muzik.mix.MixStatus
+import com.eren.muzik.mix.ReadyMix
 import kotlinx.coroutines.flow.first
 import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
 import androidx.media3.exoplayer.audio.AudioRendererEventListener
@@ -253,6 +258,10 @@ class PlaybackService : MediaLibraryService() {
             skipBroken(ProblemKind.of(error.errorCode, error.cause))
         }
 
+        override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) {
+            if (reason == Player.DISCONTINUITY_REASON_SEEK) seeks.value++
+        }
+
         override fun onTracksChanged(tracks: Tracks) {
             skipIfSilent()
             val song = queue.state.value.current?.songId ?: return
@@ -286,12 +295,20 @@ class PlaybackService : MediaLibraryService() {
         val title = player.currentMediaItem?.mediaMetadata?.title ?: getString(R.string.unknown_song)
         queue.report(PlaybackProblem(title.toString(), kind, if (kind == ProblemKind.ONLINE_BUSY) container.playbackSources.restMinutes else null))
         if (++failures <= MAX_FAILURES && player.hasNextMediaItem()) {
-            player.seekToNextMediaItem()
+            // Çevrimiçi olan hiçbir şey açılmayacaksa sırayla denenmez: müzik susmasın diye inmiş ilk şarkıya geçilir.
+            if (kind == ProblemKind.OFFLINE || kind == ProblemKind.ONLINE_BUSY && container.playbackSources.restMinutes != null) skipToReady() else player.seekToNextMediaItem()
             player.prepare()
         } else {
             failures = 0
             player.pause()
         }
+    }
+
+    /** Sıradakilerden telefonda duran ilki; hiçbiri değilse sıradaki. */
+    private fun skipToReady() {
+        val from = player.currentMediaItemIndex + 1
+        val ready = (from until player.mediaItemCount).firstOrNull { player.getMediaItemAt(it).localConfiguration?.uri?.toString()?.let(OnlineUri::key) == null }
+        player.seekToDefaultPosition(ready ?: from)
     }
 
     private fun track() {
@@ -377,41 +394,105 @@ class PlaybackService : MediaLibraryService() {
         // Konuk telefon iki şarkıyı üst üste çalamaz; birlikte dinlerken şarkılar art arda gelir.
         // Karışımı hazırlamak iki şarkıyı dinleyip hesaplamak demektir; pil tasarrufunun son derecelerinde yapılmaz.
         // Oda açıkken de karışmaz: iki şarkı üst üste binince yankılar birbirine girer. Ayar değişmez, oda kapanınca geri gelir.
-        val alone = combine(container.together.state, container.power, container.settings.room) { it, power, room -> it?.leads != true && power.mixes && !room.on }.distinctUntilChanged()
-        val modes = combine(container.settings.mixMode, alone) { mode, alone -> if (alone) mode else MixMode.OFF }
+        val blocked = combine(container.together.state, container.power, container.settings.room) { together, power, room ->
+            if (room.on) MixStage.ROOM else if (!power.mixes) MixStage.BATTERY else if (together?.leads == true) MixStage.OFF else null
+        }.distinctUntilChanged()
+        val modes = combine(container.settings.mixMode, blocked) { mode, blocked -> if (blocked == null) mode else MixMode.OFF }
         // Mix'i açık bir çalma listesi çalıyorsa ayar ne olursa olsun karışır, elle kurulan geçişler kullanılır.
         val list = queue.state.map { state -> state.context?.takeIf { it.type == CollectionType.PLAYLIST.dbName }?.id?.toLongOrNull() }.distinctUntilChanged()
-            .flatMapLatest { id -> if (id == null) flowOf(ListMix()) else container.collectionRepo.mix(id) }
-            .combine(alone) { mix, alone -> if (alone && mix.on) mix else null }
-        val pairs = combine(modes, queue.state, container.sleepTimer.plan, list) { mode, state, sleep, mix ->
+            .flatMapLatest { id -> if (id == null) flowOf(null to ListMix()) else container.collectionRepo.mix(id).map { id to it } }
+            .combine(blocked) { (id, mix), blocked -> Triple(id, mix.takeIf { it.on }, blocked) }
+        val pairs = combine(modes, queue.state, container.sleepTimer.plan, list) { mode, state, sleep, (id, own, blocked) ->
+            val mix = own.takeIf { blocked == null }
             rate.wanted = mix != null || MixDirector.wanted(mode, state)
             // Şarkı bitince uyunacaksa sıradaki başlamaz.
             val pair = (if (mix != null) MixDirector.next(state) else MixDirector.next(mode, state)).takeIf { sleep != SleepPlan.EndOfSong }
-            pair to pair?.let { mix?.choices?.get(it.fromSong to it.toSong) }
+            Wanted(id, pair, pair?.let { mix?.choices?.get(it.fromSong to it.toSong) }, blocked.takeIf { own != null })
         }.distinctUntilChanged()
         scope.launch {
-            combine(pairs, levelGains) { (pair, choice), gains -> pair?.let { Triple(it, choice, (gains[it.from] ?: 0.0) to (gains[it.to] ?: 0.0)) } }.distinctUntilChanged().collectLatest { wanted ->
+            combine(pairs, levelGains) { wanted, gains -> wanted to wanted.pair?.let { (gains[it.from] ?: 0.0) to (gains[it.to] ?: 0.0) } }.distinctUntilChanged().collectLatest { (wanted, gains) ->
                 mix.ready = null
-                val (pair, choice, gains) = wanted ?: return@collectLatest
+                fun tell(stage: MixStage, atMs: Long = 0) { container.mixStatus.value = MixStatus(wanted.list, stage, atMs) }
+                val pair = wanted.pair ?: return@collectLatest tell(wanted.blocked ?: MixStage.OFF)
+                if (gains == null) return@collectLatest
+                tell(MixStage.PREPARING)
                 // Süren karışım bitsin: hazırlık telefonun bütün gücünü ister.
                 container.mixing.first { it == null }
-                player.preloadConfiguration = ExoPlayer.PreloadConfiguration(PRELOAD_US)
                 // Art arda atlanırken boşuna hazırlanmasın.
-                delay(2_500)
-                val uris = songs.files(listOf(pair.toSong, pair.fromSong)).map { it.mediaUri }
+                delay(if (leftMs() < SOON_MS) 800 else 2_500)
+                rejoin()
+                val uris = songs.files(listOf(pair.toSong, pair.fromSong)).sortedBy { it.id != pair.toSong }.map { it.mediaUri }
                 if (uris.any { !container.songSound.ready(it) }) {
                     // Tasarrufta sıradaki şarkı önden inmez; şarkılar art arda çalar.
-                    if (!container.saving().readsAhead) return@collectLatest
+                    if (!container.saving().readsAhead) return@collectLatest tell(MixStage.DATA)
+                    tell(MixStage.FETCHING)
                     // Çevrimiçi şarkı ancak tamamı inince karışır. Çalan şarkıda kalındığı anlaşılınca sıradaki de baştan sona iner; zaten az sonra çalacak.
-                    delay(ONLINE_WAIT_MS)
-                    player.preloadConfiguration = ExoPlayer.PreloadConfiguration(WHOLE_US)
-                    uris.forEach { uri -> while (!container.songSound.ready(uri)) delay(1_500) }
+                    if (leftMs() > SOON_MS) delay(ONLINE_WAIT_MS)
+                    uris.forEach { uri ->
+                        for (turn in 1..FETCHES) {
+                            if (container.songSound.ready(uri)) break
+                            container.playbackSources.fetch(uri)
+                            if (container.songSound.ready(uri)) break
+                            if (turn == FETCHES) return@collectLatest tell(MixStage.NONE)
+                            delay(turn * 5_000L)
+                        }
+                    }
+                    tell(MixStage.PREPARING)
                 }
                 container.soundScan.measure(listOf(pair.fromSong, pair.toSong))
                 songs.shapes(listOf(pair.fromSong, pair.toSong)).first { it.size == 2 }
-                mix.ready = container.mixDirector.prepare(pair, choice) { if (it == pair.from) gains.first else gains.second }
+                val loud = { id: String -> if (id == pair.from) gains.first else gains.second }
+                val usual = container.mixDirector.prepare(pair, wanted.choice, gains = loud)
+                // Elle "geçiş yok" denmişse sarınca da olmaz.
+                if (wanted.choice != null && wanted.choice.style == null) return@collectLatest tell(MixStage.NONE)
+                seeks.collectLatest { offer(pair, usual, loud, ::tell) }
             }
         }
+        // Mix, şarkı çalarken açıldıysa ses hattı o şarkı için yeniden kurulur; yoksa ilk geçiş hiç olmazdı.
+        scope.launch { pairs.map { it.pair != null }.distinctUntilChanged().collectLatest { if (it) { delay(1_500); rejoin() } } }
+    }
+
+    private class Wanted(val list: Long?, val pair: MixPair?, val choice: MixChoice?, val blocked: MixStage?) {
+        override fun equals(other: Any?) = other is Wanted && list == other.list && pair == other.pair && choice == other.choice && blocked == other.blocked
+        override fun hashCode() = pair.hashCode()
+    }
+
+    /** Kullanıcı kaç kez sardı; geçişin yeri buna göre yeniden bakılır. */
+    private val seeks = MutableStateFlow(0)
+
+    private fun leftMs(): Long = if (player.duration == C.TIME_UNSET) Long.MAX_VALUE else player.duration - player.currentPosition
+
+    /**
+     * Hazır geçişi verir. Kullanıcı onun yerini geçmişse kalan bölümde yeni bir yer aranır; geri sararsa eskisi yine geçerlidir.
+     * Aranırken şarkı da ilerler: yetişilemezse biraz daha ilerisi denenir.
+     */
+    private suspend fun offer(pair: MixPair, usual: ReadyMix?, gains: (String) -> Double, tell: (MixStage, Long) -> Unit) {
+        // Parmak çubukta gezerken her konum için aranmaz.
+        if (seeks.value > 0) delay(250)
+        for (room in LATE_ROOMS) {
+            if (player.currentMediaItem?.mediaId != pair.from || container.mixing.value != null) return
+            val at = player.currentPosition
+            if (usual == null) return tell(MixStage.NONE, 0)
+            if (usual.mix.from / 48 > at + PASSED_MS) {
+                mix.ready = usual
+                return tell(MixStage.READY, usual.mix.from / 48)
+            }
+            mix.ready = null
+            tell(MixStage.PREPARING, 0)
+            val late = container.mixDirector.prepare(pair, after = at / 1_000.0 + room, quick = room == LATE_ROOMS.last(), gains = gains) ?: return tell(MixStage.NONE, 0)
+            if (late.mix.from / 48 > player.currentPosition + PASSED_MS) {
+                mix.ready = late
+                return tell(MixStage.READY, late.mix.from / 48)
+            }
+        }
+        tell(MixStage.NONE, 0)
+    }
+
+    /** Çalan şarkının ses hattı karışım kapalıyken kurulduysa yeniden kurar; şarkı kaldığı yerden sürer. */
+    private fun rejoin() {
+        if (!rate.wanted || !rate.missed || player.playbackState != Player.STATE_READY || leftMs() < 12_000) return
+        player.stop()
+        player.prepare()
     }
 
     private suspend fun wholeAlbum(state: QueueState): Loudness? = container.songDao.loudness(state.items.filter { it.origin == Origin.CONTEXT }.map { it.songId }).first()
@@ -737,8 +818,17 @@ class PlaybackService : MediaLibraryService() {
         const val PRELOAD_US = 10_000_000L
         const val AHEAD_MS = 180_000
         const val AHEAD_BYTES = 40 * 1024 * 1024
-        const val WHOLE_US = 15 * 60_000_000L
-        const val ONLINE_WAIT_MS = 10_000L
+        const val ONLINE_WAIT_MS = 6_000L
+        const val FETCHES = 3
+
+        /** Ses çıkışta bir buçuk saniyeye kadar birikir; bundan yakın geçiş işlemcinin önünden geçmiş olur. */
+        const val PASSED_MS = 2_000L
+
+        /** Şarkının bitmesine bu kadar kaldıysa geçiş beklemeden hazırlanır. */
+        const val SOON_MS = 100_000L
+
+        /** Sarınca yeni geçişin en erken ne kadar ileride başlayabileceği, saniye; hazırlanması o kadar sürebilir. Sonuncusunda dinlenmez, sade geçilir. */
+        val LATE_ROOMS = doubleArrayOf(5.0, 9.0)
         const val MAX_FAILURES = 5
     }
 }
