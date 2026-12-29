@@ -30,10 +30,8 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -63,31 +61,13 @@ import java.io.File
 /** Kutu boşken: son aramalar, herkesin dinledikleri ve renkli türler. */
 internal fun LazyListScope.discoverPage(
     discover: Discover,
-    recent: List<String>,
     load: suspend (String) -> File?,
-    onSearch: (String) -> Unit,
-    onForget: () -> Unit,
     onPlay: (List<YouTubeVideo>, YouTubeVideo) -> Unit,
     onList: (String) -> Unit,
+    /** Son açılanlar. */
+    recent: @Composable () -> Unit,
 ) {
-    if (recent.isNotEmpty()) {
-        item("recent") {
-            Row(Modifier.padding(start = 16.dp, end = 4.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.recent_searches), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium.copy(fontSize = 20.sp))
-                TextButton(onForget) { Text(stringResource(R.string.forget_searches)) }
-            }
-            LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(recent, key = { it }) { text ->
-                    Text(
-                        text,
-                        Modifier.animateItem().clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant)
-                            .clickable(role = Role.Button) { onSearch(text) }.padding(16.dp, 11.dp),
-                        style = MaterialTheme.typography.labelLarge,
-                    )
-                }
-            }
-        }
-    }
+    item("recent") { recent() }
     if (discover.trending.isNotEmpty()) {
         item("trending") {
             SearchHeading(R.string.trending)

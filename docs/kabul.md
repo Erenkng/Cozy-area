@@ -717,3 +717,14 @@ Telefonda bak:
 - **Geçti (gerçek oynatıcı servisi, ses dosyalarıyla):** geçmişten açılan şarkı çalanın ardına bir kez girip baştan başladı, oynatıcı ile sıra aynı kaldı; çalana yeniden dokununca kopya eklenmedi.
 - **Geçti (ekran görüntüsü):** iki temada panel, “Akşam planı” düzeninde telefon; büyük ekranda sıraya ekleme.
 - **Denenemedi:** telefonda dokunma hissi.
+
+## 0.61.0: arama (29.12.2026)
+
+- **Geçti (birim test):** yanlış ve bitişik yazım, tutmasına göre sıra, albüm adının altta kalması, sevilen sanatçının öne geçmesi, sözle bulma (eksik, yanlış, iki satıra bölünmüş), alakasız sözün çıkmaması, en iyi sonuç kuralları, son açılanların saklanması ve eski kaydın okunması.
+- **Geçti (ekran görüntüsü):** göz atma, sonuçlar, beklerken, sanatçı, sözle bulma, boş sonuç; iki temada.
+- **Denenemedi:** gerçek YouTube sonucuyla sözle bulma (bu ortamdan YouTube'a çıkılamıyor); telefondaki hız.
+
+Telefonda bak:
+
+1. Bildiğin bir şarkının sözünden dört beş sözcük yaz, adını yazma. "Sözünden bulundu" kartı gelmeli.
+2. Kitaplığındaki bir şarkıyı bir harf yanlış yaz.

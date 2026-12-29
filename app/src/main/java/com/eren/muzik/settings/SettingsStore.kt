@@ -12,6 +12,7 @@ import com.eren.muzik.player.RoomTuning
 import com.eren.muzik.player.SceneTuning
 import com.eren.muzik.ui.tablet.LargeLook
 import com.eren.muzik.ui.wallpaper.WallTuning
+import com.eren.muzik.data.RecentFind
 import com.eren.muzik.data.ShelfSort
 import com.eren.muzik.data.ListOrder
 import kotlinx.coroutines.flow.combine
@@ -245,16 +246,14 @@ class SettingsStore(private val store: DataStore<Preferences>) : DjPrefs {
     }
 
     /** Yeniden eskiye son aramalar; yalnız telefonda durur. */
-    val recentSearches: Flow<List<String>> = read(RECENT_SEARCHES) { it?.split('\n').orEmpty() }
+    val recentFinds: Flow<List<RecentFind>> = read(RECENT_SEARCHES, RecentFind::read)
 
-    suspend fun addRecentSearch(text: String) {
-        store.edit { saved ->
-            val before = saved[RECENT_SEARCHES]?.split('\n').orEmpty()
-            saved[RECENT_SEARCHES] = (listOf(text.replace('\n', ' ')) + before).distinctBy { it.lowercase() }.take(12).joinToString("\n")
-        }
+    /** [query] bulunduğu arama; yazısı ayrıca durmasın. */
+    suspend fun addRecentFind(find: RecentFind, query: String? = null) {
+        store.edit { saved -> saved[RECENT_SEARCHES] = RecentFind.add(RecentFind.read(saved[RECENT_SEARCHES]), find, query).joinToString("\n") { it.toLine() } }
     }
 
-    suspend fun clearRecentSearches() {
+    suspend fun clearRecentFinds() {
         store.edit { it.remove(RECENT_SEARCHES) }
     }
 

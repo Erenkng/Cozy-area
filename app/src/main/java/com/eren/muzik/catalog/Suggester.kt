@@ -5,6 +5,7 @@ import com.eren.muzik.radio.GenreTaste
 import com.eren.muzik.radio.ArtistTaste
 import com.eren.muzik.core.Clock
 import com.eren.muzik.core.TextKey
+import com.eren.muzik.stream.SearchTaste
 import com.eren.muzik.data.CatalogTrack
 import com.eren.muzik.data.LibraryRepo
 import com.eren.muzik.data.db.FollowedArtistDao
@@ -133,6 +134,26 @@ suspend fun genreTaste(library: LibraryRepo, playback: PlaybackDao, info: Artist
                 val weight = own.count { it.local }.toDouble().pow(0.7) + 1.4 * (taste[key] ?: 0.0).coerceAtLeast(0.0)
                 ArtistTaste(own.first().artist!!, weight, traits[key]?.place, traits[key]?.genres?.lines().orEmpty(), own.take(8).map { it.title })
             },
+        )
+    }
+}
+
+/** Aramada sevilenleri öne almak için: sanatçıların payı ve bildiğin şarkılar. Yalnız telefondaki bilgiden. */
+suspend fun searchTaste(library: LibraryRepo, playback: PlaybackDao, follows: FollowedArtistDao, now: Long): SearchTaste {
+    val plays = playback.events(now - 200L * 24 * 60 * 60 * 1000).map { DjPlay(it.songId, it.startedAt, it.listenedMs, it.endReason == "completed") }
+    val local = library.songs("").first()
+    val others = library.playable((plays.mapTo(HashSet()) { it.songId } - local.mapTo(HashSet()) { it.id }).toList())
+    val songs = local.map { DjSong(it.id, it.title, it.artist, liked = it.liked, playCount = it.playCount, local = !it.online) } +
+        others.map { DjSong(it.id, it.title, it.artist, liked = it.liked, playCount = it.playCount, local = !it.online, blocked = it.neverPlay) }
+    return withContext(Dispatchers.Default) {
+        val taste = TasteRank.taste(songs, plays, follows.observe().first().mapTo(HashSet()) { it.nameKey }, now)
+        // Kitaplıkta duran sanatçı hiç dinlenmemiş olsa da tanıdıktır.
+        val have = songs.filter { it.local && it.artist != null }.groupingBy { TextKey.norm(it.artist!!) }.eachCount()
+        val whole = (taste.keys + have.keys).associateWith { key -> (taste[key] ?: 0.0) + 0.5 * (have[key] ?: 0).toDouble().pow(0.5) }.filterValues { it > 0 }
+        val most = whole.values.maxOrNull() ?: 1.0
+        SearchTaste(
+            whole.mapValues { (_, score) -> (score / most).pow(0.5) },
+            songs.filter { !it.blocked && (it.liked || it.playCount >= 3) }.mapTo(HashSet()) { SearchTaste.key(it.title, it.artist) },
         )
     }
 }

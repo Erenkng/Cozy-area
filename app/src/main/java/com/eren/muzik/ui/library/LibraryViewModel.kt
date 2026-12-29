@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.library
 
+import kotlinx.coroutines.flow.shareIn
 import com.eren.muzik.ui.theme.AppTheme
 import com.eren.muzik.ui.player.PhoneLook
 import com.eren.muzik.settings.BatterySaver
@@ -66,6 +67,9 @@ private const val SPARE_BYTES = 1_000_000_000L
 data class BenchmarkState(val running: Boolean = false, val result: BenchmarkResult? = null)
 
 @OptIn(ExperimentalCoroutinesApi::class)
+/** Sözünde aranan geçen şarkı. [sure] söz neredeyse olduğu gibi orada. */
+data class LyricRowItem(val song: SongListItem, val line: String, val sure: Boolean)
+
 class LibraryViewModel(private val app: Application) : AndroidViewModel(app) {
     private val container = (app as MuzikApp).container
     private val _scan = MutableStateFlow(ScanState())
@@ -83,9 +87,10 @@ class LibraryViewModel(private val app: Application) : AndroidViewModel(app) {
         SortedSongs(sorted, sort, sort.letters(sorted))
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    val results: StateFlow<List<SongListItem>?> = _query.flatMapLatest { text ->
-        if (text.isBlank()) flowOf(emptyList()) else container.libraryRepo.songs(text)
-    }.shared()
+    /** Telefondaki şarkıların arama dizini; kitaplık değişince baştan kurulur. */
+    private val index = container.libraryRepo.songs("").map(::LibraryIndex).flowOn(Dispatchers.Default).shareIn(viewModelScope, SharingStarted.WhileSubscribed(60_000), 1)
+
+    val results: StateFlow<List<SongListItem>?> = combine(_query, index) { text, songs -> songs.find(text) }.flowOn(Dispatchers.Default).shared()
 
     /** Kitaplığın kendi araması; Ara sekmesindekine karışmaz. */
     private val _find = MutableStateFlow("")
@@ -93,16 +98,16 @@ class LibraryViewModel(private val app: Application) : AndroidViewModel(app) {
     fun setFind(text: String) { _find.value = text }
 
     /** Yazım hatasını hoş görür; en iyi tutan, eşitse çok dinlenen önce. */
-    val found: StateFlow<List<SongListItem>> = combine(_find, container.libraryRepo.songs("")) { text, songs -> LibraryFind.songs(text, songs) }
+    val found: StateFlow<List<SongListItem>> = combine(_find, index) { text, songs -> songs.find(text) }
         .flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** Sözünde aranan geçen şarkılar; yazarken bekler. */
-    val lyricHits: StateFlow<List<Pair<SongListItem, String>>> = _query.mapLatest { text ->
+    val lyricHits: StateFlow<List<LyricRowItem>> = _query.mapLatest { text ->
         if (text.trim().length < 4) return@mapLatest emptyList()
         delay(250)
         val hits = container.careRepo.lyrics(text)
         val mine = container.libraryRepo.songs("").first().associateBy { it.id }
-        hits.mapNotNull { hit -> mine[hit.songId]?.let { it to hit.line } }
+        hits.mapNotNull { hit -> mine[hit.songId]?.let { LyricRowItem(it, hit.line, hit.sure) } }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     val wifiQuality: StateFlow<OnlineQuality> = container.settings.wifiQuality.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), OnlineQuality.HIGH)

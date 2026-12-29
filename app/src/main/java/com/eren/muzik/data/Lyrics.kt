@@ -12,6 +12,9 @@ data class LyricLine(val startMs: Long, val text: String, val words: List<LyricW
 data class Lyrics(val lines: List<LyricLine>, val plain: String?) {
     val timed get() = lines.isNotEmpty()
 
+    /** Boş olmayan satırlar; söz zamansızsa düz metninkiler. */
+    fun rows(): List<String> = (if (timed) lines.map { it.text } else plain.orEmpty().lines()).map { it.trim() }.filter { it.isNotEmpty() }
+
     /** Yaygın LRC biçimi; kelime zamanı varsa `<dd:ss.xxx>` ile. Böyle saklanır, dosyaya da böyle gömülebilir. */
     fun toText(): String = if (!timed) {
         plain.orEmpty()

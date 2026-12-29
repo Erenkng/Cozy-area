@@ -798,13 +798,14 @@ fun AppScreen(
                     when (shown) {
                         Tab.HOME -> HomeScreen(glow, songs, onSettings = { open(Page.Settings) }, onChart = { open(Page.Chart(it)) }, onMix = { open(Page.Mix(it)) }, onSummary = { open(Page.Summary) }, onDj = { open(Page.Dj) }, onMap = { open(Page.Map) }, onRadio = { open(Page.Radio) }, onAlbum = { open(Page.Collection(CollectionRef(CollectionType.ALBUM, it.toString()))) }, onOnline = { list, video -> youTube.play(list, video, null) }, onOnlineMore = { openVideo = OpenVideo(it.id, it, null) }, home, festive = tablet == null && festive)
                         Tab.SEARCH -> SearchScreen(
-                            library, youTube, songs,
+                            library, collections, youTube, songs,
                             onLink = ::openLink,
                             onPlay = { list, video -> youTube.play(list, video, youTube.results.value.query) },
                             onMore = { openVideo = OpenVideo(it.id, it, null) },
                             onDownload = { download(listOf(it)) },
                             onList = { open(Page.Chart(it)) },
                             onYouTubeList = { open(Page.YouTubeList(it)) },
+                            onCollection = { open(Page.Collection(it)) },
                             swipe = videoSwipe,
                         )
                         Tab.LIBRARY -> LibraryScreen(
