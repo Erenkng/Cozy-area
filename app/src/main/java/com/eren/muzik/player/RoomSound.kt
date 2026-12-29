@@ -12,17 +12,23 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 // Gerçek yerlerde kaydedilmiş yankının sönmesi, saniye; 63 Hz'den 16 kHz'e. Traer ve McDermott'un (2016) 271 yerlik
-// kaydından kendi hesabımız: iki araba, altı banyo ve yedi oturma odasının ortancası; boş bir merdiven boşluğu; Boston
-// Park Street metro durağı.
+// kaydından kendi hesabımız: iki araba, altı banyo ve yedi oturma odasının ortancası; boş bir merdiven boşluğu, bir
+// sinema (2 kHz'den sonrası kayıtta gürültüye karıştığı için düz sürdürüldü), bir spor salonu; Boston Park Street metro durağı.
 private val CAR_SECONDS = doubleArrayOf(0.25, 0.20, 0.12, 0.08, 0.06, 0.06, 0.05, 0.05, 0.05)
 private val BATH_SECONDS = doubleArrayOf(0.62, 0.57, 0.52, 0.61, 0.63, 0.57, 0.51, 0.43, 0.35)
 private val LIVING_SECONDS = doubleArrayOf(0.28, 0.27, 0.28, 0.34, 0.35, 0.37, 0.36, 0.30, 0.25)
 private val STAIR_SECONDS = doubleArrayOf(2.7, 2.5, 2.08, 1.82, 1.56, 0.99, 0.54, 0.42, 0.30)
+private val CINEMA_SECONDS = doubleArrayOf(0.60, 0.53, 0.39, 0.34, 0.30, 0.30, 0.30, 0.28, 0.25)
+private val GYM_SECONDS = doubleArrayOf(0.90, 0.94, 1.12, 1.33, 1.67, 1.57, 1.04, 0.66, 0.45)
+
+// Kayıt değil: dinleme odalarında hedeflenen kısa ve düz süre; antik tiyatrolarda ölçülen yaklaşık bir saniye.
+private val STUDIO_SECONDS = doubleArrayOf(0.30, 0.27, 0.25, 0.25, 0.25, 0.24, 0.23, 0.22, 0.20)
+private val THEATRE_SECONDS = doubleArrayOf(1.1, 1.1, 1.1, 1.05, 1.0, 0.95, 0.85, 0.65, 0.45)
 private val SUBWAY_SECONDS = doubleArrayOf(1.04, 1.71, 1.99, 1.28, 0.83, 0.69, 0.59, 0.48, 0.35)
 
 /** Şarkının çaldığı yer. Sesi [RoomSpec]'teki ölçü ve malzemelerden hesaplanır. */
 enum class RoomPlace {
-    OFF, CAR, BATHROOM, LIVING, STAIRS, CLUB, HALL, DOME, TUNNEL, STADIUM, SUBWAY, POOL;
+    OFF, CAR, BATHROOM, LIVING, STAIRS, CLUB, HALL, DOME, TUNNEL, STADIUM, SUBWAY, POOL, STUDIO, CINEMA, GYM, THEATRE;
 
     internal val spec: RoomSpec by lazy {
         when (this) {
@@ -51,6 +57,18 @@ enum class RoomPlace {
                 listOf(Speaker(0.38, 0.05, 1.3, 0), Speaker(0.62, 0.05, 1.3, 1)))
             // Kapalı yüzme havuzu: su, seramik, cam; tavanda ses yutan levhalar (halı kadar), hafif çatı ve camlar bası yutar, kenarda birkaç kişi.
             POOL -> RoomSpec(16.0, 32.0, 6.5, Surface.WATER, Surface.CARPET, Surface.TILE, Surface.TILE, Surface.GLASS, 45.0, Surface.CURTAIN, 330.0, 0.12, 2.6, 0.9)
+            // Kayıt stüdyosunun dinleme odası: her yanı yutan ve dağıtan paneller, iki metre önde iki hoparlör.
+            STUDIO -> RoomSpec(5.4, 7.0, 3.1, Surface.WOOD, Surface.PANEL, Surface.PANEL, Surface.PANEL, Surface.PANEL, 20.0, Surface.SEATS, 20.0, 0.6, 1.2, 1.2, STUDIO_SECONDS,
+                listOf(Speaker(0.29, 0.20, 1.2, 0, faceX = 0.45, faceY = 0.89), Speaker(0.71, 0.20, 1.2, 1, faceX = -0.45, faceY = 0.89)))
+            // Sinema salonu: kadife duvarlar, basamaklı koltuklar; hoparlörler perdenin arkasında.
+            CINEMA -> RoomSpec(17.0, 23.0, 7.5, Surface.SEATS, Surface.CURTAIN, Surface.CURTAIN, Surface.CURTAIN, Surface.CURTAIN, 60.0, Surface.SEATS, 60.0, 0.5, 3.0, 1.4, CINEMA_SECONDS,
+                listOf(Speaker(0.20, 0.04, 3.2, 0), Speaker(0.80, 0.04, 3.2, 1)), bass = 4.0)
+            // Kapalı spor salonu: cilalı parke, boyalı duvar, sac çatı; hoparlörler potaların üstünde.
+            GYM -> RoomSpec(19.0, 32.0, 8.0, Surface.WOOD, Surface.BOARD, Surface.ROUGH, Surface.ROUGH, Surface.ROUGH, 30.0, Surface.CURTAIN, 60.0, 0.25, 4.2, 1.7, GYM_SECONDS,
+                listOf(Speaker(0.25, 0.04, 4.2, 0), Speaker(0.75, 0.04, 4.2, 1)))
+            // Taş amfitiyatro, geceleyin boş: üstü gökyüzü, önde sahne binası, arkada yükselen taş basamaklar.
+            THEATRE -> RoomSpec(62.0, 52.0, 19.0, Surface.ROUGH, Surface.OPEN, Surface.ROUGH, Surface.ROUGH, Surface.ROUGH, 20.0, Surface.AUDIENCE, 0.0, 0.7, 1.7, 1.6, THEATRE_SECONDS,
+                listOf(Speaker(0.42, 0.06, 1.7, 0), Speaker(0.58, 0.06, 1.7, 1)))
             // Üstü açık, tribünleri dolu stat. Sahnenin iki yanında yüksek diziler; sahada onları bekleyen iki gecikme kulesi.
             STADIUM -> RoomSpec(110.0, 160.0, 34.0, Surface.CROWD, Surface.OPEN, Surface.ROUGH, Surface.ROUGH, Surface.ROUGH, 1_500.0, Surface.CROWD, 1_000.0, 0.45, 14.0, 1.7,
                 speakers = listOf(Speaker(0.38, 0.04, 14.0, 0), Speaker(0.62, 0.04, 14.0, 1), Speaker(0.30, 0.36, 9.0, 0, 0.35, wait = 0.162), Speaker(0.70, 0.36, 9.0, 1, 0.35, wait = 0.162)), bass = 5.0)

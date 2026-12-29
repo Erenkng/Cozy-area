@@ -145,8 +145,8 @@ internal class RoomSpec(
     /** Eşyanın, insanların ve kapı, pencere, dolap gibi hafif yapıların yuttuğu alan. Hafif yapılar pesi yutar. */
     fun objects(band: Int) = furniture[band]
 
-    /** Tek tek yansımaların yerini dağınık yankıya bıraktığı an, saniye (Polack: √V ms); küçük odada en az 40 ms. */
-    val mixing = (sqrt(volume) / 1_000 * 1.2).coerceIn(0.040, 0.60)
+    /** Tek tek yansımaların yerini dağınık yankıya bıraktığı an, saniye (Polack: √V ms); küçük odada en az 40 ms, arabada 22 ms. */
+    val mixing = (sqrt(volume) / 1_000 * 1.2).coerceIn(if (volume < 8) 0.022 else 0.040, 0.60)
 
     /** Tek tek yansımaların bittiği an: en arkadakine ses vardıktan [mixing] sonra. */
     val shown: Double by lazy { mixing + RoomSeat(this, 0.5, 1.0).first }
@@ -469,6 +469,8 @@ internal class RoomResponse(val spec: RoomSpec, private val rate: Int) {
                 gains[b] = keep / r * exp(-(airs[b] / 2 + spec.objects(b) / (8 * spec.volume)) * r) * Acoustics.beam(bands[b], front) *
                     times(sides[b], abs(nx - px) + abs(nx)) * times(this.front[b], abs(ny - py)) * times(back[b], abs(ny)) * times(floor[b], abs(nz - pz)) * times(ceiling[b], abs(nz))
             }
+            // Doğrudan sesin binde birinden az olan yansıma duyulmaz, hesaplanmaz.
+            if (gains.max() < FAINT) continue
             // Dinleyen öne bakar: y arttıkça geriye gidilir.
             val left = head.nearest(dx / r, -dy / r, dz / r)
             val right = head.nearest(-dx / r, -dy / r, dz / r)
@@ -631,6 +633,9 @@ internal class RoomResponse(val spec: RoomSpec, private val rate: Int) {
 
     companion object {
         const val BLOCK = 512
+
+        /** Bundan zayıf yansıma atlanır; bir metredeki ses 1. */
+        private const val FAINT = 4e-5
 
         /** Bantların birleşirken biraz önce başlaması için boşluk, örnek. */
         const val LEAD = 128

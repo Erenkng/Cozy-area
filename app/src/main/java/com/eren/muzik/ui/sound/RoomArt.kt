@@ -34,6 +34,10 @@ internal val RoomPlace.look: RoomLook
         RoomPlace.DOME -> RoomLook(R.string.room_dome, R.string.room_dome_note, Color(0xFF2B6E8F), Color(0xFF0E2A44), Color(0xFFFFDD9A))
         RoomPlace.TUNNEL -> RoomLook(R.string.room_tunnel, R.string.room_tunnel_note, Color(0xFF6B5A3A), Color(0xFF241D12), Color(0xFFFFB84D))
         RoomPlace.SUBWAY -> RoomLook(R.string.room_subway, R.string.room_subway_note, Color(0xFF5C6B73), Color(0xFF1E252A), Color(0xFFFFD23F))
+        RoomPlace.STUDIO -> RoomLook(R.string.room_studio, R.string.room_studio_note, Color(0xFF6A4A35), Color(0xFF24170F), Color(0xFFE8B98A))
+        RoomPlace.CINEMA -> RoomLook(R.string.room_cinema, R.string.room_cinema_note, Color(0xFF4A1420), Color(0xFF16060A), Color(0xFFD8404F))
+        RoomPlace.GYM -> RoomLook(R.string.room_gym, R.string.room_gym_note, Color(0xFFD08A45), Color(0xFF7A4418), Color(0xFFFFF1DC))
+        RoomPlace.THEATRE -> RoomLook(R.string.room_theatre, R.string.room_theatre_note, Color(0xFF3B4C7A), Color(0xFF141B33), Color(0xFFE9D6B0))
         RoomPlace.POOL -> RoomLook(R.string.room_pool, R.string.room_pool_note, Color(0xFFB9D6DD), Color(0xFF4E7F92), Color(0xFFF4FBFD))
         RoomPlace.STADIUM -> RoomLook(R.string.room_stadium, R.string.room_stadium_note, Color(0xFF2F8F4E), Color(0xFF11331F), Color(0xFFE9FFE9))
     }
@@ -129,6 +133,49 @@ internal fun DrawScope.roomPlan(place: RoomPlace, area: Rect) {
             for (x in listOf(0.195f, 0.785f)) block(x, 0.02f, 0.02f, 0.96f, 0f, item)
             for (i in 0..3) for (x in listOf(0.31f, 0.63f)) block(x, 0.2f + i * 0.2f, 0.06f, 0.035f, 1.5f, Color(0xFFD5DEE3))
             for (i in 0..1) block(0.445f, 0.34f + i * 0.34f, 0.11f, 0.05f, 1.5f, Color(0xFF8A5A33))
+        }
+        RoomPlace.STUDIO -> {
+            // Yan duvarlarda paneller, önde mikser, arkada kanepe.
+            for (x in listOf(0.015f, 0.925f)) for (i in 0..6) block(x, 0.12f + i * 0.115f, 0.06f, 0.085f, 1.5f, if (i % 2 == 0) item.copy(alpha = 0.75f) else Color(0xFF8C5A3A))
+            for (i in 0..5) block(0.11f + i * 0.133f, 0.965f - 0.03f, 0.115f, 0.035f, 1f, if (i % 2 == 0) Color(0xFF8C5A3A) else item.copy(alpha = 0.6f))
+            block(0.24f, 0.31f, 0.52f, 0.12f, 4f, Color(0xFF1B1B20))
+            for (i in 0..11) { drawLine(Color.White.copy(alpha = 0.3f), at(0.275f + i * 0.041f, 0.335f), at(0.275f + i * 0.041f, 0.405f), 0.8f * u); block(0.264f + i * 0.041f, 0.345f + ((i * 5) % 7) * 0.007f, 0.022f, 0.012f, 1f, if (i % 4 == 0) Color(0xFFFF6B5E) else Color(0xFF8BE8A4)) }
+            block(0.26f, 0.8f, 0.48f, 0.1f, 6f, Color(0xFF3C5A6B))
+            for (i in 0..2) block(0.285f + i * 0.147f, 0.79f, 0.135f, 0.07f, 4f, Color(0xFF5B8196))
+        }
+        RoomPlace.CINEMA -> {
+            block(0.1f, 0.012f, 0.8f, 0.03f, 1f, Color.White)
+            val beam = Path().apply { at(0.1f, 0.04f).let { moveTo(it.x, it.y) }; at(0.9f, 0.04f).let { lineTo(it.x, it.y) }; at(0.53f, 0.98f).let { lineTo(it.x, it.y) }; at(0.47f, 0.98f).let { lineTo(it.x, it.y) }; close() }
+            drawPath(beam, Brush.verticalGradient(listOf(Color(0xFFBFD9FF).copy(alpha = 0.34f), Color(0xFFBFD9FF).copy(alpha = 0.05f)), area.top, area.bottom))
+            for (row in 0..8) for (i in 0..11) if (i != 3 && i != 8) block(0.075f + i * 0.0715f, 0.24f + row * 0.08f, 0.058f, 0.05f, 2f, item.copy(alpha = 0.55f + 0.05f * (row % 3)))
+        }
+        RoomPlace.GYM -> {
+            for (i in 1..13) drawLine(Color(0xFF8A5020).copy(alpha = 0.35f), at(i / 14f, 0f), at(i / 14f, 1f), 0.6f * u)
+            val field = Stroke(1.3f * u)
+            drawRect(item, at(0.09f, 0.1f), Size(w * 0.82f, h * 0.8f), style = field)
+            drawLine(item, at(0.09f, 0.5f), at(0.91f, 0.5f), field.width)
+            drawCircle(item, 13 * u, at(0.5f, 0.5f), style = field)
+            for ((y, up) in listOf(0.1f to 1, 0.9f to -1)) {
+                val key = if (up == 1) at(0.36f, y) else at(0.36f, y - 0.2f)
+                drawRect(Color(0xFFC2432F).copy(alpha = 0.75f), key, Size(w * 0.28f, h * 0.2f))
+                drawRect(item, key, Size(w * 0.28f, h * 0.2f), style = field)
+                drawArc(item, if (up == 1) 0f else 180f, 180f, false, at(0.17f, y) - Offset(0f, w * 0.33f), Size(w * 0.66f, w * 0.66f), style = field)
+                drawCircle(Color(0xFFFF7A3D), 3 * u, at(0.5f, y + up * 0.035f), style = Stroke(1.4f * u))
+            }
+        }
+        RoomPlace.THEATRE -> clipRect(area.left, area.top, area.right, area.bottom) {
+            // Yarım çember basamaklar, ortada orkestra, üstte sahne binası ve yıldızlar.
+            val center = at(0.5f, 0.24f)
+            for (i in 9 downTo 1) {
+                val r = w * (0.13f + i * 0.055f)
+                drawArc(item.copy(alpha = 0.16f + 0.05f * (i % 2)), 0f, 180f, true, center - Offset(r, r * 1.12f), Size(2 * r, 2.24f * r))
+                drawArc(item.copy(alpha = 0.5f), 0f, 180f, false, center - Offset(r, r * 1.12f), Size(2 * r, 2.24f * r), style = Stroke(0.8f * u))
+            }
+            for (i in 0..6) { val turn = (15 + i * 25) * PI.toFloat() / 180; drawLine(item.copy(alpha = 0.55f), center + Offset(cos(turn) * w * 0.19f, sin(turn) * w * 0.21f), center + Offset(cos(turn) * w * 0.62f, sin(turn) * w * 0.7f), 1.3f * u) }
+            drawCircle(Color(0xFFC9B48A), w * 0.125f, center)
+            block(0.08f, 0.02f, 0.84f, 0.105f, 1f, Color(0xFFB79F74))
+            for (i in 0..10) block(0.11f + i * 0.0735f, 0.1f, 0.026f, 0.045f, 1f, Color(0xFFF3E7CB))
+            for (i in 0..13) drawCircle(Color.White.copy(alpha = 0.7f), (0.5f + (i % 3) * 0.3f) * u, at(((i * 37) % 97) / 97f, 0.8f + ((i * 23) % 19) / 100f))
         }
         RoomPlace.POOL -> {
             block(0.12f, 0.2f, 0.76f, 0.72f, 3f, Color(0xFF1E9CC4))
