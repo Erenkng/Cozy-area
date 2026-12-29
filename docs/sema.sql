@@ -196,6 +196,13 @@ CREATE TABLE followed_artists (            -- takip edilen sanatçılar; kitapl�
   followed_at INTEGER NOT NULL
 );
 
+CREATE TABLE song_stories (                -- şarkının ansiklopediden kısa hikâyesi
+  song_id INTEGER PRIMARY KEY NOT NULL REFERENCES songs(id) ON DELETE CASCADE,
+  text TEXT,                               -- maddenin ilk cümleleri; NULL: bakıldı, yoktu
+  url TEXT,
+  fetched_at INTEGER NOT NULL
+);
+
 CREATE TABLE song_shapes (                 -- şarkıların birbirine karışması için ölçülenler; süreler saniye
   song_id INTEGER PRIMARY KEY NOT NULL REFERENCES songs(id) ON DELETE CASCADE,
   start_s REAL NOT NULL,                   -- ilk duyulan ses; end_s'ten küçük değilse dosya ölçülemedi
@@ -212,5 +219,6 @@ CREATE TABLE song_shapes (                 -- şarkıların birbirine karışmas
   head_bar REAL,                           -- ölçü başının doğru olma ihtimali, 0-1
   tail_bar REAL,
   method INTEGER NOT NULL DEFAULT 0,       -- ölçen yöntem; eskisi yeniden ölçülür
-  sound TEXT                               -- sesin tınısı, virgülle ayrılmış sayılar; boş: çıkarılamadı, NULL: daha ölçülmedi
+  sound TEXT,                              -- sesin tınısı, virgülle ayrılmış sayılar; boş: çıkarılamadı, NULL: daha ölçülmedi
+  hook TEXT                                -- nakarat: "nakarat;baş;son;baştaki vuruş;sondaki vuruş"; boş: bulunamadı, NULL: daha aranmadı
 );

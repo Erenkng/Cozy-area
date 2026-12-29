@@ -47,24 +47,26 @@ internal object Blend {
         val swirl = if (plan.style == MixStyle.JET) Swirl() else null
         val sink = plan.style == MixStyle.SINK
         val soft = plan.style == MixStyle.SOFT
+        val mash = plan.style == MixStyle.MASH
         val out = DoubleArray(total * 2)
         for (n in 0 until total) {
             val u = beat(n)
             fun ramp(start: Double, end: Double) = smooth((u - start) / (end - start))
             // Bas, vuruşun önündeki çeyrekte el değiştirir; ölçü başındaki ilk davul artık gelenindir.
             val low = ramp(swap - 0.3, swap + 0.02) * PI / 2
-            val hitsIn = if (soft) ramp(swap * 0.25, swap * 0.9) else ramp(0.0, swap * 0.45)
+            val hitsIn = if (mash) ramp(swap - 1, swap + 0.02) else if (soft) ramp(swap * 0.25, swap * 0.9) else ramp(0.0, swap * 0.45)
             val hitsOut = ramp(swap - 0.25, swap + rest * 0.45)
-            val tuneIn = if (plan.clash) ramp(swap - 1, swap + 0.5) else ramp(swap * 0.35, swap + rest * 0.12)
-            val tuneOut = if (plan.clash) ramp(swap - 1.5, swap + 0.25) else ramp(swap * 0.85, swap + rest * 0.85)
+            val tuneIn = if (mash) ramp(0.0, minOf(8.0, swap * 0.4)) else if (plan.clash) ramp(swap - 1, swap + 0.5) else ramp(swap * 0.35, swap + rest * 0.12)
+            val tuneOut = if (mash) ramp(swap + rest * 0.35, plan.beats.toDouble()) else if (plan.clash) ramp(swap - 1.5, swap + 0.25) else ramp(swap * 0.85, swap + rest * 0.85)
             val gHitsA = cos(hitsOut * PI / 2)
             val gHitsB = sin(hitsIn * PI / 2)
-            val gTuneA = cos(tuneOut * PI / 2)
-            val gTuneB = sin(tuneIn * PI / 2)
+            // Bir arada çalarken sahnedeki öne çıkar, öteki bir adım geride durur.
+            val gTuneA = cos(tuneOut * PI / 2) * if (mash) 1 - 0.30 * ramp(4.0, swap * 0.6) - 0.15 * ramp(swap - 1, swap + 1) else 1.0
+            val gTuneB = sin(tuneIn * PI / 2) * if (mash) 0.88 + 0.12 * ramp(swap - 2, swap) else 1.0
             // Gelen önce tizinden duyulur, bası alana dek aşağı doğru açılır; giden bası verince altından boşalır.
-            val opened = ramp(swap * 0.5, swap)
+            val opened = if (mash) ramp(swap - 1, swap) else ramp(swap * 0.5, swap)
             if (n % 32 == 0) {
-                open.tune(1_500 * 0.12.pow(ramp(0.0, swap)))
+                open.tune(if (mash) 220.0 else 1_500 * 0.12.pow(ramp(0.0, swap)))
                 thin.tune(if (sink) 16_000 * 0.025.pow(ramp(swap * 0.9, swap + rest * 0.7)) else 40 * 22.0.pow(ramp(swap, swap + rest * 0.9)))
             }
             val away = ramp(swap - 0.5, swap + 0.5)

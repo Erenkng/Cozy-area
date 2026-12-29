@@ -112,4 +112,16 @@ class DjSetTest {
         assertEquals(false, DjTopics.turkish(theirs))
         assertNull(DjTopics.turkish("la la la"))
     }
+
+    @Test
+    fun `ortak dj ikisinin sevdigini one alir`() {
+        fun share(guest: Map<String, Int>) = (1..30).sumOf { seed ->
+            DjBrain(songs, emptyList(), 0, ZoneOffset.UTC, 3, Random(seed), feels = feels, guest = guest).leg(List(4) { DjStop() }, emptySet(), null)!!.count { it % 40 in 5L..8L }
+        } / 120.0
+        val alone = share(emptyMap())
+        val both = share(mapOf("s5" to 100, "S6" to 90, "S7" to 80, "S8" to 70))
+        assertTrue("$alone, $both", both > alone + 0.15 && both < 0.9)
+        val why = DjBrain(songs, emptyList(), 0, ZoneOffset.UTC, 3, Random(1), guest = mapOf("S5" to 100)).why(5, null, null, null)
+        assertEquals(DjWhy.Kind.GUEST, why.first().kind)
+    }
 }

@@ -662,3 +662,16 @@ Telefonda bak:
 2. "Bu gece yavaş şarkı yok" yaz: altta kural görünmeli, dokununca kalkmalı.
 3. Koşu setinde "Adımımdan ölç"ü aç, biraz koş: adım hızı yazmalı.
 4. İki üç şarkı dinleyip Seti sakla: Kitaplık'ta liste olmalı ve karışarak çalmalı.
+
+## 0.57.0: nakarat, ses, hikâye, ortak DJ (29.12.2026)
+
+- **Geçti (birim test):** nakaratın uydurma şarkılarda bulunması, bölümün şarkı içinde kalması ve saklanıp okunması, bir arada çalmanın yalnız uyan şarkılarda seçilmesi ve iki ezginin de duyulması, on dakikalık nakarat setinin süresi, hikâyede yanlış maddenin elenmesi ve cümlenin bölünmemesi, zevkin yalnız konuk isteyince gitmesi ve geri alınması, iki telefonun konuşması.
+- **Geçti (gerçek oynatıcı servisi, bilgisayarda):** ilk şarkı nakaratına sarıldı, bölüm sonunda karışıp ikincinin nakaratından sürdü; oda açıkken atlayarak geçti; dışarı sarınca karışılmadı.
+- **Denenemedi:** gerçek şarkılarda nakaratın doğru yer olup olmadığı ve bir arada çalmanın kulağa nasıl geldiği; telefonda internetsiz Türkçe tanımanın bulunup bulunmadığı; Vikipedi'den canlı yanıt (buradaki bağlantı sınıra takıldı); iki gerçek telefonla ortak DJ.
+
+Telefonda bak:
+
+1. DJ, Set kur, Nakaratlar, 5 dakika: şarkılar bilinen yerlerinden girmeli.
+2. "Ne çalsın?" kutusunda mikrofona bas, "sakin bir şeyler çal" de.
+3. Bilinen bir şarkı DJ'de çalarken altında hikâyesi çıkmalı; dokununca Vikipedi açılmalı.
+4. Birlikte dinlerken konuğun ayarlarında "DJ beni de bilsin".

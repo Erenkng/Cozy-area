@@ -112,6 +112,10 @@ abstract class SongDao {
     @Query("SELECT s.id, s.media_uri FROM songs s JOIN song_shapes sh ON sh.song_id = s.id WHERE $LOCAL AND s.missing = 0 AND sh.sound IS NULL ORDER BY s.play_count DESC, s.id LIMIT :most")
     abstract suspend fun withoutSound(most: Int): List<CoverTarget>
 
+    /** Bunlardan nakaratı daha aranmamış olanlar. */
+    @Query("SELECT s.id, s.media_uri FROM songs s LEFT JOIN song_shapes sh ON sh.song_id = s.id WHERE s.id IN (:ids) AND s.missing = 0 AND sh.hook IS NULL")
+    abstract suspend fun withoutHook(ids: List<Long>): List<CoverTarget>
+
     @Query("SELECT song_id AS songId, sound FROM song_shapes WHERE sound IS NOT NULL AND sound != ''")
     abstract suspend fun sounds(): List<SongSounds>
 

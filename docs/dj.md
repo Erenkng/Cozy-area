@@ -36,8 +36,8 @@ Kurallar: her şey telefonda hesaplanır, dinleme geçmişi dışarı çıkmaz, 
 
 ## 0.57.0: çalma ve konuşma
 
-- [ ] Nakarat seti
-- [ ] İki şarkı bir arada
-- [ ] Sesle iste
-- [ ] Şarkının hikâyesi
-- [ ] Ortak DJ
+- [x] Nakarat seti (`HookFinder`, `DjSet.Kind.HOOKS`)
+- [x] İki şarkı bir arada (`Scout.mash`, `MixStyle.MASH`)
+- [x] Sesle iste (`DjEars`)
+- [x] Şarkının hikâyesi (`SongStories`)
+- [x] Ortak DJ (`ShareMessage.Taste`, `Dj.welcome`)

@@ -30,10 +30,15 @@ object DjSignal {
 
     /** Sözlerini açtı. */
     const val LYRICS = 16
+
+    /** Yalnız nakaratı çalınıyordu. */
+    const val HOOK = 32
 }
 
 /** Bir dinlemeden anlaşılan, -1 (istemedi) ile 1 (bayıldı) arası; bir şey anlaşılmıyorsa null. */
 fun DjPlay.value(durationMs: Long): Double? {
+    // Nakarat setinde şarkının kendisi dinlenmiş sayılmaz; yalnız hemen geçilen bir şey söyler.
+    if (signals and DjSignal.HOOK != 0) return if (signals and DjSignal.NEXT != 0 && listenedMs < 20_000) -0.5 else 0.2
     val part = if (completed) 1.0 else if (durationMs > 0) (listenedMs.toDouble() / durationMs).coerceIn(0.0, 1.0) else 0.5
     val known = signals and DjSignal.KNOWN != 0
     val left = signals and DjSignal.NEXT != 0

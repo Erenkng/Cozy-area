@@ -59,7 +59,8 @@ internal object Scout {
     private const val WANDER = 0.024
 
     /** Yeri seçer, davulları ses üstünde oturtur. */
-    fun plan(a: Heard, b: Heard, soundA: Pcm, soundB: Pcm, turn: Int): MixPlan? {
+    fun plan(a: Heard, b: Heard, soundA: Pcm, soundB: Pcm, turn: Int, mash: Boolean = false): MixPlan? {
+        if (mash) mash(a, b)?.let { plan -> if (Align.drift(plan, soundA, soundB) <= WANDER) return Align.of(plan, soundA, soundB) }
         val plan = plan(a, b, turn, together = true) ?: return null
         if (plan.beats > 0 && Align.drift(plan, soundA, soundB) > WANDER) return plan(a, b, turn, together = false)
         return Align.of(plan, soundA, soundB)
@@ -154,6 +155,56 @@ internal object Scout {
         return best
     }
 
+    /**
+     * İki şarkı uzun süre bir arada. Yalnız gerçekten uyuyorlarsa: vuruşlar ve ölçü başları kesin, hızlar çok yakın, tonlar
+     * komşu ve biri söylerken öteki susuyor. Böyle bir yer yoksa null; zorlanan karışım iki şarkıyı da bozar.
+     */
+    internal fun mash(a: Heard, b: Heard): MixPlan? {
+        val tail = a.shape.tail?.takeIf { it.trust >= TRUST && it.bar >= BAR } ?: return null
+        val head = b.shape.head?.takeIf { it.trust >= TRUST && it.bar >= BAR } ?: return null
+        val period = listOf(head.period, head.period * 2, head.period / 2).minBy { abs(it / tail.period - 1) }
+        if (abs(period / tail.period - 1) > MASH_STRETCH || a.shape.key == null || b.shape.key == null || !MixPlan.fits(a.shape.key, b.shape.key)) return null
+        val turnsA = a.turns(tail)
+        val turnsB = b.turns(head.copy(period = period))
+        val barA = 4 * tail.period
+        val barB = 4 * period
+        var best: Pair<MixPlan, Double>? = null
+        for ((count, swap) in listOf(48 to 32, 32 to 20)) {
+            if (count * (tail.period + period) / 2 > MASH_LONGEST) continue
+            var from = tail.first + ceil((maxOf(a.from + 0.2, a.shape.start + 20) - tail.first) / barA) * barA
+            while (from + count * tail.period <= minOf(a.shape.end, a.to) + 0.05) {
+                val bars = count / 4
+                val singsA = DoubleArray(bars) { a.voice(from + it * barA, from + (it + 1) * barA) }
+                val middle = from + swap * tail.period
+                val weak = (0 until bars).maxOf { a.loud - 9 - a.level(from + it * barA, from + (it + 1) * barA) }.coerceIn(0.0, 20.0)
+                var cue = head.first + ceil((maxOf(b.from, b.shape.start - 0.05, 0.0) - head.first) / barB) * barB
+                while (cue + count * period <= minOf(b.to - 1, b.shape.end - 20, b.shape.bodyStart + DEEPEST)) {
+                    var both = 0.0
+                    var one = 0.0
+                    for (i in 0 until bars) {
+                        val x = singsA[i]
+                        val y = b.voice(cue + i * barB, cue + (i + 1) * barB)
+                        both += minOf(x, y) / bars
+                        one += abs(x - y) / bars
+                    }
+                    if (both <= MASH_BOTH && one >= MASH_ONE) {
+                        val swapB = cue + swap * period
+                        val cost = 3 * both - 0.8 * one + 0.05 * weak - 0.17 * (turnsA(middle) + turnsB(swapB)) + lost(a, middle, b, cue) + 0.05 * (b.loud - 9 - b.level(swapB, swapB + 8)).coerceAtLeast(0.0) + (if (count == 48) 0.0 else 0.1)
+                        if (best == null || cost < best.second) best = MixPlan(from, cue, count, tail.period, period, style = MixStyle.MASH, swap = swap.toDouble()) to cost
+                    }
+                    cue += barB
+                }
+                from += barA
+            }
+        }
+        return best?.takeIf { it.second < MASH_WORTH }?.first
+    }
+
+    private const val MASH_STRETCH = 0.05
+    private const val MASH_LONGEST = 27.0
+    private const val MASH_BOTH = 0.20
+    private const val MASH_ONE = 0.35
+    private const val MASH_WORTH = 0.45
     private const val PARTS = 8
 
     /** Hızları uymuyor ya da üst üste binince karışacaklar: gidenin ölçü başında kesilir, gelen dolu yerinden girer. */

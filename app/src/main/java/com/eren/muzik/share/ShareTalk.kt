@@ -86,6 +86,13 @@ sealed interface ShareMessage {
     /** Konuk çalma düğmelerini kullanabilir mi? */
     data class Rules(val keys: Boolean) : ShareMessage
 
+    /** Konuk kendi isteğiyle zevkini verir: en sevdiği sanatçılar, 1-100. Dinleme geçmişi gitmez. [on] false: geri aldı. */
+    data class Taste(val artists: Map<String, Int>, val on: Boolean = true) : ShareMessage {
+        companion object {
+            const val MOST = 60
+        }
+    }
+
     /** Daha yeni bir sürümün dediği; anlaşılmaz ama konuşmayı bozmaz. */
     data object Unknown : ShareMessage
 
@@ -194,8 +201,8 @@ class ShareTalk(input: InputStream, output: OutputStream, private val secret: St
         const val MOST_COVER = 4_000_000
         const val CHUNK = 128 * 1024
 
-        /** 2: birlikte dinleme. 3: ortak sıra, tepkiler, düğme izni. */
-        const val VERSION = 3
+        /** 2: birlikte dinleme. 3: ortak sıra, tepkiler, düğme izni. 4: ortak DJ. */
+        const val VERSION = 4
         const val REACTIONS = 6
         private const val MOST_SONGS = 5_000
         private const val MOST_SIZE = 2_000_000_000L
@@ -231,6 +238,7 @@ class ShareTalk(input: InputStream, output: OutputStream, private val secret: St
             is ShareMessage.Added -> """{"t":"added","title":${Json.quote(message.title)},"ok":${if (message.found) 1 else 0}}"""
             is ShareMessage.React -> """{"t":"react","k":${message.kind}}"""
             is ShareMessage.Rules -> """{"t":"rules","keys":${if (message.keys) 1 else 0}}"""
+            is ShareMessage.Taste -> message.artists.entries.joinToString(",", """{"t":"taste","on":${if (message.on) 1 else 0},"artists":[""", "]}") { (name, love) -> """{"name":${Json.quote(name)},"love":$love}""" }
             ShareMessage.Unknown -> """{"t":"?"}"""
             is ShareMessage.Tuned -> """{"t":"tuned","on":${if (message.on) 1 else 0}}"""
         }
@@ -277,6 +285,7 @@ class ShareTalk(input: InputStream, output: OutputStream, private val secret: St
             "added" -> ShareMessage.Added(json.text("title")?.clean() ?: bad(), json.int("ok") == 1)
             "react" -> ShareMessage.React(json.int("k")?.takeIf { it in 0 until REACTIONS } ?: bad())
             "rules" -> ShareMessage.Rules(json.int("keys") == 1)
+            "taste" -> ShareMessage.Taste(json.objects("artists").take(ShareMessage.Taste.MOST).associate { (it.text("name")?.clean() ?: bad()) to (it.int("love")?.coerceIn(1, 100) ?: bad()) }, json.int("on") == 1)
             null -> bad()
             else -> ShareMessage.Unknown
         }

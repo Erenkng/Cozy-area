@@ -121,6 +121,15 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.eren.muzik.MuzikApp
 import com.eren.muzik.R
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.channelFlow
+import com.eren.muzik.story.SongStory
+import com.eren.muzik.dj.Hearing
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.DisposableEffect
+import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
+import androidx.activity.compose.rememberLauncherForActivityResult
+import android.Manifest
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.runtime.produceState
 import androidx.compose.foundation.Canvas
@@ -182,6 +191,36 @@ class DjViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun start() = run { dj.start() }
+    /** Çalan şarkının hikâyesi; bilinmiyorsa bakılır, bulununca belirir. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val story: StateFlow<SongStory?> = combine(now.map { it.song }.distinctUntilChanged { a, b -> a?.id == b?.id }, container.settings.story) { song, on -> song.takeIf { on } }
+        .flatMapLatest { song ->
+            if (song == null) flowOf(null) else channelFlow<SongStory?> {
+                launch { container.songStories.look(song.id, song.title, song.artist) }
+                container.songStories.story(song.id).collect { send(it) }
+            }
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    val stories: StateFlow<Boolean> = container.settings.story.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+    fun setStories(on: Boolean) { viewModelScope.launch { container.settings.setStory(on) } }
+
+    val hearing: StateFlow<Hearing> = container.djEars.state
+    val mayHear get() = container.djEars.allowed
+
+    /** Dinlerken müzik susar; duyulan istek yazılmış gibi işlenir. */
+    fun listen(onHeard: (String) -> Unit) {
+        val playing = container.playing.value
+        if (playing) container.playerConnection.togglePlay()
+        container.djEars.listen { said -> onHeard(said) }
+        viewModelScope.launch {
+            container.djEars.state.first { it is Hearing.Idle || it is Hearing.Failed }
+            if (playing && !container.playing.value) container.playerConnection.togglePlay()
+        }
+    }
+
+    fun stopListening() = container.djEars.stop()
+    override fun onCleared() = container.djEars.stop()
+    val mash: StateFlow<Boolean> = container.settings.mash.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+    fun setMash(on: Boolean) { viewModelScope.launch { container.settings.setMash(on) } }
     fun build(set: DjSet) = run { dj.build(set) }
     fun rule(order: DjOrder) = run { dj.rule(order) }
 
@@ -298,6 +337,8 @@ fun DjScreen(onBack: () -> Unit, viewModel: DjViewModel = viewModel()) {
             }
             val why by viewModel.why.collectAsStateWithLifecycle()
             if (active) WhyLine(why, Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+            val story by viewModel.story.collectAsStateWithLifecycle()
+            if (active) StoryLine(story, Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
             if (active) SetProgress(viewModel, state, now.song?.durationMs ?: 0, Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
             // Masada denetimler alt yarıdadır ([DjDeck]).
             if (shape != TabletShape.TABLETOP) DjControls(viewModel, Modifier.padding(16.dp, 6.dp, 16.dp, 16.dp))
@@ -348,7 +389,7 @@ private fun DjControls(viewModel: DjViewModel, modifier: Modifier) = Column(modi
     }
     if (building) SongSheet({ building = false }) { DjSetSheet(viewModel) { haptics.confirm(); building = false; viewModel.build(it) } }
     if (asking) SongSheet({ asking = false }) {
-        Column(Modifier.navigationBarsPadding().padding(16.dp, 0.dp, 16.dp, 20.dp)) { Wish(!state.working) { haptics.click(); asking = false; viewModel.ask(it) } }
+        Column(Modifier.navigationBarsPadding().padding(16.dp, 0.dp, 16.dp, 20.dp)) { Wish(viewModel, !state.working) { haptics.click(); asking = false; viewModel.ask(it) } }
     }
 }
 
@@ -361,7 +402,7 @@ private fun SetProgress(viewModel: DjViewModel, state: DjState, durationMs: Long
     if (set == null && rules.isEmpty()) return
     Column(modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Color.Black.copy(alpha = 0.22f)).padding(18.dp, 13.dp), Arrangement.spacedBy(10.dp)) {
         if (set != null) {
-            val here by produceState(0L, state.setHeard, durationMs) { while (true) { value = state.setHeard + viewModel.position().coerceIn(0, durationMs.coerceAtLeast(0)); delay(1_000) } }
+            val here by produceState(0L, state.setHeard, durationMs) { while (true) { value = state.setHeard + if (set.kind == DjSet.Kind.HOOKS) 0 else viewModel.position().coerceIn(0, durationMs.coerceAtLeast(0)); delay(1_000) } }
             val pace by viewModel.pace.collectAsStateWithLifecycle()
             val left = state.setLength - here
             val text = when {
@@ -551,6 +592,10 @@ private fun DjSettings(viewModel: DjViewModel) = Column(Modifier.navigationBarsP
     val voice by viewModel.voice.collectAsStateWithLifecycle()
     val canTalk by viewModel.canTalk.collectAsStateWithLifecycle()
     Column(Modifier.clip(RoundedCornerShape(24.dp))) { SwitchItem(stringResource(R.string.dj_voice), stringResource(R.string.dj_voice_note), voice, viewModel::setVoice) }
+    val mash by viewModel.mash.collectAsStateWithLifecycle()
+    Column(Modifier.clip(RoundedCornerShape(24.dp))) { SwitchItem(stringResource(R.string.dj_mash), stringResource(R.string.dj_mash_note), mash, viewModel::setMash) }
+    val stories by viewModel.stories.collectAsStateWithLifecycle()
+    Column(Modifier.clip(RoundedCornerShape(24.dp))) { SwitchItem(stringResource(R.string.dj_story_title), stringResource(R.string.dj_story_note), stories, viewModel::setStories) }
     val pack by viewModel.pack.collectAsStateWithLifecycle()
     if (voice) Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Color.White.copy(alpha = 0.06f)).padding(18.dp), Arrangement.spacedBy(14.dp)) {
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
@@ -602,7 +647,7 @@ private val DjTaste.label: Int
     }
 
 @Composable
-private fun Wish(enabled: Boolean, onAsk: (String) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+private fun Wish(viewModel: DjViewModel, enabled: Boolean, onAsk: (String) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
     var text by rememberSaveable { mutableStateOf("") }
     val focus = LocalFocusManager.current
     fun send(wish: String) {
@@ -614,8 +659,16 @@ private fun Wish(enabled: Boolean, onAsk: (String) -> Unit) = Column(verticalArr
     OutlinedTextField(
         text, { text = it.take(80) }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.dj_ask)) }, placeholder = { Text(stringResource(R.string.dj_ask_hint)) }, singleLine = true,
         shape = RoundedCornerShape(24.dp), keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send), keyboardActions = KeyboardActions { send(text) },
-        trailingIcon = if (text.isBlank()) null else ({ TextButton({ send(text) }, Modifier.padding(end = 6.dp)) { Text(stringResource(R.string.dj_ask_send)) } }),
+        trailingIcon = if (text.isBlank()) ({ Mic(viewModel, enabled, ::send) }) else ({ TextButton({ send(text) }, Modifier.padding(end = 6.dp)) { Text(stringResource(R.string.dj_ask_send)) } }),
     )
+    val hearing by viewModel.hearing.collectAsStateWithLifecycle()
+    val said = when (val now = hearing) {
+        Hearing.Idle -> null
+        is Hearing.Listening -> now.text.ifEmpty { stringResource(R.string.dj_listening) }
+        is Hearing.Fetching -> now.percent?.let { stringResource(R.string.dj_hearing_fetch_percent, it) } ?: stringResource(R.string.dj_hearing_fetch)
+        is Hearing.Failed -> stringResource(if (now.why == Hearing.Why.MISSING) R.string.dj_hearing_missing else R.string.dj_hearing_silence)
+    }
+    if (said != null) Text(said, Modifier.padding(horizontal = 18.dp).semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodyLarge)
     Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
         listOf(R.string.dj_wish_new, R.string.dj_wish_old, R.string.dj_wish_liked, R.string.dj_wish_90).forEach { wish ->
             val said = stringResource(wish)
@@ -624,6 +677,25 @@ private fun Wish(enabled: Boolean, onAsk: (String) -> Unit) = Column(verticalArr
             }
         }
     }
+}
+
+/** Mikrofon: basınca dinler, yeniden basınca vazgeçer. İzin ilk basışta istenir. */
+@Composable
+private fun Mic(viewModel: DjViewModel, enabled: Boolean, onHeard: (String) -> Unit) {
+    val haptics = rememberHaptics()
+    val heard by rememberUpdatedState(onHeard)
+    val hearing by viewModel.hearing.collectAsStateWithLifecycle()
+    val busy = hearing is Hearing.Listening || hearing is Hearing.Fetching
+    val ask = rememberLauncherForActivityResult(RequestPermission()) { if (it) viewModel.listen { said -> heard(said) } }
+    DisposableEffect(Unit) { onDispose { viewModel.stopListening() } }
+    IconAction(
+        if (busy) R.drawable.ic_close else R.drawable.ic_mic, stringResource(if (busy) R.string.dj_mic_stop else R.string.dj_mic),
+        {
+            haptics.click()
+            if (busy) viewModel.stopListening() else if (!enabled) Unit else if (viewModel.mayHear) viewModel.listen { said -> heard(said) } else ask.launch(Manifest.permission.RECORD_AUDIO)
+        },
+        tint = Color.White,
+    )
 }
 
 @Composable

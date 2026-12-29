@@ -191,7 +191,7 @@ class ShareMeetingTest {
     @Test
     fun `iletiler aynen okunur, bozugu gecmez`() {
         val offer = ShareMessage.Offer(ShareOffer(listOf(ShareList("A \"b\"", listOf(0, 1))), listOf(ShareSong("Bir", null, "Albüm", 5, 9, "flac"), ShareSong("İki", "X", null, 5, 0, "", "deezer/1"))))
-        for (message in listOf(offer, ShareMessage.Want, ShareMessage.Need(listOf(1, 2)), ShareMessage.File(1, 5_000_000_00, 3), ShareMessage.Got(1, 2, 3), ShareMessage.React(5), ShareMessage.Rules(false), ShareMessage.Added("Ad", true), ShareMessage.Add(ShareSong("İki", "X", null, 5, 0, "", "deezer/1")))) {
+        for (message in listOf(offer, ShareMessage.Want, ShareMessage.Need(listOf(1, 2)), ShareMessage.File(1, 5_000_000_00, 3), ShareMessage.Got(1, 2, 3), ShareMessage.React(5), ShareMessage.Taste(mapOf("Mor ve \"Ötesi\"" to 100, "X" to 3)), ShareMessage.Taste(emptyMap(), false), ShareMessage.Rules(false), ShareMessage.Added("Ad", true), ShareMessage.Add(ShareSong("İki", "X", null, 5, 0, "", "deezer/1")))) {
             assertEquals(message, ShareTalk.decode(com.eren.muzik.net.Json.parse(ShareTalk.encode(message))))
         }
         val line = ShareTalk.decode(com.eren.muzik.net.Json.parse(ShareTalk.encode(ShareMessage.Line(listOf(NextSong("Bir", null, 5, true, byteArrayOf(1, 2)), NextSong("İki", "X", 6, false)))))) as ShareMessage.Line

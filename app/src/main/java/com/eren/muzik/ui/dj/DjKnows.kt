@@ -40,6 +40,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.eren.muzik.R
+import com.eren.muzik.story.SongStory
+import androidx.compose.ui.platform.LocalUriHandler
 import com.eren.muzik.dj.DjHabit
 import com.eren.muzik.dj.DjPortrait
 import com.eren.muzik.dj.DjWhy
@@ -61,6 +63,7 @@ internal val DjWhy.said: String
         DjWhy.Kind.ARTIST -> stringResource(R.string.dj_why_artist, name.orEmpty())
         DjWhy.Kind.UNHEARD -> stringResource(R.string.dj_why_unheard)
         DjWhy.Kind.FOUND -> stringResource(R.string.dj_why_found, name.orEmpty())
+        DjWhy.Kind.GUEST -> stringResource(R.string.dj_why_guest, name.orEmpty())
         DjWhy.Kind.ASKED -> stringResource(R.string.dj_why_asked)
     }
 
@@ -83,6 +86,24 @@ internal fun WhyLine(reasons: List<DjWhy>?, modifier: Modifier = Modifier) {
         }
         AnimatedVisibility(open && reasons.size > 1) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { reasons.drop(1).forEach { Text(it.said, color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.bodyMedium) } }
+        }
+    }
+}
+
+/** Şarkının ansiklopediden hikâyesi; dokununca madde açılır. */
+@Composable
+internal fun StoryLine(story: SongStory?, modifier: Modifier = Modifier) {
+    val links = LocalUriHandler.current
+    AnimatedVisibility(story != null, modifier) {
+        val last = remember { arrayOf(story) }
+        if (story != null) last[0] = story
+        val shown = last[0] ?: return@AnimatedVisibility
+        Column(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Color.Black.copy(alpha = 0.22f)).clickable(onClickLabel = stringResource(R.string.wikipedia), role = Role.Button) { links.openUri(shown.url) }.padding(18.dp, 13.dp), Arrangement.spacedBy(4.dp),
+        ) {
+            Text(stringResource(R.string.dj_story_title), color = Color.White.copy(alpha = 0.72f), style = MaterialTheme.typography.labelMedium)
+            Text(shown.text, color = Color.White, style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.dj_story_source), color = Color.White.copy(alpha = 0.72f), style = MaterialTheme.typography.labelMedium)
         }
     }
 }

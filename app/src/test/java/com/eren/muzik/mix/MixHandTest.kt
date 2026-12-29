@@ -46,7 +46,8 @@ class MixHandTest {
             val plan = MixHand.plan(choice, a, b)!!
             assertTrue("$choice $plan $a", plan.from >= a.bodyEnd - Scout.TAIL - 1e-6 && plan.from > 0 && plan.cue >= -1e-6)
             assertTrue("$choice $plan $b", plan.join <= b.bodyStart + Scout.HEAD)
-            assertTrue(plan.length in 2.0..32.0)
+            // En uzunu: dakikada 62 vuruşta 32 vuruş, gelen yüzde on iki yavaş.
+            assertTrue("$choice $plan", plan.length in 2.0..32.9)
         }
         assertNull(MixHand.plan(MixChoice(null, 0, 150.0, 5.0), shape(120.0), shape(120.0)))
     }

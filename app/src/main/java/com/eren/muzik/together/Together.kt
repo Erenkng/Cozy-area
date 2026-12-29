@@ -58,6 +58,12 @@ interface TogetherDeck {
 
     /** Konuğun istediği şarkıyı bulup sıraya ekler; bulunan şarkının kimliği, yoksa null. */
     suspend fun add(song: ShareSong): Long? = null
+
+    /** Konuğun zevki; boş: verilmedi, geri alındı ya da birlikte dinleme bitti. */
+    fun taste(artists: Map<String, Int>) = Unit
+
+    /** Bu telefonun sahibinin en sevdiği sanatçılar; ancak istenince gönderilir. */
+    suspend fun mine(): Map<String, Int> = emptyMap()
 }
 
 class SpeakerTrack(val number: Int, val uri: String, val song: ShareSong, val cover: ByteArray?)
@@ -129,6 +135,10 @@ data class TogetherState(
     val next: List<NextSong> = emptyList(),
     /** Konuk çalma düğmelerini kullanabilir. */
     val guestKeys: Boolean = true,
+    /** Karşıdaki ortak DJ'i biliyor. */
+    val blends: Boolean = false,
+    /** Konuk zevkini verdi: DJ ikisine göre çalar. */
+    val tasted: Boolean = false,
 ) {
     val mayPress get() = leads || guestKeys
 }
@@ -168,7 +178,7 @@ class Together(
         this.talk = talk
         _state.value = TogetherState(leads, peer)
         val life = CoroutineScope(scope.coroutineContext + SupervisorJob(scope.coroutineContext.job)).also { life = it }
-        life.launch { version.collect { v -> _state.update { it?.copy(rich = (v ?: 1) >= RICH) } } }
+        life.launch { version.collect { v -> _state.update { it?.copy(rich = (v ?: 1) >= RICH, blends = (v ?: 1) >= BLENDS) } } }
         if (leads) lead(life) else follow(life)
         if (friends != null) life.launch {
             val mine = friends.card()
@@ -180,6 +190,7 @@ class Together(
     private var card = CompletableDeferred<ShareMessage.Card>()
 
     override fun close() {
+        if (_state.value?.tasted == true && _state.value?.leads == true) deck.taste(emptyMap())
         life?.cancel()
         life = null
         talk = null
@@ -213,6 +224,13 @@ class Together(
     /** Konukta: önderin sırasına şarkı ekletir. */
     fun ask(song: ShareSong) {
         if (_state.value?.let { !it.leads && it.rich } == true) tell(ShareMessage.Add(song))
+    }
+
+    /** Konukta: DJ iki kişiye göre çalsın ya da artık çalmasın. Yalnız kullanıcı isteyince. */
+    fun shareTaste(on: Boolean) {
+        if (_state.value?.let { !it.leads && it.blends } != true) return
+        _state.update { it?.copy(tasted = on) }
+        life?.launch { turn.withLock { say(ShareMessage.Taste(if (on) deck.mine() else emptyMap(), on)) } }
     }
 
     private val turn = Mutex()
@@ -326,6 +344,10 @@ class Together(
             is ShareMessage.Fetch -> wanted.trySend(message.number)
             is ShareMessage.Press -> if (_state.value?.guestKeys == true) deck.press(message.key)
             is ShareMessage.Add -> asked.trySend(message.song)
+            is ShareMessage.Taste -> {
+                deck.taste(if (message.on) message.artists else emptyMap())
+                _state.update { it?.copy(tasted = message.on && message.artists.isNotEmpty()) }
+            }
             is ShareMessage.Tuned -> _state.update { it?.copy(sync = if (message.on) Sync.TOGETHER else Sync.TUNING) }
             else -> Unit
         }
@@ -547,6 +569,7 @@ class Together(
         const val SOON_MS = 1_500L
         const val KEPT = 3
         const val RICH = 3
+        const val BLENDS = 4
         const val MOST_ASKED = 10
         const val MOST_DELAY_MS = 500
         const val SPARE_BYTES = 80_000_000L

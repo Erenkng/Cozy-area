@@ -467,6 +467,17 @@ private fun Settings(now: TogetherState, name: String, viewModel: ShareViewModel
             }
             Switch(now.guestKeys, null)
         }
+        if (!now.leads && now.blends) Row(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Color.White.copy(alpha = 0.09f)).toggleable(now.tasted, role = Role.Switch) { haptics.click(); viewModel.together.shareTaste(it) }.padding(18.dp, 14.dp),
+            Arrangement.spacedBy(14.dp), Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.together_dj), style = MaterialTheme.typography.bodyLarge)
+                Text(stringResource(R.string.together_dj_note, name), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+            }
+            Switch(now.tasted, null)
+        }
+        if (now.leads && now.tasted) Text(stringResource(R.string.together_dj_on, name), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
         if (!now.leads) Delay(now.delayMs, viewModel.together::setDelay)
         Box(
             Modifier.fillMaxWidth().clip(CircleShape).background(Color.White).clickable(role = Role.Button) { haptics.click(); onDismiss(); viewModel.meeting.end() }.heightIn(min = 54.dp), Alignment.Center,

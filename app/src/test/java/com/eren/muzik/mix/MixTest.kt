@@ -141,7 +141,7 @@ class MixTest {
         val pa = FakeSong.pcm(a)
         val pb = FakeSong.pcm(b)
         val most = maxOf((1 until pa.frames).maxOf { abs(pa.samples[2 * it] - pa.samples[2 * it - 2]) }, (1 until pb.frames).maxOf { abs(pb.samples[2 * it] - pb.samples[2 * it - 2]) })
-        val blends = listOf(MixStyle.WASH, MixStyle.LOOP, MixStyle.BLEND, MixStyle.SINK, MixStyle.JET, MixStyle.SOFT)
+        val blends = listOf(MixStyle.WASH, MixStyle.LOOP, MixStyle.BLEND, MixStyle.SINK, MixStyle.JET, MixStyle.SOFT, MixStyle.MASH)
         val mixes = blends.map { style -> MixRender.render(plan.copy(style = style), pa, pb, 0.0, 0.0) }
         for ((style, mix) in blends zip mixes) {
             assertEquals((mix.length + Mix.BLEND) * 2, mix.sound.size)
@@ -160,6 +160,31 @@ class MixTest {
         }
         assertTrue(mix.sound.maxOf { abs(it.toInt()) } < 32_000)
         assertNotNull(beats(mix.sound, 0, mix.length))
+    }
+
+    @Test
+    fun `bir arada calarken iki ezgi de duyulur, davul el degistirir`() {
+        val a = FakeSong.make(120.0, 100, 0.3, seed = 1, root = 220.0)
+        val b = FakeSong.make(122.0, 100, 0.5, seed = 2, root = 330.0)
+        val plan = MixPlan(60.3, 10.5, 48, 0.5, 60 / 122.0, style = MixStyle.MASH, swap = 32.0)
+        val mix = MixRender.render(plan, FakeSong.pcm(a), FakeSong.pcm(b), 0.0, 0.0)
+        assertTrue(mix.sound.maxOf { abs(it.toInt()) } < 32_100)
+        /** [hz] çevresindeki en güçlü ses, desibel: hız değişirken ses bir iki hertz oynar. */
+        fun tone(near: Double, at: Double): Double = (-8..8).maxOf { step ->
+            val hz = near + step * 0.5
+            var re = 0.0
+            var im = 0.0
+            val from = (at * 48_000).toInt()
+            for (n in 0 until 48_000) (mix.sound[2 * (from + n)] / 32_768.0).let { x -> re += x * kotlin.math.cos(2 * PI * hz * n / 48_000); im += x * sin(2 * PI * hz * n / 48_000) }
+            10 * log10((re * re + im * im) / 48_000.0 / 48_000.0 + 1e-15)
+        }
+        val before = tone(440.0, 0.2)
+        // Sekizinci vuruştan son çeyreğe: ikisi de var.
+        for (at in listOf(8.0, 12.0, 17.0)) {
+            assertTrue("$at giden ${tone(440.0, at)} başta $before", tone(440.0, at) > before - 9)
+            assertTrue("$at gelen ${tone(660.0, at)}", tone(660.0, at) > before - 9)
+        }
+        assertTrue("sonda giden çekilir", tone(440.0, plan.length - 1.05) < before - 12)
     }
 
     @Test

@@ -8,6 +8,7 @@ import android.media.AudioDeviceInfo
 import android.media.AudioDeviceCallback
 import com.eren.muzik.data.CollectionType
 import com.eren.muzik.data.ListMix
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.coroutineScope
@@ -181,6 +182,7 @@ class PlaybackService : MediaLibraryService() {
         container.levelGain = { levelGains.value[player.currentMediaItem?.mediaId] ?: 0.0 }
         watchLoudness()
         watchMix()
+        watchHooks()
         watchMixing()
         findAhead()
         watchLiked()
@@ -225,7 +227,7 @@ class PlaybackService : MediaLibraryService() {
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             val finishedItself = reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO ||
                 reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT
-            if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_SEEK) tracker.mark(DjSignal.NEXT)
+            if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_SEEK && !passing) tracker.mark(DjSignal.NEXT)
             tracker.finish(finishedItself)?.let(::record)
             if (finishedItself) container.sleepTimer.songEnded()
             val itemId = mediaItem?.mediaId?.toLongOrNull() ?: return
@@ -324,6 +326,7 @@ class PlaybackService : MediaLibraryService() {
     private fun track() {
         val current = queue.state.value.current ?: return
         tracker.start(current.songId, player.duration.takeIf { it != C.TIME_UNSET } ?: 0, player.isPlaying)
+        if (hooks.value) tracker.mark(DjSignal.HOOK)
     }
 
     /** Bildirimdeki kalp, çalan şarkının beğenisini göstersin; uygulamadan değişse de. */
@@ -397,6 +400,39 @@ class PlaybackService : MediaLibraryService() {
         }
     }
 
+    /** DJ nakarat seti mi çalıyor? */
+    private val hooks by lazy { combine(container.dj.state.map { it.set?.kind == DjSet.Kind.HOOKS }, queue.state.map { it.context == DJ }) { on, dj -> on && dj }.stateIn(scope, SharingStarted.Eagerly, false) }
+
+    /** Sıradakine kullanıcı değil nakarat seti geçiyor. */
+    private var passing = false
+
+    /**
+     * Nakarat seti: her şarkı nakaratına doğru başlar, bölümü bitince sıradakine geçilir. Geçiş hazırsa karışarak geçer; burada
+     * yalnız ilk şarkının başı ve karışımın yetişmediği yer vardır. Kullanıcı bölümün dışına sardıysa şarkı olduğu gibi çalar.
+     */
+    private fun watchHooks() = scope.launch {
+        hooks.collectLatest { on ->
+            if (!on) return@collectLatest
+            queue.state.map { state -> state.current?.let { it.id.toString() to it.songId } }.distinctUntilChanged().collectLatest item@{ now ->
+                val (item, song) = now ?: return@item
+                container.soundScan.measureHooks(listOf(song))
+                val hook = container.songDao.shapes(listOf(song)).first().firstOrNull()?.shape()?.hook ?: return@item
+                player.awaitItem(item)
+                if (container.mixing.value?.to != item.toLongOrNull() && player.currentPosition < minOf(12_000, (hook.from * 1_000).toLong())) player.seekTo((hook.from * 1_000).toLong())
+                val end = (hook.to * 1_000).toLong()
+                while (player.currentMediaItem?.mediaId == item) {
+                    delay(300)
+                    if (container.mixing.value != null || player.currentPosition !in end..end + 2_500 || !player.hasNextMediaItem() || !player.isPlaying) continue
+                    passing = true
+                    player.seekToNextMediaItem()
+                    passing = false
+                }
+            }
+        }
+    }
+
+    private suspend fun Player.awaitItem(id: String) { while (currentMediaItem?.mediaId != id) delay(100) }
+
     /** Sıradaki geçişi hazırlar. Çalan, sıradaki, ayar ya da kazançları değişince baştan; hazır değilken şarkılar art arda çalar. */
     @kotlin.OptIn(ExperimentalCoroutinesApi::class)
     private fun watchMix() {
@@ -407,7 +443,8 @@ class PlaybackService : MediaLibraryService() {
         val blocked = combine(container.together.state, container.power, container.settings.room) { together, power, room ->
             if (room.on) MixStage.ROOM else if (!power.mixes) MixStage.BATTERY else if (together?.leads == true) MixStage.OFF else null
         }.distinctUntilChanged()
-        val modes = combine(container.settings.mixMode, blocked) { mode, blocked -> if (blocked == null) mode else MixMode.OFF }
+        // Nakarat seti geçişsiz olmaz: ayar kapalı olsa da karışır.
+        val modes = combine(container.settings.mixMode, blocked, hooks) { mode, blocked, hooks -> if (blocked != null) MixMode.OFF else if (hooks && mode == MixMode.OFF) MixMode.DJ else mode }
         // Mix'i açık bir çalma listesi çalıyorsa ayar ne olursa olsun karışır, elle kurulan geçişler kullanılır.
         val list = queue.state.map { state -> state.context?.takeIf { it.type == CollectionType.PLAYLIST.dbName }?.id?.toLongOrNull() }.distinctUntilChanged()
             .flatMapLatest { id -> if (id == null) flowOf(null to ListMix()) else container.collectionRepo.mix(id).map { id to it } }
@@ -450,12 +487,14 @@ class PlaybackService : MediaLibraryService() {
                     tell(MixStage.PREPARING)
                 }
                 container.soundScan.measure(listOf(pair.fromSong, pair.toSong))
+                val hooks = hooks.value
+                if (hooks) container.soundScan.measureHooks(listOf(pair.toSong, pair.fromSong))
                 songs.shapes(listOf(pair.fromSong, pair.toSong)).first { it.size == 2 }
                 val loud = { id: String -> if (id == pair.from) gains.first else gains.second }
-                val usual = container.mixDirector.prepare(pair, wanted.choice, gains = loud)
+                val usual = container.mixDirector.prepare(pair, wanted.choice, hooks = hooks, gains = loud)
                 // Elle "geçiş yok" denmişse sarınca da olmaz.
                 if (wanted.choice != null && wanted.choice.style == null) return@collectLatest tell(MixStage.NONE)
-                seeks.collectLatest { offer(pair, usual, loud, ::tell) }
+                seeks.collectLatest { offer(pair, usual, hooks, loud, ::tell) }
             }
         }
         // Mix, şarkı çalarken açıldıysa ses hattı o şarkı için yeniden kurulur; yoksa ilk geçiş hiç olmazdı.
@@ -476,7 +515,7 @@ class PlaybackService : MediaLibraryService() {
      * Hazır geçişi verir. Kullanıcı onun yerini geçmişse kalan bölümde yeni bir yer aranır; geri sararsa eskisi yine geçerlidir.
      * Aranırken şarkı da ilerler: yetişilemezse biraz daha ilerisi denenir.
      */
-    private suspend fun offer(pair: MixPair, usual: ReadyMix?, gains: (String) -> Double, tell: (MixStage, Long) -> Unit) {
+    private suspend fun offer(pair: MixPair, usual: ReadyMix?, hooks: Boolean, gains: (String) -> Double, tell: (MixStage, Long) -> Unit) {
         // Parmak çubukta gezerken her konum için aranmaz.
         if (seeks.value > 0) delay(250)
         for (room in LATE_ROOMS) {
@@ -489,7 +528,7 @@ class PlaybackService : MediaLibraryService() {
             }
             mix.ready = null
             tell(MixStage.PREPARING, 0)
-            val late = container.mixDirector.prepare(pair, after = at / 1_000.0 + room, quick = room == LATE_ROOMS.last(), gains = gains) ?: return tell(MixStage.NONE, 0)
+            val late = container.mixDirector.prepare(pair, after = at / 1_000.0 + room, quick = room == LATE_ROOMS.last(), hooks = hooks, gains = gains) ?: return tell(MixStage.NONE, 0)
             if (late.mix.from / 48 > player.currentPosition + PASSED_MS) {
                 mix.ready = late
                 return tell(MixStage.READY, late.mix.from / 48)

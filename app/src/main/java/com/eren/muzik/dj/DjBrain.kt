@@ -119,6 +119,7 @@ class DjBrain(songs: List<DjSong>, private val plays: List<DjPlay>, private val 
     private val tonight: List<Pair<Long, Double>> = emptyList(),
     /** Oturumun kuralları; hiçbir bölüm bunların dışına çıkmaz. */
     private val rules: DjOrder = DjOrder(),
+    guest: Map<String, Int> = emptyMap(),
     private val topics: Map<Long, Set<DjTopic>> = emptyMap(),
     /** Sözü Türkçe olan şarkılar true, yabancı olanlar false. */
     private val turkish: Map<Long, Boolean> = emptyMap(),
@@ -126,6 +127,11 @@ class DjBrain(songs: List<DjSong>, private val plays: List<DjPlay>, private val 
 ) {
     private val usable = songs.filter { !it.blocked && it.durationMs in 60_000..900_000 && (rules.empty || meets(it, rules)) }
     private val path = DjPath(this, feels, apart)
+
+    private val guest = guest.entries.associate { TextKey.norm(it.key) to it.value / 100.0 }
+
+    /** Birlikte dinlenen bu sanatçıyı ne kadar seviyor, 0-1. */
+    fun guestLoves(song: DjSong): Double = if (guest.isEmpty()) 0.0 else song.artist?.let { guest[TextKey.norm(it)] } ?: 0.0
 
     fun meets(song: DjSong, order: DjOrder) = order.allows(song, feels[song.id], topics[song.id].orEmpty(), turkish[song.id])
 
@@ -175,7 +181,11 @@ class DjBrain(songs: List<DjSong>, private val plays: List<DjPlay>, private val 
     private fun score(song: DjSong): Double = appeal(song)
 
     /** Şarkının tek başına çekiciliği; biraz şans payıyla, ki her akşam aynı yol çıkmasın. */
-    internal fun appeal(song: DjSong): Double = DjPath.odds(chance(song)) + 1.5 * random.nextDouble()
+    internal fun appeal(song: DjSong): Double {
+        val chance = chance(song)
+        // Konuğun sevdiği, ev sahibi de seviyorsa çok, sevmiyorsa az öne geçer: seçilen ikisinin ortağıdır.
+        return DjPath.odds(chance) + 1.5 * random.nextDouble() + GUEST * guestLoves(song) * chance
+    }
 
     /** Puanda şans payı var; her şarkı bir kez puanlanır, yoksa sıralama kendiyle çelişir. */
     private fun ranked(songs: List<DjSong>) = songs.map { it to score(it) }.sortedByDescending { it.second }.map { it.first }
@@ -341,6 +351,7 @@ class DjBrain(songs: List<DjSong>, private val plays: List<DjPlay>, private val 
         fun add(why: DjWhy, strength: Double) { if (strength > 0) found += why to strength }
         if (kind == DjKind.REQUEST) add(DjWhy(DjWhy.Kind.ASKED, facts?.name), 3.0)
         if (kind == DjKind.DISCOVER && facts?.name != null) add(DjWhy(DjWhy.Kind.FOUND, facts.name), 2.5)
+        if (guestLoves(song) > 0.2) add(DjWhy(DjWhy.Kind.GUEST, song.artist), 1.0 + guestLoves(song))
         val good = tonight.lastOrNull { it.second > 0.3 && it.first != id }?.first?.let(everyId::get)
         if (good != null && signs.tonight > 0.25) add(DjWhy(DjWhy.Kind.TONIGHT, good.title), 1.4 * signs.tonight)
         val before = previous?.let(everyId::get)
@@ -383,6 +394,9 @@ class DjBrain(songs: List<DjSong>, private val plays: List<DjPlay>, private val 
     companion object {
         /** Bir bölümdeki şarkı. */
         const val SIZE = 4
+
+        /** Birlikte dinlenenin sevdiğinin ağırlığı. */
+        private const val GUEST = 0.7
         const val LEAST = 3
         private const val LEAST_POOL = 12
 

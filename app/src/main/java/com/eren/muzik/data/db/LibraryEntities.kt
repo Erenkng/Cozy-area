@@ -3,6 +3,7 @@ package com.eren.muzik.data.db
 import com.eren.muzik.mix.MixStyle
 import com.eren.muzik.mix.MixChoice
 import com.eren.muzik.mix.BeatGrid
+import com.eren.muzik.mix.Hook
 import com.eren.muzik.mix.SongShape
 import androidx.room.ColumnInfo
 import androidx.room.Entity
@@ -174,12 +175,14 @@ data class SongShapeEntity(
     @ColumnInfo(name = "method", defaultValue = "0") val method: Int = METHOD,
     /** Sesin tınısı, virgülle; boş: çıkarılamadı, NULL: daha ölçülmedi. */
     @ColumnInfo(name = "sound") val sound: String? = null,
+    /** Nakarat: "nakarat;baş;son;baştaki vuruş;sondaki vuruş". Boş: bulunamadı, NULL: daha aranmadı. */
+    @ColumnInfo(name = "hook") val hook: String? = null,
 ) {
     /** Ölçülemeyen dosyada null. */
     fun shape(): SongShape? {
         // Eski yöntemin güveni başka ölçektedir; yenisi gelene dek vuruşlarına güvenilmez.
         fun grid(first: Double?, period: Double?, trust: Double?, bar: Double?) = if (first == null || period == null || trust == null || method < METHOD) null else BeatGrid(first, period, trust, bar ?: 0.0)
-        return if (end <= start) null else SongShape(start, end, bodyStart, bodyEnd, grid(headFirst, headPeriod, headTrust, headBar), grid(tailFirst, tailPeriod, tailTrust, tailBar), key)
+        return if (end <= start) null else SongShape(start, end, bodyStart, bodyEnd, grid(headFirst, headPeriod, headTrust, headBar), grid(tailFirst, tailPeriod, tailTrust, tailBar), key, hook = readHook(hook))
     }
 
     companion object {
@@ -187,7 +190,16 @@ data class SongShapeEntity(
             songId, shape?.start ?: 0.0, shape?.end ?: 0.0, shape?.bodyStart ?: 0.0, shape?.bodyEnd ?: 0.0,
             shape?.head?.first, shape?.head?.period, shape?.head?.trust, shape?.tail?.first, shape?.tail?.period, shape?.tail?.trust, shape?.key, shape?.head?.bar, shape?.tail?.bar,
             sound = shape?.sound?.joinToString(",") { "%.3f".format(java.util.Locale.ROOT, it) }.orEmpty(),
+            hook = shape?.hook?.let { h -> listOf(h.chorus, h.from, h.to).joinToString(";", transform = ::fine) + ";" + grid(h.head) + ";" + grid(h.tail) }.orEmpty(),
         )
+
+        private fun fine(x: Double) = "%.4f".format(java.util.Locale.ROOT, x)
+        private fun grid(of: BeatGrid?) = of?.let { listOf(it.first, it.period, it.trust, it.bar).joinToString(",") }.orEmpty()
+        private fun readGrid(text: String) = text.split(',').mapNotNull { it.toDoubleOrNull() }.takeIf { it.size == 4 }?.let { (first, period, trust, bar) -> BeatGrid(first, period, trust, bar) }
+        internal fun readHook(text: String?): Hook? {
+            val parts = text?.split(';')?.takeIf { it.size == 5 } ?: return null
+            return Hook(parts[0].toDoubleOrNull() ?: return null, parts[1].toDoubleOrNull() ?: return null, parts[2].toDoubleOrNull() ?: return null, readGrid(parts[3]), readGrid(parts[4]))
+        }
 
         const val METHOD = 1
     }

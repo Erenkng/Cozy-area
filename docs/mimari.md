@@ -1045,3 +1045,13 @@ Eren "oda sesini her biri için daha gerçekçi yap" dedi. Hesap ölçümlerle k
 - **Uyku**: var olan uyku zamanlayıcısı eriyerek kısılacak biçimde başlar, DJ konuşmaz.
 - **Saklanan set**: mix'i açık bir çalma listesidir. Geçişler ikiliye göre hep aynı çıktığı için ayrıca saklanmaz.
 - Set ve kurallar bellektedir: uygulama tamamen kapanırsa sıradaki şarkılar kalır, set biter.
+
+## 0.57.0: nakarat, birlikte çalma, ses, hikâye, ortak DJ (29.12.2026)
+
+- **Şema 12**: `song_shapes.hook` (nakaratın yeri ve iki ucundaki vuruşlar) ve `song_stories`. Var olan satırlara dokunulmaz; eski şarkıların nakaratı nakarat seti isteyince aranır.
+- **`HookFinder`**: ölçerken zaten çıkan on iki ses ve on iki bas sesi zaman içinde kendisiyle karşılaştırılır; başka yerde aynısı en çok geçen 20 saniye, daha yüksek ve girişi belirgin olan öne geçerek seçilir (Bartsch ve Wakefield 2005, Goto 2006'nın fikri). Çalınan bölüm nakarattan 8 saniye önce başlar, 56 saniyedir.
+- **Nakarat seti**: `MixDirector` iki şarkıyı yalnız o bölümden ibaretmiş gibi görür (`onlyHook`), geçişi `Scout` her zamanki gibi arar. Mix ayarı kapalı olsa da bu sette açıktır. Karışım yetişmezse ya da oda açıksa `PlaybackService.watchHooks` bölüm sonunda sıradakinin nakaratına atlar. Kullanıcı bölümün dışına sararsa karışılmaz. Bu dinlemeler `HOOK` işaretlidir; DJ şarkının bitirildiğini ya da yarıda bırakıldığını sanmaz.
+- **Bir arada çalma** (`MixStyle.MASH`): 32 ya da 48 vuruş. Önce gidenin davulu üstünde gelenin ezgisi, sonra gelenin davulu üstünde gidenin ezgisi. Yalnız vuruş ve ölçü başları kesin, hız farkı yüzde 5'ten az, tonlar komşu ve sesler sırayla söylüyorsa; uyan ikililerin yarısında yapılır.
+- **`DjEars`**: `RECORD_AUDIO` yalnız mikrofona basınca istenir. Yalnız telefonun internetsiz tanıması (`createOnDeviceSpeechRecognizer`) kullanılır; internetli tanımaya kendiliğinden düşülmez. Dinlerken müzik durur. Duyulan, yazılmış istek gibi işlenir.
+- **`SongStories`**: yalnız DJ'in şarkıları için, internet varken Türkçe Vikipedi'ye şarkının ve sanatçının adı gider. Madde adı birebir tutmalı, ilk paragraf sanatçıyı ve şarkı olduğunu söylemelidir; yoksa hiçbir şey gösterilmez. Metin maddenin kendi cümlesidir, kaynağıyla yazılır (CC BY-SA). Bulunamayana üç ay bakılmaz.
+- **Ortak DJ**: paylaşım dili 4. Konuk kendi açarsa en sevdiği en çok 60 sanatçının adı ve 1-100 arası payı gider; dinleme geçmişi gitmez. Ev sahibinde yalnız bellektedir, birlikte dinleme bitince silinir. Seçimde payı ev sahibinin kendi olasılığıyla çarpılır: konuk DJ'i ele geçirmez.

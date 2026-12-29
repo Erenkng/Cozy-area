@@ -45,6 +45,9 @@ data class DjWhy(val kind: Kind, val name: String? = null, val number: Int = 0) 
         /** İnternetten: [name] dinleyenlerin sevdiği. */
         FOUND,
 
+        /** Birlikte dinlenen de [name] seviyor. */
+        GUEST,
+
         /** Kullanıcı istedi. */
         ASKED,
     }

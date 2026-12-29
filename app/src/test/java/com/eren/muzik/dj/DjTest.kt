@@ -62,7 +62,8 @@ class DjTest {
     }
 
     private class Source(private val songs: List<DjSong>, var online: Boolean = false, var slow: Long = 0, var stubborn: Boolean = false) : DjSource {
-        override suspend fun brain(ask: DjAsk) = DjBrain(songs, emptyList(), 0, ZoneOffset.UTC, ask.restDays, Random(4), ask.blend, feels, guess = ask.guess, tonight = ask.tonight, rules = ask.rules)
+        var asked: DjAsk? = null
+        override suspend fun brain(ask: DjAsk) = DjBrain(songs, emptyList(), 0, ZoneOffset.UTC, ask.restDays, Random(4), ask.blend, feels, guess = ask.guess, tonight = ask.tonight, rules = ask.rules, guest = ask.guest).also { asked = ask }
         var feels = emptyMap<Long, DjFeel>()
         fun song(id: Long) = songs.first { it.id == id }
         override suspend fun online() = online
@@ -143,6 +144,39 @@ class DjTest {
         while (songs++ < 20 && set.deck.song != 42L) play(set, if (songs == 2) 9_000 else null)
         assertEquals(42L, set.deck.song)
         assertEquals("arkasından şarkı gelmez", set.deck.queue.value.items.lastIndex, set.deck.queue.value.currentIndex)
+    }
+
+    @Test
+    fun `nakarat seti kisa bolumlerle vaktinde biter, zevki bozmaz`() = runTest {
+        val set = set(long())
+        set.dj.build(DjSet(DjSet.Kind.HOOKS, 10))
+        runCurrent()
+        val from = currentTime
+        val heard = HashSet<Long>()
+        while (heard.size < 40) {
+            heard += set.deck.song
+            val queue = set.deck.queue.value
+            if (queue.currentIndex == queue.items.lastIndex) break
+            play(set, DjSet.HOOK_MS)
+        }
+        val whole = currentTime - from + DjSet.HOOK_MS
+        assertTrue("$whole", whole in 9 * 60_000L..11 * 60_000L)
+        assertTrue("${heard.size}", heard.size in 11..14)
+        assertEquals("yalnız nakaratı duyulan şarkıdan tahmin öğrenmez", DjGuess(), set.prefs.djGuess.value)
+    }
+
+    @Test
+    fun `konugun zevki beyne ulasir, bitince unutulur`() = runTest {
+        val set = set(long())
+        set.dj.welcome(mapOf("Sanatçı 5" to 100))
+        set.dj.start()
+        runCurrent()
+        assertEquals(mapOf("Sanatçı 5" to 100), set.source.asked!!.guest)
+        val playing = set.deck.song
+        set.dj.welcome(emptyMap())
+        assertEquals("çalan kesilmez", playing, set.deck.song)
+        repeat(5) { play(set) }
+        assertTrue(set.source.asked!!.guest.isEmpty())
     }
 
     @Test
