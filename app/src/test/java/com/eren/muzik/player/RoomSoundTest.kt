@@ -76,13 +76,42 @@ class RoomSoundTest {
     }
 
     @Test
-    fun `kafa sesi uzak kulaga gec ve bogu gonderir`() {
-        // Tam yandan gelen ses iki kulağa 0,66 ms arayla varır (Woodworth, 8,75 cm).
-        assertEquals(0.000656, Acoustics.delay(-1.0) - Acoustics.delay(1.0), 0.00001)
-        assertEquals(0.0, Acoustics.delay(0.0), 1e-9)
-        assertEquals(1.0, Acoustics.shadow(60.0, -1.0), 0.05)
-        assertTrue(db(Acoustics.shadow(8_000.0, 1.0), Acoustics.shadow(8_000.0, -0.9)) > 15)
+    fun `olculen bas sesi uzak kulaga gec ve bogu gonderir`() {
+        val head = Head.at(rate)
+        val left = head.nearest(-1.0, 0.0, 0.0)
+        val right = head.nearest(1.0, 0.0, 0.0)
+        // Tam yandan gelen ses iki kulağa 0,6-0,8 ms arayla varır.
+        assertTrue(head.late[right] - head.late[left] in 0.0006..0.00085)
+        fun tone(i: Int, hz: Double) = (hz / rate * Head.SIZE).toInt().let { k -> sqrt(head.tones[i][2 * k] * head.tones[i][2 * k] + head.tones[i][2 * k + 1] * head.tones[i][2 * k + 1]) }
+        assertTrue(db(tone(left, 6_000.0), tone(right, 6_000.0)) > 12)
+        assertTrue(abs(db(tone(left, 200.0), tone(right, 200.0))) < 7)
+        // Kulak kepçesi önü arkadan ayırır.
+        assertTrue(db(tone(head.nearest(0.0, 1.0, 0.0), 12_000.0), tone(head.nearest(0.0, -1.0, 0.0), 12_000.0)) > 4)
+        // Her yönden eşit gelen seste renk düz kalır.
+        for (hz in listOf(200.0, 1_000.0, 4_000.0, 10_000.0)) assertEquals("$hz", 0.0, 10 * log10(head.tones.indices.sumOf { tone(it, hz).let { x -> x * x } } / head.tones.size), 1.5)
+        assertTrue(head.alike(60.0) > 0.9 && abs(head.alike(3_000.0)) < 0.3)
+        // Aynı yön her çalma hızında aynı yerdedir.
+        assertEquals(left, Head.at(44_100).nearest(-1.0, 0.0, 0.0))
         for (i in 0..400) { val hz = 30 * Math.pow(700.0, i / 400.0); assertEquals(1.0, (0 until 9).sumOf { Acoustics.share(it, hz) }, 1e-9) }
+    }
+
+    @Test
+    fun `her yerde once hoparlorun kendisi duyulur`() {
+        for (place in places) for (y in listOf(0f, 0.45f, 1f)) {
+            val seat = RoomSeat(place.spec, RoomTuning(place, 0.5f, y))
+            val line = RoomResponse(place.spec, rate).early(seat, 0)[0]
+            val first = (seat.first * rate).toInt() + RoomResponse.LEAD
+            fun energy(from: Int, to: Int) = (from until to).sumOf { line[it].toDouble() * line[it] }
+            val direct = energy(first - 40, first + 200)
+            assertTrue("$place $y: ses yok", direct > 0)
+            assertTrue("$place $y: önce yankı geliyor", energy(0, first - 60) < direct * 0.05)
+        }
+    }
+
+    @Test
+    fun `kucuk yerler gercekte olculen surede soner`() {
+        // Ölçülen ortancalar, 1 kHz: RoomSound.kt.
+        for ((place, wanted) in mapOf(RoomPlace.CAR to 0.06, RoomPlace.BATHROOM to 0.63, RoomPlace.LIVING to 0.35, RoomPlace.STAIRS to 1.56, RoomPlace.SUBWAY to 0.83)) assertEquals("$place", wanted, place.spec.decay[4], wanted * 0.25)
     }
 
     @Test
@@ -120,9 +149,10 @@ class RoomSoundTest {
         println("SONME " + places.joinToString(" ") { "$it=%.2f".format(t(it)) })
         assertTrue(t(RoomPlace.DOME) in 4.0..8.0)
         assertTrue(t(RoomPlace.HALL) in 1.6..2.4)
-        assertTrue(t(RoomPlace.BATHROOM) in 0.6..1.5)
-        assertTrue(t(RoomPlace.LIVING) in 0.3..0.6)
+        assertTrue(t(RoomPlace.BATHROOM) in 0.5..0.8)
+        assertTrue(t(RoomPlace.LIVING) in 0.28..0.45)
         assertTrue(t(RoomPlace.CAR) < 0.15)
+        assertTrue(t(RoomPlace.POOL) in 1.5..3.5)
         // Büyük yerde hava tizi yutar: ince ses kalından çabuk söner.
         assertTrue(RoomPlace.DOME.spec.decay[7] < 0.5 * RoomPlace.DOME.spec.decay[3])
     }
@@ -198,6 +228,10 @@ class RoomSoundTest {
     fun `ayar yazilir ve okunur, bozugu kapalidir`() {
         val tuning = RoomTuning(RoomPlace.TUNNEL, 0.25f, 0.75f, 55)
         assertEquals(tuning, RoomTuning.restore(tuning.save()))
+        // Eski kayıt: dokunulmamış %80 tam odaya geçer, elle seçilen kalır.
+        assertEquals(100, RoomTuning.restore("DOME;50;45;80").amount)
+        assertEquals(60, RoomTuning.restore("DOME;50;45;60").amount)
+        assertEquals(80, RoomTuning.restore(RoomTuning(RoomPlace.DOME, amount = 80).save()).amount)
         for (bad in listOf(null, "", "TUNNEL;1;2", "YOK;1;2;3", "DOME;a;2;3")) assertEquals(RoomTuning(), RoomTuning.restore(bad))
     }
 

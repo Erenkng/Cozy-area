@@ -564,12 +564,12 @@
         <item>Şarkıyla değişir|Yeni şarkının renkleri bütün ekrana yayılır.</item>
         <item>Pili düşünür|Yalnız ekrana bakarken çizilir, müzik durunca o da durur.</item>
     </string-array>
-    <string name="news_room">Banyoda dinler gibi.</string>
-    <string name="news_room_text">Ya da kulüpte, kubbe altında, stadyumda. Ses ve hız sayfasında Oda taklidi’ni aç.</string>
+    <string name="news_room">Odalar artık gerçek gibi.</string>
+    <string name="news_room_text">Hepsi baştan hesaplandı, altı yeni yer eklendi. Ses ve hız sayfasında Oda taklidi’ni aç.</string>
     <string-array name="news_room_points">
-        <item>Gerçek oda hesabı|Binlerce ses ışını fayansa, halıya, koltuğa çarpar; her biri ölçülmüş değerle yutulur.</item>
-        <item>İçinde gez|Sesli dinle’ye bas, sonra kendini parmağınla gezdir; ses seninle değişir.</item>
-        <item>Üç odan elinin altında|Seçtiklerin ses efektlerinin yanında durur; plağı kubbe altında dene.</item>
+        <item>Gerçek kayıtlarla ayarlı|Arabanın, banyonun, metronun yankısı böyle yerlerde kaydedilenle aynı sürede söner.</item>
+        <item>Ses çevrende|Kulak kepçesinin ve omuzların ölçülmüş etkisi eklendi; ses kafanın içinden değil çevrenden gelir.</item>
+        <item>Metro, havuz, stüdyo, sinema|Spor salonu ve taş amfitiyatro da geldi. Plana dokun: oraya yürürsün, ses de seninle yürür.</item>
     </string-array>
     <string name="news_room_listen">Sesli dinle</string>
     <string name="news_room_stop">Sesi durdur</string>
@@ -967,9 +967,9 @@
     <string name="device_phone">Telefonun hoparlörü</string>
     <string name="device_wired">Kablolu kulaklık</string>
     <string name="room_title">Oda taklidi</string>
-    <string name="room_item">Şarkı banyoda, arabada ya da stadyumda çalsın</string>
+    <string name="room_item">Şarkı arabada, metroda ya da stadyumda çalsın</string>
     <string name="room_now">Şu an: %1$s</string>
-    <string name="room_stage">Odanın planı. Kendini sürükleyerek yerini değiştir.</string>
+    <string name="room_stage">Odanın planı. Dokunduğun yere yürürsün, istersen kendini sürükle.</string>
     <string name="room_pick">Aşağıdan bir yer seç, sonra içinde gez</string>
     <string name="room_close">Oda taklidini kapat</string>
     <string name="room_front">Önde</string>
@@ -979,7 +979,7 @@
     <string name="room_center">Tam orta</string>
     <string name="room_right">Sağda</string>
     <string name="room_amount">Etki</string>
-    <string name="room_about">En iyi kulaklıkla duyulur. Ölçülmüş duvar, halı ve koltuk değerleriyle, sesin odada izlediği yol hesaplanır. Dosyana dokunulmaz, yalnız duyduğun değişir.</string>
+    <string name="room_about">Kulaklıkla dinle. Sesin odada izlediği yol, gerçek yerlerde kaydedilmiş yankılar ve ölçülmüş bir kulakla hesaplanır. Dosyana dokunulmaz, yalnız duyduğun değişir.</string>
     <string name="room_shelf">Ses efektlerinde göster</string>
     <string name="room_shelf_on">Efektlerin yanında duruyor; seçtiğin yer de hatırlanır.</string>
     <string name="room_shelf_off">Tek dokunuşla açılır. En çok üç oda.</string>
@@ -1005,6 +1005,18 @@
     <string name="room_tunnel_note">Uzun, taş duvarlı, derin yankılı.</string>
     <string name="room_stadium">Stadyum</string>
     <string name="room_stadium_note">Ses karşı tribünden gecikerek geri gelir.</string>
+    <string name="room_subway">Metro</string>
+    <string name="room_subway_note">Peronda bir müzisyen çalıyor; ses betonda uzar, ortası tok kalır.</string>
+    <string name="room_studio">Kayıt stüdyosu</string>
+    <string name="room_studio_note">Neredeyse yankısız ve düz: şarkı, onu kaydedenin duyduğu gibi.</string>
+    <string name="room_cinema">Sinema</string>
+    <string name="room_cinema_note">Büyük ama yumuşak; ses perdeden gelir, bas koltuğu titretir.</string>
+    <string name="room_gym">Spor salonu</string>
+    <string name="room_gym_note">Parke ve sac çatı: orta sesler çınlar, uğultu geç diner.</string>
+    <string name="room_theatre">Amfitiyatro</string>
+    <string name="room_theatre_note">Taş basamaklar, açık gökyüzü. Ses net kalır, geriden kısa bir yankı döner.</string>
+    <string name="room_pool">Yüzme havuzu</string>
+    <string name="room_pool_note">Su ve seramik sesi geri atar; her nota ıslak ve parlak.</string>
     <string name="hearing_title">Kulak testi</string>
     <string name="hearing_item">Neyi iyi duyduğunu ölç, müzik kulağına göre ayarlansın</string>
     <string name="hearing_on">Müzik kulağına göre ayarlı</string>

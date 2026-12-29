@@ -959,3 +959,31 @@ Eren üç örneği harmanlattı: Apple Music'in iki yarıya yayılan oynatıcıs
 Yenisi `windows/` içinde, C++ ve Qt ile yazılıyor: 28.12.2026’da Eren beş tasarımdan **Omurga**’yı seçti, `docs/windows/README.md`. Eskisi (Compose Desktop) ve telefondaki eşleşme 27.12.2026’da Eren’in isteğiyle kaldırıldı. Kodu git geçmişindedir (`desktop/`, `link/`); son yayını 0.34.0.
 
 **Bilgisayarla bağ** (0.50.0; `link/`, `ui/pc/`, `docs/windows/bag.md`): Eren’in 28.12.2026 isteğiyle, yeni biçimde geri geldi. Bilgisayarda profil seçilir, telefonda `CameraLight` ışığıyla ya da bildirimle onaylanır. Kapı yalnız Müzik ekrandayken ya da çalarken açıktır; çalma ve kitaplık bağdan habersizdir (`LinkShelf` yalnız DAO’ları kullanır). Sır `KeystoreApiKeyStore("bilgisayar")` içindedir, yedeğe girmez.
+
+## 0.51.0: odalar gerçek kayıtlara göre (29.12.2026)
+
+Eren "oda sesini her biri için daha gerçekçi yap" dedi. Hesap ölçümlerle karşılaştırıldı, sapan yerler düzeltildi (`RoomAcoustics`, `RoomSound`).
+
+- **Karşılaştırma:** Traer ve McDermott'un (2016, PNAS) 271 gerçek yerde kaydettiği yankılar indirildi, bant bant sönme süresi (5-25 dB) ve doğrudan sesin geri kalana oranı kendimiz hesapladık. Kayıtlar uygulamada yoktur, yalnız sayılar koddadır.
+- **Sönme süresi:** araba, banyo, oturma odası, merdiven ve metroda süre verilir (`measured`), eşyanın yutması bundan bulunur. Önce duvarlar ışın izlemeyle çözülür, kalan fark eşyaya yazılır.
+
+| 1 kHz'de | Kayıt | 0.50.0 | 0.51.0 |
+|---|---|---|---|
+| Araba | 0,06 s | 0,09 | 0,06 |
+| Banyo | 0,63 s | 0,76 | 0,63 |
+| Oturma odası | 0,35 s | 0,40 | 0,35 |
+| Merdiven (boş beton) | 1,56 s | 2,67 | 1,56 |
+
+- Doğrudan sesin oranı ayarlanmadı, kendiliğinden tuttu: arabada kayıt 5,7 dB, hesap 5,6; banyoda -2,8 ve -2,5.
+- **Kulak** (`Head`, `app/src/main/resources/bas.bin`): küresel kafa formülü yerine York Üniversitesi'nin SADIE ölçümü (KEMAR manken, Apache 2.0; Resonance Audio deposundaki dağınık alanda düzleştirilmiş kopya). 400 yön, 96 örnek, en az fazlı; hazırlayan betik `docs/arastirma/bas.py`. Her yansıma kendi yönünden gelir, tavan ve zemin de ayrılır. İki kulağın dağınık seste benzerliği aynı ölçümden. Kişiye özel değildir: önle arkayı herkes aynı kolaylıkla ayırmaz.
+- **Hoparlörler** (`Speaker`): her yerin kendi düzeni, yönü ve gecikmesi vardır. Kulüp ve stadyumda sistemin bası 5-6 dB açıktır.
+- **Tünel hatası:** tek tek yansımaların süresi sesin çıkışından sayılıyordu; 34 metre uzaktaki dinleyene doğrudan ses hiç gitmiyordu. Artık son sıradakine ses vardıktan sonra biter (`shown`). Aynı değişiklikle stadyumun karşı tribün yankısı da tek tek duyulur.
+- **Ön yankı yok:** dağınık yankı, dinleyene ilk ses varmadan başlamaz.
+- **Metal tını yok:** ikinci ve sonraki yansımaların yeri 12 santime kadar oynatılır (De Sena ve ötekiler 2015).
+- **Etki** artık %100 gelir: %80, kulaklığın içindeki kuru sesi karıştırıp mekânı bozuyordu. Eski kayıttaki dokunulmamış %80 bir kez %100 olur.
+- **Çıtlama:** oda değişince ses ayarı bir anda 1'e çekiliyordu, artık kayar.
+- **Yürüyüş** (`RoomWalk`): dokunulan yere hızı sınırlı, hedefi geçmeyen bir yayla gidilir; tutulunca parmağa yapışır. Ses 60 ms'de bir aynı yerden yeniden hesaplanır; önceden işaret kayarken ses bir anda atlıyordu. Kımıldayan yokken kare istenmez, animasyon kapalıysa doğrudan geçilir.
+- **Yeni yerler:** Metro (Boston Park Street), Sinema ve Spor salonu kayda göre; Kayıt stüdyosu dinleme odalarında hedeflenen 0,25 saniyeye, Amfitiyatro antik tiyatrolarda ölçülen yaklaşık 1 saniyeye göre. Yüzme havuzu malzemeden. Havuzun elimizdeki tek kaydı 0,7 saniyelik olduğundan havuz kayda göre ayarlanmadı, malzemeden hesaplandı.
+- **Çıkan ses de ölçüldü:** bütün zincirden geçen tık, gerçek kayıtlarla aynı betikle ölçüldü. Örneğin spor salonu 1 kHz: kayıt 1,67, çıkan ses 1,63 s; metro 250 Hz: 1,99 ve 1,86 s.
+- **Dayanağı zayıf olanlar:** kulüp, konser salonu, kubbe, tünel, stadyum malzemeden hesaplanır. Konser salonu, dolu Musikverein'in 2,0 saniyesine yakındır; kubbenin uzun bası Süleymaniye'de 100 Hz altında ölçülen 20 saniyeye kadar süren yankıyla uyumludur. Bu yerlerin bant bant ölçümlerine ulaşılamadı.
+

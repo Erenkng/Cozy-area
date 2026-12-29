@@ -2,7 +2,6 @@ package com.eren.muzik.player
 
 import kotlin.math.PI
 import kotlin.math.abs
-import kotlin.math.acos
 import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.ln
@@ -37,33 +36,6 @@ internal object Acoustics {
         return db / 4.343
     }
 
-    private const val HEAD = 0.0875
-
-    /**
-     * Küresel kafanın bir kulağa etkisi (Brown ve Duda 1998). [toward] kaynağın yönü ile kulağın ekseninin kosinüsü.
-     * Uzak kulakta tiz kısılır, yakın kulakta biraz artar.
-     */
-    fun shadow(hz: Double, toward: Double): Double {
-        val angle = acos(toward.coerceIn(-1.0, 1.0)) * 180 / PI
-        val alpha = 1.05 + 0.95 * cos(angle / 150 * PI)
-        val x = PI * hz * HEAD / C
-        return sqrt((1 + alpha * x * alpha * x) / (1 + x * x))
-    }
-
-    /** Sesin kulağa, kafanın ortasına göre gecikmesi (Woodworth), saniye. */
-    fun delay(toward: Double): Double {
-        val angle = acos(toward.coerceIn(-1.0, 1.0))
-        return if (angle < PI / 2) -HEAD / C * cos(angle) else HEAD / C * (angle - PI / 2)
-    }
-
-    /** Her yönden eşit gelen seste kafanın ortalama etkisi; buna bölünür ki kulaklığın rengi üstüne binmesin. */
-    fun shadowMean(hz: Double): Double {
-        var sum = 0.0
-        val n = 60
-        for (i in 0 until n) shadow(hz, (i + 0.5) / n * 2 - 1).let { sum += it * it }
-        return sqrt(sum / n)
-    }
-
     /** Hoparlörün yöneltmesi: pes her yana, tiz öne. [front] çıkış yönünün kosinüsü. */
     fun beam(hz: Double, front: Double): Double {
         val focus = focus(hz)
@@ -78,12 +50,6 @@ internal object Acoustics {
         val n = 60
         for (i in 0 until n) beam(hz, (i + 0.5) / n * 2 - 1).let { sum += it * it }
         return sum / n
-    }
-
-    /** İki kulağa dağınık alandan gelen sesin benzerliği. */
-    fun coherence(hz: Double): Double {
-        val x = 2 * PI * hz * 2 * HEAD / C
-        return if (x < 1e-6) 1.0 else sin(x) / x
     }
 
     /** [hz]'in bantlardaki payı: komşu iki bant arasında yumuşak geçer, toplamı hep 1. */
@@ -117,12 +83,23 @@ internal enum class Surface(vararg measured: Double) {
     CROWD(0.26, 0.46, 0.87, 0.99, 0.99, 0.99, 0.99),
     CURTAIN(0.06, 0.10, 0.38, 0.63, 0.70, 0.73, 0.73),
 
+    /** Havuzun yüzeyi: ses neredeyse olduğu gibi döner. */
+    WATER(0.01, 0.01, 0.01, 0.02, 0.02, 0.02, 0.03),
+
     /** Açık yan: giden ses dönmez. */
     OPEN(1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0),
     ;
 
     /** [Acoustics.BANDS] sırasında; ölçülmeyen iki uç komşusunun değerini alır. */
     val absorbs = DoubleArray(9) { measured[(it - 1).coerceIn(0, 6)] }
+}
+
+/**
+ * Bir hoparlör: yeri odanın payı olarak ([x] soldan sağa, [y] önden arkaya), yüksekliği metre. [side] hangi kanalı çaldığı,
+ * [faceX] ve [faceY] baktığı yön, [wait] elektronik gecikmesi (saniye): arkadaki kule öndekini bekler.
+ */
+internal class Speaker(val x: Double, val y: Double, val high: Double, val side: Int, val gain: Double = 1.0, val faceX: Double = 0.0, val faceY: Double = 1.0, val wait: Double = 0.0) {
+    fun copy(gain: Double) = Speaker(x, y, high, side, gain, faceX, faceY, wait)
 }
 
 /**
@@ -133,21 +110,46 @@ internal enum class Surface(vararg measured: Double) {
 internal class RoomSpec(
     val wide: Double, val deep: Double, val high: Double,
     val floor: Surface, val ceiling: Surface, val sides: Surface, val front: Surface, val back: Surface,
-    val soft: Double, val softness: Surface, val stiff: Double, val rough: Double, val speakerHigh: Double, val earHigh: Double,
+    val soft: Double, val softness: Surface, val stiff: Double, val rough: Double, speakerHigh: Double, val earHigh: Double,
+    /** Böyle yerlerde ölçülmüş 60 dB sönme süreleri, [Acoustics.BANDS] sırasında; varsa eşyanın yuttuğu buna göre bulunur. */
+    measured: DoubleArray? = null,
+    speakers: List<Speaker>? = null,
+    /** Derin basın kaç dB açık olduğu: kulüp ve stadyum sistemleri böyle ayarlanır. */
+    private val bass: Double = 0.0,
 ) {
     val volume = wide * deep * high
 
+    /** Her kanalın toplam gücü 1'dir. */
+    val speakers: List<Speaker> = (speakers ?: listOf(Speaker(0.22, 0.04, speakerHigh, 0), Speaker(0.78, 0.04, speakerHigh, 1))).let { all ->
+        all.map { one -> one.copy(one.gain / sqrt(all.filter { it.side == one.side }.sumOf { it.gain * it.gain })) }
+    }
+
+    /** Basın [hz]'deki kazancı: 60 Hz altında tam, 200 Hz'de biter. */
+    fun boost(hz: Double) = if (bass == 0.0) 1.0 else 10.0.pow(bass / 20 * ((log2(200 / hz.coerceAtLeast(1.0))) / log2(200 / 60.0)).coerceIn(0.0, 1.0))
+
     /** Odada kalan ses enerjisi, bant bant. */
-    val fading: List<RoomFading> by lazy { RoomFading.trace(this) }
+    val fading: List<RoomFading> by lazy {
+        val walls = RoomFading.trace(this, bare = measured != null)
+        if (measured == null) walls else walls.mapIndexed { b, one -> one.steeper(furniture[b] * Acoustics.C / (4 * volume)) }
+    }
+
+    /** Ölçülen süreye varmak için eşyanın yutması gereken alan; duvarlar zaten çabuk söndürüyorsa sıfır. */
+    private val furniture: DoubleArray by lazy {
+        if (measured == null) DoubleArray(9) { soft * softness.absorbs[it] + stiff * Surface.PANEL.absorbs[it] }
+        else RoomFading.trace(this, bare = true).mapIndexed { b, one -> one.extra(measured[b]) * 4 * volume / Acoustics.C }.toDoubleArray()
+    }
 
     /** Bantlarda yankının 60 dB sönme süresi; ölçümlerdeki gibi 5-35 dB arasından. */
     val decay: DoubleArray by lazy { DoubleArray(9) { fading[it].time } }
 
     /** Eşyanın, insanların ve kapı, pencere, dolap gibi hafif yapıların yuttuğu alan. Hafif yapılar pesi yutar. */
-    fun objects(band: Int) = soft * softness.absorbs[band] + stiff * Surface.PANEL.absorbs[band]
+    fun objects(band: Int) = furniture[band]
 
-    /** Tek tek yansımaların yerini dağınık yankıya bıraktığı an, saniye (Polack: √V ms); küçük odada en az 40 ms. */
-    val mixing = (sqrt(volume) / 1_000 * 1.2).coerceIn(0.040, 0.60)
+    /** Tek tek yansımaların yerini dağınık yankıya bıraktığı an, saniye (Polack: √V ms); küçük odada en az 40 ms, arabada 22 ms. */
+    val mixing = (sqrt(volume) / 1_000 * 1.2).coerceIn(if (volume < 8) 0.022 else 0.040, 0.60)
+
+    /** Tek tek yansımaların bittiği an: en arkadakine ses vardıktan [mixing] sonra. */
+    val shown: Double by lazy { mixing + RoomSeat(this, 0.5, 1.0).first }
 
     /** Bunun altında oda tek tek rezonanslarla çalışır (Schroeder), Hz; büyük yerde 0. */
     val modal: Double by lazy {
@@ -181,24 +183,44 @@ internal class RoomFading(private val step: Double, private val all: DoubleArray
     }
 
     /** 60 dB sönme süresi. */
-    val time: Double = run {
+    val time: Double = lasts(0.0)
+
+    /** Saniyede [slope] daha hızlı sönerse 60 dB süresi: 5 ile 35 dB arasından. */
+    private fun lasts(slope: Double): Double {
         val db = ln(10.0) / 10
-        val from = all.indexOfFirst { it < -5 * db }
-        val to = all.indexOfFirst { it < -35 * db }
-        (to - from) * step * 2
+        fun at(level: Double): Double {
+            for (i in 1 until all.size) {
+                val now = all[i] - slope * i * step
+                if (now < level) { val before = all[i - 1] - slope * (i - 1) * step; return (i - 1 + (before - level) / (before - now)) * step }
+            }
+            return all.size * step
+        }
+        return (at(-35 * db) - at(-5 * db)) * 2
     }
+
+    /** Süreyi [wanted] yapan ek sönme. */
+    fun extra(wanted: Double): Double {
+        if (time <= wanted) return 0.0
+        var low = 0.0
+        var high = 60 * ln(10.0) / 10 / wanted * 2
+        repeat(40) { val middle = (low + high) / 2; if (lasts(middle) > wanted) low = middle else high = middle }
+        return high
+    }
+
+    fun steeper(slope: Double) = if (slope == 0.0) this else RoomFading(step, DoubleArray(all.size) { all[it] - slope * it * step }, DoubleArray(clean.size) { clean[it] - slope * it * step })
 
     companion object {
         private const val RAYS = 3_000
         private const val STEPS = 600
 
         /** Işınların yolu bütün bantlar için birdir; her bant kendi yutulmasını taşır. */
-        fun trace(spec: RoomSpec, rays: Int = RAYS): List<RoomFading> {
+        /** [bare]: eşyasız, yalnız duvarlar ve hava. */
+        fun trace(spec: RoomSpec, rays: Int = RAYS, bare: Boolean = false): List<RoomFading> {
             val size = doubleArrayOf(spec.wide, spec.deep, spec.high)
             val near = listOf(spec.sides, spec.front, spec.floor)
             val far = listOf(spec.sides, spec.back, spec.ceiling)
             val stays = Array(6) { w -> DoubleArray(9) { 1 - (if (w < 3) near[w] else far[w - 3]).absorbs[it] } }
-            val constant = DoubleArray(9) { Acoustics.C * (spec.objects(it) / (4 * spec.volume) + Acoustics.air(Acoustics.BANDS[it])) }
+            val constant = DoubleArray(9) { Acoustics.C * ((if (bare) 0.0 else spec.objects(it)) / (4 * spec.volume) + Acoustics.air(Acoustics.BANDS[it])) }
             // Süre, en uzun yankının kabaca 50 dB'ine yeter (Eyring).
             val area = 2 * (size[0] * size[1] + size[0] * size[2] + size[1] * size[2])
             val longest = (0 until 9).maxOf { b ->
@@ -213,9 +235,10 @@ internal class RoomFading(private val step: Double, private val all: DoubleArray
             val way = DoubleArray(3)
             val energy = DoubleArray(9)
             for (ray in 0 until rays) {
-                at[0] = spec.wide * (if (ray % 2 == 0) 0.22 else 0.78)
-                at[1] = spec.deep * 0.04
-                at[2] = spec.speakerHigh
+                val from = spec.speakers[ray % spec.speakers.size]
+                at[0] = spec.wide * from.x
+                at[1] = spec.deep * from.y
+                at[2] = from.high
                 // Küreye eşit dağılan yönler (Fibonacci).
                 way[2] = 1 - 2 * (ray + 0.5) / rays
                 val turn = ray * 2.399963229728653
@@ -271,19 +294,125 @@ internal class RoomFading(private val step: Double, private val all: DoubleArray
     }
 }
 
+/**
+ * Kulak kepçesi, kafa ve omuzun sese yaptığı: York Üniversitesi'nin SADIE ölçümleri (KEMAR manken, Apache 2.0). Tabloda 400
+ * yönün sol kulak cevabı ve kafanın ortasına göre gecikmesi vardır; sağ kulak aynadaki yöndür. Dağınık seste ortalaması
+ * düzdür ki kulaklığın rengi üstüne binmesin. Hazırlayan betik docs/arastirma/bas.py.
+ */
+internal class Head private constructor(rate: Int) {
+    private val count: Int
+    private val x: DoubleArray
+    private val y: DoubleArray
+    private val z: DoubleArray
+
+    /** Gecikme, saniye. */
+    val late: DoubleArray
+
+    /** [SIZE] boyundaki dönüşümün ilk yarısı, gerçel ve sanal art arda. */
+    val tones: Array<DoubleArray>
+    private val alike: DoubleArray
+
+    init {
+        val bytes = java.io.DataInputStream(Head::class.java.getResourceAsStream("/bas.bin")!!.buffered())
+        bytes.use {
+            it.readInt()
+            count = it.readShort().toInt()
+            val taps = it.readShort().toInt()
+            val scale = it.readFloat().toDouble()
+            x = DoubleArray(count)
+            y = DoubleArray(count)
+            z = DoubleArray(count)
+            late = DoubleArray(count)
+            val half = SIZE / 2
+            // Tablo 48 kHz'dedir; tonlar hangi hızda çalınıyorsa onun frekanslarında okunur.
+            val cosines = DoubleArray((half + 1) * taps)
+            val sines = DoubleArray((half + 1) * taps)
+            for (k in 0..half) for (n in 0 until taps) {
+                val turn = -2 * PI * minOf(k * rate.toDouble() / SIZE, 23_000.0) / 48_000 * n
+                cosines[k * taps + n] = cos(turn)
+                sines[k * taps + n] = sin(turn)
+            }
+            tones = Array(count) { i ->
+                z[i] = 1 - 2 * (i + 0.5) / count
+                val around = i * 2.399963229728653
+                sqrt(1 - z[i] * z[i]).let { r -> x[i] = r * cos(around); y[i] = r * sin(around) }
+                late[i] = it.readFloat().toDouble()
+                val line = DoubleArray(taps) { _ -> it.readShort() * scale }
+                DoubleArray(2 * (half + 1)).also { out ->
+                    for (k in 0..half) {
+                        var re = 0.0
+                        var im = 0.0
+                        for (n in 0 until taps) { re += line[n] * cosines[k * taps + n]; im += line[n] * sines[k * taps + n] }
+                        out[2 * k] = re
+                        out[2 * k + 1] = im
+                    }
+                }
+            }
+        }
+        // Her yönden eşit gelen seste iki kulağın benzerliği; ölçümden.
+        val mirror = IntArray(count) { nearest(-x[it], y[it], z[it]) }
+        alike = DoubleArray(SIZE / 2 + 1) { k ->
+            var both = 0.0
+            var a = 0.0
+            var b = 0.0
+            for (i in 0 until count) {
+                val l = tones[i]
+                val r = tones[mirror[i]]
+                val turn = 2 * PI * k * rate / SIZE * (late[i] - late[mirror[i]])
+                val re = l[2 * k] * r[2 * k] + l[2 * k + 1] * r[2 * k + 1]
+                val im = l[2 * k + 1] * r[2 * k] - l[2 * k] * r[2 * k + 1]
+                both += re * cos(turn) + im * sin(turn)
+                a += l[2 * k] * l[2 * k] + l[2 * k + 1] * l[2 * k + 1]
+                b += r[2 * k] * r[2 * k] + r[2 * k + 1] * r[2 * k + 1]
+            }
+            (both / sqrt(a * b).coerceAtLeast(1e-12)).coerceIn(-1.0, 1.0)
+        }
+    }
+
+    private val step = rate.toDouble() / SIZE
+    fun alike(hz: Double): Double = (hz / step).let { at -> at.toInt().coerceIn(0, SIZE / 2 - 1).let { i -> alike[i] + (alike[i + 1] - alike[i]) * (at - i).coerceIn(0.0, 1.0) } }
+
+    /** Sesin geldiği yöne en yakın ölçüm: [toRight] sağa, [ahead] öne, [up] yukarı. */
+    fun nearest(toRight: Double, ahead: Double, up: Double): Int {
+        // Yönler yukarıdan aşağı dizilidir; yalnız yakın yüksekliktekilere bakılır.
+        val middle = ((1 - up) / 2 * count).toInt()
+        val wide = (0.13 * count).toInt()
+        var best = 0
+        var most = -2.0
+        for (i in (middle - wide).coerceAtLeast(0) until (middle + wide).coerceAtMost(count)) {
+            val near = x[i] * toRight + y[i] * ahead + z[i] * up
+            if (near > most) { most = near; best = i }
+        }
+        return best
+    }
+
+    companion object {
+        const val SIZE = 256
+        private var last: Pair<Int, Head>? = null
+
+        @Synchronized
+        fun at(rate: Int): Head = last?.takeIf { it.first == rate }?.second ?: Head(rate).also { last = rate to it }
+    }
+}
+
 /** Nokta, metre: sağa, geriye, yukarı. */
 internal class Spot(val x: Double, val y: Double, val z: Double)
 
 /** Dinleyenin ve hoparlörlerin yeri. */
-internal class RoomSeat(spec: RoomSpec, tuning: RoomTuning) {
-    val me = Spot(spec.wide * (0.06 + 0.88 * tuning.x), spec.deep * (0.2 + 0.74 * tuning.y), spec.earHigh)
-    val speakers = listOf(0.22, 0.78).map { Spot(spec.wide * it, spec.deep * 0.04, spec.speakerHigh) }
+internal class RoomSeat(spec: RoomSpec, x: Double, y: Double) {
+    constructor(spec: RoomSpec, tuning: RoomTuning) : this(spec, tuning.x.toDouble(), tuning.y.toDouble())
+
+    val me = Spot(spec.wide * (0.06 + 0.88 * x), spec.deep * (0.2 + 0.74 * y), spec.earHigh)
+    val speakers = spec.speakers.map { it to Spot(spec.wide * it.x, spec.deep * it.y, it.high) }
+
+    /** İlk sesin varışı, saniye. */
+    val first = speakers.minOf { (speaker, at) -> speaker.wait + sqrt((at.x - me.x).pow(2) + (at.y - me.y).pow(2) + (at.z - me.z).pow(2)) / Acoustics.C }
 }
 
 /** Odanın bir hoparlörden bir kulağa cevabı, örnek örnek. Kanal: hoparlör × 2 + kulak. */
 internal class RoomResponse(val spec: RoomSpec, private val rate: Int) {
     private val bands = Acoustics.BANDS
-    private val heads = Array(9) { b -> Acoustics.shadowMean(bands[b]).let { mean -> DoubleArray(181) { Acoustics.shadow(bands[b], cos(it * PI / 180)) / mean } } }
+    private val head = Head.at(rate)
     private val airs = DoubleArray(9) { Acoustics.air(bands[it]) }
     private val dims = doubleArrayOf(spec.wide, spec.deep, spec.high)
 
@@ -296,104 +425,119 @@ internal class RoomResponse(val spec: RoomSpec, private val rate: Int) {
     private val ceiling = wall(spec.ceiling)
 
     /** Yansımaların süresi, örnek. */
-    val earlySize = (spec.mixing * rate).toInt()
+    val earlySize = (spec.shown * rate).toInt()
 
     /** Yansımaların [t] anında yerini yankıya bırakması: son beşte birinde erir. */
-    private fun fade(t: Double) = ((spec.mixing - t) / (spec.mixing * 0.2)).coerceIn(0.0, 1.0)
+    private fun fade(t: Double) = ((spec.shown - t) / (spec.mixing * 0.4)).coerceIn(0.0, 1.0)
 
     /**
-     * Tek tek yansımalar, görüntü kaynağı yöntemiyle (Allen ve Berkley 1979). Her yansımanın gücü bant bant bulunur;
-     * bantlar sonra frekansta birleşir. [skip] örnek kadar öne alınır.
+     * Tek tek yansımalar, görüntü kaynağı yöntemiyle (Allen ve Berkley 1979). Her yansıma, geldiği yönün ölçülmüş baş
+     * cevabıyla ([Head]) iki kulağa verilir; duvarların rengi dokuz banttan aynı dönüşümde eklenir. Gerçek duvar kusursuz
+     * düz olmadığından ikinci ve sonraki yansımaların yeri birkaç santim oynatılır, yoksa kutu metal gibi öter
+     * (De Sena ve ötekiler 2015). [skip] örnek kadar öne alınır.
      */
-    fun early(seat: RoomSeat, skip: Int, plain: Boolean = false): Array<FloatArray> {
-        var size = 1
-        while (size < earlySize + 2 * LEAD) size *= 2
-        val fft = FloatFft(size)
-        val reach = spec.mixing * Acoustics.C
+    fun early(seat: RoomSeat, skip: Int): Array<FloatArray> {
+        val size = earlySize + 2 * LEAD + Head.SIZE
+        val reach = spec.shown * Acoustics.C
         val limits = IntArray(3) { (reach / (2 * dims[it])).toInt() + 1 }
         val gains = DoubleArray(9)
         val me = seat.me
-        return Array(4) { FloatArray(size) }.also { out ->
-            for ((s, speaker) in seat.speakers.withIndex()) {
-                val parts = Array(9) { Array(2) { FloatArray(size) } }
-                for (nx in -limits[0]..limits[0]) for (ny in -limits[1]..limits[1]) for (nz in -limits[2]..limits[2]) for (flip in 0..7) {
-                    val px = flip and 1
-                    val py = flip shr 1 and 1
-                    val pz = flip shr 2
-                    val dx = 2 * nx * spec.wide + (1 - 2 * px) * speaker.x - me.x
-                    val dy = 2 * ny * spec.deep + (1 - 2 * py) * speaker.y - me.y
-                    val dz = 2 * nz * spec.high + (1 - 2 * pz) * speaker.z - me.z
-                    val r = sqrt(dx * dx + dy * dy + dz * dz).coerceAtLeast(0.3)
-                    val t = r / Acoustics.C
-                    val keep = fade(t)
-                    if (keep <= 0) continue
-                    // Hoparlör odaya bakar; aynadaki eşinin çıkış yönü de aynalıdır.
-                    val out0 = -dy / r * (1 - 2 * py)
-                    for (b in 0 until 9) {
-                        var g = keep / r * exp(-(airs[b] / 2 + spec.objects(b) / (8 * spec.volume)) * r)
-                        g *= times(sides[b], abs(nx - px) + abs(nx)) * times(front[b], abs(ny - py)) * times(back[b], abs(ny)) * times(floor[b], abs(nz - pz)) * times(ceiling[b], abs(nz))
-                        if (!plain) g *= Acoustics.beam(bands[b], out0)
-                        gains[b] = g
-                    }
-                    for (ear in 0..1) {
-                        val toward = dx / r * (if (ear == 0) -1 else 1)
-                        val at = (t + if (plain) 0.0 else Acoustics.delay(toward)) * rate - skip + LEAD
-                        val whole = at.toInt()
-                        if (at < 1 || whole + 2 >= size) continue
-                        val angle = (acos(toward.coerceIn(-1.0, 1.0)) * 180 / PI).toInt()
-                        spread(at - whole)
-                        for (b in 0 until 9) {
-                            val g = gains[b] * if (plain) 1.0 else heads[b][angle]
-                            val line = parts[b][ear]
-                            for (k in 0..3) line[whole - 1 + k] += (g * taps[k]).toFloat()
-                        }
-                    }
+        val out = Array(4) { FloatArray(size) }
+        val fft = FloatFft(Head.SIZE)
+        val half = Head.SIZE / 2
+        val re = FloatArray(Head.SIZE)
+        val im = FloatArray(Head.SIZE)
+        val shares = Array(half + 1) { k -> DoubleArray(9) { Acoustics.share(it, k * rate.toDouble() / Head.SIZE) } }
+        val before = Head.SIZE / 4
+        for ((speaker, spot) in seat.speakers) for (nx in -limits[0]..limits[0]) for (ny in -limits[1]..limits[1]) for (nz in -limits[2]..limits[2]) for (flip in 0..7) {
+            val px = flip and 1
+            val py = flip shr 1 and 1
+            val pz = flip shr 2
+            val turns = abs(nx - px) + abs(nx) + abs(ny - py) + abs(ny) + abs(nz - pz) + abs(nz)
+            val off = if (turns < 2) 0.0 else minOf(0.02 * turns, 0.12)
+            val seed = nx * 73_856_093 xor (ny * 19_349_663) xor (nz * 83_492_791) xor (flip * 2_654_435)
+            val dx = 2 * nx * spec.wide + (1 - 2 * px) * spot.x - me.x + off * shake(seed)
+            val dy = 2 * ny * spec.deep + (1 - 2 * py) * spot.y - me.y + off * shake(seed + 1)
+            val dz = 2 * nz * spec.high + (1 - 2 * pz) * spot.z - me.z + off * shake(seed + 2)
+            val r = sqrt(dx * dx + dy * dy + dz * dz).coerceAtLeast(0.3)
+            val t = r / Acoustics.C + speaker.wait
+            val keep = fade(t) * speaker.gain
+            if (keep <= 0) continue
+            // Hoparlörün baktığı yön; aynadaki eşinin çıkış yönü de aynalıdır.
+            val front = -dx / r * (1 - 2 * px) * speaker.faceX - dy / r * (1 - 2 * py) * speaker.faceY
+            for (b in 0 until 9) {
+                gains[b] = keep / r * exp(-(airs[b] / 2 + spec.objects(b) / (8 * spec.volume)) * r) * Acoustics.beam(bands[b], front) *
+                    times(sides[b], abs(nx - px) + abs(nx)) * times(this.front[b], abs(ny - py)) * times(back[b], abs(ny)) * times(floor[b], abs(nz - pz)) * times(ceiling[b], abs(nz))
+            }
+            // Doğrudan sesin binde birinden az olan yansıma duyulmaz, hesaplanmaz.
+            if (gains.max() < FAINT) continue
+            // Dinleyen öne bakar: y arttıkça geriye gidilir.
+            val left = head.nearest(dx / r, -dy / r, dz / r)
+            val right = head.nearest(-dx / r, -dy / r, dz / r)
+            for (ear in 0..1) {
+                val one = if (ear == 0) left else right
+                val at = (t + head.late[one]) * rate - skip + LEAD
+                val start = at.toInt()
+                if (at < before || start - before + Head.SIZE >= size) continue
+                val tone = head.tones[one]
+                // Örneğin altındaki gecikme de burada: frekansla dönen faz.
+                val turn = -2 * PI * (at - start + before) / Head.SIZE
+                for (k in 0..half) {
+                    var g = 0.0
+                    val share = shares[k]
+                    for (b in 0 until 9) if (share[b] > 0) g += share[b] * gains[b]
+                    val c = cos(turn * k)
+                    val s = sin(turn * k)
+                    val a = tone[2 * k]
+                    val i = tone[2 * k + 1]
+                    re[k] = (g * (a * c - i * s)).toFloat()
+                    im[k] = (g * (a * s + i * c)).toFloat()
+                    if (k == half) im[k] = 0f
+                    if (k != 0 && k != half) { re[Head.SIZE - k] = re[k]; im[Head.SIZE - k] = -im[k] }
                 }
-                join(fft, parts, out[2 * s], out[2 * s + 1])
+                fft.back(re, im)
+                val line = out[2 * speaker.side + ear]
+                for (n in 0 until Head.SIZE) line[start - before + n] += re[n]
             }
         }
+        if (spec.modal > 0 || spec.boost(20.0) != 1.0) deep(out)
+        return out
+    }
+
+    /** Derin sesin payı uzun dönüşümde ayarlanır: rezonansların bölgesi boşaltılır, sistemin bası açılır. */
+    private fun deep(lines: Array<FloatArray>) {
+        var size = 4_096
+        while (size < lines[0].size + 1_024) size *= 2
+        val fft = FloatFft(size)
+        for (pair in 0..1) {
+            val re = lines[2 * pair].copyOf(size)
+            val im = lines[2 * pair + 1].copyOf(size)
+            fft.run(re, im)
+            for (k in 0..size / 2) {
+                val hz = k * rate.toDouble() / size
+                val g = (above(hz) * spec.boost(hz)).toFloat()
+                re[k] *= g
+                im[k] *= g
+                if (k != 0 && k != size / 2) { re[size - k] *= g; im[size - k] *= g }
+            }
+            fft.back(re, im)
+            re.copyInto(lines[2 * pair], 0, 0, lines[0].size)
+            im.copyInto(lines[2 * pair + 1], 0, 0, lines[0].size)
+        }
+    }
+
+    /** [seed]'e bağlı, -1 ile 1 arasında; aynı duvar hep aynı yerde. */
+    private fun shake(seed: Int): Double {
+        var x = seed * -1_640_531_527
+        x = x xor (x ushr 15)
+        x *= -2_048_144_777
+        return (x xor (x ushr 13)) / 2_147_483_648.0
     }
 
     private fun times(base: Double, n: Int): Double {
         var x = 1.0
         repeat(n) { x *= base }
         return x
-    }
-
-    private val taps = DoubleArray(4)
-
-    /** Örnekler arasına düşen ses: üçüncü dereceden Lagrange. */
-    private fun spread(d: Double) {
-        taps[0] = -d * (d - 1) * (d - 2) / 6
-        taps[1] = (d + 1) * (d - 1) * (d - 2) / 2
-        taps[2] = -(d + 1) * d * (d - 2) / 2
-        taps[3] = (d + 1) * d * (d - 1) / 6
-    }
-
-    /** Bantlar kendi frekanslarında toplanır; iki kulak tek dönüşümde. Rezonansların bölgesi boş bırakılır. */
-    private fun join(fft: FloatFft, parts: Array<Array<FloatArray>>, left: FloatArray, right: FloatArray) {
-        val size = left.size
-        val re = FloatArray(size)
-        val im = FloatArray(size)
-        for (b in 0 until 9) {
-            val a = parts[b][0]
-            val c = parts[b][1]
-            fft.run(a, c)
-            for (k in 0..size / 2) {
-                val hz = k * rate.toDouble() / size
-                val share = (Acoustics.share(b, hz) * above(hz)).toFloat()
-                if (share == 0f) continue
-                re[k] += a[k] * share
-                im[k] += c[k] * share
-                if (k != 0 && k != size / 2) {
-                    re[size - k] += a[size - k] * share
-                    im[size - k] += c[size - k] * share
-                }
-            }
-        }
-        fft.back(re, im)
-        re.copyInto(left)
-        im.copyInto(right)
     }
 
     /** Rezonansların üstünde kalan pay. */
@@ -406,7 +550,7 @@ internal class RoomResponse(val spec: RoomSpec, private val rate: Int) {
      * Dağınık yankı. Aynı anda gelen yansımalar sayılamayacak kadar çoğalınca enerjileri hacimle bilinir: saniyede
      * 4πc/V, her frekans kendi süresinde söner. Bu enerjide gürültü üretilir; iki kulak peste benzer, tizde ayrı duyar.
      */
-    fun late(skip: Int, seed: Int = 7, plain: Boolean = false): Array<FloatArray> {
+    fun late(skip: Int, seed: Int = 7): Array<FloatArray> {
         val longest = spec.decay.max()
         val length = (minOf(longest * 1.05, MOST_SECONDS) * rate).toInt().coerceAtLeast(earlySize + BLOCK)
         val out = Array(4) { FloatArray(length + 2 * BLOCK) }
@@ -414,8 +558,8 @@ internal class RoomResponse(val spec: RoomSpec, private val rate: Int) {
         val half = BLOCK
         // Tek örneğin enerjisi: saniyelik enerji bölü örnek hızı.
         val dense = 4 * PI * Acoustics.C / spec.volume / rate
-        val power = DoubleArray(half + 1) { k -> hz(k).let { f -> dense * (if (plain) 1.0 else Acoustics.spill(f)) * above(f).let { it * it } } }
-        val alike = DoubleArray(half + 1) { k -> Acoustics.coherence(hz(k)) }
+        val power = DoubleArray(half + 1) { k -> hz(k).let { f -> dense * Acoustics.spill(f) * (above(f) * spec.boost(f)).pow(2) } }
+        val alike = DoubleArray(half + 1) { k -> head.alike(hz(k)) }
         val dice = java.util.Random(seed.toLong())
         val window = FloatArray(2 * BLOCK) { sin(PI * (it + 0.5) / (2 * BLOCK)).toFloat() }
         val shares = Array(half + 1) { k -> DoubleArray(9) { Acoustics.share(it, hz(k)) } }
@@ -490,8 +634,11 @@ internal class RoomResponse(val spec: RoomSpec, private val rate: Int) {
     companion object {
         const val BLOCK = 512
 
+        /** Bundan zayıf yansıma atlanır; bir metredeki ses 1. */
+        private const val FAINT = 4e-5
+
         /** Bantların birleşirken biraz önce başlaması için boşluk, örnek. */
-        const val LEAD = 64
+        const val LEAD = 128
 
         /** Rezonansın en uzun sönmesi, saniye. */
         private const val DEEP = 0.45

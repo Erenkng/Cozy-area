@@ -575,3 +575,17 @@ Dene:
 2. Profilini seç; telefonda ışık inmeli, iki ekranda aynı dört rakam yazmalı. Onayla.
 3. Telefonda bir listeye şarkı ekle; bilgisayarda birkaç saniyede görünmeli. Tersini de dene.
 4. Müzik arkada çalarken yeniden bağlanmayı dene: bildirim gelmeli.
+
+## 0.51.0: gerçekçi odalar, altı yeni yer ve yürüyüş (29.12.2026)
+
+- **Geçti (birim test):** yürüyüş hedefe varır, geçmez, iz bırakır ve durur; yolda yön değişince hız kesilmez.
+- **Geçti (birim test):** beş yer kaydedilen sürede söner; her yerde ve her uzaklıkta önce hoparlörün kendisi, sonra yankı duyulur; ölçülen kulakta uzak kulak geç ve boğuk; ses her odada yaklaşık aynı yükseklikte; gezerken ve oda değişince çıtlama yok; geçişte patlama yok; telefonun hesap yükü eskisi gibi.
+- **Geçti (ekran görüntüsü):** bütün yeni yerlerin planı, yürüyüşün ve oda değişiminin kareleri, Yenilikler.
+- **Denenemedi:** kulaklıkla kulakla dinleme. Ölçümler tutuyor ama hangisinin inandırıcı olduğunu yalnız sen duyarsın.
+
+Kulaklıkla bak:
+
+1. Plana dokun, yürürken sesin kesintisiz değiştiğini dinle.
+1. Araba, Banyo, Metro, Sinema ve Spor salonunu sırayla dinle. Hangisi hâlâ yapay geliyor?
+2. Tünelde arkaya geç; şarkının kendisi de duyulmalı.
+3. Kulüpte sola, sağa, arkaya gez; bas ve kulelerin yeri değişmeli.
