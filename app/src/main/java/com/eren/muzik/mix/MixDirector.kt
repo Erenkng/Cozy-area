@@ -19,11 +19,11 @@ enum class MixMode { OFF, DJ, ALWAYS }
 data class MixPair(val from: String, val fromSong: Long, val to: String, val toSong: Long)
 
 /** Karışacak iki şarkının okunmuş bölümleri. [turn] kendiliğinden seçilen geçişlerin çeşidi. */
-class MixSides(val a: SongShape, val b: SongShape, val going: Pcm, val coming: Pcm, private val turn: Int) {
+class MixSides(val a: SongShape, val b: SongShape, val going: Pcm, val coming: Pcm, private val turn: Int, /** İyi uyuyorlarsa bir arada çalsınlar. */ private val mash: Boolean = false) {
     private fun heard(shape: SongShape, pcm: Pcm) = Heard(shape, Ear.of(pcm), pcm.start / Pcm.RATE.toDouble())
 
     /** Uygulamanın kendi seçimi. */
-    fun auto(): MixPlan? = Scout.plan(heard(a, going), heard(b, coming), going, coming, turn)
+    fun auto(): MixPlan? = Scout.plan(heard(a, going), heard(b, coming), going, coming, turn, mash)
 
     /**
      * [after] saniyeden sonra kalan yerde: sığıyorsa yine dinleyerek, sığmıyorsa kalan kadarına sade geçiş. Üç saniyeden az
@@ -44,7 +44,7 @@ class MixSides(val a: SongShape, val b: SongShape, val going: Pcm, val coming: P
 
     fun around(plan: MixPlan) = MixSides(
         a, b, going.part(plan.from - MixDirector.LEAD, plan.from + maxOf(plan.length, plan.beats * plan.periodA) + 2 * MixDirector.SPARE),
-        coming.part(plan.join - maxOf(plan.length, plan.beats * plan.periodB) - MixDirector.LEAD, plan.join + 2 * MixDirector.SPARE), turn,
+        coming.part(plan.join - maxOf(plan.length, plan.beats * plan.periodB) - MixDirector.LEAD, plan.join + 2 * MixDirector.SPARE), turn, mash,
     )
 
     companion object {
@@ -55,15 +55,15 @@ class MixSides(val a: SongShape, val b: SongShape, val going: Pcm, val coming: P
 }
 
 /** Sıradaki geçişi önceden hazırlar. Hazır değilse ya da uygun değilse şarkılar her zamanki gibi art arda çalar. */
-class MixDirector(private val songs: SongDao, private val sound: SongSound) {
+class MixDirector(private val songs: SongDao, private val sound: SongSound, private val mash: suspend () -> Boolean = { false }) {
     /**
      * Bu iki şarkının karışımı; olmuyorsa null. [gains] eşit sesin kazançları, desibel. Gidenin sonu ile gelenin başı
      * açılıp dinlenir, geçişin yeri ona göre seçilir ([Scout]); aynı parça sonra karıştırılır, dosya ikinci kez açılmaz.
-     * [after] saniye: kullanıcı geçişin yerini geçecek kadar ileri sardıysa bundan sonraki en iyi yer aranır.
+     * [hooks] iki şarkının yalnız nakaratları varmış gibi. [after] saniye: kullanıcı geçişin yerini geçecek kadar ileri sardıysa bundan sonraki en iyi yer aranır.
      */
-    suspend fun prepare(pair: MixPair, choice: MixChoice? = null, after: Double? = null, quick: Boolean = false, gains: (String) -> Double): ReadyMix? {
+    suspend fun prepare(pair: MixPair, choice: MixChoice? = null, after: Double? = null, quick: Boolean = false, hooks: Boolean = false, gains: (String) -> Double): ReadyMix? {
         if (choice != null && choice.style == null) return null
-        var sides = sides(pair.fromSong, pair.toSong, after) ?: return null
+        var sides = sides(pair.fromSong, pair.toSong, after, hooks) ?: return null
         return withContext(Dispatchers.Default) {
             val plan = (if (after != null) sides.late(after, quick) else if (choice == null) sides.auto() else sides.plan(choice)) ?: return@withContext null
             // Dinlenen iki dakikadan yalnız karışacak saniyeler kalır.
@@ -73,8 +73,8 @@ class MixDirector(private val songs: SongDao, private val sound: SongSound) {
     }
 
     /** Gidenin sonu ile gelenin başı; ölçülmemişlerse ya da dosyalarına ulaşılamıyorsa null. */
-    suspend fun sides(from: Long, to: Long, after: Double? = null): MixSides? {
-        val shapes = songs.shapes(listOf(from, to)).first().associate { it.songId to it.shape() }
+    suspend fun sides(from: Long, to: Long, after: Double? = null, hooks: Boolean = false): MixSides? {
+        val shapes = songs.shapes(listOf(from, to)).first().associate { it.songId to it.shape()?.let { shape -> if (hooks) shape.onlyHook() else shape } }
         val a = shapes[from] ?: return null
         val b = shapes[to] ?: return null
         val files = songs.files(listOf(from, to)).associate { it.id to it.mediaUri }
@@ -83,7 +83,9 @@ class MixDirector(private val songs: SongDao, private val sound: SongSound) {
             val first = maxOf(a.bodyEnd - Scout.TAIL, after ?: 0.0) - LEAD
             val going = sound.read(files[from] ?: return null, first, minOf(a.end, maxOf(a.bodyEnd + Scout.OUTRO, (after ?: 0.0) + Scout.OUTRO)) + SPARE) ?: return null
             val coming = sound.read(files[to] ?: return null, b.start - LEAD, minOf(b.end, b.bodyStart + Scout.HEAD) + SPARE) ?: return null
-            MixSides(a, b, going, coming, Random(from * 31 + to).nextInt(MixStyle.TURNS))
+            val turn = Random(from * 31 + to).nextInt(MixStyle.TURNS)
+            // Her uyan ikilide yapılsa özelliği kalmazdı.
+            MixSides(a, b, going, coming, turn, mash = turn % 2 == 0 && mash())
         } catch (_: FileNotFoundException) {
             null
         }

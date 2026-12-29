@@ -10,6 +10,8 @@ import com.eren.muzik.data.db.FollowedArtistDao
 import com.eren.muzik.data.db.PlaybackDao
 import com.eren.muzik.data.SongMood
 import com.eren.muzik.mix.MixPlan
+import com.eren.muzik.story.SongStories
+import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.abs
 import kotlin.math.log2
@@ -23,7 +25,7 @@ import java.time.Instant
 import java.time.ZoneId
 
 /** Seçim yapılırken bilinmesi gerekenler. [tonight] bu oturumda dinlenenler ve değerleri. */
-class DjAsk(val restDays: Int, val blend: DjBlend, val guess: DjGuess = DjGuess(), val tonight: List<Pair<Long, Double>> = emptyList(), val rules: DjOrder = DjOrder())
+class DjAsk(val restDays: Int, val blend: DjBlend, val guess: DjGuess = DjGuess(), val tonight: List<Pair<Long, Double>> = emptyList(), val rules: DjOrder = DjOrder(), /** Birlikte dinlenenin sevdiği sanatçılar, 1-100. */ val guest: Map<String, Int> = emptyMap())
 
 /** DJ'in kitaplıktan ve katalogdan istedikleri. Testte sahtesi kullanılır. */
 interface DjSource {
@@ -42,6 +44,9 @@ interface DjSource {
 
     /** Sanatçı bir grupsa kuruluş yılı ve yeri. */
     suspend fun about(artist: String): Pair<Int, String?>?
+
+    /** Şarkının ansiklopediden kısa hikâyesi, biliniyorsa. */
+    suspend fun story(songId: Long): String? = null
 }
 
 class DjLibrary(
@@ -55,6 +60,7 @@ class DjLibrary(
     /** Sesin şimdi çıktığı aygıt. */
     private val device: () -> String?,
     private val clock: Clock,
+    private val stories: SongStories? = null,
 ) : DjSource {
     override suspend fun online() = connected()
 
@@ -78,7 +84,7 @@ class DjLibrary(
             val plays = events.map { DjPlay(it.songId, it.startedAt, it.listenedMs, it.endReason == "completed", it.signals, it.device) }
             val now = clock.wallMs()
             val know = DjKnow(songs, plays, now, ZoneId.systemDefault(), feels, sounds, topics, lists, device())
-            DjBrain(songs, plays, now, ZoneId.systemDefault(), ask.restDays, blend = ask.blend, feels = feels, know = know, guess = ask.guess, tonight = ask.tonight, rules = ask.rules, topics = topics, turkish = turkish, apart = { a, b -> apart(sounding[a], sounding[b]) })
+            DjBrain(songs, plays, now, ZoneId.systemDefault(), ask.restDays, blend = ask.blend, feels = feels, know = know, guess = ask.guess, tonight = ask.tonight, rules = ask.rules, guest = ask.guest, topics = topics, turkish = turkish, apart = { a, b -> apart(sounding[a], sounding[b]) })
         }
     }
 
@@ -161,6 +167,15 @@ class DjLibrary(
 
     private fun key(track: CatalogTrack) = TextKey.norm(track.title) + "|" + TextKey.norm(track.artist)
 
+    /** Bölüm kurulurken bakılır; ağ gecikirse DJ beklemez, hikâye bir dahaki sefere kalır. */
+    override suspend fun story(songId: Long): String? {
+        val stories = stories ?: return null
+        stories.known(songId)?.let { return it.text }
+        val song = library.playable(listOf(songId)).firstOrNull() ?: return null
+        withTimeoutOrNull(STORY_MS) { stories.look(songId, song.title, song.artist) }
+        return stories.known(songId)?.text
+    }
+
     override suspend fun about(artist: String): Pair<Int, String?>? {
         val id = library.playable(library.songs(artist).first().take(5).map { it.id }).firstOrNull { it.artist == artist }?.artistId ?: return null
         return artists.info(id).first()?.takeIf { it.isGroup == true }?.let { info -> info.beginYear?.let { it to info.place } }
@@ -174,5 +189,6 @@ class DjLibrary(
 
     private companion object {
         const val DAY_MS = 24 * 60 * 60 * 1000L
+        const val STORY_MS = 5_000L
     }
 }

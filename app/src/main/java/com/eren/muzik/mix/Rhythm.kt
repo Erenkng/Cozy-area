@@ -28,6 +28,8 @@ data class SongShape(
     val key: Int?,
     /** Sesin tınısı ([Timbre]); çıkarılamadıysa null. */
     val sound: List<Float>? = null,
+    /** Nakaratı ve çevresi; bulunamadıysa null. */
+    val hook: Hook? = null,
 )
 
 /** İki tarafı da ikinin kuvveti olan hızlı Fourier dönüşümü; tabloları bir kez kurulur. */
@@ -183,10 +185,16 @@ class RhythmMeter(private val rate: Int) {
         fun grid(from: Int, to: Int, near: IntRange) = BeatFinder(bands.cut(from * wide, to * wide), wide, notes.values, notes.size / 24, from).find(near.first - from, near.last - from)
         val headTo = minOf(start + SPAN, end)
         val tailFrom = maxOf(bodyEnd - SPAN, 0)
+        val hook = HookFinder.chorus(notes.cut(0, notes.size), power.cut(0, power.size), bodyStart / 100.0, bodyEnd / 100.0)?.let { chorus ->
+            val (from, to) = HookFinder.around(chorus, bodyStart / 100.0, bodyEnd / 100.0)
+            val a = (from * 100).toInt()
+            val b = (to * 100).toInt()
+            Hook(chorus, from, to, grid(a, minOf(a + SPAN, b), a..minOf(a + NEAR, b)), grid(maxOf(b - SPAN, a), b, maxOf(b - NEAR, a)..b))
+        }
         return SongShape(
             start / 100.0, end / 100.0, bodyStart / 100.0, bodyEnd / 100.0,
             grid(start, headTo, (bodyStart - NEAR / 3).coerceIn(start, maxOf(start, headTo - NEAR)).let { it..minOf(it + NEAR, headTo) }), grid(tailFrom, bodyEnd, maxOf(bodyEnd - NEAR, tailFrom)..bodyEnd), key(chroma),
-            Timbre.of(bands.values, wide, bodyStart, bodyEnd) { band -> (edges[band] + edges[band + 1]) / 2.0 * rate / SIZE },
+            Timbre.of(bands.values, wide, bodyStart, bodyEnd) { band -> (edges[band] + edges[band + 1]) / 2.0 * rate / SIZE }, hook,
         )
     }
 

@@ -2,6 +2,7 @@ package com.eren.muzik.dj
 
 import android.content.res.Resources
 import com.eren.muzik.R
+import com.eren.muzik.story.WikiStorySource
 import java.io.File
 import java.io.IOException
 import kotlin.random.Random
@@ -64,6 +65,7 @@ class DjLines(private val resources: Resources, file: File? = null, private val 
                 when {
                     cue.set?.kind == DjSet.Kind.JOURNEY && goal != null -> one(if (cue.opening) R.array.dj_journey else if (cue.closing) R.array.dj_journey_near else R.array.dj_journey_on, goal)
                     cue.set?.kind == DjSet.Kind.RUN -> one(if (cue.opening) R.array.dj_run else R.array.dj_run_on)
+                    cue.set?.kind == DjSet.Kind.HOOKS && !cue.closing -> one(R.array.dj_hooks)
                     cue.opening -> one(R.array.dj_set_open)
                     cue.closing -> one(R.array.dj_set_close)
                     left != null -> one(R.array.dj_set_on, left)
@@ -102,6 +104,9 @@ class DjLines(private val resources: Resources, file: File? = null, private val 
         // Arada bir, kısa sözün ardına radyocu kapanışı.
         return if (before == null && more == null && main.length <= 80 && random.nextInt(3) == 0) "$text ${one(R.array.dj_sign)}" else text
     }
+
+    /** Ansiklopedinin ilk cümlesi, kaynağıyla. Yalnız söylenir; ekranda kendi kartında yazar. */
+    fun story(text: String): String? = WikiStorySource.first(text)?.let { one(R.array.dj_story, it) }
 
     /** Grubun kuruluş yılı ve yeri. */
     private fun about(name: String, from: Pair<Int, String?>): String =
@@ -170,7 +175,7 @@ class DjLines(private val resources: Resources, file: File? = null, private val 
             R.array.dj_back to "back", R.array.dj_weekend to "weekend", R.array.dj_late to "late", R.array.dj_change_said to "change_said", R.array.dj_restless to "restless",
             R.array.dj_refused to "refused", R.array.dj_streak to "streak", R.array.dj_aside to "aside", R.array.dj_year_end to "year_end", R.array.dj_new_year to "new_year",
             R.array.dj_habit to "habit", R.array.dj_period to "period", R.array.dj_tried to "tried",
-            R.array.dj_set_open to "set_open", R.array.dj_set_on to "set_on", R.array.dj_set_close to "set_close", R.array.dj_journey to "journey", R.array.dj_journey_on to "journey_on",
+            R.array.dj_set_open to "set_open", R.array.dj_hooks to "hooks", R.array.dj_story to "story", R.array.dj_set_on to "set_on", R.array.dj_set_close to "set_close", R.array.dj_journey to "journey", R.array.dj_journey_on to "journey_on",
             R.array.dj_journey_near to "journey_near", R.array.dj_run to "run", R.array.dj_run_on to "run_on",
         )
     }

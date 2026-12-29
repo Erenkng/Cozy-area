@@ -20,6 +20,9 @@ enum class MixStyle {
     /** Üst üste; gidenin son ölçüsü döngüye girip gelenin altında köprü olur. */
     LOOP,
 
+    /** İki şarkı uzun süre birlikte: gelenin ezgisi gidenin davulu üstünde söyler, sonra davul gelene geçer, gidenin ezgisi kalır. */
+    MASH,
+
     /** Üst üste ama kısa ve hafif: gelenin davulu son ana dek arkada kalır. Ölçü başlarından biri kesin değilken. */
     SOFT,
 

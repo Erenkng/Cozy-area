@@ -20,7 +20,7 @@ object MixHand {
     val BEATS = listOf(8, 16, 32)
     val SECONDS = listOf(4, 8, 12)
 
-    private val OVER = setOf(MixStyle.BLEND, MixStyle.WASH, MixStyle.JET, MixStyle.SINK, MixStyle.LOOP, MixStyle.SOFT)
+    private val OVER = setOf(MixStyle.BLEND, MixStyle.WASH, MixStyle.JET, MixStyle.SINK, MixStyle.LOOP, MixStyle.SOFT, MixStyle.MASH)
 
     private fun tail(a: SongShape) = a.tail?.takeIf { it.trust >= TRUST }
 
@@ -48,6 +48,8 @@ object MixHand {
         style == MixStyle.FADE -> SECONDS
         // Döngü, bir ölçüyü yinelemeye yetecek kadar uzun olmalı.
         style == MixStyle.LOOP -> BEATS.drop(1)
+        // Bir arada çalmak için yer gerekir.
+        style == MixStyle.MASH -> BEATS.takeLast(1)
         else -> BEATS
     }
 
@@ -98,7 +100,7 @@ object MixHand {
 
     /** Kendiliğinden bulunan planın elle düzenlenebilir hali. */
     fun of(plan: MixPlan): MixChoice = when {
-        plan.beats > 0 -> MixChoice(plan.style, plan.beats, plan.from + plan.beats / 2 * plan.periodA, plan.cue + plan.beats / 2 * plan.periodB)
+        plan.beats > 0 -> MixChoice(plan.style, plan.beats, plan.from + plan.swap * plan.periodA, plan.cue + plan.swap * plan.periodB)
         plan.style.cuts -> MixChoice(plan.style, 16, plan.from + plan.fade / 2, plan.cue)
         else -> MixChoice(MixStyle.FADE, SECONDS.minBy { abs(it - plan.fade) }, plan.from + plan.fade / 2, plan.cue + plan.fade / 2)
     }

@@ -43,6 +43,19 @@ class SoundScan(private val dao: SongDao, private val sound: SongSound, private 
         }
     }
 
+    /** Bunların nakaratı; nakarat seti çalmadan az önce ister. */
+    suspend fun measureHooks(ids: List<Long>) = dao.withoutHook(ids).forEach { song ->
+        turn.withLock {
+            if (dao.withoutHook(listOf(song.id)).isEmpty()) return@withLock
+            try {
+                val found = sound.measure(song.mediaUri) ?: SongMeasure(Loudness(Loudness.UNKNOWN, 0.0), null)
+                dao.setMeasure(song.id, found.loudness, found.shape)
+            } catch (_: FileNotFoundException) {
+                // Şarkı bütünüyle çalar.
+            }
+        }
+    }
+
     /** Dosyaya şimdi ulaşılamıyorsa false; sonra yeniden denenir. */
     private suspend fun one(id: Long, uri: String): Boolean = turn.withLock {
         // Beklerken başkası ölçmüş olabilir.

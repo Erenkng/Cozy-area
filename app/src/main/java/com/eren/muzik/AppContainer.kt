@@ -56,6 +56,9 @@ import com.eren.muzik.dj.DjLines
 import com.eren.muzik.dj.DjLibrary
 import com.eren.muzik.dj.Dj
 import com.eren.muzik.player.StepMeter
+import com.eren.muzik.dj.DjEars
+import com.eren.muzik.story.SongStories
+import com.eren.muzik.story.WikiStorySource
 import com.eren.muzik.download.OwnSources
 import kotlinx.coroutines.delay
 import com.eren.muzik.lyrics.LyricsFolder
@@ -183,7 +186,7 @@ class AppContainer(private val context: Context) {
 
     /** Ana sayfanın günlük önerileri. */
     val suggester by lazy { Suggester(libraryRepo, database.playbackDao(), catalogRepo, followedArtists, clock) }
-    val mixDirector by lazy { MixDirector(songDao, songSound) }
+    val mixDirector by lazy { MixDirector(songDao, songSound) { settings.mash.first() } }
     val soundScan by lazy { SoundScan(songDao, songSound, appScope) }
     val collectionRepo by lazy { CollectionRepo(database.collectionDao(), clock, settings.listOrders) }
     val artistInfoRepo by lazy {
@@ -409,11 +412,14 @@ class AppContainer(private val context: Context) {
     /** Ölçülü bağlantıda yüz megabaytlık ses kendiliğinden inmez. */
     fun fetchVoice() { if (!isMetered()) voicePack.fetch() }
 
+    val songStories by lazy { SongStories(database.songStoryDao(), WikiStorySource(http), settings.story, { online.first() }, clock) }
+    val djEars by lazy { DjEars(context) }
+
     /** Koşu setinde adımı ölçer. */
     val stepMeter by lazy { StepMeter(context, appScope) }
     val dj by lazy {
         Dj(
-            library = DjLibrary(libraryRepo, database.playbackDao(), catalogRepo, onlineSongs, artistInfoRepo, followedArtists, { online.first() }, { deviceSounds.device.value?.key }, clock),
+            library = DjLibrary(libraryRepo, database.playbackDao(), catalogRepo, onlineSongs, artistInfoRepo, followedArtists, { online.first() }, { deviceSounds.device.value?.key }, clock, songStories),
             settings,
             object : DjDeck {
                 override val queue = playbackQueue.state
@@ -425,6 +431,7 @@ class AppContainer(private val context: Context) {
             mixed = { mixing.first { it == null } },
             order = { ids -> MixOrder.arrange(ids, songDao.shapes(ids).first().mapNotNull { one -> one.shape()?.let { one.songId to it } }.toMap()) },
             steps = stepMeter.pace,
+            telling = djLines::story,
             sleep = { minutes -> sleepTimer.start(minutes, melts = true) },
             // Uygulama kapalıyken açılan bağlantı işi bitince bırakılır.
             settled = { if (!screenOpen) playerConnection.release() },
@@ -505,6 +512,9 @@ class AppContainer(private val context: Context) {
 
                 override suspend fun add(song: ShareSong) =
                     transferWork.one(TransferTrack(song.title, song.artist.orEmpty(), song.durationMs), song.onlineKey)?.also(playerConnection::addToQueue)
+
+                override fun taste(artists: Map<String, Int>) { appScope.launch { dj.welcome(artists) } }
+                override suspend fun mine() = dj.favourites(ShareMessage.Taste.MOST)
             },
             PhoneTogetherShelf(libraryRepo, shareLibrary, { playbackSources }, coverStore::small), File(context.cacheDir, "birlikte"), nowUs = { SystemClock.elapsedRealtimeNanos() / 1_000 },
             object : TogetherFriends {

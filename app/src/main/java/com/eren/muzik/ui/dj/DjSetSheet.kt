@@ -87,6 +87,7 @@ private val DjSet.Kind.label: Int
         DjSet.Kind.JOURNEY -> R.string.set_journey
         DjSet.Kind.SLEEP -> R.string.set_sleep
         DjSet.Kind.RUN -> R.string.set_run
+        DjSet.Kind.HOOKS -> R.string.set_hooks
     }
 
 private val DjSet.Kind.note: Int
@@ -96,6 +97,7 @@ private val DjSet.Kind.note: Int
         DjSet.Kind.JOURNEY -> R.string.set_journey_note
         DjSet.Kind.SLEEP -> R.string.set_sleep_note
         DjSet.Kind.RUN -> R.string.set_run_note
+        DjSet.Kind.HOOKS -> R.string.set_hooks_note
     }
 
 /** Set kurma: gidiş, süre, varılacak şarkı, uyku ya da koşu. */
@@ -107,6 +109,7 @@ internal fun DjSetSheet(viewModel: DjViewModel, onBuild: (DjSet) -> Unit) = Colu
     var kind by rememberSaveable { mutableStateOf(DjSet.Kind.CURVE) }
     var points by remember { mutableStateOf(Shape.PARTY.points) }
     var minutes by rememberSaveable { mutableIntStateOf(60) }
+    var short by rememberSaveable { mutableIntStateOf(20) }
     var sleep by rememberSaveable { mutableIntStateOf(40) }
     var pace by rememberSaveable { mutableIntStateOf(160) }
     var goal by remember { mutableStateOf<SongListItem?>(null) }
@@ -124,6 +127,7 @@ internal fun DjSetSheet(viewModel: DjViewModel, onBuild: (DjSet) -> Unit) = Colu
                     Amount(stringResource(R.string.set_minutes, minutes), minutes, 20..180, 10) { minutes = it }
                 }
                 DjSet.Kind.TIMED -> Amount(stringResource(R.string.set_minutes, minutes), minutes, 15..180, 5) { minutes = it }
+                DjSet.Kind.HOOKS -> Amount(stringResource(R.string.set_minutes_songs, short, (short * 60_000L / DjSet.HOOK_MS).toInt()), short, 5..60, 5) { short = it }
                 DjSet.Kind.JOURNEY -> GoalPicker(viewModel, goal) { goal = it }
                 DjSet.Kind.SLEEP -> Amount(stringResource(R.string.set_minutes, sleep), sleep, 15..90, 5) { sleep = it }
                 DjSet.Kind.RUN -> {
@@ -144,6 +148,7 @@ internal fun DjSetSheet(viewModel: DjViewModel, onBuild: (DjSet) -> Unit) = Colu
                 when (kind) {
                     DjSet.Kind.CURVE -> DjSet(kind, minutes, points)
                     DjSet.Kind.TIMED -> DjSet(kind, minutes)
+                    DjSet.Kind.HOOKS -> DjSet(kind, short)
                     DjSet.Kind.JOURNEY -> DjSet(kind, goal = goal?.id)
                     DjSet.Kind.SLEEP -> DjSet.sleep(sleep)
                     DjSet.Kind.RUN -> DjSet(kind, pace = pace)

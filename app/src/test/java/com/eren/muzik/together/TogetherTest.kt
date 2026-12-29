@@ -93,6 +93,9 @@ class TogetherTest {
         var since = ms()
         val pressed = ArrayList<TogetherKey>()
         val at get() = if (playing.value) base + ms() - since else base
+        var tastes: Map<String, Int>? = null
+        override fun taste(artists: Map<String, Int>) { tastes = artists }
+        override suspend fun mine() = mapOf("Duman" to 100, "Mor ve Ötesi" to 40)
         override suspend fun add(song: ShareSong): Long? {
             if (song.title.startsWith("Yok")) return null
             queue.value = queue.value.let { it.copy(items = it.items.take(it.currentIndex + 1) + QueueItem(90, 9, 1.5, Origin.USER) + it.items.drop(it.currentIndex + 1)) }
@@ -212,6 +215,15 @@ class TogetherTest {
         withContext(main) { guest.room.press(TogetherKey.NEXT) }
         guest.until { it?.next?.size == 2 }
         assertEquals(listOf(TogetherKey.NEXT), leader.deck.pressed.toList())
+        // Konuk isterse DJ onu da bilir; istemeden hiçbir şey gitmez.
+        guest.until { it?.blends == true }
+        assertEquals(null, leader.deck.tastes)
+        withContext(main) { guest.room.shareTaste(true) }
+        leader.until { it?.tasted == true }
+        assertEquals(mapOf("Duman" to 100, "Mor ve Ötesi" to 40), leader.deck.tastes)
+        withContext(main) { guest.room.shareTaste(false) }
+        leader.until { it?.tasted == false }
+        assertEquals(emptyMap<String, Int>(), leader.deck.tastes)
         watch.forEach { it.cancel() }
     }
 

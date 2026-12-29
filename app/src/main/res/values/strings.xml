@@ -934,6 +934,13 @@
     <string name="pc_forget_yes">Kaldır</string>
     <string name="pc_permission">Bilgisayarın bu telefonu bulabilsin diye ev ağına erişim izni gerekiyor.</string>
     <string name="pc_permission_note">Müzik arkada çalarken bilgisayar bağlanmak isterse sana bildirimle sorabilsin.</string>
+    <string name="news_hook">Nakarattan nakarata.</string>
+    <string name="news_hook_text">DJ her şarkının en akılda kalan yerini bulur ve karıştırarak arka arkaya çalar.</string>
+    <string-array name="news_hook_points">
+        <item>Sesle iste|DJ’e “sakin bir şeyler çal” de. Ses telefonunda tanınır, dışarı çıkmaz.</item>
+        <item>İki şarkı bir arada|Çok iyi uyan iki şarkı geçerken yarım dakika birlikte çalar.</item>
+        <item>Şarkının hikâyesi|Vikipedi’de maddesi varsa DJ kısaca anlatır. Birlikte dinlerken DJ ikinize göre de çalabilir.</item>
+    </string-array>
     <string name="news_set">DJ set kuruyor.</string>
     <string name="news_set_text">Gidişi parmağınla çiz, süreyi söyle ya da varılacak şarkıyı seç. DJ baştan sona planlar.</string>
     <string-array name="news_set_asks">
@@ -1549,6 +1556,27 @@
     <string name="set_left">%1$d dakika kaldı</string>
     <string name="set_ending">Kapanış</string>
     <string name="order_drop">“%1$s” kuralını kaldır</string>
+    <string name="set_hooks">Nakaratlar</string>
+    <string name="set_hooks_note">Her şarkının yalnız en akılda kalan yeri, karışarak arka arkaya. İlk kullanımda şarkılar dinlenip nakaratları bulunur.</string>
+    <string name="set_minutes_songs">%1$d dakika, yaklaşık %2$d şarkı</string>
+    <string name="dj_mash">İki şarkı bir arada</string>
+    <string name="dj_mash_note">Hızı ve tonu çok iyi uyan iki şarkı, geçerken yarım dakika kadar birlikte çalar.</string>
+    <string name="style_mash">Bir arada</string>
+    <string name="style_mash_about">Gelenin ezgisi gidenin davulu üstünde söyler, sonra davul gelene geçer.</string>
+    <string name="dj_story_title">Şarkının hikâyesi</string>
+    <string name="dj_story_source">Kaynak: Vikipedi, CC BY-SA</string>
+    <string name="dj_story_note">DJ çalarken şarkının ve sanatçının adıyla Türkçe Vikipedi’ye bakılır. Bulunan bir kez iner, sonra internetsiz görünür.</string>
+    <string name="dj_why_guest">Birlikte dinlediğin kişi de %1$s dinlemeyi seviyor.</string>
+    <string name="dj_mic">Sesle iste</string>
+    <string name="dj_mic_stop">Dinlemeyi bırak</string>
+    <string name="dj_listening">Dinliyorum…</string>
+    <string name="dj_hearing_fetch">Türkçe konuşma paketi iniyor. Bir kez iner.</string>
+    <string name="dj_hearing_fetch_percent">Türkçe konuşma paketi iniyor, yüzde %1$d.</string>
+    <string name="dj_hearing_missing">Telefonunda internetsiz Türkçe konuşma tanıma yok. İsteğini yazabilir ya da klavyenin mikrofonunu kullanabilirsin.</string>
+    <string name="dj_hearing_silence">Duyamadım. Yeniden bas ve söyle.</string>
+    <string name="together_dj">DJ beni de bilsin</string>
+    <string name="together_dj_note">En sevdiğin sanatçıların adları %1$s telefonuna gider, DJ ikinize göre çalar. Dinleme geçmişin gitmez; bitince silinir.</string>
+    <string name="together_dj_on">DJ’i başlatırsan ikinize göre çalar; %1$s de zevkini verdi.</string>
     <string name="dj_title_set">Kurulan set</string>
     <string name="dj_narrow">Buna uyan yeterli şarkı yok. Şartı biraz gevşet.</string>
     <string name="order_like">%1$s havası</string>
@@ -2526,6 +2554,40 @@
         <item>Özlemedim desem yalan olur, %1$d gün geçmiş.</item>
         <item>%1$d gün müziksiz mi geçti, yoksa beni mi aldattın?</item>
         <item>Kapı %1$d gündür açıktı. Gel, otur.</item>
+    </string-array>
+    <string-array name="dj_story">
+        <item>Bir de bilgi: %1$s Vikipedi böyle yazıyor.</item>
+        <item>Vikipedi’den küçük bir not: %1$s</item>
+        <item>Bunu biliyor muydun? %1$s Kaynağım Vikipedi.</item>
+        <item>Şarkının hikâyesi Vikipedi’de şöyle: %1$s</item>
+        <item>Radyocu notu, Vikipedi’den: %1$s</item>
+        <item>Çalmadan önce Vikipedi’ye baktım: %1$s</item>
+        <item>Hikâyesi de var. Vikipedi diyor ki: %1$s</item>
+        <item>Kısa bir ara bilgi, kaynak Vikipedi: %1$s</item>
+        <item>Vikipedi’nin ilk cümlesi: %1$s</item>
+        <item>Merak edenlere, Vikipedi’den: %1$s</item>
+        <item>Künyesine baktım, Vikipedi şöyle anlatıyor: %1$s</item>
+        <item>Arşiv notu, Vikipedi: %1$s</item>
+        <item>Sen dinlerken ben okudum, Vikipedi’den: %1$s</item>
+        <item>Bu şarkının maddesi var Vikipedi’de: %1$s</item>
+        <item>Bir satır da tarih, Vikipedi’den: %1$s</item>
+    </string-array>
+    <string-array name="dj_hooks">
+        <item>En güzel yerlerini seçtim, arka arkaya geliyor.</item>
+        <item>Uzun uzun beklemek yok, doğrudan nakarata.</item>
+        <item>Her şarkının en iyi dakikası bende.</item>
+        <item>Girişleri geçtim, kalbine bakıyoruz.</item>
+        <item>Bildiğin yerden başlıyorum, eşlik et.</item>
+        <item>Kısa kısa, tadı damağında kalacak.</item>
+        <item>Nakarattan nakarata atlıyoruz, tutun.</item>
+        <item>Sesini hazırla, hep söylenecek yerler geliyor.</item>
+        <item>Şarkının özü ne ise onu çalıyorum.</item>
+        <item>Sabırsızlar için özel set.</item>
+        <item>Kısa bölümler, büyük anlar.</item>
+        <item>Bir dakikalık mutluluklar, sırayla.</item>
+        <item>Beklediğin an hemen geliyor.</item>
+        <item>Hepsinin zirvesinden geçeceğiz.</item>
+        <item>Beğendiğini söyle, tamamını sonra çalarız.</item>
     </string-array>
     <string-array name="dj_set_open">
         <item>Planı çizdim, baştan sona elimde. Sen yalnız dinle.</item>

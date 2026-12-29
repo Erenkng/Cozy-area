@@ -1,5 +1,10 @@
 Android 16 ya da yenisi, 64 bit ARM telefon ve tablet için.
 
+- **Nakarat seti (0.57.0):** Set kur’da “Nakaratlar”. DJ her şarkının en akılda kalan yerini bulur, yalnız orayı çalar ve karışarak ötekine geçer. Bir şarkının nakaratı ilk kez aranırken birkaç saniye sürebilir.
+- **İki şarkı bir arada (0.57.0):** hızı ve tonu çok iyi uyan, biri söylerken öteki susan iki şarkı geçişte yarım dakika kadar birlikte çalar. DJ ayarlarından kapanır; mix düzenlerken elle de seçilir.
+- **Sesle iste (0.57.0):** “Ne çalsın?” kutusundaki mikrofona bas, söyle. Telefonun internetsiz konuşma tanıması kullanılır, ses telefondan çıkmaz.
+- **Şarkının hikâyesi (0.57.0):** Türkçe Vikipedi’de maddesi olan şarkının kısa hikâyesi DJ sayfasında, kaynağıyla. DJ arada bir ilk cümlesini söyler. DJ ayarlarından kapanır.
+- **Ortak DJ (0.57.0):** birlikte dinlerken konuk, ayarlardan “DJ beni de bilsin”i açarsa DJ ikinize göre çalar. Yalnız sevdiği sanatçıların adı gider, bitince silinir. İki telefonda da yeni sürüm olmalı.
 - **Set kur (0.56.0):** DJ sayfasında. Setin gidişini parmağınla çiz, tam 45 dakika sürsün de, seçtiğin bir şarkıya adım adım götürsün ya da uykuya indirsin. Kalan süre ve gidiş ekranda durur; şarkı geçersen kalanı yeniden planlar.
 - **Koşu seti (0.56.0):** vuruşu adımınla aynı hızda şarkılar. İstersen telefonun adım algılayıcısından ölçer, hızın değişince sıradakiler de değişir. Adımların saklanmaz.
 - **Uzun uzun iste (0.56.0):** “Duman gibi ama daha sakin, 2010 sonrası” ya da “45 dakika hareketli Türkçe” yazınca hepsine birden bakar.

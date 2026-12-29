@@ -8,7 +8,7 @@ import kotlin.math.exp
  * hareketlilik, 0 (en sakin) ile 1 (en hareketli) arası eşit aralıklı noktalar.
  */
 data class DjSet(val kind: Kind, val minutes: Int? = null, val curve: List<Float> = emptyList(), /** Varılacak şarkı. */ val goal: Long? = null, /** Koşuda dakikadaki adım. */ val pace: Int? = null) {
-    enum class Kind { CURVE, TIMED, JOURNEY, SLEEP, RUN }
+    enum class Kind { CURVE, TIMED, JOURNEY, SLEEP, RUN, HOOKS }
 
     /** [part] setin neresi, 0-1; oradaki hareketlilik [DjFeel.energy] ölçüsünde. Çizgi yoksa null. */
     fun energy(part: Double): Double? {
@@ -23,6 +23,9 @@ data class DjSet(val kind: Kind, val minutes: Int? = null, val curve: List<Float
         /** Çizginin ucundaki hareketlilik; kitaplığın en hareketli onda biri bu dolaydadır. */
         const val TOP = 1.3
         const val POINTS = 9
+
+        /** Nakarat setinde bir şarkının duyulduğu süre; geçişler üst üste biner. */
+        const val HOOK_MS = 48_000L
 
         /** Uykuya: baştan sakin, sonda en sakin. */
         fun sleep(minutes: Int) = DjSet(Kind.SLEEP, minutes, List(POINTS) { 0.42f * (1 - it / (POINTS - 1f)) })

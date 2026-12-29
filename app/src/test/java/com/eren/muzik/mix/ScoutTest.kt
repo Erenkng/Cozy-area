@@ -56,6 +56,25 @@ class ScoutTest {
     }
 
     @Test
+    fun `bir arada calma ancak cok uyan ve sirayla soyleyen sarkilarda`() {
+        // Giden 176'ya dek söylüyor, gelen 16'dan sonra: gelenin sözü gidenin davulunda duyulur.
+        val a = heard(shape(), 152.0, 200.0, { it < 172 })
+        val b = { period: Double, key: Int? -> heard(shape(period, key), 0.0, 76.0, { it > 8 }) }
+        val plan = Scout.mash(a, b(0.51, 0))!!
+        assertEquals(MixStyle.MASH, plan.style)
+        assertTrue("$plan", plan.beats >= 32 && plan.length in 14.0..27.0 && plan.swap in 16.0..32.0)
+        assertTrue(plan.from + plan.beats * plan.periodA <= 200.05)
+        assertEquals("hız uzak", null, Scout.mash(a, b(0.56, 0)))
+        assertEquals("ton uzak", null, Scout.mash(a, b(0.51, 6)))
+        assertEquals("ton belirsiz", null, Scout.mash(a, b(0.51, null)))
+        assertEquals("ikisi birden söylüyor", null, Scout.mash(heard(shape(), 152.0, 200.0, { true }), heard(shape(), 0.0, 76.0, { true })))
+        assertEquals("kimse söylemiyor", null, Scout.mash(heard(shape(), 152.0, 200.0, { false }), heard(shape(), 0.0, 76.0, { false })))
+        assertEquals("ölçü başı belirsiz", null, Scout.mash(heard(shape(bar = 0.5), 152.0, 200.0, { it < 172 }), b(0.51, 0)))
+        // Elle düzenlenince yeri kaymaz.
+        assertEquals(plan.from + plan.swap * plan.periodA, MixHand.of(plan).leave, 1e-9)
+    }
+
+    @Test
     fun `gelende bosluk varken giden cekilmez, sarkidan cok calinmaz`() {
         // Gelen 20-24 arası susuyor, sonra patlıyor.
         val b = heard(shape(), 0.0, 56.0, { false }, { if (it in 20.0..24.0) -45.0 else -14.0 })

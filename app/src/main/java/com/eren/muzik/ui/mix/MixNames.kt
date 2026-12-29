@@ -10,6 +10,7 @@ val MixStyle.label: Int
         MixStyle.JET -> R.string.style_jet
         MixStyle.SINK -> R.string.style_sink
         MixStyle.LOOP -> R.string.style_loop
+        MixStyle.MASH -> R.string.style_mash
         MixStyle.SOFT -> R.string.style_soft
         MixStyle.FADE -> R.string.style_fade
         MixStyle.ECHO -> R.string.style_echo
@@ -28,6 +29,7 @@ val MixStyle.about: Int
         MixStyle.JET -> R.string.style_jet_about
         MixStyle.SINK -> R.string.style_sink_about
         MixStyle.LOOP -> R.string.style_loop_about
+        MixStyle.MASH -> R.string.style_mash_about
         MixStyle.SOFT -> R.string.style_soft_about
         MixStyle.FADE -> R.string.style_fade_about
         MixStyle.ECHO -> R.string.style_echo_about
