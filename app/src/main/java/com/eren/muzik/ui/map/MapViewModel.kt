@@ -30,7 +30,7 @@ class MapViewModel(app: Application) : AndroidViewModel(app) {
     /** Ölçüm sürerken harita her şarkıda oynamasın: yirmi beş ölçümde bir yenilenir. */
     private val measured = container.soundScan.counts.map { if (it.done == it.total) -1 else it.done / 25 }.distinctUntilChanged()
 
-    val scene: StateFlow<MapScene?> = combine(library.songs("").distinctUntilChangedBy { all -> all.map { it.id to it.missing } }, measured) { all, _ -> all.filter { !it.missing } }
+    val scene: StateFlow<MapScene?> = combine(library.all.distinctUntilChangedBy { all -> all.map { it.id to it.missing } }, measured) { all, _ -> all.filter { !it.missing } }
         .map { songs ->
             val moods = library.moods()
             val minors = library.minors()

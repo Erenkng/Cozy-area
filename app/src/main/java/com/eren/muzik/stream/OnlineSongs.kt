@@ -86,7 +86,7 @@ class OnlineSongs(
 
     /** Kitaplıktaki çevrimiçi şarkıların küçük kalmış kapakları; en çok [most] şarkı. */
     suspend fun sharpen(most: Int) {
-        val small = withContext(Dispatchers.IO) { library.songs("").first().filter { it.online && !it.coverKey.isNullOrEmpty() && covers.side(it.coverKey) < SHARP } }
+        val small = withContext(Dispatchers.IO) { library.onlineSongs(300).filter { !it.coverKey.isNullOrEmpty() && covers.side(it.coverKey) < SHARP } }
         for (song in small.take(most)) {
             largeCover(song.id)
             delay(400)

@@ -1,6 +1,7 @@
 package com.eren.muzik.ui.library
 
 import com.eren.muzik.data.SongListItem
+import com.eren.muzik.data.SongSort
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -31,6 +32,23 @@ class LibraryIndexTest {
     fun `alfabeye gore degil tutmasina gore siralanir, album adi en altta`() {
         assertEquals(listOf("Gece", "Gece Treni", "Işık Hızında"), titles("gece"))
         assertEquals("yazdıkça", "Gece", titles("gec").first())
+    }
+
+    @Test
+    fun `yalniz sayac degisince ne dizin ne sira bastan kurulur, sonuc aynidir`() {
+        val played = songs.map { if (it.title == "Gece Treni") it.copy(playCount = 90, liked = true) else it }
+        assertEquals("yeni sayaçla sıra değişir", LibraryIndex(played).find("gece t"), index.renewed(played).find("gece t"))
+        assertEquals(90, index.renewed(played).find("gece treni").first().playCount)
+        val renamed = songs.map { if (it.title == "Gece") it.copy(title = "Sabah") else it }
+        assertEquals(listOf("Sabah"), index.renewed(renamed).find("sabah").map { it.title })
+        for (sort in listOf(SongSort.TITLE, SongSort.ARTIST)) {
+            val kept = KeptOrder(songs, sort, sort.apply(songs), sort.letters(sort.apply(songs)))
+            assertTrue(kept.fits(played, sort))
+            assertEquals("$sort", sort.apply(played), kept.again(played))
+            assertTrue("ad değişince baştan", !kept.fits(renamed, sort))
+            assertTrue("şarkı gelince baştan", !kept.fits(songs + song("Yeni", null), sort))
+        }
+        assertTrue("dinlenmeye göre dizilen hep baştan", !KeptOrder(songs, SongSort.PLAYED, songs, emptyList()).fits(songs, SongSort.PLAYED))
     }
 
     @Test

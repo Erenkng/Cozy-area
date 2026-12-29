@@ -25,6 +25,11 @@ class MuzikApp : Application(), SingletonImageLoader.Factory, Configuration.Prov
     /** WorkManager açılışta değil, ilk gerektiğinde kurulur (manifest başlatıcısını kaldırır). */
     override val workManagerConfiguration: Configuration get() = Configuration.Builder().build()
 
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (level >= TRIM_MEMORY_UI_HIDDEN) container.rest()
+    }
+
     override fun onCreate() {
         super.onCreate()
         // Katlanma açısı ekranda okunsun.

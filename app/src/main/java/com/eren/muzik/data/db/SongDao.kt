@@ -36,6 +36,12 @@ abstract class SongDao {
     @Query("$SONG_LIST_COLUMNS WHERE $LOCAL ORDER BY s.search_text, s.id")
     abstract fun observeAll(): Flow<List<SongListItem>>
 
+    @Query("$SONG_LIST_COLUMNS WHERE s.media_uri LIKE 'youtube:%' ORDER BY s.last_played_at DESC, s.id DESC LIMIT :most")
+    abstract suspend fun onlineSongs(most: Int): List<SongListItem>
+
+    @Query("SELECT EXISTS(SELECT 1 FROM songs WHERE media_uri LIKE 'youtube:%' AND last_played_at > :since)")
+    abstract fun playsOnline(since: Long): Flow<Boolean>
+
     @Query("$SONG_LIST_COLUMNS WHERE $LOCAL AND s.id IN (SELECT docid FROM songs_fts WHERE songs_fts MATCH :fts) ORDER BY s.search_text, s.id")
     abstract fun observeMatches(fts: String): Flow<List<SongListItem>>
 

@@ -89,7 +89,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     private fun today() = Instant.ofEpochMilli(container.clock.wallMs()).atZone(ZoneId.systemDefault()).toLocalDate().toEpochDay()
 
     /** Günün hediyesi; gece yarısı yenisi gelir. Kitaplık boşsa yoktur. */
-    val gift: StateFlow<Gift?> = combine(library.songs(""), plays, container.settings.gift, flow { while (true) { emit(today()); delay(30_000) } }.distinctUntilChanged()) { songs, rows, opened, day ->
+    val gift: StateFlow<Gift?> = combine(library.all, plays, container.settings.gift, flow { while (true) { emit(today()); delay(30_000) } }.distinctUntilChanged()) { songs, rows, opened, day ->
         DailyGift.of(songs, rows.groupBy { it.songId }.mapValues { (_, own) -> own.maxOf { it.startedAt } }, container.clock.wallMs(), day, opened)
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
@@ -103,7 +103,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         .flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** Günün karışımları. Şarkı çaldıkça değişmesin diye gün içinde bir kez kurulur; yeni şarkı gelince yenilenir. */
-    val mixes: StateFlow<List<Mix>> = library.songs("").distinctUntilChangedBy { it.size }.map { songs ->
+    val mixes: StateFlow<List<Mix>> = library.all.distinctUntilChangedBy { it.size }.map { songs ->
         DailyMixes.of(songs, plays.first(), container.clock.wallMs(), ZoneId.systemDefault(), library.years(), library.moods())
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
 

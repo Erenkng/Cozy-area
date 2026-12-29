@@ -103,6 +103,7 @@ import com.eren.muzik.catalog.AppleCharts
 import com.eren.muzik.catalog.CatalogRepo
 import com.eren.muzik.catalog.CoverFinder
 import com.eren.muzik.catalog.DeezerCatalog
+import com.eren.muzik.core.CalmWork
 import com.eren.muzik.core.Clock
 import com.eren.muzik.data.CollectionRepo
 import com.eren.muzik.data.DownloadRepo
@@ -171,7 +172,7 @@ class AppContainer(private val context: Context) {
 
     private val database by lazy { Room.databaseBuilder(context, MuzikDatabase::class.java, "muzik.db").build() }
     val songDao by lazy { database.songDao() }
-    val libraryRepo by lazy { LibraryRepo(songDao) }
+    val libraryRepo by lazy { LibraryRepo(songDao, appScope) }
     val songSound: SongSound by lazy { SongDecoder(context) { playbackSources } }
     val songPeaks by lazy { SongPeaks(songSound, File(context.cacheDir, "dalga")) }
     /** Son beş saniyede çizilen kareler; Performans sayfasında görünür. */
@@ -198,7 +199,7 @@ class AppContainer(private val context: Context) {
 
     /** Ana sayfanın günlük önerileri. */
     val suggester by lazy { Suggester(libraryRepo, database.playbackDao(), catalogRepo, followedArtists, clock) }
-    val mixDirector by lazy { MixDirector(songDao, songSound, { settings.mash.first() }, { libraryRepo.moods()[it] }) }
+    val mixDirector by lazy { MixDirector(songDao, songSound, { settings.mash.first() }, { libraryRepo.moods()[it] }, CalmWork) }
     val soundScan by lazy { SoundScan(songDao, songSound, appScope) }
     val collectionRepo by lazy { CollectionRepo(database.collectionDao(), clock, settings.listOrders) }
     val artistInfoRepo by lazy {
@@ -239,9 +240,30 @@ class AppContainer(private val context: Context) {
         }
 
     /** Kitaplıkta çevrimiçi şarkı varsa motor uygulama açılınca hazırlanır; ilk dokunuş beklemez. */
-    suspend fun keepEngineWarm() = combine(online, libraryRepo.songs("").map { songs -> songs.any { it.online } }) { on, any -> on && any }
+    suspend fun keepEngineWarm() = combine(online, libraryRepo.playsOnline(clock.wallMs() - 7L * 24 * 60 * 60 * 1000)) { on, plays -> on && plays }
         .distinctUntilChanged()
-        .collectLatest { if (it) audioResolver.warmUp() }
+        .collectLatest {
+            if (!it) return@collectLatest
+            // Açılışın ilk saniyeleri ekranındır.
+            delay(4_000)
+            audioResolver.warmUp()
+        }
+
+    /**
+     * Uygulama gözden kaybolunca: kapakların çoğu ve çevrimiçi motor (ayrı bir süreç, yüz megabaytı aşar) bellekten çıkar.
+     * Sırada çevrimiçi şarkı çalıyorsa motor kalır; geri gelince ikisi de kendiliğinden kurulur.
+     */
+    fun rest() {
+        appScope.launch {
+            delay(REST_AFTER_MS)
+            if (screenOpen) return@launch
+            coil3.SingletonImageLoader.get(context).memoryCache?.let { it.trimToSize(it.maxSize / 4) }
+            if (!runner.isInitialized()) return@launch
+            val state = playbackQueue.state.value
+            val next = state.items.drop(state.currentIndex.coerceAtLeast(0)).take(30).map { it.songId }
+            if (!playing.value || libraryRepo.playable(next).none { OnlineUri.key(it.mediaUri) != null }) ytDlpRunner.rest()
+        }
+    }
 
     private val lyricsFolder by lazy { LyricsFolder(context, database.careDao()) { settings.lyricsFiles.first() } }
 
@@ -382,7 +404,8 @@ class AppContainer(private val context: Context) {
     val spotifyAnswer = MutableStateFlow<String?>(null)
     val onlineSongs by lazy { OnlineSongs(libraryRepo, coverStore, thumbnails, http, deezer, clock, ::saving) { songTagger.coverUrl(it) } }
 
-    val ytDlpRunner: YtDlpRunner by lazy { AndroidYtDlpRunner(context, appScope) }
+    private val runner = lazy<YtDlpRunner> { AndroidYtDlpRunner(context, appScope) }
+    val ytDlpRunner: YtDlpRunner by runner
     val motor by lazy { Motor(ytDlpRunner, clock, { settings.motorUpdatedAt.first() }, settings::setMotorUpdatedAt) }
     /** Kaynağın parolası, API anahtarları gibi şifreli. */
     fun sourcePassword(id: String): ApiKeyStore = KeystoreApiKeyStore(context, "kaynak-$id")
@@ -581,3 +604,6 @@ class AppContainer(private val context: Context) {
     val measurementLog = MeasurementLog(File(context.filesDir, "olcum/olcumler.csv"))
     val runJournal = RunJournal(File(context.filesDir, "olcum/gunluk.txt"))
 }
+
+/** Uygulama gözden kaybolduktan bu kadar sonra bellek boşalır; hemen geri dönen beklemez. */
+private const val REST_AFTER_MS = 60_000L

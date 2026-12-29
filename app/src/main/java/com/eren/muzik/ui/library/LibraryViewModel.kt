@@ -1,5 +1,7 @@
 package com.eren.muzik.ui.library
 
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.runningFold
 import kotlinx.coroutines.flow.shareIn
 import com.eren.muzik.ui.theme.AppTheme
 import com.eren.muzik.ui.player.PhoneLook
@@ -52,6 +54,24 @@ import java.io.IOException
 data class ScanState(val progress: ScanProgress? = null, val failed: Boolean = false)
 
 /** [letters] harf çubuğu için; harfe göre sıralı değilse boş. */
+/** Ada ya da sanatçıya göre dizilmiş son hal; adlar değişmedikçe yeniden kullanılır. */
+internal class KeptOrder(private val before: List<SongListItem>, private val sort: SongSort, sorted: List<SongListItem>, val letters: List<Pair<String, Int>>) {
+    private val places: IntArray
+
+    init {
+        val at = HashMap<Long, Int>(before.size * 2)
+        before.forEachIndexed { i, song -> at[song.id] = i }
+        places = IntArray(sorted.size) { at.getValue(sorted[it].id) }
+    }
+
+    fun fits(songs: List<SongListItem>, sort: SongSort) = sort == this.sort && (sort == SongSort.TITLE || sort == SongSort.ARTIST) && sameNames(before, songs)
+    fun again(songs: List<SongListItem>): List<SongListItem> = places.map { songs[it] }
+}
+
+/** İki liste aynı şarkılar, aynı sırada ve aynı adlarla mı? */
+internal fun sameNames(a: List<SongListItem>, b: List<SongListItem>) =
+    a.size == b.size && a.indices.all { i -> val x = a[i]; val y = b[i]; x.id == y.id && x.title == y.title && x.artist == y.artist && x.album == y.album }
+
 data class SortedSongs(val songs: List<SongListItem>, val sort: SongSort, val letters: List<Pair<String, Int>>)
 
 /** [changed] bitince değişen kapak sayısı. */
@@ -82,13 +102,18 @@ class LibraryViewModel(private val app: Application) : AndroidViewModel(app) {
     val benchmark: StateFlow<BenchmarkState> = _benchmark
 
     /** null: veritabanı henüz okunmadı. */
-    val songs: StateFlow<SortedSongs?> = combine(container.libraryRepo.songs(""), container.settings.songSort, container.settings.songOwn) { songs, sort, own ->
+    private var kept: KeptOrder? = null
+    val songs: StateFlow<SortedSongs?> = combine(container.libraryRepo.all, container.settings.songSort, container.settings.songOwn) { songs, sort, own ->
+        // Şarkı çalınca yalnız sayacı değişir; ada göre dizilmiş beş bin şarkı bunun için yeniden dizilmez.
+        kept?.takeIf { it.fits(songs, sort) }?.let { return@combine SortedSongs(it.again(songs), sort, it.letters) }
         val sorted = sort.apply(songs, own)
-        SortedSongs(sorted, sort, sort.letters(sorted))
+        val letters = sort.letters(sorted)
+        kept = KeptOrder(songs, sort, sorted, letters)
+        SortedSongs(sorted, sort, letters)
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** Telefondaki şarkıların arama dizini; kitaplık değişince baştan kurulur. */
-    private val index = container.libraryRepo.songs("").map(::LibraryIndex).flowOn(Dispatchers.Default).shareIn(viewModelScope, SharingStarted.WhileSubscribed(60_000), 1)
+    private val index = container.libraryRepo.all.runningFold<List<SongListItem>, LibraryIndex?>(null) { before, songs -> before?.renewed(songs) ?: LibraryIndex(songs) }.filterNotNull().flowOn(Dispatchers.Default).shareIn(viewModelScope, SharingStarted.WhileSubscribed(60_000), 1)
 
     val results: StateFlow<List<SongListItem>?> = combine(_query, index) { text, songs -> songs.find(text) }.flowOn(Dispatchers.Default).shared()
 
@@ -106,7 +131,7 @@ class LibraryViewModel(private val app: Application) : AndroidViewModel(app) {
         if (text.trim().length < 4) return@mapLatest emptyList()
         delay(250)
         val hits = container.careRepo.lyrics(text)
-        val mine = container.libraryRepo.songs("").first().associateBy { it.id }
+        val mine = container.libraryRepo.all.first().associateBy { it.id }
         hits.mapNotNull { hit -> mine[hit.songId]?.let { LyricRowItem(it, hit.line, hit.sure) } }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 

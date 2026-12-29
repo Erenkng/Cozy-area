@@ -7,6 +7,7 @@ import com.eren.muzik.library.SongSound
 import com.eren.muzik.player.DJ
 import com.eren.muzik.player.QueueState
 import com.eren.muzik.player.RepeatMode
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
@@ -59,6 +60,8 @@ class MixDirector(
     private val songs: SongDao, private val sound: SongSound, private val mash: suspend () -> Boolean = { false },
     /** Şarkının hareketliliği; bilinmiyorsa null. DJ geçişin niyetini bundan çıkarır. */
     private val energy: suspend (Long) -> Double? = { null },
+    /** Hesabın yapıldığı iplikler. */
+    private val work: CoroutineDispatcher = Dispatchers.Default,
 ) {
     /** Son geçişlerin biçimi: DJ aynı numarayı üst üste yapmaz. */
     private val recent = ArrayDeque<MixStyle>()
@@ -78,7 +81,7 @@ class MixDirector(
     suspend fun prepare(pair: MixPair, choice: MixChoice? = null, after: Double? = null, quick: Boolean = false, hooks: Boolean = false, /** DJ usta gibi çalıyorsa geçiş ayarları; değilse null. */ mixing: DjMixing? = null, gains: (String) -> Double): ReadyMix? {
         if (choice != null && choice.style == null) return null
         var sides = sides(pair.fromSong, pair.toSong, after, hooks, mixing) ?: return null
-        return withContext(Dispatchers.Default) {
+        return withContext(work) {
             val plan = (if (after != null) sides.late(after, quick) else if (choice == null) sides.auto() else sides.plan(choice)) ?: return@withContext null
             // Dinlenen iki dakikadan yalnız karışacak saniyeler kalır.
             sides = sides.around(plan)
@@ -101,7 +104,7 @@ class MixDirector(
             if (after != null && after + MixSides.SHORTEST > a.end) return null
             val first = maxOf(a.bodyEnd - Scout.TAIL, after ?: 0.0) - LEAD
             val going = sound.read(files[from] ?: return null, first, minOf(a.end, maxOf(a.bodyEnd + Scout.OUTRO, (after ?: 0.0) + Scout.OUTRO)) + SPARE) ?: return null
-            if (leave != null) a = a.copy(tail = withContext(Dispatchers.Default) { beatsIn(going) })
+            if (leave != null) a = a.copy(tail = withContext(work) { beatsIn(going) })
             val coming = sound.read(files[to] ?: return null, b.start - LEAD, minOf(b.end, b.bodyStart + Scout.HEAD) + SPARE) ?: return null
             val turn = Random(from * 31 + to).nextInt(MixStyle.TURNS)
             val flow = if (pro) energy(to)?.let { later -> energy(from)?.let { later - it } } ?: 0.0 else 0.0

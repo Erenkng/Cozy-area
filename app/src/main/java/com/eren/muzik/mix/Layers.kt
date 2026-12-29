@@ -115,11 +115,12 @@ internal class Layers(val tune: Sound, val hits: Sound) {
 }
 
 /** Kayan ortanca: pencere ([reach] önce, [reach] sonra) sıralı tutulur, her adımda biri çıkar biri girer. */
-internal class Median(private val reach: Int) {
-    private val sorted = FloatArray(2 * reach + 2)
-    private var count = 0
+internal class Median(val reach: Int) {
+    val sorted = FloatArray(2 * reach + 2)
+    var count = 0
 
-    fun slide(size: Int, value: (Int) -> Float, out: (Int, Float) -> Unit) {
+    /** İç içe yazılır (inline): yoksa her sayı bir nesneye sarılır, bir geçiş için bir gigabayta yakın çöp çıkardı. */
+    inline fun slide(size: Int, value: (Int) -> Float, out: (Int, Float) -> Unit) {
         count = 0
         for (i in 0 until minOf(reach, size)) add(value(i))
         for (i in 0 until size) {
@@ -129,7 +130,7 @@ internal class Median(private val reach: Int) {
         }
     }
 
-    private fun add(x: Float) {
+    fun add(x: Float) {
         var i = count++
         while (i > 0 && sorted[i - 1] > x) {
             sorted[i] = sorted[i - 1]
@@ -138,7 +139,7 @@ internal class Median(private val reach: Int) {
         sorted[i] = x
     }
 
-    private fun drop(x: Float) {
+    fun drop(x: Float) {
         var i = 0
         while (i < count - 1 && sorted[i] != x) i++
         count--

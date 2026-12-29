@@ -34,8 +34,22 @@ data class SongShape(
 
 /** İki tarafı da ikinin kuvveti olan hızlı Fourier dönüşümü; tabloları bir kez kurulur. */
 internal class Fft(private val n: Int) {
-    private val c = DoubleArray(n / 2) { cos(-2 * PI * it / n) }
-    private val s = DoubleArray(n / 2) { sin(-2 * PI * it / n) }
+    /** Her basamağın çarpanları art arda durur; böylece bellekte zıplanmaz. [half]'inci basamağınki [half]'den başlar. */
+    private val c = DoubleArray(n)
+    private val s = DoubleArray(n)
+
+    init {
+        var half = 1
+        while (half < n) {
+            val step = n / (2 * half)
+            for (k in 0 until half) {
+                c[half + k] = cos(-2 * PI * (k * step) / n)
+                s[half + k] = sin(-2 * PI * (k * step) / n)
+            }
+            half *= 2
+        }
+    }
+
     private val swap = IntArray(n).also { for (i in 1 until n) it[i] = it[i shr 1] shr 1 or if (i and 1 == 1) n shr 1 else 0 }
 
     fun run(re: DoubleArray, im: DoubleArray) {
@@ -44,16 +58,28 @@ internal class Fft(private val n: Int) {
             re[i] = re[j].also { re[j] = re[i] }
             im[i] = im[j].also { im[j] = im[i] }
         }
-        var half = 1
+        // İlk basamakta çarpan birdir; çarpmadan geçilir.
+        var first = 0
+        while (first < n) {
+            val x = re[first + 1]
+            val y = im[first + 1]
+            re[first + 1] = re[first] - x
+            im[first + 1] = im[first] - y
+            re[first] += x
+            im[first] += y
+            first += 2
+        }
+        var half = 2
         while (half < n) {
-            val step = n / (2 * half)
             var i = 0
             while (i < n) {
                 for (k in 0 until half) {
                     val a = i + k
                     val b = a + half
-                    val x = re[b] * c[k * step] - im[b] * s[k * step]
-                    val y = re[b] * s[k * step] + im[b] * c[k * step]
+                    val p = c[half + k]
+                    val q = s[half + k]
+                    val x = re[b] * p - im[b] * q
+                    val y = re[b] * q + im[b] * p
                     re[b] = re[a] - x
                     im[b] = im[a] - y
                     re[a] += x

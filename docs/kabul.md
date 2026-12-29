@@ -740,3 +740,16 @@ Telefonda bak:
 
 1. DJ ayarları, Geçişler, "Nakarattan nakarata". DJ sayfasında "Geçişe atla"ya bas.
 2. Bir efekti kapat; birkaç geçiş dinle.
+
+## 0.63.0: hız ve bellek (29.12.2026)
+
+- **Geçti (ölçüm, 18 gerçek şarkı):** geçişin geçici belleği 1.238 MB'tan 119 MB'a; iki sürümde de ölçülen geçişlerin hepsi aynı.
+- **Geçti (ölçüm, 5.000 şarkı):** şarkı bitince 134 MB ve 495 ms yerine 19 MB ve 297 ms.
+- **Geçti (birim test):** sıra ve dizin yeniden kullanılınca sonuç aynı; motor işi varken kapanmıyor, yokken kapanıyor.
+- **Geçti (ekran görüntüsü):** sözler.
+- **Denenemedi:** telefondaki hız, ısınma, pil ve bellek.
+
+Telefonda bak:
+
+1. DJ çalarken ekranda gezin; geçişe yakın takılma kalmış mı?
+2. Çevrimiçi bir şarkıyı uygulamayı açtıktan beş on saniye sonra başlat.
