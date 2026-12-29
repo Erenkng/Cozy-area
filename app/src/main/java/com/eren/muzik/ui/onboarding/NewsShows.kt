@@ -157,6 +157,7 @@ internal fun Art(covers: List<SongListItem>, index: Int, modifier: Modifier, cor
 /** Yeniliğin canlı örneği. */
 @Composable
 internal fun NewsShow(item: News, covers: List<SongListItem>, /** Telefonda: sahne bütün ekrana yayılır. */ big: Boolean = false) = when (item) {
+    News.RULES -> RulesShow(big)
     News.FIND -> FindShow(covers, big)
     News.PAST -> PastShow(covers, big)
     News.DECKS -> DecksShow(covers, big)

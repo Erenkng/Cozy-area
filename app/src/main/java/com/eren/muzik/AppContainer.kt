@@ -57,7 +57,7 @@ import com.eren.muzik.dj.DjLibrary
 import com.eren.muzik.dj.Dj
 import com.eren.muzik.player.StepMeter
 import com.eren.muzik.dj.DjEars
-import com.eren.muzik.mix.leaves
+import com.eren.muzik.mix.played
 import com.eren.muzik.story.SongStories
 import com.eren.muzik.story.WikiStorySource
 import com.eren.muzik.download.OwnSources
@@ -432,7 +432,7 @@ class AppContainer(private val context: Context) {
     val dj by lazy {
         Dj(
             library = DjLibrary(libraryRepo, database.playbackDao(), catalogRepo, onlineSongs, artistInfoRepo, followedArtists, { online.first() }, { deviceSounds.device.value?.key }, clock, songStories,
-                leaves = { if (!settings.djPro.first()) emptyMap() else songDao.hooked().mapNotNull { row -> row.shape()?.leaves()?.let { row.songId to (it * 1_000).toLong() + 4_000 } }.toMap() }),
+                leaves = { if (!settings.djPro.first()) emptyMap() else settings.djMixing.first().let { mixing -> songDao.hooked().mapNotNull { row -> row.shape()?.played(mixing)?.let { row.songId to (it * 1_000).toLong() } }.toMap() } }),
             settings,
             object : DjDeck {
                 override val queue = playbackQueue.state

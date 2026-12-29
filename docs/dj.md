@@ -50,3 +50,8 @@ Kurallar: her şey telefonda hesaplanır, dinleme geçmişi dışarı çıkmaz, 
 - [x] Niyet ve yinelememe (`Hands`)
 - [x] On altı ölçülük geçiş
 - [x] Geçince yankı (`MixProcessor.spills`)
+
+## 0.62.0: geçiş ayarları
+
+- [x] Çıkış, giriş, uzunluk, efektler (`DjMixing`), beş hazır biçim
+- [x] Geçişe atla (`DjViewModel.hearMix`)

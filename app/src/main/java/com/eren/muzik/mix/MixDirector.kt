@@ -75,9 +75,9 @@ class MixDirector(
      * açılıp dinlenir, geçişin yeri ona göre seçilir ([Scout]); aynı parça sonra karıştırılır, dosya ikinci kez açılmaz.
      * [hooks] iki şarkının yalnız nakaratları varmış gibi. [after] saniye: kullanıcı geçişin yerini geçecek kadar ileri sardıysa bundan sonraki en iyi yer aranır.
      */
-    suspend fun prepare(pair: MixPair, choice: MixChoice? = null, after: Double? = null, quick: Boolean = false, hooks: Boolean = false, /** DJ çalıyor ve usta gibi çalması istendi. */ pro: Boolean = false, gains: (String) -> Double): ReadyMix? {
+    suspend fun prepare(pair: MixPair, choice: MixChoice? = null, after: Double? = null, quick: Boolean = false, hooks: Boolean = false, /** DJ usta gibi çalıyorsa geçiş ayarları; değilse null. */ mixing: DjMixing? = null, gains: (String) -> Double): ReadyMix? {
         if (choice != null && choice.style == null) return null
-        var sides = sides(pair.fromSong, pair.toSong, after, hooks, pro) ?: return null
+        var sides = sides(pair.fromSong, pair.toSong, after, hooks, mixing) ?: return null
         return withContext(Dispatchers.Default) {
             val plan = (if (after != null) sides.late(after, quick) else if (choice == null) sides.auto() else sides.plan(choice)) ?: return@withContext null
             // Dinlenen iki dakikadan yalnız karışacak saniyeler kalır.
@@ -88,13 +88,14 @@ class MixDirector(
     }
 
     /** Gidenin sonu ile gelenin başı; ölçülmemişlerse ya da dosyalarına ulaşılamıyorsa null. */
-    suspend fun sides(from: Long, to: Long, after: Double? = null, hooks: Boolean = false, pro: Boolean = false): MixSides? {
+    suspend fun sides(from: Long, to: Long, after: Double? = null, hooks: Boolean = false, mixing: DjMixing? = null): MixSides? {
+        val pro = mixing != null
         val shapes = songs.shapes(listOf(from, to)).first().associate { it.songId to it.shape()?.let { shape -> if (hooks) shape.onlyHook() else shape } }
         var a = shapes[from] ?: return null
-        // Usta DJ şarkının kapanışını beklemez: son nakaratın ardından bırakır. Kullanıcı orayı geçtiyse kapanış beklenir.
-        val leave = if (pro && !hooks) a.leaves()?.takeIf { after == null || after < it - 20 } else null
+        // Usta DJ şarkının kapanışını beklemez: seçilen nakaratın ardından bırakır. Kullanıcı orayı geçtiyse sıradaki yer beklenir.
+        val leave = if (mixing != null && !hooks) listOfNotNull(a.leaves(mixing), a.leaves().takeIf { mixing.leave != DjMixing.Leave.END }).sorted().firstOrNull { after == null || after < it - 20 } else null
         if (leave != null) a = a.leaving(leave)
-        val b = shapes[to] ?: return null
+        val b = (shapes[to] ?: return null).let { if (mixing != null && !hooks) it.entering(mixing) else it }
         val files = songs.files(listOf(from, to)).associate { it.id to it.mediaUri }
         return try {
             if (after != null && after + MixSides.SHORTEST > a.end) return null
@@ -105,7 +106,7 @@ class MixDirector(
             val turn = Random(from * 31 + to).nextInt(MixStyle.TURNS)
             val flow = if (pro) energy(to)?.let { later -> energy(from)?.let { later - it } } ?: 0.0 else 0.0
             // Bir arada çalmak her uyan ikilide yapılsa özelliği kalmazdı.
-            MixSides(a, b, going, coming, turn, Hands(pro, flow, synchronized(recent) { recent.toList() }, mash = (turn % 2 == 0 || pro && MixStyle.MASH !in recent) && mash()))
+            MixSides(a, b, going, coming, turn, Hands(pro, flow, synchronized(recent) { recent.toList() }, mash = (turn % 2 == 0 || pro && MixStyle.MASH !in recent) && mash(), mixing = mixing ?: DjMixing()))
         } catch (_: FileNotFoundException) {
             null
         }

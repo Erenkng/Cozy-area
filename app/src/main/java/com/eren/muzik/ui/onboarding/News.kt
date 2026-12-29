@@ -9,6 +9,7 @@ import com.eren.muzik.R
 enum class News(
     val since: Int, val color: Long, @param:DrawableRes val icon: Int, @param:StringRes val title: Int, @param:StringRes val text: Int, @param:ArrayRes val points: Int, val icons: List<Int>,
 ) {
+    RULES(85, 0xFFFFB37A, R.drawable.ic_settings, R.string.news_rules, R.string.news_rules_text, R.array.news_rules_points, listOf(R.drawable.ic_mic, R.drawable.ic_effect, R.drawable.ic_headphones)),
     FIND(84, 0xFF9CC4FF, R.drawable.ic_search, R.string.news_find, R.string.news_find_text, R.array.news_find_points, listOf(R.drawable.ic_heart, R.drawable.ic_lyrics, R.drawable.ic_history)),
     PAST(83, 0xFF9FD8C8, R.drawable.ic_history, R.string.news_past, R.string.news_past_text, R.array.news_past_points, listOf(R.drawable.ic_play, R.drawable.ic_queue_add)),
     THEME(82, 0xFFB9C6FF, R.drawable.ic_image, R.string.news_theme, R.string.news_theme_text, R.array.news_theme_points, listOf(R.drawable.ic_settings, R.drawable.ic_play, R.drawable.ic_grid)),
