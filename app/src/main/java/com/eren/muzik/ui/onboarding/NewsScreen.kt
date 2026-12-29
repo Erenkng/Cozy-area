@@ -253,7 +253,7 @@ private fun Story(item: News, index: Int, count: Int, covers: List<SongListItem>
                 ) {
                     Heading(item, index, count, away)
                     Row(Modifier.padding(top = 4.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
-                        if (item == News.ROOM) RoomListen() else if (item == News.LOOKS) LookChoice()
+                        if (item == News.ROOM) RoomListen() else if (item == News.LOOKS) LookChoice() else if (item == News.PLAYERS) PlayerChoice()
                         val turn by animateFloatAsState(if (details) 180f else 0f, Motion.defaultEffects(), label = "ok")
                         if (item != News.ROOM || !RoomPlay.on) TextButton(
                             { details = !details }, Modifier.heightIn(min = 50.dp), shape = CircleShape, colors = ButtonDefaults.textButtonColors(Color.White.copy(alpha = 0.14f), Color.White),
@@ -273,7 +273,7 @@ private fun Story(item: News, index: Int, count: Int, covers: List<SongListItem>
             }
             Column(Modifier.weight(1f).fillMaxHeight().barTop().padding(top = 56.dp).verticalScroll(rememberScrollState()).barBottom().padding(28.dp, 0.dp, 28.dp, 100.dp).heightIn(min = high - 200.dp), Arrangement.spacedBy(12.dp, Alignment.CenterVertically)) {
                 Heading(item, index, count, away)
-                if (item == News.ROOM) RoomListen() else if (item == News.LOOKS) LookChoice()
+                if (item == News.ROOM) RoomListen() else if (item == News.LOOKS) LookChoice() else if (item == News.PLAYERS) PlayerChoice()
                 Points(item, Modifier.padding(top = 10.dp))
             }
         }
@@ -282,7 +282,7 @@ private fun Story(item: News, index: Int, count: Int, covers: List<SongListItem>
                 Box(Modifier.wrapContentHeight(Alignment.Top, unbounded = true).widthIn(max = 480.dp).fillMaxWidth().height(high * 0.82f).then(drift)) { NewsShow(item, covers) }
             }
             Row(Modifier.fillMaxWidth().weight(1f)) {
-                Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(24.dp, 14.dp, 24.dp, 96.dp), Arrangement.spacedBy(8.dp)) { Heading(item, index, count, away); if (item == News.ROOM) RoomListen() else if (item == News.LOOKS) LookChoice() }
+                Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(24.dp, 14.dp, 24.dp, 96.dp), Arrangement.spacedBy(8.dp)) { Heading(item, index, count, away); if (item == News.ROOM) RoomListen() else if (item == News.LOOKS) LookChoice() else if (item == News.PLAYERS) PlayerChoice() }
                 Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).barBottom().padding(24.dp, 20.dp)) { Points(item, Modifier) }
             }
         }

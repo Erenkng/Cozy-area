@@ -44,6 +44,11 @@ sealed interface Page {
         override fun save() = "looks"
     }
 
+    /** Telefonun tam ekran oynatıcısının tasarımı. */
+    data object PhoneLooks : Page {
+        override fun save() = "phonelooks"
+    }
+
     data object Hearing : Page {
         override fun save() = "hearing"
     }
@@ -159,6 +164,7 @@ sealed interface Page {
             text == "hearing" -> Hearing
             text == "wall" -> Wall
             text == "looks" -> Looks
+            text == "phonelooks" -> PhoneLooks
             text.startsWith("s:") -> SettingsPart.entries.find { it.name == text.drop(2) }?.let(::Setting) ?: Settings
             text == "dj" -> Dj
             text == "map" -> Map

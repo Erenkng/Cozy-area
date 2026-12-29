@@ -282,19 +282,7 @@ fun FullPlayer(
                 },
             ) {
                 Box(
-                    Modifier.fillMaxSize().graphicsLayer {
-                        val p = sheet.progress
-                        translationY = sheet.miniTopPx.floatValue * (1 - p)
-                        alpha = segment(p, 0f, 0.12f)
-                        // Hapın yerinden ve biçiminden başlar, hızla ekranın enine açılır.
-                        val open = segment(p, 0f, 0.24f)
-                        shape = PlayerWindow(
-                            inset = lerp(MiniMargin.toPx(), 0f, open),
-                            bottom = lerp(sheet.miniHeightPx.floatValue, size.height + 32.dp.toPx(), open),
-                            radius = lerp(MiniHeight.toPx() / 2, 28.dp.toPx() * sin(p * PI).toFloat(), open),
-                        )
-                        clip = true
-                    }.drawBehind { drawRect(background.value) },
+                    Modifier.fillMaxSize().growsFromMini(sheet).drawBehind { drawRect(background.value) },
                 ) {
                     Ambient(cover, { page -> items.getOrNull(page)?.let { pageCovers[it.id] } }, song.coverKey, Modifier)
                     if (stage) DjHorizon(
@@ -444,6 +432,21 @@ fun FullPlayer(
 }
 
 private const val CONTROLS_MS = 5_000L
+
+/** Zemin: mini oynatıcının hapından başlar, hızla ekranın enine ve boyuna açılır. */
+internal fun Modifier.growsFromMini(sheet: PlayerSheetState): Modifier = graphicsLayer {
+        val p = sheet.progress
+        translationY = sheet.miniTopPx.floatValue * (1 - p)
+        alpha = segment(p, 0f, 0.12f)
+        // Hapın yerinden ve biçiminden başlar, hızla ekranın enine açılır.
+        val open = segment(p, 0f, 0.24f)
+        shape = PlayerWindow(
+            inset = lerp(MiniMargin.toPx(), 0f, open),
+            bottom = lerp(sheet.miniHeightPx.floatValue, size.height + 32.dp.toPx(), open),
+            radius = lerp(MiniHeight.toPx() / 2, 28.dp.toPx() * sin(p * PI).toFloat(), open),
+        )
+        clip = true
+    }
 
 /** Boşluğa dokunmak alttaki sözlere geçmesin; sürükleme oynatıcıya gitmeye devam eder. */
 private fun Modifier.catchesTaps(on: Boolean) = if (on) pointerInput(Unit) { detectTapGestures {} } else this
@@ -842,7 +845,7 @@ private class PlayerWindow(private val inset: Float, private val bottom: Float, 
 }
 
 /** Kapak şeridinin görünen penceresi: miniyken yalnız kare kapak, tam boyda bütün şerit. */
-private class CoverWindow(
+internal class CoverWindow(
     private val inset: Float,
     private val top: Float,
     private val bottom: Float,

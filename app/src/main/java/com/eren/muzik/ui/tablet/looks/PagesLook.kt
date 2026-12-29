@@ -83,7 +83,7 @@ internal class PageStrip(window: Dp, playing: Boolean) {
     val page: Dp = (window - rail - edge) / count
 }
 
-private val Edge = 42.dp
+internal val Edge = 42.dp
 private val RailColor = Color(0xFF0C0C0E)
 
 /**
@@ -255,7 +255,7 @@ private fun PlayerSheet(parts: LookParts, wide: Dp, high: Dp, fromFull: Boolean,
 
 /** Oynatıcının kenarı: açmadan çalmak, geçmek, beğenmek. Boş yerine dokununca oynatıcı açılır. */
 @Composable
-private fun EdgeKeys(parts: LookParts, high: Dp, alpha: () -> Float, morph: (() -> Float)?) = Box(
+internal fun EdgeKeys(parts: LookParts, high: Dp, alpha: () -> Float, morph: (() -> Float)?) = Box(
     Modifier.width(Edge).fillMaxHeight().shown(alpha).clickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, null, onClickLabel = stringResource(R.string.now_playing)) { parts.haptics.click(); parts.listen(true) }
         .drawBehind {
             // Şarkının neresinde olduğu, kenar boyunca yukarıdan aşağı.
@@ -289,7 +289,7 @@ private fun EdgeKeys(parts: LookParts, high: Dp, alpha: () -> Float, morph: (() 
 
 /** Kenarda bekleyen sayfanın adı, aşağıdan yukarı okunur. */
 @Composable
-private fun EdgeLabel(parts: LookParts, view: StageView, modifier: Modifier, enabled: Boolean) = Column(
+internal fun EdgeLabel(parts: LookParts, view: StageView, modifier: Modifier, enabled: Boolean) = Column(
     modifier.width(Edge).clip(RoundedCornerShape(12.dp)).clickable(enabled, role = Role.Button) { parts.haptics.click(); parts.show(view) }.padding(vertical = 12.dp),
     Arrangement.spacedBy(14.dp), Alignment.CenterHorizontally,
 ) {

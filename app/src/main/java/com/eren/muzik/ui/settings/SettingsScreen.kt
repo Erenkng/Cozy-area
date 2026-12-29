@@ -191,6 +191,7 @@ fun SettingsPartScreen(
     onSources: () -> Unit,
     onWall: () -> Unit,
     onLook: () -> Unit,
+    onPhoneLook: () -> Unit,
     care: CareViewModel,
     onBack: () -> Unit,
 ) = PageColumn(stringResource(part.title), onBack) {
@@ -214,6 +215,8 @@ fun SettingsPartScreen(
                 val pull by library.pullPlayer.collectAsStateWithLifecycle()
                 if (LocalTabletShape.current == null) SwitchItem(stringResource(R.string.pull_player), stringResource(R.string.pull_player_note), pull, library::setPullPlayer)
                 val look by library.largeLook.collectAsStateWithLifecycle()
+                val phoneLook by library.phoneLook.collectAsStateWithLifecycle()
+                if (LocalTabletShape.current == null) Item(stringResource(R.string.phone_look_title), stringResource(phoneLook.label), onPhoneLook)
                 Item(stringResource(R.string.look_title), stringResource((look ?: LargeLook.USUAL).label), onLook)
                 Item(stringResource(R.string.show_news), null, onNews)
                 Item(stringResource(R.string.show_welcome), null, onWelcome)

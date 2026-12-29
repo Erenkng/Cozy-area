@@ -284,6 +284,7 @@ internal fun MoreKey(parts: LookParts, size: Dp = 48.dp, iconSize: Dp = 24.dp, t
         song.title,
         listOfNotNull(
             actions.dj?.let { line(R.drawable.ic_smart, stringResource(R.string.dj_change), it) },
+            line(R.drawable.ic_headphones, stringResource(R.string.dj), actions.openDj).takeIf { actions.dj == null },
             line(R.drawable.ic_shuffle, stringResource(if (now.shuffle) R.string.shuffle_on else R.string.shuffle_off), actions.shuffle),
             line(if (now.repeat == RepeatMode.ONE) R.drawable.ic_repeat_one else R.drawable.ic_repeat, stringResource(repeatLabel(now.repeat)), actions.repeat),
             line(if (parts.sleepOn) R.drawable.ic_moon_filled else R.drawable.ic_moon, stringResource(R.string.sleep_timer), actions.openSleep),

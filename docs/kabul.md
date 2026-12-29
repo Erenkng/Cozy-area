@@ -614,3 +614,15 @@ Telefonda bak:
 - **Geçti (birim test):** yarıdan az çekince kapanır, çok çekince açık kalır; savrulma açmaz; yazarken çekmekle kapanmaz; ayar kapalıyken açılmaz.
 - **Geçti (ekran görüntüsü, gerçek dokunuşla):** çekme, yazma, sonuç, bulunamadı, kapanış.
 - **Denenemedi:** telefonda çekmenin hissi ve klavyenin açılışı.
+
+## 0.54.0: telefonda altı oynatıcı (29.12.2026)
+
+- **Geçti (ekran görüntüsü, gerçek dokunuşla):** beş tasarımın kendisi, sözler, sıra, geri, mini oynatıcıdan açılışın ara kareleri; ayar sayfası ve tanıtım.
+- **Geçti (birim test):** ayar araması yeni sayfayı bulur, eski testler.
+- **Denenemedi:** telefonda açılışın akıcılığı, büyük yazı boyu, gerçek kapaklarla Tam kapak'ın netliği (düşük çözünürlüklü kapak büyüyünce bulanıklaşabilir).
+
+Telefonda bak:
+
+1. Ayarlar, Görünüm, Oynatıcı tasarımı'ndan her birini seç; mini oynatıcıyı yukarı çek, aşağı çek.
+2. Kapağı yana kaydır: şarkı değişmeli. Akşam planı'nda kapak altta.
+3. Sözleri ve sırayı aç, geri jestiyle kapat.
