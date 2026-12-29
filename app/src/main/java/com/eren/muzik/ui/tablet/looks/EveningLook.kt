@@ -99,7 +99,7 @@ internal fun EveningLook(parts: LookParts) = BoxWithConstraints(Modifier.fillMax
         // Sıra kısaysa başlık boşluğun üstünde kalmaz, en üstteki satıra iner. Zemini hep doludur: satırlar altından geçer.
         val rows = parts.upcoming.withIndex().sumOf { (i, entry) -> rowHigh(entry.song.durationMs, i).toDouble() }.toFloat()
         val drop = if (edits || parts.upcoming.isEmpty()) 0f else (final - Head.value - rows).coerceAtLeast(0f)
-        Header(parts, edits, Modifier.fillMaxWidth().graphicsLayer { translationY = drop.dp.toPx() + if (drop > 0f) (top() - final).dp.toPx() else 0f }) { if (fromFull) segment(p(), 0f, 0.3f) else if (fromMini) segment(p(), 0.6f, 0.95f) else 1f }
+        EveningHeader(parts, edits, Modifier.fillMaxWidth().graphicsLayer { translationY = drop.dp.toPx() + if (drop > 0f) (top() - final).dp.toPx() else 0f }, seen = { if (fromFull) segment(p(), 0f, 0.3f) else if (fromMini) segment(p(), 0.6f, 0.95f) else 1f })
     }
     if (fromFull && opening.running) Box(Modifier.width(x).fillMaxHeight().shown { 1f - segment(p(), 0.2f, 0.8f) }.background(parts.tone))
     // Sayfa açılırken sütunun üstünden sola kayar.
@@ -162,7 +162,7 @@ internal fun EveningLook(parts: LookParts) = BoxWithConstraints(Modifier.fillMax
 
 /** Tepede: müzik kaçta biter. Yanında uyku, sırayı düzenleme ve üç nokta. */
 @Composable
-private fun Header(parts: LookParts, edits: Boolean, modifier: Modifier, seen: () -> Float) = Row(modifier.background(MaterialTheme.colorScheme.background).shown(seen).padding(start = 24.dp, top = maxOf(topInset(), 36.dp), end = 8.dp, bottom = 4.dp).height(52.dp), verticalAlignment = Alignment.CenterVertically) {
+internal fun EveningHeader(parts: LookParts, edits: Boolean, modifier: Modifier, seen: () -> Float, first: (@Composable () -> Unit)? = null) = Row(modifier.background(MaterialTheme.colorScheme.background).shown(seen).padding(start = if (first == null) 24.dp else 8.dp, top = maxOf(topInset(), 36.dp), end = 8.dp, bottom = 4.dp).height(52.dp), verticalAlignment = Alignment.CenterVertically) {
     val now by minute()
     val left = parts.upcoming.sumOf { it.song.durationMs } + ((parts.song?.durationMs ?: 0) - parts.positionMs()).coerceAtLeast(0)
     val sleeps = parts.sleepMinutes
@@ -173,6 +173,7 @@ private fun Header(parts: LookParts, edits: Boolean, modifier: Modifier, seen: (
         parts.now.repeat != RepeatMode.OFF -> stringResource(R.string.evening_endless)
         else -> clockAfter(left, now).let { stringResource(R.string.evening_ends, it, clockEnding(it)) }
     }
+    first?.invoke()
     Column(Modifier.weight(1f)) {
         Text(text, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(
@@ -187,7 +188,7 @@ private fun Header(parts: LookParts, edits: Boolean, modifier: Modifier, seen: (
 
 /** Sıradakiler aşağıdan yukarıya, her biri kendi saatinde. Uzun şarkı biraz daha çok yer tutar. */
 @Composable
-private fun Times(parts: LookParts, column: Dp, bottom: Dp, modifier: Modifier) = Box(modifier.width(column).height(bottom).clipToBounds()) {
+internal fun Times(parts: LookParts, column: Dp, bottom: Dp, modifier: Modifier) = Box(modifier.width(column).height(bottom).clipToBounds()) {
     val now by minute()
     val upcoming = parts.upcoming
     if (upcoming.isEmpty()) {

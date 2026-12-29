@@ -784,6 +784,20 @@
     <string name="look_evening_note">Sıradakilerin kaçta çalacağını, müziğin kaçta biteceğini gör.</string>
     <string name="look_ruler">Cetvel</string>
     <string name="look_ruler_note">Şarkı iki sayfa boyunca uzanır, tam istediğin saniyeye git.</string>
+    <string name="phone_look_title">Oynatıcı tasarımı</string>
+    <string name="phone_look_about">Tam ekran oynatıcının nasıl görüneceği. Hepsinde aynı düğmeler var; aşağı çekince kapanır, kapağı yana kaydırınca şarkı değişir.</string>
+    <string name="phone_look_usual">Eriyen kapak</string>
+    <string name="phone_look_usual_note">Uygulamanın ilk oynatıcısı: kapak kendi renginde erir.</string>
+    <string name="phone_look_pages">Yan sayfalar</string>
+    <string name="phone_look_pages_note">Sözler ve sıra sağ kenarda bekler, dokununca yana açılır.</string>
+    <string name="phone_look_sleeve">Tam kapak</string>
+    <string name="phone_look_sleeve_note">Kapak bütün ekranı kaplar, yazılar üstünde durur.</string>
+    <string name="phone_look_row">Açılan satır</string>
+    <string name="phone_look_row_note">Çalan şarkı listenin içinde açılır; öncesi ve sonrası hep görünür.</string>
+    <string name="phone_look_evening">Akşam planı</string>
+    <string name="phone_look_evening_note">Hangi şarkının kaçta çalacağı ve müziğin kaçta biteceği yazar.</string>
+    <string name="phone_look_ruler">Cetvel</string>
+    <string name="phone_look_ruler_note">Şarkının dalgası bütün ende; istediğin saniyeye hassas gidersin.</string>
     <string name="pull_search">Listede çekince arama</string>
     <string name="pull_search_note">Listenin en üstündeyken aşağı çekince arama gelir. Büyüteç düğmesi de açar.</string>
     <string name="swipe_mini">Oynatıcıda kaydırma</string>
@@ -920,6 +934,13 @@
     <string name="pc_forget_yes">Kaldır</string>
     <string name="pc_permission">Bilgisayarın bu telefonu bulabilsin diye ev ağına erişim izni gerekiyor.</string>
     <string name="pc_permission_note">Müzik arkada çalarken bilgisayar bağlanmak isterse sana bildirimle sorabilsin.</string>
+    <string name="news_players">Oynatıcını seç.</string>
+    <string name="news_players_text">Katlanabilir telefondaki beş oynatıcı tasarımı artık senin telefonunda da var; ilkiyle altı oldu.</string>
+    <string-array name="news_players_points">
+        <item>Beş yeni tasarım|Yan sayfalar, tam kapak, açılan satır, akşam planı ve cetvel.</item>
+        <item>Alışkanlıkların aynı|Aşağı çek kapansın, kapağı yana kaydır şarkı değişsin; düğmeler hepsinde var.</item>
+        <item>Fikrini değiştirebilirsin|Ayarlar, Görünüm, Oynatıcı tasarımı.</item>
+    </string-array>
     <string name="news_seek">Listeyi çek, ara.</string>
     <string name="news_seek_text">Arama listenin tepesinde gizli durur; en üstteyken aşağı çekince gelir.</string>
     <string name="news_seek_song">Gece Treni</string>

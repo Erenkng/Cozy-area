@@ -223,6 +223,10 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.eren.muzik.ui.player.PhoneLook
+import com.eren.muzik.ui.tablet.looks.PhonePlayer
+import com.eren.muzik.ui.tablet.looks.PhoneLooksScreen
+import com.eren.muzik.ui.tablet.Opening
 import com.eren.muzik.R
 import com.eren.muzik.data.CollectionType
 import com.eren.muzik.data.EnqueueResult
@@ -383,6 +387,9 @@ fun AppScreen(
     val haptics = rememberHaptics()
     val chosenLook by library.largeLook.collectAsStateWithLifecycle()
     val look = chosenLook ?: LargeLook.USUAL
+    // Çok basık ekranda (yan çevrilmiş ya da bölünmüş) yalnız ilk tasarım sığar.
+    val roomy = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() } >= 600.dp
+    val phoneLook = library.phoneLook.collectAsStateWithLifecycle().value.takeIf { roomy && tablet == null } ?: PhoneLook.USUAL
     val showLyricLine by library.lyricLine.collectAsStateWithLifecycle()
     val fold = remember { Fold() }
     val density = LocalDensity.current
@@ -476,6 +483,8 @@ fun AppScreen(
             throw e
         }
     }
+    // Sözler ya da sıra açıksa geri önce onu kapatır.
+    BackHandler(phoneLook != PhoneLook.USUAL && sheet.expanded && lyricsOpen) { lyricsOpen = false }
 
     val context = LocalContext.current
     val added = stringResource(R.string.added_to_queue)
@@ -654,7 +663,7 @@ fun AppScreen(
         like = player::toggleLiked,
         shuffle = connection::toggleShuffle,
         repeat = connection::cycleRepeat,
-        openQueue = { if (tablet == null) queueOpen = true else showStage(StageView.QUEUE) },
+        openQueue = { if (tablet == null && phoneLook == PhoneLook.USUAL) queueOpen = true else showStage(StageView.QUEUE) },
         openSleep = { sleepOpen = true },
         dj = if (playContext == DJ) player::changeDj else null,
         openSound = { open(Page.Sound); sheet.collapse() },
@@ -675,7 +684,7 @@ fun AppScreen(
         },
         collapse = sheet::collapse,
         showItem = { connection.jumpTo(it, play = false) },
-        toggleLyrics = { if (tablet == null) { haptics.click(); lyricsOpen = !lyricsOpen } else showStage(StageView.LYRICS) },
+        toggleLyrics = { if (tablet == null && phoneLook == PhoneLook.USUAL) { haptics.click(); lyricsOpen = !lyricsOpen } else showStage(StageView.LYRICS) },
         lyrics = LyricsActions(
             search = player::searchLyrics,
             nextVersion = { player.nextLyrics { tell(resources.getString(R.string.lyrics_no_other)) } },
@@ -852,6 +861,7 @@ fun AppScreen(
                                             Page.Hearing -> HearingScreen(::goBack)
                                             Page.Wall -> WallScreen(::goBack)
                                             Page.Looks -> LooksScreen(look, now.song, library::setLargeLook, ::goBack)
+                                            Page.PhoneLooks -> PhoneLooksScreen(phoneLook, now.song, library::setPhoneLook, ::goBack)
                                             is Page.Covers -> CoversScreen(
                                                 page.title, page.artist, youTube, ::goBack,
                                                 onPlay = { list, video -> youTube.play(list, video, null) }, onShuffle = { list -> youTube.shuffle(list, null) },
@@ -904,7 +914,7 @@ fun AppScreen(
                                                 onAlbums = { open(Page.Albums) },
                                                 onSources = { open(Page.Sources) },
                                                 onWall = { open(Page.Wall) },
-                                                onLook = { open(Page.Looks) },
+                                                onLook = { open(Page.Looks) }, onPhoneLook = { open(Page.PhoneLooks) },
                                                 care = care,
                                                 onBack = ::goBack,
                                             )
@@ -994,7 +1004,18 @@ fun AppScreen(
                     delay(1_200)
                     built = true
                 }
-                if (song != null && (sheet.visible || built) && tablet == null) {
+                if (song != null && (sheet.visible || built) && tablet == null && phoneLook != PhoneLook.USUAL) {
+                    // Kapalıyken uyur: çalmıyor sayılır, hiçbir saat işlemez.
+                    val parts = LookParts(
+                        TabletShape.PORTRAIT, if (sheet.visible) now else now.copy(isPlaying = false), queueState, player::song, { position }, { connection.positionMs }, playerActions(song), lyrics, translation, player.beatMeter, beatPercent, saying, showLyricLine,
+                        sleepPlan != null, rememberSleepMinutes(player.sleepTimer, sleepPlan), sleepPlan == SleepPlan.EndOfSong, haptics, tab, inSettings = false, djOn,
+                        listening = true, listen = { if (it) showStage(null) else sheet.collapse() },
+                        view = StageView.shown(stageView, null).takeIf { lyricsOpen }, show = { view -> showStage(view) },
+                        onTab = {}, onDj = null, onSettings = {}, onBack = null, opening = remember { Opening(moves = false, full = false) }, page = {}, touchedBehind = {}, upcoming = player.queue.collectAsStateWithLifecycle().value.upcoming,
+                        peaks = player.peaks(song.takeIf { phoneLook == PhoneLook.RULER }), listName = listName, jump = { haptics.click(); connection.jumpTo(it) },
+                    ) { place -> AppQueue(player, connection, now, listName, playContext == DJ, haptics, ::saveQueue, place, onDismiss = null) }
+                    PhonePlayer(phoneLook, parts, sheet, swipeMini, pullPlayer)
+                } else if (song != null && (sheet.visible || built) && tablet == null) {
                     FullPlayer(
                         song, now, queueState, player::song, listName, { position }, sheet, haptics,
                         rememberSleepMinutes(player.sleepTimer, sleepPlan), sleepPlan != null,

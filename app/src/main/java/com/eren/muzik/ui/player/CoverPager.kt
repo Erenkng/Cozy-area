@@ -128,15 +128,15 @@ fun rememberCoverPagerState(queue: QueueState, haptics: Haptics): CoverPagerStat
  * Yön bir kez seçilir ve parmak kalkana dek değişmez.
  */
 @Composable
-fun Modifier.playerGestures(sheet: PlayerSheetState, cover: CoverPagerState, coverHeightPx: Float, /** Çekerek kapatma. */ pull: Boolean = true, onPage: (Int) -> Unit): Modifier {
+fun Modifier.playerGestures(sheet: PlayerSheetState, cover: CoverPagerState, coverHeightPx: Float, /** Çekerek kapatma. */ pull: Boolean = true, /** Kapak ekranın altındaysa üst kenarı. */ coverTopPx: Float = 0f, onPage: (Int) -> Unit): Modifier {
     val page by rememberUpdatedState(onPage)
-    return pointerInput(sheet, cover, coverHeightPx, pull) {
+    return pointerInput(sheet, cover, coverHeightPx, coverTopPx, pull) {
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false)
             val lock = AxisLock(20.dp.toPx())
             val velocity = VelocityTracker()
             velocity.addPosition(down.uptimeMillis, down.position)
-            val onCover = down.position.y < coverHeightPx
+            val onCover = down.position.y >= coverTopPx && down.position.y < coverHeightPx
             var axis: Axis? = null
             var dropped = false
             var held = false

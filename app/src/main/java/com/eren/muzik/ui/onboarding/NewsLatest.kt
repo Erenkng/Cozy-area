@@ -78,6 +78,10 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.eren.muzik.MuzikApp
+import com.eren.muzik.ui.player.PhoneLook
+import com.eren.muzik.ui.tablet.looks.PhonePicture
+import com.eren.muzik.ui.tablet.looks.PHONE_WIDE
+import com.eren.muzik.ui.tablet.looks.PHONE_HIGH
 import com.eren.muzik.R
 import com.eren.muzik.data.SongListItem
 import com.eren.muzik.player.RoomDemo
@@ -428,9 +432,43 @@ internal fun DeviceShow(big: Boolean) {
 }
 
 /** Gösterilen düzen; elle seçilmezse sırayla değişir. */
-private object LookPlay {
+private class Turning {
     var index by mutableIntStateOf(0)
     var held by mutableStateOf(false)
+}
+
+private val LookPlay = Turning()
+
+/** Yeni tasarımlardan başlar; ilki zaten bilinen oynatıcı. */
+private val PlayerPlay = Turning().apply { index = 1 }
+
+/** Telefonun oynatıcısı altı tasarımla, sırayla. */
+@Composable
+internal fun PlayersShow(covers: List<SongListItem>, big: Boolean) = BoxWithConstraints(Modifier.fillMaxSize(), Alignment.TopCenter) {
+    val time = lookClock()
+    val song = covers.firstOrNull { it.coverKey != null }
+    val ink = rememberLookInk(song?.coverKey, song?.coverColor)
+    LaunchedEffect(PlayerPlay.held) {
+        while (!PlayerPlay.held) {
+            delay(8_000)
+            PlayerPlay.index = (PlayerPlay.index + 1) % PhoneLook.entries.size
+        }
+    }
+    val wide = minOf(maxWidth * 0.5f, maxHeight * 0.42f * (PHONE_WIDE / PHONE_HIGH))
+    AnimatedContent(PhoneLook.entries[PlayerPlay.index], Modifier.padding(top = maxHeight * 0.075f), transitionSpec = { fadeIn(tween(320)) togetherWith fadeOut(tween(200)) }, label = "oynatıcı") { look ->
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(stringResource(look.label), color = Color.White, style = MaterialTheme.typography.titleMedium)
+            PhonePicture(look, ink, time, 0f, Modifier.width(wide))
+        }
+    }
+}
+
+/** Gösterilen oynatıcıyı burada seçme ve ötekine geçme. */
+@Composable
+internal fun PlayerChoice() {
+    val settings = (LocalContext.current.applicationContext as MuzikApp).container.settings
+    val chosen by settings.phoneLook.collectAsStateWithLifecycle(null)
+    Choice(News.PLAYERS, PlayerPlay, PhoneLook.entries.size, chosen == PhoneLook.entries[PlayerPlay.index]) { settings.setPhoneLook(PhoneLook.entries[PlayerPlay.index]) }
 }
 
 /** Beş düzen sırayla: telefon açılır, oynatıcı açılır, kapanır. */
@@ -458,18 +496,21 @@ internal fun LooksShow(covers: List<SongListItem>, big: Boolean) = BoxWithConstr
 /** Gösterilen düzeni burada seçme ve ötekine geçme. */
 @Composable
 internal fun LookChoice() {
-    val container = (LocalContext.current.applicationContext as MuzikApp).container
-    val chosen by container.settings.largeLook.collectAsStateWithLifecycle(null)
+    val settings = (LocalContext.current.applicationContext as MuzikApp).container.settings
+    val chosen by settings.largeLook.collectAsStateWithLifecycle(null)
+    Choice(News.LOOKS, LookPlay, LargeLook.entries.size, chosen == LargeLook.entries[LookPlay.index]) { settings.setLargeLook(LargeLook.entries[LookPlay.index]) }
+}
+
+@Composable
+private fun Choice(item: News, play: Turning, count: Int, on: Boolean, onPick: suspend () -> Unit) {
     val scope = rememberCoroutineScope()
     val haptics = rememberHaptics()
-    val look = LargeLook.entries[LookPlay.index]
-    val on = chosen == look
-    val colors = ButtonDefaults.buttonColors(Color(News.LOOKS.color).copy(alpha = 0.24f), Color.White)
-    Button({ haptics.confirm(); LookPlay.held = true; scope.launch { container.settings.setLargeLook(look) } }, Modifier.heightIn(min = 50.dp), shape = CircleShape, colors = colors) {
+    val colors = ButtonDefaults.buttonColors(Color(item.color).copy(alpha = 0.24f), Color.White)
+    Button({ haptics.confirm(); play.held = true; scope.launch { onPick() } }, Modifier.heightIn(min = 50.dp), shape = CircleShape, colors = colors) {
         if (on) Icon(painterResource(R.drawable.ic_check), null, Modifier.padding(end = 8.dp).size(18.dp))
         Text(stringResource(if (on) R.string.look_picked else R.string.look_pick), style = MaterialTheme.typography.titleSmall)
     }
-    Button({ haptics.click(); LookPlay.held = true; LookPlay.index = (LookPlay.index + 1) % LargeLook.entries.size }, Modifier.heightIn(min = 50.dp), shape = CircleShape, colors = colors) {
+    Button({ haptics.click(); play.held = true; play.index = (play.index + 1) % count }, Modifier.heightIn(min = 50.dp), shape = CircleShape, colors = colors) {
         Icon(painterResource(R.drawable.ic_forward), stringResource(R.string.look_next), Modifier.size(18.dp))
     }
 }

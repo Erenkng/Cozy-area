@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.tablet.looks
 
+import com.eren.muzik.ui.player.PhoneLook
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -252,4 +253,115 @@ private fun DrawScope.ruler(ink: LookInk, p: Float, open: Float) {
     val h = lerp(44f, 60f, segment(p, 0.2f, 0.8f))
     block(Color.White, mid.x - w / 2, mid.y - h / 2, w, h, lerp(22f, 16f, d))
     for (one in listOf(-9f, 3f)) block(Color.Black, mid.x + one, mid.y - 11, 6f, 22f, 2f)
+}
+
+/** Telefon resminin en boy oranı. */
+internal const val PHONE_WIDE = 360f
+internal const val PHONE_HIGH = 760f
+
+/** Telefon oynatıcısının küçük resmi. [open] sözlerin açılması, 0-1; [t] çizgilerin ilerlemesi için saniye. */
+internal fun DrawScope.drawPhoneLook(look: PhoneLook, ink: LookInk, open: Float, t: Float) = scale(size.width / PHONE_WIDE, Offset.Zero) {
+    val frame = Path().apply { addRoundRect(RoundRect(Rect(0f, 0f, PHONE_WIDE, PHONE_HIGH), CornerRadius(40f))) }
+    clipPath(frame) {
+        val w = PHONE_WIDE
+        val h = PHONE_HIGH
+        drawRect(if (look == PhoneLook.USUAL || look == PhoneLook.PAGES || look == PhoneLook.SLEEVE) ink.tone else Ground, size = Size(w, h))
+        fun name(x: Float, y: Float, wide: Float, seen: Float = 1f) {
+            block(Color.White, x, y, wide, 24f, 8f, seen)
+            block(Color.White, x, y + 36, wide * 0.6f, 12f, 6f, 0.5f * seen)
+        }
+        fun keys(x: Float, y: Float, wide: Float, count: Int, seen: Float = 1f) { for (i in 0 until count) drawCircle(Color.White, 8f, Offset(x + wide * (i + 0.5f) / count, y), alpha = 0.6f * seen) }
+        when (look) {
+            PhoneLook.USUAL -> {
+                val rest = 1 - open
+                if (rest > 0f) cover(ink, 0f, 0f, w, fade = true)
+                words(30f, 120f, 280f, open)
+                name(24f, 470f, 190f)
+                line(24f, 560f, 312f)
+                play(w / 2, 630f, 36f)
+                keys(24f, 706f, 312f, 4)
+            }
+            PhoneLook.PAGES -> {
+                val shift = 276f * open
+                cover(ink, -shift, 0f, 318f, fade = true)
+                name(24f - shift, 430f, 180f)
+                line(24f - shift, 530f, 270f)
+                play(159f - shift, 612f, 36f)
+                keys(24f - shift, 696f, 270f, 3)
+                if (open > 0.5f) for (i in 0..3) drawCircle(Color.White, if (i == 0) 15f else 7f, Offset(21f, 650f - i * 56), alpha = segment(open, 0.5f, 1f))
+                block(Color(0xFF1C1C21), 318f - shift, 0f, 330f, h)
+                for (i in 0..1) block(Color.White, 337f - shift, 230f + i * 130, 5f, 78f, 2.5f, 0.6f * (1 - open))
+                words(344f - shift, 160f, 260f, open)
+            }
+            PhoneLook.SLEEVE -> {
+                cover(ink, (w - h) / 2, 0f, h)
+                drawRect(Brush.verticalGradient(0f to Color.Transparent, 1f to ink.tone, startY = lerp(330f, 0f, open), endY = lerp(560f, 220f, open)), size = Size(w, h))
+                words(28f, 130f, 290f, open)
+                name(28f, 480f, 200f)
+                line(28f, 566f, 304f)
+                play(w / 2, 634f, 36f)
+                keys(20f, 708f, 320f, 5)
+            }
+            PhoneLook.ROW -> {
+                val top = lerp(236f, 110f, open)
+                val end = lerp(566f, 698f, open)
+                for (i in 0 until 9) {
+                    val y = if (i < 3) top - 58f * (i + 1) else end + 58f * (i - 3)
+                    if (y < 40f || y > h) continue
+                    block(ink.tiles[i % ink.tiles.size], 20f, y + 8, 42f, 42f, 9f)
+                    block(Word, 76f, y + 14, 130f + (i * 37) % 70, 11f, 5.5f)
+                    block(Dim, 76f, y + 33, 90f, 8f, 4f)
+                }
+                block(Word, 24f, 34f, 120f, 18f, 7f)
+                drawRect(ink.tone, Offset(0f, top), Size(w, end - top))
+                val side = lerp(124f, 50f, open)
+                cover(ink, 20f, top + 18, side, 12f)
+                name(34f + side, top + lerp(48f, 24f, open), 150f)
+                words(28f, top + 110, 270f, open)
+                line(24f, end - 134, 312f)
+                play(w / 2, end - 68, 32f)
+            }
+            PhoneLook.EVENING -> {
+                val top = lerp(400f, 540f, open)
+                if (open < 1f) for (i in 0..5) {
+                    val y = top - 66f * (i + 1)
+                    if (y < 90f) break
+                    block(Color(0xFF1A1A1E), 0f, y, w, 64f, 0f, 1 - open)
+                    block(ink.accent, 22f, y + 24, 40f, 13f, 6f, 1 - open)
+                    block(Word, 80f, y + 18, 120f + (i * 53) % 70, 11f, 5.5f, 1 - open)
+                    block(Dim, 80f, y + 37, 84f, 8f, 4f, 1 - open)
+                    block(ink.tiles[(i + 1) % ink.tiles.size], 298f, y + 12, 40f, 40f, 9f, 1 - open)
+                }
+                block(Word, 24f, 42f, 190f, 20f, 8f, 1 - open)
+                words(28f, 130f, 280f, open)
+                clipRect(0f, top, w, h) {
+                    drawRect(ink.tone, Offset(0f, top), Size(w, h - top))
+                    cover(ink, 0f, top, w)
+                    drawRect(Brush.verticalGradient(0f to Color.Transparent, 1f to ink.tone, startY = top - 60 + 90 * (1 - open), endY = top + 60 + 130 * (1 - open)), Offset(0f, top), Size(w, h - top))
+                }
+                name(24f, 562f, 180f)
+                line(24f, 640f, 312f)
+                play(w / 2, 700f, 32f)
+            }
+            PhoneLook.RULER -> {
+                drawRect(Brush.verticalGradient(listOf(Ground, ink.tone), endY = 490f), size = Size(w, 490f))
+                if (open < 1f) cover(ink, 42f, 96f, 276f * (1 - open).coerceAtLeast(0.01f), 16f)
+                words(30f, 130f, 280f, open)
+                drawRect(Color(0xFF1A1A1D), Offset(0f, 490f), Size(w, 280f))
+                block(Word, 22f, 512f, 150f, 14f, 7f)
+                block(Color.White, 280f, 510f, 58f, 18f, 7f)
+                val part = 0.25f + (t * 0.03f) % 0.5f
+                for (i in 0 until 52) {
+                    val high = 14f + 34f * (0.5f + 0.5f * kotlin.math.sin(i * 1.7f) * kotlin.math.cos(i * 0.43f))
+                    block(if (i / 52f < part) ink.accent else Color.White.copy(alpha = 0.28f), 22f + i * 6.1f, 600f - high, 3.4f, high, 1.7f)
+                }
+                drawRect(Color.White, Offset(22f + 316f * part, 544f), Size(3f, 62f))
+                block(Color(0xFF2A2A2E), 22f, 628f, 74f, 52f, 14f)
+                block(Color.White, 104f, 628f, 152f, 52f, 14f)
+                block(Color(0xFF2A2A2E), 264f, 628f, 74f, 52f, 14f)
+                for (one in listOf(-0.3f, 0.08f)) block(Color.Black, 180f + 34f * one, 642f, 8f, 24f, 2f)
+                keys(20f, 720f, 320f, 5)
+            }
+        }
+    }
 }

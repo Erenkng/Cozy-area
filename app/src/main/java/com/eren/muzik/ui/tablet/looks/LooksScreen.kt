@@ -50,6 +50,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import coil3.compose.rememberAsyncImagePainter
+import com.eren.muzik.ui.player.PhoneLook
 import com.eren.muzik.R
 import com.eren.muzik.data.PlayableSong
 import com.eren.muzik.ui.components.LocalCovers
@@ -110,6 +111,45 @@ private fun LookGrid(chosen: LargeLook?, song: PlayableSong?, modifier: Modifier
             }
         }
     }
+}
+
+/** Telefonun oynatıcısı: altı tasarım, çalan şarkının kapağıyla; her resim sözleri de açıp kapatır. */
+@Composable
+internal fun PhoneLooksScreen(chosen: PhoneLook, song: PlayableSong?, onChoose: (PhoneLook) -> Unit, onBack: () -> Unit) = PageColumn(stringResource(R.string.phone_look_title), onBack) {
+    val time = lookClock()
+    val ink = rememberLookInk(song?.coverKey, song?.coverColor)
+    val haptics = rememberHaptics()
+    Text(stringResource(R.string.phone_look_about), Modifier.padding(horizontal = 18.dp), MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+    Column(Modifier.fillMaxWidth().padding(16.dp).selectableGroup(), Arrangement.spacedBy(12.dp)) {
+        PhoneLook.entries.chunked(2).forEach { row ->
+            Row(Modifier.height(IntrinsicSize.Max), Arrangement.spacedBy(12.dp)) {
+                row.forEach { look ->
+                    val on = look == chosen
+                    val shape = RoundedCornerShape(28.dp)
+                    Column(
+                        Modifier.weight(1f).fillMaxHeight().clip(shape).background(Color.White.copy(alpha = if (on) 0.16f else 0.07f)).then(if (on) Modifier.border(2.dp, Color.White, shape) else Modifier)
+                            .selectable(on, role = Role.RadioButton) { haptics.confirm(); onChoose(look) }.padding(14.dp),
+                        Arrangement.spacedBy(6.dp), Alignment.CenterHorizontally,
+                    ) {
+                        PhonePicture(look, ink, time, look.ordinal * 0.14f, Modifier.fillMaxWidth(0.82f))
+                        Row(Modifier.fillMaxWidth().padding(top = 6.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+                            Text(stringResource(look.label), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                            if (on) Icon(painterResource(R.drawable.ic_check), null, Modifier.background(Color.White, CircleShape).padding(3.dp).size(14.dp), BrandInk)
+                        }
+                        Text(stringResource(look.note), Modifier.fillMaxWidth(), MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Telefon oynatıcısının resmi: durur, sözler açılır, kapanır. */
+@Composable
+internal fun PhonePicture(look: PhoneLook, ink: LookInk, time: State<Float>, late: Float, modifier: Modifier) = Canvas(modifier.aspectRatio(PHONE_WIDE / PHONE_HIGH)) {
+    val t = (time.value - late + LOOP) % LOOP
+    fun go(from: Float) = EASE.transform(((t - from) / 0.7f).coerceIn(0f, 1f))
+    drawPhoneLook(look, ink, (go(3.4f) - go(6.4f)).coerceIn(0f, 1f), t)
 }
 
 /** Kapalı durur, açılır, oynatıcı açılır, geri kapanır. [late] ötekilerden ne kadar sonra başladığı, saniye. */

@@ -1008,3 +1008,12 @@ Eren "oda sesini her biri için daha gerçekçi yap" dedi. Hesap ölçümlerle k
 - `ui/collection/ListSeek`: `SeekPull` liste tepedeyken artan aşağı kaydırmayı alır, başlığın tepesinde o kadar yer açılır (kapak ve renkler uzar). `SeekField` geri ve menü düğmelerinin altından iner; düğmeler (`HeroBar`) kıpırdamaz, yazarken arama onların yerine çıkar. Yarıyı geçmeden bırakılırsa kapanır; liste yukarı kayarken önce arama kapanır. Yalnız parmak açar, savrulan liste açmaz.
 - Yazarken başlık, Mix satırı ve sıralama listeden çekilir; yalnız bulunanlar kalır. Geri ve İptal sayfayı geri getirir.
 - Düğme karşılığı sıralama satırındaki büyüteç; jest `pull_search` ayarıyla kapanır. Beş şarkıdan kısa listede arama yok.
+
+## 0.54.0: telefonda altı oynatıcı (29.12.2026)
+
+- `PhoneLook`: ilk oynatıcı (`FullPlayer`) ve `ui/tablet/looks/PhoneLooks` içindeki beş tasarım. Beşi açık katlanabilirin düzenlerinin telefona uyarlanmışıdır; düğmeler, söz ve sıra panelleri, cetvel ve saatli sıra aynı parçalardır (`LookParts`).
+- Hepsi `PlayerSheetState`'in tek değerinden çizilir: mini oynatıcıdan büyür, çekince iner. Kapak mini kapağın yerinden gelir (`RisingCover`); tepedekiler sayfayla birlikte yükselir, yoksa sayfanın üst kenarından taşarlar.
+- Akşam planı ve Açılan satır'da kapak ekranın tepesinde değildir; `playerGestures` yana kaydırmayı yalnız kapağın durduğu aralıkta alır (`coverTopPx`).
+- Sıra bu beşinde ayrı pencere açmaz, oynatıcının içinde gelir. Geri önce sözleri ya da sırayı, sonra oynatıcıyı kapatır.
+- Oynatıcı kapalıyken kurulu ama uykudadır (`isPlaying` false verilir). 600 dp'den kısa ekranda ilk oynatıcı kullanılır.
+- Ayar `phone_look`, yedeğe girer; varsayılan ilk oynatıcı.
