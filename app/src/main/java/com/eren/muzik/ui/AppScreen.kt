@@ -260,6 +260,7 @@ import com.eren.muzik.ui.player.MiniCoverLeft
 import com.eren.muzik.ui.player.MiniPlayer
 import com.eren.muzik.ui.player.PlayerActions
 import com.eren.muzik.ui.player.PlayerViewModel
+import com.eren.muzik.ui.player.PastList
 import com.eren.muzik.ui.player.QueueSheet
 import com.eren.muzik.ui.player.SleepSheet
 import com.eren.muzik.ui.player.dragsPlayer
@@ -1249,8 +1250,12 @@ private fun AppQueue(
     val left = ((now.song?.durationMs ?: 0) - connection.positionMs).coerceAtLeast(0)
     val shuffle = { mode: ShuffleMode? -> haptics.click(); connection.shuffleAs(mode) }
     val jump = { id: Long -> connection.jumpTo(id) }
-    if (onDismiss != null) QueueSheet(queue, now.isPlaying, listName, topic, shuffleMode, shuffle, jump, connection::removeFromQueue, player::moveUpcoming, { onSave(topic) }, onDismiss, left)
-    else Column(modifier) { QueueBody(queue, now.isPlaying, listName, topic, shuffleMode, shuffle, jump, connection::removeFromQueue, player::moveUpcoming, { onSave(topic) }, left, Modifier.weight(1f), compact = true) {} }
+    val past = @Composable { place: Modifier ->
+        val days by player.past.collectAsStateWithLifecycle()
+        PastList(days, now.song?.id, now.isPlaying, { haptics.click(); connection.playAgain(it) }, { haptics.confirm(); connection.addToQueue(it) }, place)
+    }
+    if (onDismiss != null) QueueSheet(queue, now.isPlaying, listName, topic, shuffleMode, shuffle, jump, connection::removeFromQueue, player::moveUpcoming, { onSave(topic) }, onDismiss, past, left)
+    else Column(modifier) { QueueBody(queue, now.isPlaying, listName, topic, shuffleMode, shuffle, jump, connection::removeFromQueue, player::moveUpcoming, { onSave(topic) }, past, left, Modifier.weight(1f), compact = true) {} }
 }
 
 private fun SongListItem.toVideo(): YouTubeVideo? = onlineKey?.let { key ->

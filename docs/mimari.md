@@ -339,7 +339,7 @@ Alt gezinme: **Ana**, **Ara**, **Kütüphane**, **İndirilenler**. Üstünde min
 - **Ana:** DJ, Mix yap, Sana özel (karışımlar), Son döndürdüklerin, Sanatçılarından yeni, haftanın özeti, Hazır listeler, Bunları da sevebilirsin, Bir süredir çalmadın, Son eklenenler. Karışımlar ve özet telefondaki dinleme geçmişinden hesaplanır (`data/Listening.kt`), dışarı bir şey gitmez; aynı gün aynı kalır, ertesi gün değişir. Yeniler ve benzer sanatçılar Deezer'dan, yalnız sanatçı adıyla.
 - **Kütüphane:** Şarkılar, Albümler, Sanatçılar, Listeler, Klasörler. En çok iki düzey derinlik. Her listenin başında adıyla yazan "Karışık çal".
 - **Tam oynatıcı:** kare kapak (kırpılmaz), ad, ilerleme, önceki / çal / sonraki, altında en çok 4 ikincil eylem. Beğen ve listeye ekle kaydırmadan görünür.
-- **Sıra:** Şimdi, Sıraya eklediklerin, {liste adı} listesinden.
+- **Sıra:** Şimdi, Sıraya eklediklerin, {liste adı} listesinden. Üstte Sıra ve Geçmiş düğmeleri (0.60.0).
 
 | Jest | Alan | Sonuç | Eşik | Varsayılan |
 |---|---|---|---|---|
@@ -1081,3 +1081,9 @@ Eren "oda sesini her biri için daha gerçekçi yap" dedi. Hesap ölçümlerle k
 - **`coverScheme`**: `coverColor`'dan koyu renk takımı. Ton ve doygunluk HCT'de, `androidx.core`'un `ColorUtils.M3HCTToColor` işleviyle; yeni kütüphane yok. Rollerin tonları Material'ın koyu düzenindekiler, karşıtlık bu yüzden kapaktan bağımsız. Doygunluğu 10'dan az kapak gri kalır.
 - **`Skin.tint`**: `AppScreen` çalan şarkının rengi değişince çağırır; yedi adımda, 0,3 saniyede geçer. `Skin.wall` duvar kâğıdının renkleridir: şarkı yokken ya da `cover_tint` kapalıyken giyilir.
 - Birim testte `android.graphics.Color` boş iskelet olduğu için `app/src/test/java/android/graphics/Color.java` aynı bit işlemlerini yapar; HCT hesabı gerçektir.
+
+## 0.60.0: sıra sayfasında geçmiş (29.12.2026)
+
+- Kaynak `play_events` (`PlaybackDao.recent`): son 300 dinleme, 5 saniyeden kısa olanlar ve dosyası kaybolanlar hariç. Şema değişmedi. Üst üste çalınan aynı şarkı bir satırdır (`pastDays`).
+- Dokunulan şarkı `QueueEngine.insertNext` ile çalanın ardına konur ve oraya atlanır: "dokunulan çalar" kuralı bozulmaz, sıra da kaybolmaz. Çalan şarkıya dokununca başa sarar.
+- Çalan şarkı bitene ya da geçilene dek geçmişe girmez; kaydı o an yazılır.

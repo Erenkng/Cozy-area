@@ -20,6 +20,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -80,14 +88,17 @@ fun QueueSheet(
     /** Bütün sırayı yeni çalma listesi yapar. */
     onSave: () -> Unit,
     onDismiss: () -> Unit,
+    past: @Composable (Modifier) -> Unit,
     /** Çalan şarkının kalanı. */
     leftMs: Long = 0,
 ) {
     // Satır taşınırken panel yerinde durur.
     var still by remember { mutableStateOf(false) }
     SongSheet(onDismiss, gesturesEnabled = !still) {
-        // Boyu listeden bağımsız: liste sonradan dolunca panel yer değiştirmez.
-        QueueBody(queue, isPlaying, listName, topic, shuffle, onShuffle, onJump, onRemove, onMove, onSave, leftMs, if (LocalFold.current.tabletop) Modifier.weight(1f) else Modifier.fillMaxHeight(0.68f)) { still = it }
+        // Boyu içinden bağımsız: liste sonradan dolunca ya da geçmişe geçince panel yer değiştirmez.
+        Column(if (LocalFold.current.tabletop) Modifier.weight(1f) else Modifier.fillMaxHeight(0.84f)) {
+            QueueBody(queue, isPlaying, listName, topic, shuffle, onShuffle, onJump, onRemove, onMove, onSave, past, leftMs, Modifier.weight(1f)) { still = it }
+        }
     }
 }
 
@@ -108,6 +119,8 @@ internal fun ColumnScope.QueueBody(
     onMove: (from: Int, to: Int) -> Unit,
     /** Bütün sırayı yeni çalma listesi yapar. */
     onSave: () -> Unit,
+    /** Çalınanlar; Geçmiş seçilince sıranın yerinde. */
+    past: @Composable (Modifier) -> Unit,
     /** Çalan şarkının kalanı. */
     leftMs: Long = 0,
     modifier: Modifier,
@@ -130,6 +143,12 @@ internal fun ColumnScope.QueueBody(
         Entry(entry, false, false, onJump, onRemove) { DragHandle(reorder, entry.item.id, entry.song.title, onMove) }
     }
 
+    var showsPast by remember { mutableStateOf(false) }
+    QueueSwitch(showsPast) { showsPast = it }
+    if (showsPast) {
+        past(modifier)
+        return
+    }
     ShuffleChips(shuffle, onShuffle, detail = !compact)
     val whole = leftMs + queue.upcoming.sumOf { it.song.durationMs }
     val summary = if (queue.upcoming.isEmpty()) null else
@@ -166,7 +185,30 @@ internal fun ColumnScope.QueueBody(
     }
 }
 
-private fun LazyListScope.heading(key: String, text: @Composable () -> String) = item(key) {
+/** Sıra ile geçmiş arasında geçiş; dolu hap seçilene kayar. */
+@Composable
+private fun QueueSwitch(past: Boolean, onSelect: (Boolean) -> Unit) = BoxWithConstraints(
+    Modifier.fillMaxWidth().padding(16.dp, 0.dp, 16.dp, 12.dp).height(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHighest),
+) {
+    val colors = MaterialTheme.colorScheme
+    val half = maxWidth / 2
+    val place by animateDpAsState(if (past) half else 0.dp, Motion.defaultSpatial(), label = "sıra ya da geçmiş")
+    Box(Modifier.offset { IntOffset(place.roundToPx(), 0) }.width(half).fillMaxHeight().background(if (Skin.flat) colors.primary else colors.onSurface, CircleShape))
+    Row(Modifier.fillMaxSize().selectableGroup()) {
+        for (side in listOf(false, true)) {
+            val front by animateColorAsState(if (side != past) colors.onSurface else if (Skin.flat) colors.onPrimary else colors.surface, Motion.defaultEffects(), label = "sıra ya da geçmiş yazısı")
+            Row(
+                Modifier.weight(1f).fillMaxHeight().clip(CircleShape).selectable(side == past, role = Role.Tab) { onSelect(side) },
+                Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), Alignment.CenterVertically,
+            ) {
+                Icon(painterResource(if (side) R.drawable.ic_history else R.drawable.ic_queue), null, Modifier.size(20.dp), front)
+                Text(stringResource(if (side) R.string.past else R.string.queue), color = front, style = MaterialTheme.typography.labelLarge)
+            }
+        }
+    }
+}
+
+internal fun LazyListScope.heading(key: String, text: @Composable () -> String) = item(key) {
     Text(text(), Modifier.padding(start = 20.dp, top = 14.dp, bottom = 4.dp), style = MaterialTheme.typography.titleMedium)
 }
 
@@ -178,46 +220,54 @@ private fun Entry(
     onJump: (Long) -> Unit,
     onRemove: ((Long) -> Unit)?,
     handle: @Composable () -> Unit,
+) = SongLine(entry.song.coverKey, entry.song.coverColor, entry.song.title, entry.song.artist ?: stringResource(R.string.unknown_artist), isCurrent, isPlaying, { onJump(entry.item.id) }) {
+    if (onRemove != null) {
+        IconAction(
+            R.drawable.ic_close,
+            stringResource(R.string.remove_from_queue, entry.song.title),
+            { onRemove(entry.item.id) },
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+    handle()
+}
+
+/** Kapak, ad ve altında [note]; [end] sağdaki düğmeler. Sırada ve geçmişte aynı. */
+@Composable
+internal fun SongLine(
+    coverKey: String?, coverColor: Int?, title: String, note: String, isCurrent: Boolean, isPlaying: Boolean, onClick: () -> Unit, end: @Composable () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     Row(
         Modifier
             .fillMaxWidth()
-            .clickable { onJump(entry.item.id) }
+            .clickable(onClick = onClick)
             .heightIn(min = 60.dp)
             .padding(start = 20.dp, end = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box {
-            Cover(entry.song.coverKey, entry.song.coverColor, Modifier.size(44.dp))
+            Cover(coverKey, coverColor, Modifier.size(44.dp))
             if (isCurrent) PlayingBars(isPlaying, colors.primary, Modifier.matchParentSize().clip(CoverShape))
         }
         Column(Modifier.weight(1f)) {
             Text(
-                entry.song.title,
+                title,
                 color = if (isCurrent) colors.primary else colors.onSurface,
                 style = MaterialTheme.typography.bodyLarge,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                entry.song.artist ?: stringResource(R.string.unknown_artist),
+                note,
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        if (onRemove != null) {
-            IconAction(
-                R.drawable.ic_close,
-                stringResource(R.string.remove_from_queue, entry.song.title),
-                { onRemove(entry.item.id) },
-                tint = colors.onSurfaceVariant,
-            )
-        }
-        handle()
+        end()
     }
 }
 

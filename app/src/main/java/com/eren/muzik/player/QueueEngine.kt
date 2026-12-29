@@ -100,6 +100,13 @@ class QueueEngine(private val random: Random = Random.Default) {
         )
     }
 
+    /** Şarkıyı çalanın hemen ardına koyar; oraya atlanınca sıranın kalanı olduğu gibi sürer. */
+    fun insertNext(state: QueueState, songId: Long): QueueState {
+        val index = state.currentIndex + 1
+        val item = QueueItem((state.items.maxOfOrNull { it.id } ?: 0) + 1, songId, 0.0, Origin.USER)
+        return state.copy(items = state.items.toMutableList().apply { add(index, item) }.positioned(index), currentIndex = state.currentIndex.coerceAtLeast(0))
+    }
+
     /** Süren listenin (DJ) devamı sona eklenir. [replace] ise listeden gelip henüz çalmayanlar atılır; elle eklenenler kalır. Geride en çok [KEPT] şarkı tutulur. */
     fun extend(state: QueueState, songIds: List<Long>, replace: Boolean): QueueState {
         val before = state.items.take(state.currentIndex + 1).takeLast(KEPT + 1)
