@@ -1,5 +1,7 @@
 package com.eren.muzik.ui.player
 
+import androidx.compose.runtime.mutableStateOf
+import com.eren.muzik.ui.theme.Skin
 import android.util.LruCache
 import androidx.compose.animation.core.snap
 import android.graphics.BitmapFactory
@@ -24,6 +26,8 @@ private val MESHES = LruCache<String, List<Int>>(40)
 /** Çalan kapağın ağ renkleri; şarkı değişince birbirine akar. [exact] kapağın renkleri olduğu gibi: sözlerin zemini. */
 @Composable
 internal fun rememberMeshColors(coverKey: String?, coverColor: Int?, exact: Boolean = false, /** Geçişi çizen kendisi yapıyorsa renkler akmadan değişir. */ atOnce: Boolean = false): List<State<Color>> {
+    // Düz görünüşte renk kapaktan değil temadan gelir ve akmaz.
+    Skin.paint?.let { paint -> val plain = if (exact) paint.surfaceContainerHigh else paint.secondaryContainer; return remember(plain) { List(4) { mutableStateOf(plain) } } }
     val covers = LocalCovers.current
     val plain = remember(coverColor) { (coverColor ?: 0xFF4A4946.toInt()).let { color -> List(4) { if (exact) ReadableColor.behindLyrics(color) else ReadableColor.background(color) } } }
     val known = remember { "$exact|$coverKey".let(MESHES::get) }

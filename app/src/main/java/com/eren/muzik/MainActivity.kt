@@ -1,5 +1,7 @@
 package com.eren.muzik
 
+import androidx.compose.material3.dynamicDarkColorScheme
+import com.eren.muzik.ui.theme.Skin
 import com.eren.muzik.transfer.SpotifyAccount
 import com.eren.muzik.ui.player.TimeLook
 import com.eren.muzik.ui.player.LocalTimeLook
@@ -72,6 +74,8 @@ class MainActivity : ComponentActivity() {
         }
         if (savedInstanceState == null) holdSplash()
         if (savedInstanceState == null) readShared(intent)
+        // Açılış ekranı kalkmadan bilinir; renkler duvar kâğıdından gelir, o değişince sistem ekranı yeniden kurar.
+        lifecycleScope.launch { container.settings.theme.collect { Skin.wear(it, dynamicDarkColorScheme(this@MainActivity)) } }
         lifecycleScope.launch { container.settings.effects.collect { frames.mode = it } }
         lifecycleScope.launch {
             container.power.collect { saver ->

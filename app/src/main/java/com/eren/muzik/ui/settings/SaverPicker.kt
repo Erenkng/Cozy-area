@@ -1,5 +1,7 @@
 package com.eren.muzik.ui.settings
 
+import com.eren.muzik.ui.theme.Solid
+import com.eren.muzik.ui.theme.Ink
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -43,16 +45,16 @@ internal fun BatteryPicker(level: BatterySaver, now: BatterySaver, onChoose: (Ba
 /** Kapalı ve dört derece yan yana; çubuklar azaldıkça daha çok kısılır. */
 @Composable
 private fun LevelPicker(title: Int, chosen: Int, about: Int, line: String?, onChoose: (Int) -> Unit) = Column(
-    Modifier.fillMaxWidth().shownWhenFound(stringResource(title)).background(Color.White.copy(alpha = 0.06f)).padding(14.dp, 16.dp).animateContentSize(), Arrangement.spacedBy(12.dp),
+    Modifier.fillMaxWidth().shownWhenFound(stringResource(title)).background(Ink.copy(alpha = 0.06f)).padding(14.dp, 16.dp).animateContentSize(), Arrangement.spacedBy(12.dp),
 ) {
     Row(Modifier.fillMaxWidth().selectableGroup(), Arrangement.spacedBy(6.dp)) {
         LEVELS.forEachIndexed { at, name ->
             Column(
-                Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(if (at == chosen) Color.White else Color.White.copy(alpha = 0.08f))
+                Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(if (at == chosen) Solid else Ink.copy(alpha = 0.08f))
                     .selectable(at == chosen, role = Role.RadioButton) { onChoose(at) }.heightIn(min = 72.dp).padding(2.dp, 10.dp),
                 Arrangement.spacedBy(8.dp, Alignment.CenterVertically), Alignment.CenterHorizontally,
             ) {
-                val ink = if (at == chosen) Color.Black else Color.White
+                val ink = if (at == chosen) Color.Black else Ink
                 Row(Modifier.height(20.dp), Arrangement.spacedBy(3.dp), Alignment.Bottom) {
                     repeat(LEVELS.size) { i -> Box(Modifier.width(4.dp).height((6 + i * 3.5f).dp).background(ink.copy(alpha = if (i < LEVELS.size - at) 1f else 0.22f), CircleShape)) }
                 }

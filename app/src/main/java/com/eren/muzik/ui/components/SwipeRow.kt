@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.components
 
+import com.eren.muzik.ui.theme.Ink
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
@@ -206,4 +207,4 @@ fun SwipeRow(enabled: Boolean, liked: Boolean, onQueue: () -> Unit, onLike: () -
 }
 
 @Composable
-private fun SwipeIcon(@DrawableRes icon: Int, modifier: Modifier) = Icon(painterResource(icon), null, modifier.size(26.dp), tint = Color.White)
+private fun SwipeIcon(@DrawableRes icon: Int, modifier: Modifier) = Icon(painterResource(icon), null, modifier.size(26.dp), tint = Ink)

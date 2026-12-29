@@ -1,5 +1,9 @@
 package com.eren.muzik.ui.sound
 
+import com.eren.muzik.ui.components.WorkLine
+import com.eren.muzik.ui.theme.OnSolid
+import com.eren.muzik.ui.theme.Solid
+import com.eren.muzik.ui.theme.Ink
 import androidx.compose.material3.SliderState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.foundation.layout.height
@@ -69,7 +73,6 @@ import com.eren.muzik.haptics.measureMotor
 import com.eren.muzik.haptics.outlet
 import com.eren.muzik.ui.components.PercentSlider
 import com.eren.muzik.ui.settings.PageColumn
-import com.eren.muzik.ui.theme.BrandInk
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -105,7 +108,7 @@ fun BassScreen(onBack: () -> Unit, viewModel: BassViewModel = viewModel()) {
     PageColumn(stringResource(R.string.bass_title), { if (step == BassStep.INTRO) onBack() else back() }) {
         val tuning = viewModel.tuning.collectAsStateWithLifecycle().value ?: return@PageColumn
         if (!viewModel.shaker.works) return@PageColumn Said(stringResource(R.string.bass_no_motor))
-        LinearProgressIndicator({ steps.indexOf(step) / (steps.size - 1f) }, Modifier.fillMaxWidth().padding(horizontal = 20.dp), Color.White, Color.White.copy(alpha = 0.18f), drawStopIndicator = {})
+        LinearProgressIndicator({ steps.indexOf(step) / (steps.size - 1f) }, Modifier.fillMaxWidth().padding(horizontal = 20.dp), Ink, Ink.copy(alpha = 0.18f), drawStopIndicator = {})
         AnimatedContent(step, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "adım") { now ->
             Column(Modifier.fillMaxWidth().padding(20.dp, 24.dp), Arrangement.spacedBy(18.dp), Alignment.CenterHorizontally) {
                 fun next() { step = steps[steps.indexOf(now) + 1] }
@@ -132,7 +135,7 @@ internal fun Head(title: Int, text: Int) = Column(Modifier.fillMaxWidth(), Arran
 
 @Composable
 internal fun Go(text: Int, enabled: Boolean = true, onClick: () -> Unit) = Button(
-    onClick, Modifier.fillMaxWidth().heightIn(min = 56.dp), enabled, CircleShape, ButtonDefaults.buttonColors(Color.White, BrandInk),
+    onClick, Modifier.fillMaxWidth().heightIn(min = 56.dp), enabled, CircleShape, ButtonDefaults.buttonColors(Solid, OnSolid),
 ) { Text(stringResource(text), style = MaterialTheme.typography.titleMedium) }
 
 @Composable
@@ -151,7 +154,7 @@ private fun Motor(viewModel: BassViewModel, tuning: BassTuning, onNext: () -> Un
     var found by remember { mutableStateOf<MotorReading?>(null) }
     var failed by remember { mutableStateOf(false) }
     Head(R.string.bass_motor, R.string.bass_motor_text)
-    if (part >= 0) LinearProgressIndicator({ part }, Modifier.fillMaxWidth(), Color.White, Color.White.copy(alpha = 0.18f))
+    if (part >= 0) WorkLine({ part }, Modifier.fillMaxWidth(), Ink, Ink.copy(alpha = 0.18f))
     found?.let { Text(stringResource(R.string.bass_motor_found, it.lagMs), Modifier.fillMaxWidth(), style = MaterialTheme.typography.titleMedium) }
     if (failed) Text(stringResource(R.string.bass_motor_failed), Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodyMedium)
     if (found == null) Go(if (failed) R.string.bass_again else R.string.bass_measure, part < 0) {
@@ -167,7 +170,7 @@ private fun Motor(viewModel: BassViewModel, tuning: BassTuning, onNext: () -> Un
             if (reading != null) viewModel.set(tuning.copy(lagMs = reading.lagMs, floor = reading.floor))
         }
     } else Go(R.string.bass_next, onClick = onNext)
-    if (found == null && part < 0) TextButton(onNext) { Text(stringResource(R.string.bass_skip), color = Color.White) }
+    if (found == null && part < 0) TextButton(onNext) { Text(stringResource(R.string.bass_skip), color = Ink) }
 }
 
 /** Telefon elde; en zayıf hissedilen titreşim aranır. */
@@ -185,12 +188,12 @@ private fun Feel(viewModel: BassViewModel, tuning: BassTuning, onNext: () -> Uni
         }
         Text(stringResource(R.string.bass_feel_ask), Modifier.fillMaxWidth(), style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
         Go(R.string.bass_feel_yes) { search = search.answer(true) }
-        TextButton({ search = search.answer(false) }, Modifier.heightIn(min = 52.dp)) { Text(stringResource(R.string.bass_feel_no), color = Color.White, style = MaterialTheme.typography.titleMedium) }
+        TextButton({ search = search.answer(false) }, Modifier.heightIn(min = 52.dp)) { Text(stringResource(R.string.bass_feel_no), color = Ink, style = MaterialTheme.typography.titleMedium) }
     } else {
         LaunchedEffect(Unit) { viewModel.set(tuning.copy(floor = search.floor)) }
         Text(stringResource(R.string.bass_feel_found), Modifier.fillMaxWidth(), style = MaterialTheme.typography.titleMedium)
         Go(R.string.bass_next, onClick = onNext)
-        TextButton({ search = FeelSearch() }) { Text(stringResource(R.string.bass_again), color = Color.White) }
+        TextButton({ search = FeelSearch() }) { Text(stringResource(R.string.bass_again), color = Ink) }
     }
 }
 
@@ -230,13 +233,13 @@ private fun Timing(viewModel: BassViewModel, tuning: BassTuning, onNext: () -> U
     }
     Head(R.string.bass_timing, R.string.bass_timing_text)
     Canvas(Modifier.size(120.dp)) {
-        drawCircle(Color.White, size.minDimension * (0.30f + 0.12f * flash), alpha = 0.25f + 0.6f * flash)
-        drawCircle(Color.White, size.minDimension * 0.46f, alpha = 0.3f, style = Stroke(2.dp.toPx()), center = Offset(size.width / 2, size.height / 2))
+        drawCircle(Ink, size.minDimension * (0.30f + 0.12f * flash), alpha = 0.25f + 0.6f * flash)
+        drawCircle(Ink, size.minDimension * 0.46f, alpha = 0.3f, style = Stroke(2.dp.toPx()), center = Offset(size.width / 2, size.height / 2))
     }
     if (!sounds) Text(stringResource(R.string.bass_no_sound), style = MaterialTheme.typography.bodyMedium)
     Text(stringResource(place.label), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
     val label = stringResource(R.string.bass_timing)
-    val colors = SliderDefaults.colors(activeTrackColor = Color.White.copy(alpha = 0.18f), inactiveTrackColor = Color.White.copy(alpha = 0.18f))
+    val colors = SliderDefaults.colors(activeTrackColor = Ink.copy(alpha = 0.18f), inactiveTrackColor = Ink.copy(alpha = 0.18f))
     val most = BassTuning.MOST_SHIFT.toFloat()
     val state = remember(place) { SliderState(shift.toFloat(), 0, -most..most) }
     // Düğmeyle değişince sürgü de yerine gider.
@@ -246,14 +249,14 @@ private fun Timing(viewModel: BassViewModel, tuning: BassTuning, onNext: () -> U
         onValueChange = { state.value = it; shift = (it / 5).roundToInt() * 5 },
         onValueChangeFinished = { viewModel.set(tuning.shifted(place, shift)) },
         modifier = Modifier.semantics { contentDescription = label },
-        thumb = { Box(Modifier.size(20.dp).background(Color.White, CircleShape)) },
+        thumb = { Box(Modifier.size(20.dp).background(Solid, CircleShape)) },
         // Ortası sıfırdır: dolu bölüm değil, düz bir çizgi.
         track = { SliderDefaults.Track(it, Modifier.height(8.dp), colors = colors, drawStopIndicator = {}, thumbTrackGapSize = 0.dp) },
     )
     Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-        TextButton({ shift = (shift - 10).coerceAtLeast(-BassTuning.MOST_SHIFT); viewModel.set(tuning.shifted(place, shift)) }) { Text(stringResource(R.string.bass_earlier), color = Color.White) }
+        TextButton({ shift = (shift - 10).coerceAtLeast(-BassTuning.MOST_SHIFT); viewModel.set(tuning.shifted(place, shift)) }) { Text(stringResource(R.string.bass_earlier), color = Ink) }
         Text(stringResource(R.string.bass_ms, shift), style = MaterialTheme.typography.titleMedium)
-        TextButton({ shift = (shift + 10).coerceAtMost(BassTuning.MOST_SHIFT); viewModel.set(tuning.shifted(place, shift)) }) { Text(stringResource(R.string.bass_later), color = Color.White) }
+        TextButton({ shift = (shift + 10).coerceAtMost(BassTuning.MOST_SHIFT); viewModel.set(tuning.shifted(place, shift)) }) { Text(stringResource(R.string.bass_later), color = Ink) }
     }
     Go(R.string.bass_same) { viewModel.set(tuning.shifted(place, shift)); onNext() }
 }

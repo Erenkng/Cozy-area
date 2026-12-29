@@ -1,5 +1,8 @@
 package com.eren.muzik.ui.pc
 
+import com.eren.muzik.ui.theme.OnSolid
+import com.eren.muzik.ui.theme.Solid
+import com.eren.muzik.ui.theme.Ink
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
@@ -38,7 +41,6 @@ import com.eren.muzik.ui.friends.FriendsViewModel
 import com.eren.muzik.ui.friends.PcBadge
 import com.eren.muzik.ui.settings.Section
 import com.eren.muzik.ui.settings.SwitchItem
-import com.eren.muzik.ui.theme.BrandInk
 
 /** Bilgisayarla bağ: eşleşilen bilgisayar, bulunma ayarı ve bağı kaldırma. */
 @Composable
@@ -67,7 +69,7 @@ internal fun PcPart(viewModel: FriendsViewModel = viewModel()) {
         SwitchItem(stringResource(R.string.pc_visible), stringResource(R.string.pc_visible_note), visible, viewModel::setPcVisible)
     }
     Text(stringResource(R.string.pc_note), Modifier.padding(24.dp, 6.dp), MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
-    if (paired != null) Button({ leaving = true }, Modifier.fillMaxWidth().padding(16.dp, 10.dp).heightIn(min = 52.dp), shape = CircleShape, colors = ButtonDefaults.buttonColors(Color.White.copy(alpha = 0.14f), Color.White)) {
+    if (paired != null) Button({ leaving = true }, Modifier.fillMaxWidth().padding(16.dp, 10.dp).heightIn(min = 52.dp), shape = CircleShape, colors = ButtonDefaults.buttonColors(Ink.copy(alpha = 0.14f), Ink)) {
         Text(stringResource(R.string.pc_forget))
     }
     if (leaving) AlertDialog(
@@ -90,6 +92,6 @@ private fun Allow() {
     if (missing.isEmpty()) return
     Column(Modifier.fillMaxWidth().padding(16.dp, 6.dp), Arrangement.spacedBy(10.dp)) {
         Text(stringResource(if (network in missing) R.string.pc_permission else R.string.pc_permission_note), Modifier.padding(horizontal = 8.dp), MaterialTheme.colorScheme.onSurfaceVariant)
-        Button({ ask.launch(missing.toTypedArray()) }, Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = CircleShape, colors = ButtonDefaults.buttonColors(Color.White, BrandInk)) { Text(stringResource(R.string.friends_find)) }
+        Button({ ask.launch(missing.toTypedArray()) }, Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = CircleShape, colors = ButtonDefaults.buttonColors(Solid, OnSolid)) { Text(stringResource(R.string.friends_find)) }
     }
 }

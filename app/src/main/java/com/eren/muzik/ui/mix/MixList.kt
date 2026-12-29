@@ -1,5 +1,7 @@
 package com.eren.muzik.ui.mix
 
+import com.eren.muzik.ui.theme.OnSolid
+import com.eren.muzik.ui.theme.Ink
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -47,7 +49,7 @@ import kotlin.math.roundToInt
 /** Çalma listesinin mix'i: aç kapa; açıkken uyumlu sıraya dizme ve plak. [waiting] daha ölçülmemiş şarkı sayısı, [status] bu liste çalıyorsa sıradaki geçişin hali. */
 @Composable
 fun MixBar(on: Boolean, waiting: Int, status: MixStatus?, onToggle: () -> Unit, onSort: () -> Unit, onDeck: () -> Unit) =
-    Column(Modifier.padding(16.dp, 4.dp, 16.dp, 8.dp).fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Color.White.copy(alpha = 0.08f)).animateContentSize()) {
+    Column(Modifier.padding(16.dp, 4.dp, 16.dp, 8.dp).fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Ink.copy(alpha = 0.08f)).animateContentSize()) {
         Row(
             Modifier.fillMaxWidth().toggleable(on, role = Role.Switch) { onToggle() }.heightIn(min = 60.dp).padding(18.dp, 8.dp),
             Arrangement.spacedBy(14.dp), Alignment.CenterVertically,
@@ -57,7 +59,7 @@ fun MixBar(on: Boolean, waiting: Int, status: MixStatus?, onToggle: () -> Unit, 
                 Text(stringResource(R.string.list_mix), style = MaterialTheme.typography.titleMedium)
                 Text(
                     status?.takeIf { on }?.let { mixSaid(it) } ?: if (on && waiting > 0) pluralStringResource(R.plurals.list_mix_waiting, waiting, waiting) else stringResource(if (on) R.string.list_mix_on else R.string.list_mix_off),
-                    color = Color.White.copy(alpha = 0.72f), style = MaterialTheme.typography.bodySmall,
+                    color = Ink.copy(alpha = 0.72f), style = MaterialTheme.typography.bodySmall,
                 )
             }
             Switch(on, null)
@@ -70,7 +72,7 @@ fun MixBar(on: Boolean, waiting: Int, status: MixStatus?, onToggle: () -> Unit, 
 
 @Composable
 private fun RowScope.Act(icon: Int, text: String, onClick: () -> Unit) = Row(
-    Modifier.weight(1f).clip(CircleShape).background(Color.White.copy(alpha = 0.12f)).clickable(role = Role.Button, onClick = onClick).heightIn(min = 46.dp).padding(horizontal = 12.dp),
+    Modifier.weight(1f).clip(CircleShape).background(Ink.copy(alpha = 0.12f)).clickable(role = Role.Button, onClick = onClick).heightIn(min = 46.dp).padding(horizontal = 12.dp),
     Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), Alignment.CenterVertically,
 ) {
     Icon(painterResource(icon), null, Modifier.size(18.dp))
@@ -88,15 +90,15 @@ fun MixLink(choice: MixChoice?, chosen: Boolean, match: MixMatch, onClick: () ->
         drawLine(color, Offset(center.x, 0f), Offset(center.x, size.height), 2.dp.toPx(), alpha = 0.55f)
         drawCircle(color, 5.dp.toPx())
     }
-    Box(Modifier.clip(CircleShape).background(Color.White.copy(alpha = if (chosen) 0.95f else 0.12f)).padding(12.dp, 6.dp)) {
+    Box(Modifier.clip(CircleShape).background(Ink.copy(alpha = if (chosen) 0.95f else 0.12f)).padding(12.dp, 6.dp)) {
         val style = choice?.style
         Text(
             stringResource(if (!chosen) R.string.mix_auto else style?.label ?: R.string.mix_none),
-            color = if (chosen) com.eren.muzik.ui.theme.BrandInk else Color.White, style = MaterialTheme.typography.labelMedium,
+            color = if (chosen) OnSolid else Ink, style = MaterialTheme.typography.labelMedium,
         )
     }
-    Text(stringResource(match.label), Modifier.weight(1f), color = Color.White.copy(alpha = 0.66f), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall)
-    Icon(painterResource(R.drawable.ic_forward), null, Modifier.size(16.dp), tint = Color.White.copy(alpha = 0.6f))
+    Text(stringResource(match.label), Modifier.weight(1f), color = Ink.copy(alpha = 0.66f), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall)
+    Icon(painterResource(R.drawable.ic_forward), null, Modifier.size(16.dp), tint = Ink.copy(alpha = 0.6f))
 }
 
 /** Şarkının satırında: "124 · Am". */
@@ -109,7 +111,7 @@ private val MixMatch.color: Color
         MixMatch.GOOD -> Color(0xFF7BE495)
         MixMatch.TEMPO -> Color(0xFFFFE27A)
         MixMatch.FAR -> Color(0xFFFF9F6B)
-        MixMatch.UNKNOWN -> Color.White.copy(alpha = 0.5f)
+        MixMatch.UNKNOWN -> Ink.copy(alpha = 0.5f)
     }
 
 private val MixMatch.label: Int

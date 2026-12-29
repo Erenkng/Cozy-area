@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.youtube
 
+import com.eren.muzik.ui.components.WorkLine
 import androidx.compose.foundation.shape.CircleShape
 import com.eren.muzik.ui.components.LocalBottomSpace
 import androidx.compose.foundation.layout.Arrangement
@@ -18,7 +19,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -102,7 +102,7 @@ fun PlaylistImportScreen(
                     )
                 }
             }
-            if (list.loading) item("loading") { LinearProgressIndicator(Modifier.fillMaxWidth().padding(16.dp)) }
+            if (list.loading) item("loading") { WorkLine(Modifier.fillMaxWidth().padding(16.dp)) }
             val problem = list.problem
             if (problem != null) {
                 item("problem") {

@@ -1,5 +1,9 @@
 package com.eren.muzik.ui.deck
 
+import com.eren.muzik.ui.components.WorkSpin
+import com.eren.muzik.ui.theme.OnSolid
+import com.eren.muzik.ui.theme.Solid
+import com.eren.muzik.ui.theme.Ink
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Button
 import androidx.compose.foundation.Canvas
@@ -23,7 +27,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
@@ -78,7 +81,6 @@ import com.eren.muzik.ui.components.RoundAction
 import com.eren.muzik.ui.gesture.rememberHaptics
 import com.eren.muzik.ui.mix.Chip
 import com.eren.muzik.ui.settings.PageColumn
-import com.eren.muzik.ui.theme.BrandInk
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -104,10 +106,10 @@ fun DeckScreen(onBack: () -> Unit, viewModel: DeckViewModel = viewModel()) {
         if (now == null) {
             Box(Modifier.fillMaxWidth().padding(24.dp, 80.dp), Alignment.Center) {
                 val wrong = trouble
-                if (wrong == null) CircularProgressIndicator(color = Color.White)
+                if (wrong == null) WorkSpin(color = Ink)
                 else Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     Text(stringResource(wrong.text), textAlign = TextAlign.Center)
-                    if (wrong == DeckTrouble.GIVEN) Button(viewModel::open, colors = ButtonDefaults.buttonColors(Color.White, BrandInk)) { Text(stringResource(R.string.deck_take)) }
+                    if (wrong == DeckTrouble.GIVEN) Button(viewModel::open, colors = ButtonDefaults.buttonColors(Solid, OnSolid)) { Text(stringResource(R.string.deck_take)) }
                 }
             }
             return@PageColumn
@@ -142,7 +144,7 @@ private val DeckTrouble.text: Int
 
 /** Plağın altından geçen ses: ortadaki çizgi iğnedir. */
 @Composable
-private fun Strip(wave: Wave?, place: State<Double>, beat: BeatGrid?) = Canvas(Modifier.fillMaxWidth().height(64.dp).clip(RoundedCornerShape(14.dp)).background(Color.White.copy(alpha = 0.06f))) {
+private fun Strip(wave: Wave?, place: State<Double>, beat: BeatGrid?) = Canvas(Modifier.fillMaxWidth().height(64.dp).clip(RoundedCornerShape(14.dp)).background(Ink.copy(alpha = 0.06f))) {
     val at = place.value / Pcm.RATE
     val perSecond = size.width / 6f
     val middle = size.width / 2
@@ -150,7 +152,7 @@ private fun Strip(wave: Wave?, place: State<Double>, beat: BeatGrid?) = Canvas(M
         var t = beat.first + ceil((at - 3 - beat.first) / beat.period) * beat.period
         while (t < at + 3) {
             val x = middle + ((t - at) * perSecond).toFloat()
-            drawLine(Color.White, Offset(x, 0f), Offset(x, size.height), 1f, alpha = 0.18f)
+            drawLine(Ink, Offset(x, 0f), Offset(x, size.height), 1f, alpha = 0.18f)
             t += beat.period
         }
     }
@@ -172,10 +174,10 @@ private fun Strip(wave: Wave?, place: State<Double>, beat: BeatGrid?) = Canvas(M
         val past = x < middle
         for ((tall, alpha) in listOf(high to 0.45f, low to 1f)) {
             val h = (tall * 0.88f * size.height).coerceAtLeast(1.5f)
-            drawRoundRect(if (past) Color.White else Color(0xFFFF9F6B), Offset(x, (size.height - h) / 2), Size(gap * 0.6f, h), CornerRadius(gap), alpha = alpha * if (past) 0.5f else 1f)
+            drawRoundRect(if (past) Ink else Color(0xFFFF9F6B), Offset(x, (size.height - h) / 2), Size(gap * 0.6f, h), CornerRadius(gap), alpha = alpha * if (past) 0.5f else 1f)
         }
     }
-    drawLine(Color.White, Offset(middle, 0f), Offset(middle, size.height), 2.dp.toPx())
+    drawLine(Ink, Offset(middle, 0f), Offset(middle, size.height), 2.dp.toPx())
 }
 
 @Composable
@@ -221,10 +223,10 @@ private fun Record(now: DeckView, place: State<Double>, touch: Boolean) {
         Canvas(Modifier.fillMaxSize()) {
             val r = size.minDimension / 2
             drawCircle(Color(0xFF0B0B0D), r)
-            for (i in 0..16) drawCircle(Color.White, r * (0.44f + 0.032f * i), alpha = if (i % 4 == 0) 0.10f else 0.045f, style = Stroke(1f))
-            drawCircle(Color.White, r - 1, alpha = 0.18f, style = Stroke(2f))
+            for (i in 0..16) drawCircle(Ink, r * (0.44f + 0.032f * i), alpha = if (i % 4 == 0) 0.10f else 0.045f, style = Stroke(1f))
+            drawCircle(Ink, r - 1, alpha = 0.18f, style = Stroke(2f))
             // Işık plakla dönmez.
-            val shine = Color.White.copy(alpha = 0.16f)
+            val shine = Ink.copy(alpha = 0.16f)
             drawCircle(Brush.sweepGradient(listOf(Color.Transparent, shine, Color.Transparent, Color.Transparent, Color.Transparent, shine, Color.Transparent, Color.Transparent, Color.Transparent)), r, alpha = 0.7f)
         }
         Box(Modifier.fillMaxSize(0.42f).graphicsLayer { rotationZ = ((place.value / DeckEngine.DEGREE) % 360).toFloat() }) {
@@ -233,7 +235,7 @@ private fun Record(now: DeckView, place: State<Double>, touch: Boolean) {
         // Dönüşü gösteren çentik.
         Canvas(Modifier.fillMaxSize().graphicsLayer { rotationZ = ((place.value / DeckEngine.DEGREE) % 360).toFloat() }) {
             val r = size.minDimension / 2
-            drawLine(Color.White, Offset(center.x, center.y - r * 0.94f), Offset(center.x, center.y - r * 0.78f), 3.dp.toPx(), StrokeCap.Round)
+            drawLine(Ink, Offset(center.x, center.y - r * 0.94f), Offset(center.x, center.y - r * 0.78f), 3.dp.toPx(), StrokeCap.Round)
         }
         Box(Modifier.size(12.dp).background(Color(0xFF0B0B0D), CircleShape))
     }
@@ -266,7 +268,7 @@ private fun RowScope.Pad(engine: DeckEngine, pad: DeckPad, name: Int) {
     }
     DisposableEffect(engine) { onDispose { engine.press(pad, false) } }
     Box(
-        Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).background(if (down) Color.White else Color.White.copy(alpha = 0.12f)).heightIn(min = 58.dp)
+        Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).background(if (down) Solid else Ink.copy(alpha = 0.12f)).heightIn(min = 58.dp)
             .pointerInput(engine) {
                 awaitEachGesture {
                     awaitFirstDown().consume()
@@ -284,7 +286,7 @@ private fun RowScope.Pad(engine: DeckEngine, pad: DeckPad, name: Int) {
                 onClick { scope.launch { press(true); delay(1_000); press(false) }; true }
             },
         Alignment.Center,
-    ) { Text(text, color = if (down) BrandInk else Color.White, style = MaterialTheme.typography.labelMedium, maxLines = 1) }
+    ) { Text(text, color = if (down) OnSolid else Ink, style = MaterialTheme.typography.labelMedium, maxLines = 1) }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -292,7 +294,7 @@ private fun RowScope.Pad(engine: DeckEngine, pad: DeckPad, name: Int) {
 private fun Filter(engine: DeckEngine) {
     val state = remember(engine) { SliderState(engine.filter, 0, -1f..1f) }
     val label = stringResource(R.string.deck_filter)
-    val colors = SliderDefaults.colors(activeTrackColor = Color.White.copy(alpha = 0.2f), inactiveTrackColor = Color.White.copy(alpha = 0.2f))
+    val colors = SliderDefaults.colors(activeTrackColor = Ink.copy(alpha = 0.2f), inactiveTrackColor = Ink.copy(alpha = 0.2f))
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
         Text(stringResource(R.string.deck_bass), style = MaterialTheme.typography.labelLarge)
         Slider(
@@ -301,7 +303,7 @@ private fun Filter(engine: DeckEngine) {
             onValueChange = { state.value = if (abs(it) < 0.07f) 0f else it; engine.filter = state.value },
             onValueChangeFinished = {},
             modifier = Modifier.weight(1f).semantics { contentDescription = label },
-            thumb = { Box(Modifier.size(24.dp).background(Color.White, CircleShape)) },
+            thumb = { Box(Modifier.size(24.dp).background(Solid, CircleShape)) },
             track = { SliderDefaults.Track(it, Modifier.height(8.dp), colors = colors, drawStopIndicator = {}, thumbTrackGapSize = 0.dp) },
         )
         Text(stringResource(R.string.deck_treble), style = MaterialTheme.typography.labelLarge)

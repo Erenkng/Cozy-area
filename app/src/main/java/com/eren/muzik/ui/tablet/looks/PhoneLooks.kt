@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.tablet.looks
 
+import com.eren.muzik.ui.theme.Ink
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
@@ -97,7 +98,7 @@ internal fun PhonePlayer(look: PhoneLook, parts: LookParts, sheet: PlayerSheetSt
     val song = parts.song ?: return
     val actions = parts.actions ?: return
     val cover = rememberLookCover(parts)
-    CompositionLocalProvider(LocalContentColor provides Color.White) {
+    CompositionLocalProvider(LocalContentColor provides Ink) {
         BoxWithConstraints(Modifier.fillMaxSize().layout { inside, room -> inside.measure(room).run { layout(width, height) { if (sheet.visible) place(0, 0) } } }) {
             val low = bottomInset()
             val phone = Phone(maxWidth, maxHeight - low, low, topInset(), sheet, cover, song)
@@ -168,7 +169,7 @@ private fun RisingCover(parts: LookParts, phone: Phone, x: Dp, y: Dp, side: Dp, 
 
 @Composable
 private fun CollapseKey(parts: LookParts, modifier: Modifier = Modifier, dark: Boolean = false) =
-    IconAction(R.drawable.ic_collapse, stringResource(R.string.collapse_player), parts.click { parts.listen(false) }, if (dark) modifier.background(Color.Black.copy(alpha = 0.32f), CircleShape) else modifier, size = 46.dp, tint = Color.White)
+    IconAction(R.drawable.ic_collapse, stringResource(R.string.collapse_player), parts.click { parts.listen(false) }, if (dark) modifier.background(Color.Black.copy(alpha = 0.32f), CircleShape) else modifier, size = 46.dp, tint = Ink)
 
 /** Sözler, sıra, çıkış, uyku, üç nokta. */
 @Composable
@@ -222,7 +223,7 @@ private fun PhonePages(parts: LookParts, phone: Phone) {
                         Names(parts, lookTitle(), MaterialTheme.typography.bodyLarge, Modifier.weight(1f))
                         LikeKey(parts)
                     }
-                    ProgressLine(parts.positionMs, phone.song.durationMs, Color.White, parts.actions!!.seek, Modifier.at(20.dp, end - 244.dp, page - 40.dp, 74.dp))
+                    ProgressLine(parts.positionMs, phone.song.durationMs, Ink, parts.actions!!.seek, Modifier.at(20.dp, end - 244.dp, page - 40.dp, 74.dp), waves = parts.now.isPlaying)
                     PhoneTransport(parts, Modifier.at(10.dp, end - 160.dp, page - 20.dp, 76.dp))
                     PhoneKeys(parts, Modifier.at(28.dp, end - 66.dp, page - 56.dp, 48.dp), views = false)
                 }
@@ -262,7 +263,7 @@ private fun PhoneSleeve(parts: LookParts, phone: Phone) {
         Box(Modifier.fillMaxWidth().height(110.dp).arrives(phone.sheet, 0.6f).background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.42f), Color.Transparent))))
         Box(Modifier.fillMaxSize().arrives(phone.sheet, 0.6f)) {
             CollapseKey(parts, Modifier.offset(12.dp, phone.top + 2.dp), dark = true)
-            Text(parts.listName, Modifier.at(70.dp, phone.top + 14.dp, phone.wide - 140.dp, 24.dp), Color.White.copy(alpha = 0.85f), textAlign = androidx.compose.ui.text.style.TextAlign.Center, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(parts.listName, Modifier.at(70.dp, phone.top + 14.dp, phone.wide - 140.dp, 24.dp), Ink.copy(alpha = 0.85f), textAlign = androidx.compose.ui.text.style.TextAlign.Center, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (open) PhoneView(parts, Modifier.at(18.dp, phone.top + 56.dp, phone.wide - 36.dp, phone.high - 316.dp - phone.top - 56.dp))
         }
         Box(Modifier.fillMaxSize().arrives(phone.sheet, ride = 0.4f)) {
@@ -271,7 +272,7 @@ private fun PhoneSleeve(parts: LookParts, phone: Phone) {
                 Names(parts, if (open) lookName() else lookTitle(), MaterialTheme.typography.bodyLarge, Modifier.weight(1f), lines = if (open) 1 else 2)
                 LikeKey(parts)
             }
-            ProgressLine(parts.positionMs, phone.song.durationMs, Color.White, parts.actions!!.seek, Modifier.at(24.dp, phone.high - 240.dp, phone.wide - 48.dp, 74.dp))
+            ProgressLine(parts.positionMs, phone.song.durationMs, Ink, parts.actions!!.seek, Modifier.at(24.dp, phone.high - 240.dp, phone.wide - 48.dp, 74.dp), waves = parts.now.isPlaying)
             PhoneTransport(parts, Modifier.at(18.dp, phone.high - 156.dp, phone.wide - 36.dp, 76.dp))
             PhoneKeys(parts, Modifier.at(18.dp, phone.high - 64.dp, phone.wide - 36.dp, 48.dp))
         }
@@ -345,7 +346,7 @@ private fun PhoneRow(parts: LookParts, phone: Phone) {
                         SleepKey(parts)
                     }
                 }
-                ProgressLine(parts.positionMs, phone.song.durationMs, Color.White, parts.actions!!.seek, if (big) Modifier.align(Alignment.BottomCenter).padding(bottom = 88.dp).fillMaxWidth().padding(horizontal = 20.dp).height(74.dp) else Modifier.at(20.dp, 162.dp, phone.wide - 40.dp, 74.dp))
+                ProgressLine(parts.positionMs, phone.song.durationMs, Ink, parts.actions!!.seek, if (big) Modifier.align(Alignment.BottomCenter).padding(bottom = 88.dp).fillMaxWidth().padding(horizontal = 20.dp).height(74.dp) else Modifier.at(20.dp, 162.dp, phone.wide - 40.dp, 74.dp), waves = parts.now.isPlaying)
                 Box(if (big) Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp).fillMaxWidth() else Modifier.at(0.dp, 228.dp, phone.wide, 76.dp), Alignment.Center) { Transport(parts, 72.dp, 56.dp, 10.dp) }
             }
         }
@@ -397,7 +398,7 @@ private fun PhoneEvening(parts: LookParts, phone: Phone) {
                 ViewKey(parts, StageView.LYRICS)
                 LikeKey(parts)
             }
-            ProgressLine(parts.positionMs, phone.song.durationMs, Color.White, parts.actions!!.seek, Modifier.align(Alignment.BottomCenter).padding(bottom = 92.dp).fillMaxWidth().padding(horizontal = 22.dp))
+            ProgressLine(parts.positionMs, phone.song.durationMs, Ink, parts.actions!!.seek, Modifier.align(Alignment.BottomCenter).padding(bottom = 92.dp).fillMaxWidth().padding(horizontal = 22.dp), waves = parts.now.isPlaying)
             PhoneTransport(parts, Modifier.align(Alignment.BottomCenter).padding(bottom = 14.dp).fillMaxWidth().padding(horizontal = 16.dp))
         }
     }
@@ -427,7 +428,7 @@ private fun PhoneRuler(parts: LookParts, phone: Phone) {
     Box(Modifier.fillMaxSize().arrives(phone.sheet, 0.6f)) {
         Row(Modifier.fillMaxWidth().padding(10.dp, phone.top + 2.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             CollapseKey(parts)
-            Text(parts.listName, Modifier.weight(1f), Color.White.copy(alpha = 0.8f), textAlign = androidx.compose.ui.text.style.TextAlign.Center, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(parts.listName, Modifier.weight(1f), Ink.copy(alpha = 0.8f), textAlign = androidx.compose.ui.text.style.TextAlign.Center, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
             MoreKey(parts, 46.dp)
         }
         PhoneView(parts, Modifier.at(16.dp, phone.top + 54.dp, phone.wide - 32.dp, desk - phone.top - 62.dp))
@@ -436,14 +437,14 @@ private fun PhoneRuler(parts: LookParts, phone: Phone) {
         Box(Modifier.offset(y = desk).fillMaxWidth().height(PhoneDesk + phone.low).background(Color(0xFF1A1A1D)).drawBehind { drawRect(Color(0xFF33333A), Offset.Zero, Size(size.width, 1.dp.toPx())) }) {
             var seeking by remember { mutableStateOf<Long?>(null) }
             var fine by remember { mutableFloatStateOf(1f) }
-            val quiet = Color.White.copy(alpha = ReadableColor.SECONDARY_ALPHA)
+            val quiet = Ink.copy(alpha = ReadableColor.SECONDARY_ALPHA)
             Row(Modifier.at(20.dp, 12.dp, phone.wide - 40.dp, 48.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(phone.song.title, color = Color.White, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(phone.song.title, color = Ink, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(songLine(parts.now, phone.song), color = quiet, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 Column(horizontalAlignment = Alignment.End) {
-                    Text(formatTime(seeking ?: parts.positionMs()), color = Color.White, style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"))
+                    Text(formatTime(seeking ?: parts.positionMs()), color = Ink, style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"))
                     if (seeking != null && fine < 1f) Text(stringResource(if (fine < 0.2f) R.string.ruler_finest else R.string.ruler_fine), color = quiet, style = MaterialTheme.typography.labelSmall, maxLines = 1)
                 }
             }

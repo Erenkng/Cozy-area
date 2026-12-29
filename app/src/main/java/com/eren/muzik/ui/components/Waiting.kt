@@ -1,5 +1,7 @@
 package com.eren.muzik.ui.components
 
+import com.eren.muzik.ui.theme.Skin
+import com.eren.muzik.ui.theme.Ink
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.animation.core.Animatable
@@ -36,6 +38,7 @@ import kotlin.math.sin
  */
 @Composable
 fun WaitingRing(modifier: Modifier, color: Color, width: Dp) {
+    if (Skin.flat && Motion.enabled) return Morphing(modifier, color)
     // Animasyonlar kapalıyken ışık durur; beklendiği halkadan ve yazıdan yine anlaşılır.
     val turn by if (Motion.enabled) rememberInfiniteTransition(label = "bekleme").animateFloat(0f, 360f, infiniteRepeatable(tween(950, easing = LinearEasing)), label = "bekleme") else remember { Animatable(0f) }.asState()
     Spacer(modifier.progressSemantics().drawWithCache {
@@ -60,11 +63,12 @@ fun WaitingRing(modifier: Modifier, color: Color, width: Dp) {
 private fun center(size: Size) = Offset(size.width / 2, size.height / 2)
 
 /** Düz durmayan düğme zemini: ışığı üstten alır, kenarı üstte parlak, altta söner. [body] zeminin rengi. */
-fun Modifier.raised(body: Color = Color.White.copy(alpha = 0.10f)): Modifier = drawWithCache {
+fun Modifier.raised(body: Color = Ink.copy(alpha = 0.10f)): Modifier = drawWithCache {
     val round = CornerRadius(size.minDimension / 2)
+    Skin.paint?.let { paint -> return@drawWithCache onDrawBehind { drawRoundRect(paint.secondaryContainer, cornerRadius = round) } }
     val line = 1.dp.toPx()
-    val shine = Brush.verticalGradient(0f to Color.White.copy(alpha = 0.20f), 0.55f to Color.White.copy(alpha = 0.04f), 1f to Color.Transparent)
-    val rim = Brush.verticalGradient(0f to Color.White.copy(alpha = 0.42f), 1f to Color.White.copy(alpha = 0.08f))
+    val shine = Brush.verticalGradient(0f to Ink.copy(alpha = 0.20f), 0.55f to Ink.copy(alpha = 0.04f), 1f to Color.Transparent)
+    val rim = Brush.verticalGradient(0f to Ink.copy(alpha = 0.42f), 1f to Ink.copy(alpha = 0.08f))
     onDrawBehind {
         drawRoundRect(body, cornerRadius = round)
         drawRoundRect(shine, cornerRadius = round)

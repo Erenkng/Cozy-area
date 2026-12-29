@@ -1,5 +1,8 @@
 package com.eren.muzik.ui.radio
 
+import com.eren.muzik.ui.components.WorkLine
+import com.eren.muzik.ui.theme.OnSolid
+import com.eren.muzik.ui.theme.Solid
 import com.eren.muzik.ui.components.WinterItem
 import com.eren.muzik.ui.components.LocalSnow
 import com.eren.muzik.ui.components.snowyCard
@@ -44,7 +47,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -88,7 +90,6 @@ import com.eren.muzik.ui.chart.RemoteImage
 import com.eren.muzik.ui.components.Cover
 import com.eren.muzik.ui.components.IconAction
 import com.eren.muzik.ui.components.pressScale
-import com.eren.muzik.ui.theme.BrandInk
 import com.eren.muzik.ui.youtube.VideoRow
 import com.eren.muzik.youtube.YouTubeVideo
 import kotlinx.coroutines.Job
@@ -193,7 +194,7 @@ fun RadioScreen(playing: PlayableSong?, onBack: () -> Unit, onList: (String) -> 
         item("any") {
             Button(
                 { start(RadioSeed.Text(text.trim())) }, Modifier.padding(16.dp, 14.dp, 16.dp, 0.dp).fillMaxWidth().heightIn(min = 60.dp), state.working == null, CircleShape,
-                ButtonDefaults.buttonColors(Color.White, BrandInk, Color.White.copy(alpha = 0.5f), BrandInk),
+                ButtonDefaults.buttonColors(Solid, OnSolid, Solid.copy(alpha = 0.5f), OnSolid),
             ) { Text(stringResource(R.string.radio_of, text.trim()), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis) }
         }
         if (found.songs.isNotEmpty()) {
@@ -206,7 +207,7 @@ fun RadioScreen(playing: PlayableSong?, onBack: () -> Unit, onList: (String) -> 
             item("lists") { Heading(R.string.youtube_lists) }
             items(found.lists, key = { it.id }) { list -> ListRow(list, viewModel::thumbnail) { focus.clearFocus(); onList(list.id) } }
         }
-        if (found.searching) item("searching") { LinearProgressIndicator(Modifier.fillMaxWidth().padding(16.dp, 18.dp)) }
+        if (found.searching) item("searching") { WorkLine(Modifier.fillMaxWidth().padding(16.dp, 18.dp)) }
     }
 }
 
@@ -221,7 +222,7 @@ private fun RadioProgress(state: RadioState) = Column {
         state.working?.let { last = it }
         Column(Modifier.padding(16.dp, 14.dp, 16.dp, 0.dp), Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.radio_working, last), style = MaterialTheme.typography.bodyMedium)
-            LinearProgressIndicator(Modifier.fillMaxWidth())
+            WorkLine(Modifier.fillMaxWidth())
         }
     }
     state.problem?.let { problem ->
@@ -246,7 +247,7 @@ private fun FromSong(song: PlayableSong, enabled: Boolean, onStart: () -> Unit) 
             Text(stringResource(R.string.radio_from_playing), style = MaterialTheme.typography.titleMedium)
             Text(song.title, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        Box(Modifier.padding(end = 6.dp).size(48.dp).background(Color.White, CircleShape), Alignment.Center) { Icon(painterResource(R.drawable.ic_smart), null, Modifier.size(24.dp), tint = BrandInk) }
+        Box(Modifier.padding(end = 6.dp).size(48.dp).background(Solid, CircleShape), Alignment.Center) { Icon(painterResource(R.drawable.ic_smart), null, Modifier.size(24.dp), tint = OnSolid) }
     }
 }
 
@@ -360,11 +361,11 @@ fun RadioShelf(onAll: () -> Unit, viewModel: RadioViewModel = viewModel()) {
             item("all") {
                 val source = remember { MutableInteractionSource() }
                 Column(
-                    Modifier.size(124.dp, 184.dp).pressScale(source, 0.96f).snowyCard("şarkı seç", 26.dp, 9.dp).clip(RoundedCornerShape(26.dp)).background(Color.White).clickable(source, null, role = Role.Button, onClick = onAll).padding(16.dp, 14.dp),
+                    Modifier.size(124.dp, 184.dp).pressScale(source, 0.96f).snowyCard("şarkı seç", 26.dp, 9.dp).clip(RoundedCornerShape(26.dp)).background(Solid).clickable(source, null, role = Role.Button, onClick = onAll).padding(16.dp, 14.dp),
                     Arrangement.SpaceBetween,
                 ) {
-                    Text(stringResource(R.string.radio_any), style = MaterialTheme.typography.titleMedium, color = BrandInk)
-                    Icon(painterResource(R.drawable.ic_search), null, Modifier.size(22.dp), tint = BrandInk)
+                    Text(stringResource(R.string.radio_any), style = MaterialTheme.typography.titleMedium, color = OnSolid)
+                    Icon(painterResource(R.drawable.ic_search), null, Modifier.size(22.dp), tint = OnSolid)
                 }
             }
             // Yılbaşında kırmızı ve yeşil iki kart önde.

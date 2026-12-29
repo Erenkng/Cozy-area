@@ -1,5 +1,9 @@
 package com.eren.muzik.ui.tablet.looks
 
+import com.eren.muzik.ui.theme.Skin
+import com.eren.muzik.ui.theme.OnSolid
+import com.eren.muzik.ui.theme.Solid
+import com.eren.muzik.ui.theme.Ink
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
@@ -72,8 +76,8 @@ import com.eren.muzik.ui.theme.ReadableColor
 import kotlin.math.abs
 
 private val DeskHigh = 220.dp
-private val DeskGround = Color(0xFF1A1A1D)
-private val KeyGround = Color(0xFF2A2A2E)
+private val DeskGround get() = Skin.paint?.surfaceContainer ?: Color(0xFF1A1A1D)
+private val KeyGround get() = Skin.paint?.secondaryContainer ?: Color(0xFF2A2A2E)
 
 /**
  * Cetvel: şarkı ekranın bütün eninde uzanır. Alttaki masa her görünümde aynıdır: ad ve süre, cetvel, tuşlar. Üstünde solda
@@ -139,16 +143,16 @@ internal fun RulerLook(parts: LookParts) = BoxWithConstraints(Modifier.fillMaxSi
         ).clip(RoundedCornerShape(16.dp)),
     ) { LookCover(parts, cover, side) }
     val late = { if (opening.moves) segment(p(), 0.6f, 0.92f) else 1f }
-    val quiet = Color.White.copy(alpha = ReadableColor.SECONDARY_ALPHA)
+    val quiet = Ink.copy(alpha = ReadableColor.SECONDARY_ALPHA)
     var fine by remember { mutableFloatStateOf(1f) }
     var seeking by remember { mutableStateOf<Long?>(null) }
     Row(Modifier.at(28.dp, desk + 8.dp, half - 52.dp, 40.dp).shown(late), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
-        Text(song.title, Modifier.weight(1f, fill = false), Color.White, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(song.title, Modifier.weight(1f, fill = false), Ink, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(songLine(parts.now, song), Modifier.weight(0.6f, fill = false), quiet, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
     Row(Modifier.at(half + 12.dp, desk + 4.dp, half - 24.dp, 48.dp).shown(late), verticalAlignment = Alignment.CenterVertically) {
         val digits = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum")
-        Text(formatTime(seeking ?: parts.positionMs()), Modifier.padding(start = 12.dp), Color.White, style = digits)
+        Text(formatTime(seeking ?: parts.positionMs()), Modifier.padding(start = 12.dp), Ink, style = digits)
         Text(if (seeking != null && fine < 1f) stringResource(if (fine < 0.2f) R.string.ruler_finest else R.string.ruler_fine) else " / " + formatTime(song.durationMs), color = quiet, style = MaterialTheme.typography.bodyMedium, maxLines = 1)
         Box(Modifier.weight(1f))
         ViewKey(parts, StageView.LYRICS, 44.dp, 22.dp)
@@ -188,16 +192,16 @@ internal fun RulerKeys(parts: LookParts, modifier: Modifier, ground: () -> Float
     @Composable
     fun flat(weight: Float, icon: Int, label: Int, onClick: () -> Unit) = Box(
         Modifier.weight(weight).fillMaxHeight().shown(beside).clip(shape).drawBehind { drawRect(KeyGround, alpha = ground()) }.clickable(onClickLabel = stringResource(label), onClick = onClick), Alignment.Center,
-    ) { androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(icon), stringResource(label), Modifier.size(30.dp), Color.White) }
+    ) { androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(icon), stringResource(label), Modifier.size(30.dp), Ink) }
     flat(1f, R.drawable.ic_previous, R.string.previous, parts.click(actions.previous))
     val label = stringResource(if (parts.now.isPlaying) R.string.pause else R.string.play)
     Box(Modifier.weight(2f).fillMaxHeight().clip(shape).drawBehind {
             val t = grow()
             val wide = lerp(58.dp.toPx(), size.width, t)
             val tall = lerp(58.dp.toPx(), size.height, t)
-            drawRoundRect(Color.White, Offset((size.width - wide) / 2, (size.height - tall) / 2), Size(wide, tall), CornerRadius(lerp(29.dp.toPx(), 16.dp.toPx(), t)))
+            drawRoundRect(Solid, Offset((size.width - wide) / 2, (size.height - tall) / 2), Size(wide, tall), CornerRadius(lerp(29.dp.toPx(), 16.dp.toPx(), t)))
         }.clickable(onClickLabel = label, onClick = parts.click(actions.toggle)), Alignment.Center) {
-        PlayButton(parts.now.isPlaying, Color.White, Color.Black, 58.dp, parts.click(actions.toggle), connecting = parts.now.connecting)
+        PlayButton(parts.now.isPlaying, Solid, if (Skin.flat) OnSolid else Color.Black, 58.dp, parts.click(actions.toggle), connecting = parts.now.connecting)
     }
     flat(1f, R.drawable.ic_next, R.string.next, parts.click(actions.next))
 }
@@ -219,7 +223,7 @@ internal fun Ruler(parts: LookParts, modifier: Modifier, /** Süre yazıları; �
     val live by rememberUpdatedState(parts.positionMs)
     val rise by animateFloatAsState(if (peaks != null) 1f else 0f, if (Motion.enabled) tween(500) else snap(), label = "dalga")
     val measurer = rememberTextMeasurer()
-    val style = MaterialTheme.typography.labelSmall.copy(color = Color.White.copy(alpha = 0.6f), fontFeatureSettings = "tnum")
+    val style = MaterialTheme.typography.labelSmall.copy(color = Ink.copy(alpha = 0.6f), fontFeatureSettings = "tnum")
     val name = stringResource(R.string.ruler)
     val lines = parts.lyrics.saved?.lyrics?.takeIf { it.timed && parts.view == StageView.LYRICS }
     Canvas(
@@ -263,9 +267,9 @@ internal fun Ruler(parts: LookParts, modifier: Modifier, /** Süre yazıları; �
             val part = (i + 0.5f) / count
             val plain = if (i % 5 == 0) 0.6f else 0.3f
             val tall = lerp(plain, peaks?.let { it[(part * it.size).toInt().coerceIn(0, it.size - 1)].coerceAtLeast(0.06f) } ?: plain, rise) * high
-            drawRoundRect(if (part <= now) accent else Color.White.copy(alpha = 0.26f), Offset(i * step, base - tall), Size(bar, tall), CornerRadius(bar / 2))
+            drawRoundRect(if (part <= now) accent else Ink.copy(alpha = 0.26f), Offset(i * step, base - tall), Size(bar, tall), CornerRadius(bar / 2))
         }
-        lines?.lines?.forEach { line -> line.startMs?.let { ms -> drawRect(Color.White.copy(alpha = if (ms <= live()) 0.9f else 0.4f), Offset(size.width * ms / whole, 0f), Size(bar, 5.dp.toPx())) } }
+        lines?.lines?.forEach { line -> line.startMs?.let { ms -> drawRect(Ink.copy(alpha = if (ms <= live()) 0.9f else 0.4f), Offset(size.width * ms / whole, 0f), Size(bar, 5.dp.toPx())) } }
         // Çentikler; uzun şarkıda seyrekleşir ki yazılar üst üste binmesin.
         val every = listOf(30, 60, 120, 300, 600).first { size.width * it * 1_000 / whole > 56.dp.toPx() || it == 600 }
         val end = measurer.measure(formatTime(whole), style)
@@ -274,12 +278,12 @@ internal fun Ruler(parts: LookParts, modifier: Modifier, /** Süre yazıları; �
             val x = size.width * second * 1_000 / whole
             val text = measurer.measure(formatTime(second * 1_000L), style)
             if (x + text.size.width < size.width - end.size.width - 12.dp.toPx()) {
-                drawRect(Color.White.copy(alpha = 0.4f), Offset(x, base + 3.dp.toPx()), Size(1.dp.toPx(), 5.dp.toPx()))
+                drawRect(Ink.copy(alpha = 0.4f), Offset(x, base + 3.dp.toPx()), Size(1.dp.toPx(), 5.dp.toPx()))
                 drawText(text, alpha = words(), topLeft = Offset(if (second == 0) 0f else x - text.size.width / 2, base + 8.dp.toPx()))
             }
             second += every
         }
         drawText(end, alpha = words(), topLeft = Offset(size.width - end.size.width, base + 8.dp.toPx()))
-        drawRoundRect(Color.White, Offset(size.width * now - bar / 2, base - high - 4.dp.toPx()), Size(bar, high + 8.dp.toPx()), CornerRadius(bar / 2))
+        drawRoundRect(Ink, Offset(size.width * now - bar / 2, base - high - 4.dp.toPx()), Size(bar, high + 8.dp.toPx()), CornerRadius(bar / 2))
     }
 }

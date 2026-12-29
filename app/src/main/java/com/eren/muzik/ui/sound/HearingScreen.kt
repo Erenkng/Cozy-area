@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.sound
 
+import com.eren.muzik.ui.theme.Ink
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.combine
 import java.time.format.DateTimeFormatter
@@ -163,11 +164,11 @@ private val Output.onEars get() = kind == OutputKind.HEADPHONES || kind == Outpu
 
 @Composable
 private fun HearingIntro(output: Output, trouble: Int, onStart: () -> Unit) {
-    if (trouble != 0) Text(stringResource(trouble), Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Color.White.copy(alpha = 0.12f)).padding(16.dp), style = MaterialTheme.typography.bodyMedium)
+    if (trouble != 0) Text(stringResource(trouble), Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Ink.copy(alpha = 0.12f)).padding(16.dp), style = MaterialTheme.typography.bodyMedium)
     Head(R.string.hearing_intro, R.string.hearing_intro_text)
     listOf(R.drawable.ic_headphones to R.string.hearing_tip_wear, R.drawable.ic_moon to R.string.hearing_tip_quiet, R.drawable.ic_target to R.string.hearing_tip_tap).forEach { (icon, text) ->
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
-            Box(Modifier.size(44.dp).background(Color.White.copy(alpha = 0.12f), CircleShape), Alignment.Center) { Icon(painterResource(icon), null, Modifier.size(22.dp), tint = Color.White) }
+            Box(Modifier.size(44.dp).background(Ink.copy(alpha = 0.12f), CircleShape), Alignment.Center) { Icon(painterResource(icon), null, Modifier.size(22.dp), tint = Ink) }
             Text(stringResource(text), style = MaterialTheme.typography.bodyLarge)
         }
     }
@@ -250,7 +251,7 @@ private fun HearingTake(output: Output, onDone: (HearingProfile?) -> Unit) {
         onDone(run.profile(output.name.orEmpty(), LocalDate.now().toEpochDay()))
     }
     val progress by animateFloatAsState(turn / run.total.toFloat(), tween(400), label = "ilerleme")
-    LinearProgressIndicator({ progress }, Modifier.fillMaxWidth(), Color.White, Color.White.copy(alpha = 0.18f), drawStopIndicator = {})
+    LinearProgressIndicator({ progress }, Modifier.fillMaxWidth(), Ink, Ink.copy(alpha = 0.18f), drawStopIndicator = {})
     val right = turn >= run.total / 2
     Text(stringResource(if (right) R.string.hearing_right else R.string.hearing_left), style = MaterialTheme.typography.headlineSmall)
     TapCircle(right, taps) {
@@ -284,14 +285,14 @@ private fun TapCircle(right: Boolean, taps: Int, onTap: () -> Unit) {
         Canvas(Modifier.size(270.dp)) {
             for (i in 0..3) drawCircle(color, size.minDimension * (0.26f + i * 0.08f), alpha = (0.5f - i * 0.11f) * (0.55f + 0.45f * flash))
             val head = size.minDimension * 0.115f
-            drawCircle(Color.White, head)
-            for (one in listOf(-1, 1)) drawCircle(Color.White, head * 0.3f, center + Offset(one * head * 1.02f, 0f))
+            drawCircle(Ink, head)
+            for (one in listOf(-1, 1)) drawCircle(Ink, head * 0.3f, center + Offset(one * head * 1.02f, 0f))
             val side = if (right) 1 else -1
             for (i in 0..2) {
                 val r = head * (0.55f + i * 0.42f)
                 val middle = center + Offset(side * head * 1.5f, 0f)
                 drawArc(
-                    Color.White, if (right) -42f else 138f, 84f, false, middle - Offset(r, r), Size(2 * r, 2 * r), alpha = 1f - i * 0.25f,
+                    Ink, if (right) -42f else 138f, 84f, false, middle - Offset(r, r), Size(2 * r, 2 * r), alpha = 1f - i * 0.25f,
                     style = Stroke(4.dp.toPx(), cap = StrokeCap.Round),
                 )
             }
@@ -307,7 +308,7 @@ private fun HearingResult(viewModel: HearingViewModel, profile: HearingProfile, 
     val (left, right) = remember(profile.left, profile.right) { HearingTest.losses(profile) }
     val playing by viewModel.playing.collectAsStateWithLifecycle()
     Head(hearingWord(left, right), R.string.hearing_result_text)
-    if (!profile.steady) Text(stringResource(R.string.hearing_unsteady), Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Color.White.copy(alpha = 0.12f)).padding(16.dp), style = MaterialTheme.typography.bodyMedium)
+    if (!profile.steady) Text(stringResource(R.string.hearing_unsteady), Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Ink.copy(alpha = 0.12f)).padding(16.dp), style = MaterialTheme.typography.bodyMedium)
     HearingChart(left, right)
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(20.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
         listOf(LEFT to R.string.hearing_left, RIGHT to R.string.hearing_right).forEach { (color, name) ->
@@ -327,8 +328,8 @@ private fun HearingResult(viewModel: HearingViewModel, profile: HearingProfile, 
         MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
     )
     Row {
-        TextButton(onAgain) { Text(stringResource(R.string.hearing_again), color = Color.White) }
-        TextButton({ viewModel.clearCurrent(); onAgain() }) { Text(stringResource(R.string.hearing_forget), color = Color.White) }
+        TextButton(onAgain) { Text(stringResource(R.string.hearing_again), color = Ink) }
+        TextButton({ viewModel.clearCurrent(); onAgain() }) { Text(stringResource(R.string.hearing_forget), color = Ink) }
     }
     SavedResults(viewModel, profile, onAgain)
 }
@@ -341,7 +342,7 @@ private fun SavedResults(viewModel: HearingViewModel, own: HearingProfile?, onAl
     val haptics = rememberHaptics()
     val locale = LocalLocale.current.platformLocale
     var asking by remember { mutableStateOf(false) }
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Color.White.copy(alpha = 0.09f)).padding(18.dp, 14.dp, 8.dp, 8.dp), Arrangement.spacedBy(4.dp)) {
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Ink.copy(alpha = 0.09f)).padding(18.dp, 14.dp, 8.dp, 8.dp), Arrangement.spacedBy(4.dp)) {
         Text(stringResource(R.string.hearing_saved), Modifier.padding(bottom = 4.dp), style = MaterialTheme.typography.titleMedium)
         others.forEach { one ->
             Row(Modifier.fillMaxWidth().heightIn(min = 54.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
@@ -356,7 +357,7 @@ private fun SavedResults(viewModel: HearingViewModel, own: HearingProfile?, onAl
                 IconAction(R.drawable.ic_trash, stringResource(R.string.hearing_clear_one, name), { haptics.click(); viewModel.clear(one.device.key) }, size = 46.dp, iconSize = 20.dp)
             }
         }
-        if (others.size > 1 || own != null) TextButton({ asking = true }) { Text(stringResource(R.string.hearing_clear_all), color = Color.White) }
+        if (others.size > 1 || own != null) TextButton({ asking = true }) { Text(stringResource(R.string.hearing_clear_all), color = Ink) }
     }
     if (asking) AlertDialog(
         onDismissRequest = { asking = false },
@@ -385,12 +386,12 @@ private fun hearingWord(left: List<Double?>, right: List<Double?>): Int {
 
 /** Yukarısı erken, aşağısı geç duyulan; kesik çizgi sıradan kulak. */
 @Composable
-private fun HearingChart(left: List<Double?>, right: List<Double?>) = Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Color.White.copy(alpha = 0.09f)).padding(18.dp, 16.dp), Arrangement.spacedBy(10.dp)) {
+private fun HearingChart(left: List<Double?>, right: List<Double?>) = Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Ink.copy(alpha = 0.09f)).padding(18.dp, 16.dp), Arrangement.spacedBy(10.dp)) {
     Canvas(Modifier.fillMaxWidth().height(190.dp)) {
         fun y(late: Double) = size.height * (0.22f + (late.coerceIn(-10.0, 45.0) / 58.0).toFloat())
         fun x(i: Int) = size.width * (0.04f + 0.92f * i / (left.size - 1))
-        for (i in left.indices) drawLine(Color.White.copy(alpha = 0.08f), Offset(x(i), 0f), Offset(x(i), size.height), 1.dp.toPx())
-        drawLine(Color.White.copy(alpha = 0.5f), Offset(0f, y(0.0)), Offset(size.width, y(0.0)), 1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(8.dp.toPx(), 6.dp.toPx())))
+        for (i in left.indices) drawLine(Ink.copy(alpha = 0.08f), Offset(x(i), 0f), Offset(x(i), size.height), 1.dp.toPx())
+        drawLine(Ink.copy(alpha = 0.5f), Offset(0f, y(0.0)), Offset(size.width, y(0.0)), 1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(8.dp.toPx(), 6.dp.toPx())))
         for ((all, color) in listOf(left to LEFT, right to RIGHT)) {
             val path = Path()
             all.forEachIndexed { i, late ->

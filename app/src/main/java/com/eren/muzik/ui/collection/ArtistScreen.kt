@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.collection
 
+import com.eren.muzik.ui.theme.Ink
 import androidx.compose.foundation.shape.CircleShape
 import com.eren.muzik.ui.components.Cover
 import com.eren.muzik.ui.radio.ArtistMix
@@ -191,7 +192,7 @@ fun ArtistScreen(
             Modifier.fillMaxWidth().hazeBar(colors.ground, under) { covered }.statusBarsPadding().padding(12.dp, 6.dp),
             Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
         ) {
-            IconAction(R.drawable.ic_back, stringResource(R.string.back), onBack, Modifier.onMesh(), tint = Color.White)
+            IconAction(R.drawable.ic_back, stringResource(R.string.back), onBack, Modifier.onMesh(), tint = Ink)
             Text(name.orEmpty(), Modifier.weight(1f).graphicsLayer { alpha = covered }, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
             ArtistMenu(info != null, { viewModel.refreshNow(artistId) }, { viewModel.hide(artistId) }, Modifier.onMesh())
         }
@@ -226,7 +227,7 @@ private fun About(bio: String, url: String?) {
     Surface(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp).animateContentSize(Motion.defaultSpatial()),
         shape = MaterialTheme.shapes.large,
-        color = Color.White.copy(alpha = 0.08f),
+        color = Ink.copy(alpha = 0.08f),
     ) {
         Column(Modifier.clickable(enabled = cut || open) { open = !open }.padding(16.dp), Arrangement.spacedBy(8.dp)) {
             Text(
@@ -295,7 +296,7 @@ private val DATE = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.forLanguage
 private fun ArtistMenu(hasInfo: Boolean, onRefresh: () -> Unit, onHide: () -> Unit, modifier: Modifier) {
     var open by remember { mutableStateOf(false) }
     Box {
-        IconAction(R.drawable.ic_more, stringResource(R.string.more), { open = true }, modifier, tint = Color.White)
+        IconAction(R.drawable.ic_more, stringResource(R.string.more), { open = true }, modifier, tint = Ink)
         if (open) {
             MenuSheet(
                 stringResource(R.string.artist_about),

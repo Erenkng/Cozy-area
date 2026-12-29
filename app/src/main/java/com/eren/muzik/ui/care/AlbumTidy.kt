@@ -1,5 +1,8 @@
 package com.eren.muzik.ui.care
 
+import com.eren.muzik.ui.theme.OnSolid
+import com.eren.muzik.ui.theme.Solid
+import com.eren.muzik.ui.theme.Ink
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -51,7 +54,6 @@ import com.eren.muzik.ui.components.Cover
 import com.eren.muzik.ui.components.IconAction
 import com.eren.muzik.ui.components.LocalBottomSpace
 import com.eren.muzik.ui.mix.Chip
-import com.eren.muzik.ui.theme.BrandInk
 
 private enum class AlbumFilter(val title: Int) { ALL(R.string.albums_all), SAME(R.string.albums_same), SINGLE(R.string.albums_single) }
 
@@ -84,7 +86,7 @@ fun AlbumTidyScreen(viewModel: CareViewModel, onBack: () -> Unit) {
                     Text(stringResource(R.string.albums_tidy_about), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { AlbumFilter.entries.forEach { one -> Chip(stringResource(one.title), one == filter) { filter = one } } }
                     tidied?.let { last ->
-                        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Color.White.copy(alpha = 0.08f)).padding(start = 16.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Ink.copy(alpha = 0.08f)).padding(start = 16.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(pluralStringResource(R.plurals.albums_done, last.albums, last.albums), Modifier.weight(1f))
                             TextButton(viewModel::undoTidy) { Text(stringResource(R.string.undo)) }
                         }
@@ -142,5 +144,5 @@ private fun AlbumLine(album: CollectionRow, chosen: Boolean, onChange: (Boolean)
         Text(album.title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelLarge)
         Text(listOfNotNull(pluralStringResource(R.plurals.song_count, album.count, album.count), album.subtitle).joinToString(" · "), color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall)
     }
-    Checkbox(chosen, null, colors = CheckboxDefaults.colors(checkedColor = Color.White, checkmarkColor = BrandInk))
+    Checkbox(chosen, null, colors = CheckboxDefaults.colors(checkedColor = Solid, checkmarkColor = OnSolid))
 }

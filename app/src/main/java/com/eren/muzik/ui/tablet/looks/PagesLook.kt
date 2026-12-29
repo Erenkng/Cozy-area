@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.tablet.looks
 
+import com.eren.muzik.ui.theme.Ink
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
@@ -158,7 +159,7 @@ internal fun PagesLook(parts: LookParts) = BoxWithConstraints(Modifier.fillMaxSi
             val right = lerp(half.toPx(), size.width, t)
             drawRect(mix(start, RailColor, t), Offset.Zero, Size(right, size.height))
             drawRect(Brush.horizontalGradient(listOf(Color.Black.copy(alpha = 0.5f), Color.Transparent), right, right + 24.dp.toPx()), Offset(right, 0f), Size(24.dp.toPx(), size.height), alpha = if (opening.moves) t else 1f)
-            drawRect(Color.White.copy(alpha = 0.08f * t), Offset(right - 1.dp.toPx(), 0f), Size(1.dp.toPx(), size.height))
+            drawRect(Ink.copy(alpha = 0.08f * t), Offset(right - 1.dp.toPx(), 0f), Size(1.dp.toPx(), size.height))
         },
     ) { Rail(parts, Modifier.fillMaxSize().shown { if (opening.moves) segment(p(), 0.45f, 0.85f) else 1f }) }
 }
@@ -172,10 +173,10 @@ private fun Rail(parts: LookParts, modifier: Modifier) = Column(modifier.padding
         val name = stringResource(one.label)
         Box(
             Modifier.fillMaxWidth().height(56.dp).selectable(one.on, role = Role.Tab, onClick = one.onClick).semantics { contentDescription = name }.drawBehind {
-                if (one.on) drawRoundRect(Color.White, Offset(0f, center.y - 18.dp.toPx()), Size(3.dp.toPx(), 36.dp.toPx()), CornerRadius(2.dp.toPx()))
+                if (one.on) drawRoundRect(Ink, Offset(0f, center.y - 18.dp.toPx()), Size(3.dp.toPx(), 36.dp.toPx()), CornerRadius(2.dp.toPx()))
             },
             Alignment.Center,
-        ) { Icon(painterResource(one.icon), null, Modifier.size(22.dp), Color.White.copy(alpha = if (one.on) 1f else 0.62f)) }
+        ) { Icon(painterResource(one.icon), null, Modifier.size(22.dp), Ink.copy(alpha = if (one.on) 1f else 0.62f)) }
     }
     key(all.last())
     Box(Modifier.weight(1f))
@@ -233,7 +234,7 @@ private fun PlayerSheet(parts: LookParts, wide: Dp, high: Dp, fromFull: Boolean,
                 Names(parts, lookTitle(), MaterialTheme.typography.bodyLarge, Modifier.weight(1f).from(4.dp))
                 Box(Modifier.from(33.dp)) { LikeKey(parts) }
             }
-            ProgressLine(parts.positionMs, song.durationMs, Color.White, actions.seek, Modifier.align(Alignment.BottomCenter).padding(bottom = 206.dp - 12.dp + bottom).fillMaxWidth().padding(horizontal = 20.dp).from(4.dp))
+            ProgressLine(parts.positionMs, song.durationMs, Ink, actions.seek, Modifier.align(Alignment.BottomCenter).padding(bottom = 206.dp - 12.dp + bottom).fillMaxWidth().padding(horizontal = 20.dp).from(4.dp), waves = parts.now.isPlaying)
             Row(Modifier.align(Alignment.BottomCenter).padding(bottom = 134.dp - 18.dp + bottom).fillMaxWidth().padding(horizontal = 6.dp).from(21.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                 ShuffleKey(parts)
                 Transport(parts, 76.dp, 56.dp, 4.dp)
@@ -247,7 +248,7 @@ private fun PlayerSheet(parts: LookParts, wide: Dp, high: Dp, fromFull: Boolean,
                 MoreKey(parts)
             }
             if (parts.view != null) IconAction(
-                R.drawable.ic_back, stringResource(R.string.back), parts.click { parts.show(null) }, Modifier.padding(12.dp, topInset() + 4.dp).background(Color.Black.copy(alpha = 0.4f), CircleShape), size = 44.dp, tint = Color.White,
+                R.drawable.ic_back, stringResource(R.string.back), parts.click { parts.show(null) }, Modifier.padding(12.dp, topInset() + 4.dp).background(Color.Black.copy(alpha = 0.4f), CircleShape), size = 44.dp, tint = Ink,
             )
         }
     }
@@ -261,8 +262,8 @@ internal fun EdgeKeys(parts: LookParts, high: Dp, alpha: () -> Float, morph: (()
             // Şarkının neresinde olduğu, kenar boyunca yukarıdan aşağı.
             val seen = morph?.let { segment(it(), 0.9f, 1f) } ?: 1f
             val done = (parts.positionMs().toFloat() / (parts.song?.durationMs ?: 1).coerceAtLeast(1)).coerceIn(0f, 1f)
-            drawRect(Color.White.copy(alpha = 0.22f * seen), size = Size(3.dp.toPx(), size.height))
-            drawRect(Color.White.copy(alpha = seen), size = Size(3.dp.toPx(), size.height * done))
+            drawRect(Ink.copy(alpha = 0.22f * seen), size = Size(3.dp.toPx(), size.height))
+            drawRect(Ink.copy(alpha = seen), size = Size(3.dp.toPx(), size.height * done))
         },
 ) {
     val actions = parts.actions ?: return@Box
@@ -281,10 +282,10 @@ internal fun EdgeKeys(parts: LookParts, high: Dp, alpha: () -> Float, morph: (()
         Alignment.Center,
     ) { content() }
     key(276.dp, false) { LikeKey(parts) }
-    key(220.dp, false) { IconAction(R.drawable.ic_previous, stringResource(R.string.previous), parts.click(actions.previous), tint = Color.White) }
-    key(164.dp, true) { IconAction(R.drawable.ic_next, stringResource(R.string.next), parts.click(actions.next), tint = Color.White) }
-    key(108.dp, true) { PlayButton(parts.now.isPlaying, Color.White, Color.Black, 38.dp, parts.click(actions.toggle), connecting = parts.now.connecting) }
-    key(52.dp, false) { IconAction(R.drawable.ic_back, stringResource(R.string.now_playing), parts.click { parts.listen(true) }, tint = Color.White) }
+    key(220.dp, false) { IconAction(R.drawable.ic_previous, stringResource(R.string.previous), parts.click(actions.previous), tint = Ink) }
+    key(164.dp, true) { IconAction(R.drawable.ic_next, stringResource(R.string.next), parts.click(actions.next), tint = Ink) }
+    key(108.dp, true) { PlayButton(parts.now.isPlaying, Ink, Color.Black, 38.dp, parts.click(actions.toggle), connecting = parts.now.connecting) }
+    key(52.dp, false) { IconAction(R.drawable.ic_back, stringResource(R.string.now_playing), parts.click { parts.listen(true) }, tint = Ink) }
 }
 
 /** Kenarda bekleyen sayfanın adı, aşağıdan yukarı okunur. */
@@ -293,8 +294,8 @@ internal fun EdgeLabel(parts: LookParts, view: StageView, modifier: Modifier, en
     modifier.width(Edge).clip(RoundedCornerShape(12.dp)).clickable(enabled, role = Role.Button) { parts.haptics.click(); parts.show(view) }.padding(vertical = 12.dp),
     Arrangement.spacedBy(14.dp), Alignment.CenterHorizontally,
 ) {
-    Text(stringResource(view.label), Modifier.upright(), Color.White.copy(alpha = 0.72f), style = MaterialTheme.typography.labelLarge, maxLines = 1)
-    Icon(painterResource(if (view == StageView.LYRICS) R.drawable.ic_lyrics else R.drawable.ic_queue), null, Modifier.size(22.dp), Color.White)
+    Text(stringResource(view.label), Modifier.upright(), Ink.copy(alpha = 0.72f), style = MaterialTheme.typography.labelLarge, maxLines = 1)
+    Icon(painterResource(if (view == StageView.LYRICS) R.drawable.ic_lyrics else R.drawable.ic_queue), null, Modifier.size(22.dp), Ink)
 }
 
 /** Telefonun çubukları açılırken aşağı çekilir, mini oynatıcının yazısı söner. */
@@ -312,8 +313,8 @@ private fun PhoneBars(parts: LookParts, p: () -> Float, left: Dp, high: Dp) {
         alpha = 1f - segment(p(), 0f, 0.12f)
         translationX = 308.dp.toPx() * p()
     }) {
-        Text(song.title, color = Color.White, style = MaterialTheme.typography.titleMedium, maxLines = 1)
-        Text(song.artist.orEmpty(), color = Color.White.copy(alpha = 0.7f), style = MaterialTheme.typography.bodySmall, maxLines = 1)
+        Text(song.title, color = Ink, style = MaterialTheme.typography.titleMedium, maxLines = 1)
+        Text(song.artist.orEmpty(), color = Ink.copy(alpha = 0.7f), style = MaterialTheme.typography.bodySmall, maxLines = 1)
     }
 }
 

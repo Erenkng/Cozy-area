@@ -1,5 +1,8 @@
 package com.eren.muzik.ui.sound
 
+import com.eren.muzik.ui.theme.OnSolid
+import com.eren.muzik.ui.theme.Solid
+import com.eren.muzik.ui.theme.Ink
 import com.eren.muzik.player.DeviceBook
 import com.eren.muzik.player.SoundDevice
 import androidx.compose.material3.Icon
@@ -271,9 +274,9 @@ private fun DevicePart(viewModel: SoundViewModel) {
     var open by rememberSaveable { mutableStateOf(false) }
     val haptics = rememberHaptics()
     val quiet = MaterialTheme.colorScheme.onSurfaceVariant
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Color.White.copy(alpha = 0.09f)).padding(18.dp, 16.dp), Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Ink.copy(alpha = 0.09f)).padding(18.dp, 16.dp), Arrangement.spacedBy(12.dp)) {
         Row(Modifier.fillMaxWidth().toggleable(on, role = Role.Switch) { haptics.click(); viewModel.setDeviceSounds(it) }, Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
-            Box(Modifier.size(46.dp).background(Color.White, CircleShape), Alignment.Center) { Icon(painterResource(device.icon), null, Modifier.size(24.dp), BrandInk) }
+            Box(Modifier.size(46.dp).background(Solid, CircleShape), Alignment.Center) { Icon(painterResource(device.icon), null, Modifier.size(24.dp), BrandInk) }
             Column(Modifier.weight(1f)) {
                 Text(deviceName(device), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(stringResource(if (on) R.string.device_own else R.string.device_shared), color = quiet, style = MaterialTheme.typography.bodySmall)
@@ -362,10 +365,10 @@ private fun speedText(value: Float) = (if (value % 1f == 0f) value.toInt().toStr
 
 @Composable
 internal fun Choice(text: String, chosen: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) = Box(
-    modifier.clip(CircleShape).background(if (chosen) Color.White else Color.White.copy(alpha = 0.10f)).selectable(chosen, role = Role.RadioButton, onClick = onClick)
+    modifier.clip(CircleShape).background(if (chosen) Solid else Ink.copy(alpha = 0.10f)).selectable(chosen, role = Role.RadioButton, onClick = onClick)
         .heightIn(min = 48.dp).padding(horizontal = if (modifier === Modifier) 18.dp else 2.dp),
     Alignment.Center,
-) { Text(text, style = MaterialTheme.typography.labelLarge, color = if (chosen) BrandInk else Color.White, maxLines = 1) }
+) { Text(text, style = MaterialTheme.typography.labelLarge, color = if (chosen) OnSolid else Ink, maxLines = 1) }
 
 /** Kulağa gidecek eğri. Her bandın sütununda parmak yukarı aşağı gezer; nokta parmağı izler. */
 @Composable
@@ -375,11 +378,11 @@ private fun Curve(tuning: SoundTuning, onGain: (Int, Float) -> Unit) {
     val strength by animateFloatAsState(if (tuning.on) 1f else 0.35f, label = "açık")
     val accent = MaterialTheme.colorScheme.primary
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Box(Modifier.fillMaxWidth().height(230.dp).clip(RoundedCornerShape(24.dp)).background(Color.White.copy(alpha = 0.06f))) {
+        Box(Modifier.fillMaxWidth().height(230.dp).clip(RoundedCornerShape(24.dp)).background(Ink.copy(alpha = 0.06f))) {
             Canvas(Modifier.fillMaxSize()) {
                 fun y(db: Float) = size.height / 2 - db / Equalizer.MOST_DB * (size.height / 2 - PAD.dp.toPx())
                 val gains = shown.map { it.value }
-                for (db in listOf(-6f, 0f, 6f)) drawLine(Color.White.copy(alpha = if (db == 0f) 0.18f else 0.07f), Offset(0f, y(db)), Offset(size.width, y(db)), 1.dp.toPx())
+                for (db in listOf(-6f, 0f, 6f)) drawLine(Ink.copy(alpha = if (db == 0f) 0.18f else 0.07f), Offset(0f, y(db)), Offset(size.width, y(db)), 1.dp.toPx())
                 val line = Path()
                 val steps = 96
                 for (i in 0..steps) {
@@ -394,8 +397,8 @@ private fun Curve(tuning: SoundTuning, onGain: (Int, Float) -> Unit) {
                     close()
                 }
                 drawPath(under, Brush.verticalGradient(listOf(accent.copy(alpha = 0.38f * strength), Color.Transparent)))
-                drawPath(line, Color.White.copy(alpha = strength), style = Stroke(3.dp.toPx(), cap = StrokeCap.Round))
-                gains.forEachIndexed { i, gain -> drawCircle(Color.White.copy(alpha = strength), 8.dp.toPx(), Offset(size.width * (i + 0.5f) / gains.size, y(gain))) }
+                drawPath(line, Ink.copy(alpha = strength), style = Stroke(3.dp.toPx(), cap = StrokeCap.Round))
+                gains.forEachIndexed { i, gain -> drawCircle(Ink.copy(alpha = strength), 8.dp.toPx(), Offset(size.width * (i + 0.5f) / gains.size, y(gain))) }
             }
             Row(Modifier.fillMaxSize()) {
                 Equalizer.BANDS.forEachIndexed { i, hz ->

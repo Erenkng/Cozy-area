@@ -1,5 +1,6 @@
 package com.eren.muzik.ui
 
+import com.eren.muzik.ui.theme.Skin
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.rememberGraphicsLayer
@@ -232,7 +233,7 @@ private fun Modifier.beneath(ground: Color, above: () -> Layer?): Modifier {
         if (Motion.enabled) translationX = -layer.side * size.width * 0.16f * (1f - layer.reveal)
     }.drawWithContent {
         val reveal = above()?.reveal ?: 1f
-        if (reveal <= 0f || reveal >= 1f || !Motion.enabled) {
+        if (reveal <= 0f || reveal >= 1f || !Motion.enabled || Skin.flat) {
             // Örtülüyken içeriği değişmiş olabilir; resim her harekette yeniden alınır.
             taken[0] = false
             if (reveal > 0f) drawContent()

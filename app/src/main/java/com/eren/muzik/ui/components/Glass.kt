@@ -1,5 +1,7 @@
 package com.eren.muzik.ui.components
 
+import com.eren.muzik.ui.theme.Skin
+import com.eren.muzik.ui.theme.Ink
 import com.eren.muzik.ui.motion.EffectsLevel
 import com.eren.muzik.ui.motion.Effects
 import androidx.compose.ui.graphics.Shape
@@ -74,7 +76,7 @@ fun rememberBackdrop(ground: Color = MaterialTheme.colorScheme.background): Back
 }
 
 /** Bu öğenin çizdikleri [backdrop] üstündeki camlardan görünür. */
-fun Modifier.feeds(backdrop: Backdrop?): Modifier = if (backdrop == null) this else onGloballyPositioned { backdrop.origin = it.positionInRoot() }.drawWithContent {
+fun Modifier.feeds(backdrop: Backdrop?): Modifier = if (backdrop == null || Skin.flat) this else onGloballyPositioned { backdrop.origin = it.positionInRoot() }.drawWithContent {
     backdrop.layer.record { this@drawWithContent.drawContent() }
     drawLayer(backdrop.layer)
 }
@@ -143,12 +145,13 @@ class Glass internal constructor(radiusPx: Float, copy: GraphicsLayer?, private 
     /** [rim] false ise ince kenar çizilmez: köşeleri birbirinden farklı olan öğe kenarını kendi biçimiyle çizer. */
     fun draw(scope: DrawScope, at: Rect, corner: Float, ink: Color, alpha: Float = 1f, rim: Boolean = true) = with(scope) {
         if (alpha <= 0.01f || at.width < 1f || at.height < 1f) return@with
+        Skin.paint?.let { return@with drawRoundRect(it.surfaceContainerHigh, at.topLeft, at.size, CornerRadius(corner), alpha = alpha) }
         under.draw(this, at, corner, alpha, effect, backdrop, root)
         drawRoundRect(ink, at.topLeft, at.size, CornerRadius(corner), alpha = alpha)
         if (!rim) return@with
         // Camın ışığı yakalayan ince kenarı.
         val line = 1.dp.toPx()
-        drawRoundRect(Color.White.copy(alpha = 0.13f * alpha), at.topLeft + Offset(line / 2, line / 2), Size(at.width - line, at.height - line), CornerRadius(corner - line / 2), style = Stroke(line))
+        drawRoundRect(Ink.copy(alpha = 0.13f * alpha), at.topLeft + Offset(line / 2, line / 2), Size(at.width - line, at.height - line), CornerRadius(corner - line / 2), style = Stroke(line))
     }
 
     companion object {
@@ -180,7 +183,7 @@ fun Modifier.glass(corner: Dp, ink: Color = GlassInk, radius: Dp = 22.dp, backdr
 @Composable
 fun Modifier.glass(shape: Shape, ink: Color): Modifier {
     val glass = rememberGlass()
-    return clip(shape).drawBehind { glass.draw(this, Rect(0f, 0f, size.width, size.height), 0f, ink, rim = false) }.border(1.dp, Color.White.copy(alpha = 0.13f), shape)
+    return clip(shape).drawBehind { glass.draw(this, Rect(0f, 0f, size.width, size.height), 0f, ink, rim = false) }.then(if (Skin.flat) Modifier else Modifier.border(1.dp, Ink.copy(alpha = 0.13f), shape))
 }
 
 /** Koyu cam. */
@@ -197,6 +200,10 @@ class Haze internal constructor(private val radiusPx: Float, private val toBotto
 
     fun draw(scope: DrawScope, at: Rect, alpha: Float = 1f) {
         if (alpha <= 0.01f || at.height < 1f) return
+        Skin.paint?.let { paint ->
+            val ground = paint.surface.copy(alpha = 0.94f * alpha)
+            return scope.drawRect(Brush.verticalGradient(if (toBottom) listOf(Color.Transparent, ground) else listOf(ground, Color.Transparent), at.top, at.bottom), at.topLeft, at.size)
+        }
         // Hafifte aşama aşama bulanıklık yerine aynı yerde koyulaşan bir perde.
         if (Effects.level == EffectsLevel.LIGHT) {
             val dark = GlassInk.copy(alpha = 0.92f * alpha)
@@ -235,6 +242,7 @@ fun rememberHaze(radius: Dp, toBottom: Boolean, backdrop: Backdrop?): Haze {
  */
 @Composable
 fun Modifier.sinks(depth: Depth): Modifier {
+    if (Skin.flat) return this
     val amount = animateFloatAsState(if (depth.open > 0) 1f else 0f, tween(if (Motion.enabled) 300 else 120), label = "derinlik")
     val ground = MaterialTheme.colorScheme.background
     val whole = rememberGraphicsLayer()

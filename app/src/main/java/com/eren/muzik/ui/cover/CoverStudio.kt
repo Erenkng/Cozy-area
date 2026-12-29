@@ -1,5 +1,7 @@
 package com.eren.muzik.ui.cover
 
+import com.eren.muzik.ui.theme.Solid
+import com.eren.muzik.ui.theme.Ink
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.graphics.layer.GraphicsLayer
@@ -160,7 +162,7 @@ fun CoverStudio(playlistId: Long, viewModel: CollectionViewModel, touch: Boolean
         ready = Studio(art, name, colors, keys, covers)
     }
     Box(Modifier.fillMaxSize().background(NIGHT).pointerInput(Unit) { awaitEachGesture { awaitFirstDown() } }) {
-        CompositionLocalProvider(LocalContentColor provides Color.White) {
+        CompositionLocalProvider(LocalContentColor provides Ink) {
             val studio = ready
             BackHandler(studio == null, onClose)
             if (studio != null) Workshop(studio, playlistId, viewModel, touch, { studio.art.save() != first }, { kept = it }, onClose)
@@ -242,7 +244,7 @@ private fun Workshop(studio: Studio, playlistId: Long, viewModel: CollectionView
         val side = if (wide) minOf(maxHeight - 216.dp - WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(), maxWidth * 0.46f) else minOf(maxWidth - 32.dp, maxHeight * 0.44f)
         val bar = @Composable {
             Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                TextButton({ if (changed()) leaving = true else onClose() }) { Text(stringResource(R.string.cancel), color = Color.White, style = MaterialTheme.typography.titleSmall) }
+                TextButton({ if (changed()) leaving = true else onClose() }) { Text(stringResource(R.string.cancel), color = Ink, style = MaterialTheme.typography.titleSmall) }
                 Text(stringResource(R.string.studio_title), Modifier.weight(1f).semantics { heading() }, textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 TextButton(
                     {
@@ -262,8 +264,8 @@ private fun Workshop(studio: Studio, playlistId: Long, viewModel: CollectionView
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Board(studio, kit, touch, Modifier.size(side))
                 Row(Modifier.then(if (wide) Modifier.size(side, 64.dp) else Modifier.fillMaxWidth()).padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    IconAction(R.drawable.ic_undo, stringResource(R.string.studio_undo), { if (studio.canUndo) { haptics.click(); studio.undo() } }, tint = Color.White.copy(alpha = if (studio.canUndo) 1f else 0.35f))
-                    IconAction(R.drawable.ic_redo, stringResource(R.string.studio_redo), { if (studio.canRedo) { haptics.click(); studio.redo() } }, tint = Color.White.copy(alpha = if (studio.canRedo) 1f else 0.35f))
+                    IconAction(R.drawable.ic_undo, stringResource(R.string.studio_undo), { if (studio.canUndo) { haptics.click(); studio.undo() } }, tint = Ink.copy(alpha = if (studio.canUndo) 1f else 0.35f))
+                    IconAction(R.drawable.ic_redo, stringResource(R.string.studio_redo), { if (studio.canRedo) { haptics.click(); studio.redo() } }, tint = Ink.copy(alpha = if (studio.canRedo) 1f else 0.35f))
                     Strip(studio, kit, Modifier.weight(1f))
                 }
             }
@@ -321,14 +323,14 @@ private fun Studio.place(key: String, replace: Int?) {
 }
 
 @Composable
-private fun Hint(text: String) = Text(text, Modifier.fillMaxWidth().padding(horizontal = 24.dp), Color.White.copy(alpha = 0.72f), textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium)
+private fun Hint(text: String) = Text(text, Modifier.fillMaxWidth().padding(horizontal = 24.dp), Ink.copy(alpha = 0.72f), textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium)
 
 @Composable
 private fun Tool(icon: Int, label: Int, on: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val haptics = rememberHaptics()
-    val tint = if (on) Color.White else Color.White.copy(alpha = 0.72f)
+    val tint = if (on) Ink else Ink.copy(alpha = 0.72f)
     Column(
-        modifier.clip(RoundedCornerShape(20.dp)).background(if (on) Color.White.copy(alpha = 0.12f) else Color.Transparent).clickable(role = Role.Button) { haptics.click(); onClick() }.heightIn(min = 60.dp).padding(1.dp, 8.dp),
+        modifier.clip(RoundedCornerShape(20.dp)).background(if (on) Ink.copy(alpha = 0.12f) else Color.Transparent).clickable(role = Role.Button) { haptics.click(); onClick() }.heightIn(min = 60.dp).padding(1.dp, 8.dp),
         Arrangement.spacedBy(5.dp, Alignment.CenterVertically), Alignment.CenterHorizontally,
     ) {
         Icon(painterResource(icon), null, Modifier.size(24.dp), tint)
@@ -404,8 +406,8 @@ private fun Board(studio: Studio, kit: ArtKit, touch: Boolean, modifier: Modifie
             drawArtwork(studio.art, kit)
             studio.chosen?.takeIf { it.kind != LayerKind.GROUND }?.let { drawFrame(it, kit) }
             val line = 1.5.dp.toPx()
-            if (middleX) drawLine(Color.White, Offset(size.width / 2, 0f), Offset(size.width / 2, size.height), line)
-            if (middleY) drawLine(Color.White, Offset(0f, size.height / 2), Offset(size.width, size.height / 2), line)
+            if (middleX) drawLine(Ink, Offset(size.width / 2, 0f), Offset(size.width / 2, size.height), line)
+            if (middleY) drawLine(Ink, Offset(0f, size.height / 2), Offset(size.width, size.height / 2), line)
         }
     }
 }
@@ -420,7 +422,7 @@ private fun DrawScope.drawFrame(layer: Layer, kit: ArtKit) {
     }) {
         val frame = Size(own.width + 2 * room, own.height + 2 * room)
         drawRoundRect(Color.Black.copy(alpha = 0.45f), Offset(-room, -room), frame, CornerRadius(room), Stroke(4.dp.toPx()))
-        drawRoundRect(Color.White, Offset(-room, -room), frame, CornerRadius(room), Stroke(1.8.dp.toPx()))
+        drawRoundRect(Ink, Offset(-room, -room), frame, CornerRadius(room), Stroke(1.8.dp.toPx()))
     }
 }
 
@@ -433,7 +435,7 @@ private fun Strip(studio: Studio, kit: ArtKit, modifier: Modifier) {
             val on = studio.chosen?.id == layer.id
             val name = title(layer)
             Box(Modifier.animateItem().size(48.dp).selectable(on, role = Role.Tab) { studio.drawer = if (on) Drawer.None else Drawer.Settings(layer.id) }.semantics { contentDescription = name }, Alignment.Center) {
-                Canvas(Modifier.size(44.dp).then(if (on) Modifier.border(2.dp, Color.White, RoundedCornerShape(12.dp)) else Modifier).padding(4.dp).clip(RoundedCornerShape(9.dp)).background(PANEL)) {
+                Canvas(Modifier.size(44.dp).then(if (on) Modifier.border(2.dp, Ink, RoundedCornerShape(12.dp)) else Modifier).padding(4.dp).clip(RoundedCornerShape(9.dp)).background(PANEL)) {
                     // Küçük karede katman ortada ve büyük durur.
                     val shown = if (layer.kind == LayerKind.GROUND) layer else layer.copy(
                         x = 0.5f, y = 0.5f, turn = 0f, alpha = 1f, extra = false, size = when (layer.kind) { LayerKind.STICKER -> 0.75f; LayerKind.IMAGE -> 0.55f; LayerKind.LABEL -> 1f; else -> 0.9f },
@@ -504,8 +506,8 @@ private fun StickerGrid(chosen: String?, onPick: (Sticker) -> Unit) = FlowRow(Mo
         val on = sticker.name == chosen
         val name = stringResource(sticker.label)
         Box(
-            Modifier.size(56.dp).clip(RoundedCornerShape(18.dp)).background(if (on) Color.White else PANEL).selectable(on, role = Role.RadioButton) { onPick(sticker) }.semantics { contentDescription = name }.padding(13.dp).drawBehind {
-                drawSticker(sticker, size.width, if (on) Color(DARK_INK) else Color.White, false)
+            Modifier.size(56.dp).clip(RoundedCornerShape(18.dp)).background(if (on) Solid else PANEL).selectable(on, role = Role.RadioButton) { onPick(sticker) }.semantics { contentDescription = name }.padding(13.dp).drawBehind {
+                drawSticker(sticker, size.width, if (on) Color(DARK_INK) else Ink, false)
             },
         )
     }
@@ -513,8 +515,8 @@ private fun StickerGrid(chosen: String?, onPick: (Sticker) -> Unit) = FlowRow(Mo
 
 @Composable
 private fun Pill(text: String, on: Boolean, onClick: () -> Unit) = Box(
-    Modifier.clip(CircleShape).background(if (on) Color.White else PANEL).clickable(role = Role.Button, onClick = onClick).heightIn(min = 48.dp).padding(horizontal = 18.dp), Alignment.Center,
-) { Text(text, color = if (on) Color(DARK_INK) else Color.White, style = MaterialTheme.typography.labelLarge, maxLines = 1) }
+    Modifier.clip(CircleShape).background(if (on) Solid else PANEL).clickable(role = Role.Button, onClick = onClick).heightIn(min = 48.dp).padding(horizontal = 18.dp), Alignment.Center,
+) { Text(text, color = if (on) Color(DARK_INK) else Ink, style = MaterialTheme.typography.labelLarge, maxLines = 1) }
 
 /** Seçili katmanın ayarları. */
 @Composable
@@ -528,7 +530,7 @@ private fun LayerSettings(studio: Studio, layer: Layer, kit: ArtKit, onPhoto: ()
         if (!ground) {
             listOf(true to R.drawable.ic_layer_up, false to R.drawable.ic_layer_down).forEach { (up, icon) ->
                 val can = studio.art.canMove(layer.id, up)
-                IconAction(icon, stringResource(if (up) R.string.studio_up else R.string.studio_down), { if (can) { haptics.click(); studio.change(studio.art.move(layer.id, up)) } }, tint = Color.White.copy(alpha = if (can) 1f else 0.35f))
+                IconAction(icon, stringResource(if (up) R.string.studio_up else R.string.studio_down), { if (can) { haptics.click(); studio.change(studio.art.move(layer.id, up)) } }, tint = Ink.copy(alpha = if (can) 1f else 0.35f))
             }
             IconAction(R.drawable.ic_copy, stringResource(R.string.studio_copy), {
                 haptics.click()
@@ -548,7 +550,7 @@ private fun LayerSettings(studio: Studio, layer: Layer, kit: ArtKit, onPhoto: ()
                     // Hazır zemin ilk seçildiğinde listenin adından çıkan kapaktır.
                     val next = layer.copy(style = pattern.name, second = distinct(layer, studio.colors), text = if (pattern == CoverPattern.READY) layer.text.ifEmpty { CoverRecipe.of(studio.name).save() } else layer.text)
                     Column(Modifier.selectable(on, role = Role.RadioButton) { haptics.click(); change(next) }, Arrangement.spacedBy(5.dp), Alignment.CenterHorizontally) {
-                        Canvas(Modifier.size(66.dp).then(if (on) Modifier.border(2.5.dp, Color.White, RoundedCornerShape(19.dp)) else Modifier).padding(5.dp).clip(RoundedCornerShape(14.dp))) {
+                        Canvas(Modifier.size(66.dp).then(if (on) Modifier.border(2.5.dp, Ink, RoundedCornerShape(19.dp)) else Modifier).padding(5.dp).clip(RoundedCornerShape(14.dp))) {
                             drawLayer(next.copy(hidden = false), kit)
                         }
                         Text(stringResource(pattern.label), style = MaterialTheme.typography.labelMedium)
@@ -632,7 +634,7 @@ private fun ReadySettings(recipe: CoverRecipe, studio: Studio, onChange: (CoverR
         Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(name, style = MaterialTheme.typography.bodyLarge)
-                Text(if (off) stringResource(R.string.ready_off) else stringResource(R.string.ready_at, at + 1, CoverRecipe.MANY), color = Color.White.copy(alpha = 0.72f), style = MaterialTheme.typography.bodySmall)
+                Text(if (off) stringResource(R.string.ready_off) else stringResource(R.string.ready_at, at + 1, CoverRecipe.MANY), color = Ink.copy(alpha = 0.72f), style = MaterialTheme.typography.bodySmall)
             }
             IconAction(if (off) R.drawable.ic_eye_off else R.drawable.ic_eye, stringResource(if (off) R.string.ready_show else R.string.ready_hide, name), { haptics.click(); onChange(with(if (off) Random.nextInt(CoverRecipe.MANY) else CoverRecipe.OFF), null) })
             IconAction(R.drawable.ic_back, stringResource(R.string.ready_before, name), { haptics.click(); step(-1) })
@@ -667,7 +669,7 @@ private fun Swatches(colors: List<Int>, chosen: Int, label: Int, onPick: (Int) -
             val on = all[i] == chosen
             val spoken = stringResource(R.string.studio_color_at, name, i + 1)
             Box(Modifier.size(48.dp).selectable(on, role = Role.RadioButton) { haptics.click(); onPick(all[i]) }.semantics { contentDescription = spoken }, Alignment.Center) {
-                Box(Modifier.size(42.dp).then(if (on) Modifier.border(2.5.dp, Color.White, CircleShape) else Modifier).padding(5.dp).background(Color(all[i]), CircleShape).border(1.dp, Color.White.copy(alpha = 0.22f), CircleShape))
+                Box(Modifier.size(42.dp).then(if (on) Modifier.border(2.5.dp, Ink, CircleShape) else Modifier).padding(5.dp).background(Color(all[i]), CircleShape).border(1.dp, Ink.copy(alpha = 0.22f), CircleShape))
             }
         }
     }
@@ -692,10 +694,10 @@ private fun Dial(title: Int, value: Float, range: ClosedFloatingPointRange<Float
     }
     Slider(
         state, { state.value = it; onChange(it) }, Modifier.semantics { contentDescription = name }, onValueChangeFinished = studio::settle,
-        thumb = { Box(Modifier.size(20.dp).background(Color.White, CircleShape)) },
+        thumb = { Box(Modifier.size(20.dp).background(Solid, CircleShape)) },
         track = {
             SliderDefaults.Track(
-                it, Modifier.heightIn(max = 8.dp), colors = SliderDefaults.colors(activeTrackColor = Color.White, inactiveTrackColor = Color.White.copy(alpha = 0.2f)), drawStopIndicator = {}, thumbTrackGapSize = 0.dp,
+                it, Modifier.heightIn(max = 8.dp), colors = SliderDefaults.colors(activeTrackColor = Ink, inactiveTrackColor = Ink.copy(alpha = 0.2f)), drawStopIndicator = {}, thumbTrackGapSize = 0.dp,
             )
         },
     )

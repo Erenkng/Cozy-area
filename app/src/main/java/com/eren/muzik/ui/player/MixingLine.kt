@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.player
 
+import com.eren.muzik.ui.theme.Ink
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -63,8 +64,8 @@ internal class MixingLook {
     var part by mutableFloatStateOf(0f)
 
     /** Bitince de son hali kalır ki hap sönerken değişmesin. */
-    var from by mutableStateOf(Color.White)
-    var to by mutableStateOf(Color.White)
+    var from by mutableStateOf(Ink)
+    var to by mutableStateOf(Ink)
     var next by mutableStateOf("")
 
     /** Gelen sıra öğesi. */
@@ -152,9 +153,9 @@ internal fun MixingPill(look: MixingLook, modifier: Modifier = Modifier) {
             val edge = look.part * 1.4f - 0.2f
             drawRect(Brush.horizontalGradient(listOf(to, from), startX = size.width * (edge - 0.2f), endX = size.width * (edge + 0.2f)))
             val sweep = (time % 3_200 / 3_200f * 1.8f - 0.4f) * size.width
-            drawRect(Brush.horizontalGradient(listOf(Color.Transparent, Color.White.copy(alpha = 0.16f), Color.Transparent), startX = sweep - size.height, endX = sweep + size.height))
+            drawRect(Brush.horizontalGradient(listOf(Color.Transparent, Ink.copy(alpha = 0.16f), Color.Transparent), startX = sweep - size.height, endX = sweep + size.height))
             val line = 1.dp.toPx()
-            drawRoundRect(Color.White.copy(alpha = 0.3f), Offset(line / 2, line / 2), Size(size.width - line, size.height - line), CornerRadius(size.height / 2), style = Stroke(line))
+            drawRoundRect(Ink.copy(alpha = 0.3f), Offset(line / 2, line / 2), Size(size.width - line, size.height - line), CornerRadius(size.height / 2), style = Stroke(line))
         }.padding(horizontal = 13.dp, vertical = 5.dp),
         Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
     ) {
@@ -163,10 +164,10 @@ internal fun MixingPill(look: MixingLook, modifier: Modifier = Modifier) {
             val apart = size.width * (0.17f + 0.07f * cos(time / 600f))
             val ring = size.height * 0.36f
             val line = 1.8.dp.toPx()
-            drawCircle(Color.White.copy(alpha = 1f - 0.5f * look.part), ring, center.copy(x = center.x - apart), style = Stroke(line))
-            drawCircle(Color.White.copy(alpha = 0.5f + 0.5f * look.part), ring, center.copy(x = center.x + apart), style = Stroke(line))
+            drawCircle(Ink.copy(alpha = 1f - 0.5f * look.part), ring, center.copy(x = center.x - apart), style = Stroke(line))
+            drawCircle(Ink.copy(alpha = 0.5f + 0.5f * look.part), ring, center.copy(x = center.x + apart), style = Stroke(line))
         }
-        Text(stringResource(R.string.mixing), color = Color.White, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), maxLines = 1, softWrap = false)
+        Text(stringResource(R.string.mixing), color = Ink, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), maxLines = 1, softWrap = false)
     }
 }
 
@@ -184,8 +185,8 @@ internal fun MixingShort(look: MixingLook, style: TextStyle, modifier: Modifier 
             val sweep = ((time % 3_200) / 3_200f * 1.8f - 0.4f) * wide
             // Zemin zaten şarkının renginde; yazı beyaza yakın durur, renk ışıltısından gelir.
             val tint = lerp(look.from, look.to, look.part)
-            drawText(text, lerp(tint, Color.White, 0.62f), shadow = Shadow(tint.copy(alpha = 0.8f), blurRadius = 8.dp.toPx()))
-            drawText(text, Brush.horizontalGradient(0f to Color.Transparent, 0.5f to Color.White, 1f to Color.Transparent, startX = sweep - wide * 0.25f, endX = sweep + wide * 0.25f), shadow = Shadow.None)
+            drawText(text, lerp(tint, Ink, 0.62f), shadow = Shadow(tint.copy(alpha = 0.8f), blurRadius = 8.dp.toPx()))
+            drawText(text, Brush.horizontalGradient(0f to Color.Transparent, 0.5f to Ink, 1f to Color.Transparent, startX = sweep - wide * 0.25f, endX = sweep + wide * 0.25f), shadow = Shadow.None)
         },
         style = style, maxLines = 1, softWrap = false, onTextLayout = { layout = it },
     )

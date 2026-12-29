@@ -1,5 +1,9 @@
 package com.eren.muzik.ui.components
 
+import com.eren.muzik.ui.theme.OnSolid
+import com.eren.muzik.ui.theme.Solid
+import com.eren.muzik.ui.theme.Skin
+import com.eren.muzik.ui.theme.Ink
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -92,6 +96,8 @@ private val known: MutableMap<List<File>, List<Int>> = Collections.synchronizedM
 /** Tek kapakta dört köşesi, çok kapakta her birinin en canlı köşesi. */
 @Composable
 fun rememberListColors(covers: List<File>): ListColors {
+    // Düz görünüşte sayfa temanın yüzeyidir; vurgu da temadan gelir.
+    Skin.paint?.let { paint -> return remember(paint) { ListColors(List(4) { paint.surface }, paint.surface, List(4) { paint.primary }) } }
     val read by produceState(CALM, covers) {
         value = known[covers] ?: withContext(Dispatchers.IO) {
             val each = covers.take(4).mapNotNull { MeshColors.read(it) }
@@ -120,7 +126,7 @@ fun rememberListColors(covers: List<File>): ListColors {
 fun ListTheme(colors: ListColors, content: @Composable () -> Unit) {
     val old = MaterialTheme.colorScheme
     val light = ReadableColor.mix(colors.mesh[0].toArgb(), WHITE, 0.6)
-    MaterialTheme(old.copy(background = colors.ground, surface = colors.ground, onSurfaceVariant = Color(light), primary = Color(ReadableColor.mix(light, WHITE, 0.25)), onPrimary = colors.ground), content = content)
+    MaterialTheme(if (Skin.flat) old else old.copy(background = colors.ground, surface = colors.ground, onSurfaceVariant = Color(light), primary = Color(ReadableColor.mix(light, WHITE, 0.25)), onPrimary = colors.ground), content = content)
 }
 
 /**
@@ -132,7 +138,7 @@ internal val HERO_BAR = 60.dp
 
 @Composable
 internal fun HeroBar(onBack: () -> Unit, modifier: Modifier = Modifier, menu: @Composable () -> Unit) = Row(modifier.fillMaxWidth().padding(12.dp, 6.dp), Arrangement.SpaceBetween) {
-    IconAction(R.drawable.ic_back, stringResource(R.string.back), onBack, Modifier.onMesh(), tint = Color.White)
+    IconAction(R.drawable.ic_back, stringResource(R.string.back), onBack, Modifier.onMesh(), tint = Ink)
     menu()
 }
 
@@ -165,7 +171,7 @@ fun ListHero(
     menu: @Composable () -> Unit,
 ) {
     // Büyük ad ağın sol üst rengine oturur; açık renkte siyah, koyuda beyaz.
-    val ink = if (cover == null && colors.mesh[0].luminance() > 0.32f) Color(0xFF0B0B0D) else Color.White
+    val ink = if (cover == null && colors.mesh[0].luminance() > 0.32f) Color(0xFF0B0B0D) else Ink
     Column(modifier.fillMaxWidth().then(if (cover == null) Modifier.listMesh(colors) else Modifier.liveCover(cover, coverColors, fade = colors.ground)).statusBarsPadding().lowered(above), horizontalAlignment = Alignment.CenterHorizontally) {
         if (bar) HeroBar(onBack, menu = menu) else Spacer(Modifier.height(HERO_BAR))
         if (art == null) BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -187,13 +193,13 @@ fun ListHero(
         } else {
             art()
             Text(
-                title, Modifier.padding(24.dp, 18.dp, 24.dp, 0.dp), color = Color.White, textAlign = TextAlign.Center, maxLines = 2,
+                title, Modifier.padding(24.dp, 18.dp, 24.dp, 0.dp), color = Ink, textAlign = TextAlign.Center, maxLines = 2,
                 overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.headlineSmall,
             )
         }
-        Text(line, Modifier.padding(24.dp, 6.dp, 24.dp, 0.dp), color = Color.White, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+        Text(line, Modifier.padding(24.dp, 6.dp, 24.dp, 0.dp), color = Ink, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
         if (detail != null) {
-            Text(detail, Modifier.padding(24.dp, 4.dp), color = Color.White.copy(alpha = ReadableColor.SECONDARY_ALPHA), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
+            Text(detail, Modifier.padding(24.dp, 4.dp), color = Ink.copy(alpha = ReadableColor.SECONDARY_ALPHA), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
         }
         HeroButtons(colors, enabled, onPlay, onShuffle, extra = extra)
     }
@@ -206,7 +212,7 @@ fun HeroButtons(colors: ListColors, enabled: Boolean, onPlay: () -> Unit, onShuf
         RoundAction(R.drawable.ic_shuffle, stringResource(R.string.shuffle_play), enabled, onShuffle)
         Button(
             onPlay, Modifier.weight(1f, fill = false).snowyCard("çal", 27.dp, 8.dp).widthIn(max = 176.dp).fillMaxWidth().height(54.dp), enabled, CircleShape,
-            ButtonDefaults.buttonColors(Color.White, colors.ground, Color.White.copy(alpha = 0.3f), colors.ground),
+            ButtonDefaults.buttonColors(Solid, if (Skin.flat) OnSolid else colors.ground, Ink.copy(alpha = 0.3f), colors.ground),
         ) {
             Icon(painterResource(R.drawable.ic_play), null, Modifier.size(20.dp))
             Text(stringResource(R.string.play), Modifier.padding(start = 8.dp), style = MaterialTheme.typography.titleMedium)
@@ -220,7 +226,7 @@ fun Modifier.onMesh(): Modifier = background(Color.Black.copy(alpha = 0.42f), Ci
 
 @Composable
 fun RoundAction(icon: Int, description: String, enabled: Boolean, onClick: () -> Unit) = Box(Modifier.graphicsLayer { alpha = if (enabled) 1f else 0.4f }) {
-    IconAction(icon, description, { if (enabled) onClick() }, Modifier.background(Color.White.copy(alpha = 0.14f), CircleShape), size = 54.dp, tint = Color.White)
+    IconAction(icon, description, { if (enabled) onClick() }, Modifier.background(Ink.copy(alpha = 0.14f), CircleShape), size = 54.dp, tint = Ink)
 }
 
 @Composable

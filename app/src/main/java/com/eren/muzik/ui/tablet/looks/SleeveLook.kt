@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.tablet.looks
 
+import com.eren.muzik.ui.theme.Ink
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
@@ -129,7 +130,7 @@ private fun FoldSleeve(parts: LookParts, window: Dp, high: Dp, low: Dp) {
                 LikeKey(parts)
                 ViewKey(parts, StageView.LYRICS)
                 ViewKey(parts, StageView.QUEUE)
-                IconAction(R.drawable.ic_collapse, stringResource(R.string.now_playing), parts.click { parts.listen(true) }, Modifier.graphicsLayer { rotationZ = 180f }, tint = Color.White)
+                IconAction(R.drawable.ic_collapse, stringResource(R.string.now_playing), parts.click { parts.listen(true) }, Modifier.graphicsLayer { rotationZ = 180f }, tint = Ink)
             }
         }
     }
@@ -137,7 +138,7 @@ private fun FoldSleeve(parts: LookParts, window: Dp, high: Dp, low: Dp) {
     // Denetimler kapakla kalkmaz: aynı başparmağın altında kalırlar.
     val bar = { if (fromMini) segment(p(), 0.65f, 0.95f) else 1f }
     ProgressLine(
-        parts.positionMs, song.durationMs, Color.White, actions.seek,
+        parts.positionMs, song.durationMs, Ink, actions.seek,
         Modifier.at(28.dp, high - 142.dp, window - 56.dp, 74.dp).shown(bar).graphicsLayer {
             translationY = if (fromFull) -133.dp.toPx() * (1f - p()) else 0f
             // Telefonda çizgi yalnız sağ yarıdaydı.
@@ -178,7 +179,7 @@ private fun FoldSleeve(parts: LookParts, window: Dp, high: Dp, low: Dp) {
         }
     }
     Row(Modifier.at(15.dp, high - 80.dp, half - 20.dp, 48.dp).shown(late), Arrangement.SpaceBetween) {
-        IconAction(R.drawable.ic_collapse, stringResource(R.string.collapse_player), parts.click { parts.show(null).takeIf { parts.view != null }; parts.listen(false) }, tint = Color.White)
+        IconAction(R.drawable.ic_collapse, stringResource(R.string.collapse_player), parts.click { parts.show(null).takeIf { parts.view != null }; parts.listen(false) }, tint = Ink)
         ViewKey(parts, StageView.LYRICS)
         ViewKey(parts, StageView.QUEUE)
         OutputKey(parts)
@@ -231,7 +232,7 @@ private fun WideSleeve(parts: LookParts, window: Dp, high: Dp, low: Dp) {
                 Names(parts, lookTitle(), MaterialTheme.typography.bodyLarge, Modifier.weight(1f))
                 LikeKey(parts)
             }
-            ProgressLine(parts.positionMs, song.durationMs, Color.White, actions.seek, Modifier.fillMaxWidth())
+            ProgressLine(parts.positionMs, song.durationMs, Ink, actions.seek, Modifier.fillMaxWidth(), waves = parts.now.isPlaying)
             Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                 Row(Modifier.width(280.dp), Arrangement.SpaceBetween) {
                     ViewKey(parts, StageView.LYRICS)
@@ -258,8 +259,8 @@ internal fun Spoken(parts: LookParts, modifier: Modifier) = Box(modifier, Alignm
     else parts.queue.items.getOrNull(parts.queue.currentIndex + 1)?.let { item ->
         val next by remember(item.songId) { parts.songOf(item.songId) }.collectAsStateWithLifecycle(null)
         Column(Modifier.clickable(onClickLabel = stringResource(R.string.queue), onClick = parts.click { parts.show(StageView.QUEUE) }), Arrangement.spacedBy(2.dp)) {
-            Text(stringResource(R.string.up_next), color = Color.White.copy(alpha = 0.65f), style = MaterialTheme.typography.labelLarge)
-            Text(next?.title.orEmpty(), color = Color.White, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(stringResource(R.string.up_next), color = Ink.copy(alpha = 0.65f), style = MaterialTheme.typography.labelLarge)
+            Text(next?.title.orEmpty(), color = Ink, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }

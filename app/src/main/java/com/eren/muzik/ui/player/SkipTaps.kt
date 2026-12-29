@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.player
 
+import com.eren.muzik.ui.theme.Ink
 import kotlinx.coroutines.delay
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.BlendMode
@@ -156,9 +157,9 @@ internal fun SkipShow(taps: SkipTaps, modifier: Modifier = Modifier) = BoxWithCo
         }
         clipPath(arc) {
             val edge = if (right) size.width else 0f
-            drawRect(Brush.horizontalGradient(listOf(Color.White.copy(alpha = 0.26f), Color.White.copy(alpha = 0.06f)), startX = edge, endX = if (right) edge - belly else belly))
+            drawRect(Brush.horizontalGradient(listOf(Ink.copy(alpha = 0.26f), Ink.copy(alpha = 0.06f)), startX = edge, endX = if (right) edge - belly else belly))
             val reach = lerp(0f, size.width * 0.75f, taps.wave.value)
-            if (taps.wave.value < 1f) drawCircle(Color.White, reach, taps.at, alpha = 0.22f * (1f - taps.wave.value))
+            if (taps.wave.value < 1f) drawCircle(Ink, reach, taps.at, alpha = 0.22f * (1f - taps.wave.value))
         }
     }
     Column(
@@ -175,7 +176,7 @@ internal fun SkipShow(taps: SkipTaps, modifier: Modifier = Modifier) = BoxWithCo
                 val step = (i - 1) * 17.dp.toPx() * way + 5.dp.toPx() * way * sin(t * Math.PI.toFloat())
                 translate(center.x + step, center.y) {
                     val arm = 7.dp.toPx()
-                    drawPath(Path().apply { moveTo(-arm * 0.5f * way, -arm); lineTo(arm * 0.5f * way, 0f); lineTo(-arm * 0.5f * way, arm) }, Color.White, alpha = lit, style = stroke)
+                    drawPath(Path().apply { moveTo(-arm * 0.5f * way, -arm); lineTo(arm * 0.5f * way, 0f); lineTo(-arm * 0.5f * way, arm) }, Ink, alpha = lit, style = stroke)
                 }
             }
         }
@@ -184,7 +185,7 @@ internal fun SkipShow(taps: SkipTaps, modifier: Modifier = Modifier) = BoxWithCo
             transitionSpec = { (slideInVertically(Motion.fastSpatial()) { it / 2 } + fadeIn(Motion.fade())) togetherWith (slideOutVertically(Motion.fastSpatial()) { -it / 2 } + fadeOut(Motion.fade())) },
         ) { seconds ->
             Text(
-                stringResource(if (right) R.string.seek_forward else R.string.seek_back, seconds), color = Color.White, maxLines = 1,
+                stringResource(if (right) R.string.seek_forward else R.string.seek_back, seconds), color = Ink, maxLines = 1,
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, shadow = Shadow(Color.Black.copy(alpha = 0.4f), blurRadius = 16f)),
             )
         }

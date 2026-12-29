@@ -1,5 +1,8 @@
 package com.eren.muzik.ui.dj
 
+import com.eren.muzik.ui.components.WorkLine
+import com.eren.muzik.ui.theme.plate
+import com.eren.muzik.ui.theme.Ink
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -21,7 +24,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -73,19 +75,19 @@ internal fun WhyLine(reasons: List<DjWhy>?, modifier: Modifier = Modifier) {
     if (reasons == null) return
     var open by remember { mutableStateOf(false) }
     Column(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Color.Black.copy(alpha = 0.22f)).clickable(reasons.size > 1, role = Role.Button) { open = !open }.padding(18.dp, 13.dp), Arrangement.spacedBy(8.dp),
+        modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(plate(0.22f)).clickable(reasons.size > 1, role = Role.Button) { open = !open }.padding(18.dp, 13.dp), Arrangement.spacedBy(8.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
-                Text(stringResource(R.string.dj_why), color = Color.White.copy(alpha = 0.72f), style = MaterialTheme.typography.labelMedium)
+                Text(stringResource(R.string.dj_why), color = Ink.copy(alpha = 0.72f), style = MaterialTheme.typography.labelMedium)
                 AnimatedContent(reasons.firstOrNull(), transitionSpec = { fadeIn(Motion.defaultEffects()) togetherWith fadeOut(Motion.fade()) }, label = "neden") { first ->
-                    Text(first?.said ?: stringResource(R.string.dj_why_none), color = Color.White, style = MaterialTheme.typography.bodyMedium)
+                    Text(first?.said ?: stringResource(R.string.dj_why_none), color = Ink, style = MaterialTheme.typography.bodyMedium)
                 }
             }
-            if (reasons.size > 1) Icon(painterResource(R.drawable.ic_collapse), null, Modifier.size(18.dp).rotate(if (open) 180f else 0f), Color.White.copy(alpha = 0.72f))
+            if (reasons.size > 1) Icon(painterResource(R.drawable.ic_collapse), null, Modifier.size(18.dp).rotate(if (open) 180f else 0f), Ink.copy(alpha = 0.72f))
         }
         AnimatedVisibility(open && reasons.size > 1) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { reasons.drop(1).forEach { Text(it.said, color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.bodyMedium) } }
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { reasons.drop(1).forEach { Text(it.said, color = Ink.copy(alpha = 0.85f), style = MaterialTheme.typography.bodyMedium) } }
         }
     }
 }
@@ -99,11 +101,11 @@ internal fun StoryLine(story: SongStory?, modifier: Modifier = Modifier) {
         if (story != null) last[0] = story
         val shown = last[0] ?: return@AnimatedVisibility
         Column(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Color.Black.copy(alpha = 0.22f)).clickable(onClickLabel = stringResource(R.string.wikipedia), role = Role.Button) { links.openUri(shown.url) }.padding(18.dp, 13.dp), Arrangement.spacedBy(4.dp),
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(plate(0.22f)).clickable(onClickLabel = stringResource(R.string.wikipedia), role = Role.Button) { links.openUri(shown.url) }.padding(18.dp, 13.dp), Arrangement.spacedBy(4.dp),
         ) {
-            Text(stringResource(R.string.dj_story_title), color = Color.White.copy(alpha = 0.72f), style = MaterialTheme.typography.labelMedium)
-            Text(shown.text, color = Color.White, style = MaterialTheme.typography.bodyMedium)
-            Text(stringResource(R.string.dj_story_source), color = Color.White.copy(alpha = 0.72f), style = MaterialTheme.typography.labelMedium)
+            Text(stringResource(R.string.dj_story_title), color = Ink.copy(alpha = 0.72f), style = MaterialTheme.typography.labelMedium)
+            Text(shown.text, color = Ink, style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.dj_story_source), color = Ink.copy(alpha = 0.72f), style = MaterialTheme.typography.labelMedium)
         }
     }
 }
@@ -117,10 +119,10 @@ internal fun DjPortraitSheet(load: suspend () -> DjPortrait) = Column(Modifier.v
         Text(stringResource(R.string.dj_knows), style = MaterialTheme.typography.titleLarge)
         Text(stringResource(R.string.dj_knows_note), color = quiet, style = MaterialTheme.typography.bodyMedium)
     }
-    val portrait = known ?: return@Column LinearProgressIndicator(Modifier.fillMaxWidth().padding(6.dp, 24.dp))
+    val portrait = known ?: return@Column WorkLine(Modifier.fillMaxWidth().padding(6.dp, 24.dp))
     if (portrait.empty) return@Column Text(stringResource(R.string.dj_knows_empty), Modifier.padding(6.dp, 24.dp), style = MaterialTheme.typography.bodyLarge)
     portrait.score?.let { (right, all) ->
-        Fact(R.drawable.ic_target, stringResource(R.string.dj_knows_score), stringResource(R.string.dj_knows_score_text, all, right)) { LinearProgressIndicator({ right.toFloat() / all }, Modifier.fillMaxWidth().padding(top = 8.dp), Color.White, Color.White.copy(alpha = 0.16f)) }
+        Fact(R.drawable.ic_target, stringResource(R.string.dj_knows_score), stringResource(R.string.dj_knows_score_text, all, right)) { WorkLine({ right.toFloat() / all }, Modifier.fillMaxWidth().padding(top = 8.dp), Ink, Ink.copy(alpha = 0.16f)) }
     }
     portrait.habits.forEach { (slot, habit) ->
         Fact(
@@ -154,9 +156,9 @@ private val DjHabit.said: String
 
 @Composable
 private fun Fact(icon: Int, title: String, text: String, more: @Composable () -> Unit = {}) = Row(
-    Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Color.White.copy(alpha = 0.06f)).heightIn(min = 64.dp).padding(16.dp, 14.dp), Arrangement.spacedBy(14.dp),
+    Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Ink.copy(alpha = 0.06f)).heightIn(min = 64.dp).padding(16.dp, 14.dp), Arrangement.spacedBy(14.dp),
 ) {
-    Box(Modifier.size(40.dp).background(Color.White.copy(alpha = 0.10f), CircleShape), Alignment.Center) { Icon(painterResource(icon), null, Modifier.size(20.dp), Color.White) }
+    Box(Modifier.size(40.dp).background(Ink.copy(alpha = 0.10f), CircleShape), Alignment.Center) { Icon(painterResource(icon), null, Modifier.size(20.dp), Ink) }
     Column(Modifier.weight(1f), Arrangement.spacedBy(3.dp)) {
         Text(title, style = MaterialTheme.typography.titleMedium)
         Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)

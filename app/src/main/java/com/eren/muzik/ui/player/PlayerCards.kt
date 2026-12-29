@@ -1,5 +1,7 @@
 package com.eren.muzik.ui.player
 
+import com.eren.muzik.ui.theme.Solid
+import com.eren.muzik.ui.theme.Ink
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -64,7 +66,7 @@ import com.eren.muzik.ui.theme.LyricStyle
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
-private val Quiet = Color.White.copy(alpha = 0.78f)
+private val Quiet get() = Ink.copy(alpha = 0.78f)
 
 @get:DrawableRes
 val OutputKind.icon
@@ -95,7 +97,7 @@ fun OutputCard(output: Output, onPermission: () -> Unit, onSwitch: () -> Unit) {
     }
     Column(Modifier.fillMaxWidth().padding(CardGap), Arrangement.spacedBy(16.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(48.dp).background(Color.White.copy(alpha = 0.14f), CircleShape), Alignment.Center) { Icon(painterResource(output.kind.icon), null, Modifier.size(26.dp)) }
+            Box(Modifier.size(48.dp).background(Ink.copy(alpha = 0.14f), CircleShape), Alignment.Center) { Icon(painterResource(output.kind.icon), null, Modifier.size(26.dp)) }
             Column(Modifier.weight(1f)) {
                 Text(output.name ?: stringResource(R.string.audio_output), style = MaterialTheme.typography.headlineSmall)
                 Text(stringResource(output.kind.label(output.bluetooth)), style = MaterialTheme.typography.bodyMedium, color = Quiet)
@@ -131,7 +133,7 @@ private fun Battery(level: Int) {
     val description = stringResource(R.string.battery_level, level)
     Row(Modifier.semantics(mergeDescendants = true) { contentDescription = description }, Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
         Text("%$level", style = LyricStyle)
-        Box(Modifier.weight(1f).height(30.dp).clip(RoundedCornerShape(10.dp)).background(Color.White.copy(alpha = 0.16f))) {
+        Box(Modifier.weight(1f).height(30.dp).clip(RoundedCornerShape(10.dp)).background(Ink.copy(alpha = 0.16f))) {
             Box(Modifier.fillMaxHeight().fillMaxWidth(filled.coerceIn(0.03f, 1f)).background(color, RoundedCornerShape(10.dp)))
         }
         Text(stringResource(R.string.battery), color = Quiet, style = MaterialTheme.typography.labelLarge)
@@ -154,7 +156,7 @@ private fun Volume(context: Context) {
         }
     }
     val description = stringResource(R.string.volume)
-    val colors = SliderDefaults.colors(activeTrackColor = Color.White, inactiveTrackColor = Color.White.copy(alpha = 0.22f))
+    val colors = SliderDefaults.colors(activeTrackColor = Ink, inactiveTrackColor = Ink.copy(alpha = 0.22f))
     Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(painterResource(R.drawable.ic_volume), null, Modifier.size(24.dp))
         Slider(
@@ -166,7 +168,7 @@ private fun Volume(context: Context) {
                 if (next != audio.getStreamVolume(AudioManager.STREAM_MUSIC)) audio.setStreamVolume(AudioManager.STREAM_MUSIC, next, 0)
             },
             onValueChangeFinished = { dragging = false },
-            thumb = { Box(Modifier.size(20.dp).background(Color.White, CircleShape)) },
+            thumb = { Box(Modifier.size(20.dp).background(Solid, CircleShape)) },
             track = { SliderDefaults.Track(it, Modifier.height(8.dp), colors = colors, drawStopIndicator = {}, thumbTrackGapSize = 0.dp) },
             modifier = Modifier.weight(1f).semantics { contentDescription = description },
         )
@@ -221,7 +223,7 @@ fun MenuCard(title: String, lines: List<MenuLine>) = Column(Modifier.width(300.d
 
 @Composable
 private fun WhiteButton(text: Int, onClick: () -> Unit) = Button(
-    onClick, Modifier.fillMaxWidth().height(48.dp), shape = CircleShape, colors = ButtonDefaults.buttonColors(Color.White, Color.Black),
+    onClick, Modifier.fillMaxWidth().height(48.dp), shape = CircleShape, colors = ButtonDefaults.buttonColors(Ink, Color.Black),
 ) { Text(stringResource(text)) }
 
 private fun OutputKind.label(bluetooth: Boolean): Int = when (this) {

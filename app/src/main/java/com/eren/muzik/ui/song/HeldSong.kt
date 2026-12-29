@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.song
 
+import com.eren.muzik.ui.theme.Ink
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
@@ -100,7 +101,7 @@ fun HeldSong(held: Held, lines: List<SheetLine>, onAll: () -> Unit, onDismiss: (
             ) {
                 Cover(song.coverKey, song.coverColor, Modifier.size(50.dp), shape = RoundedCornerShape(17.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(song.title, color = Color.White, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(song.title, color = Ink, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(song.artist ?: stringResource(R.string.unknown_artist), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
@@ -113,10 +114,10 @@ fun HeldSong(held: Held, lines: List<SheetLine>, onAll: () -> Unit, onDismiss: (
             ) {
                 all.forEachIndexed { i, line ->
                     Row(
-                        Modifier.fillMaxWidth().clip(groupShape(i, all.size)).background(Color.White.copy(alpha = 0.10f)).clickable(line.enabled, role = Role.Button) { close(line.onClick) }.heightIn(min = 52.dp).padding(horizontal = 16.dp),
+                        Modifier.fillMaxWidth().clip(groupShape(i, all.size)).background(Ink.copy(alpha = 0.10f)).clickable(line.enabled, role = Role.Button) { close(line.onClick) }.heightIn(min = 52.dp).padding(horizontal = 16.dp),
                         Arrangement.spacedBy(14.dp), Alignment.CenterVertically,
                     ) {
-                        val ink = Color.White.copy(alpha = if (line.enabled) 1f else 0.5f)
+                        val ink = Ink.copy(alpha = if (line.enabled) 1f else 0.5f)
                         Icon(painterResource(line.icon), null, Modifier.size(22.dp), tint = ink)
                         Text(line.text, color = ink, style = MaterialTheme.typography.bodyLarge)
                     }

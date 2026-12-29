@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.search
 
+import com.eren.muzik.ui.theme.Ink
 import com.eren.muzik.ui.components.snowyCard
 import com.eren.muzik.ui.radio.PastMixes
 import com.eren.muzik.ui.radio.GenreMixes
@@ -134,7 +135,7 @@ private fun TrendingTile(rank: Int, song: YouTubeVideo, load: suspend (String) -
                 "$rank",
                 Modifier.align(Alignment.BottomStart).offset(x = 6.dp, y = 14.dp),
                 style = LyricStyle.copy(fontSize = 52.sp, lineHeight = 52.sp, shadow = Shadow(Color.Black.copy(alpha = 0.55f), blurRadius = 18f)),
-                color = Color.White,
+                color = Ink,
             )
         }
         Text(song.title, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -167,7 +168,7 @@ private fun GenreTile(genre: CatalogList, load: suspend (String) -> File?, modif
         }
         Text(
             stringResource(title), Modifier.padding(14.dp),
-            style = MaterialTheme.typography.titleMedium.copy(fontSize = 19.sp), color = Color.White,
+            style = MaterialTheme.typography.titleMedium.copy(fontSize = 19.sp), color = Ink,
         )
     }
 }

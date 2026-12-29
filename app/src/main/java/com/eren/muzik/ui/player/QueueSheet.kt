@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.player
 
+import com.eren.muzik.ui.theme.Skin
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -227,8 +228,8 @@ private fun ShuffleChips(selected: ShuffleMode?, onSelect: (ShuffleMode?) -> Uni
     LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         items(listOf<ShuffleMode?>(null) + ShuffleMode.entries) { mode ->
             val isOn = mode == selected
-            val back by animateColorAsState(if (isOn) colors.onSurface else colors.surfaceContainerHighest, Motion.defaultEffects(), label = "biçim")
-            val front by animateColorAsState(if (isOn) colors.surface else colors.onSurface, Motion.defaultEffects(), label = "biçim yazısı")
+            val back by animateColorAsState(if (isOn) (if (Skin.flat) colors.primary else colors.onSurface) else colors.surfaceContainerHighest, Motion.defaultEffects(), label = "biçim")
+            val front by animateColorAsState(if (isOn) (if (Skin.flat) colors.onPrimary else colors.surface) else colors.onSurface, Motion.defaultEffects(), label = "biçim yazısı")
             Row(
                 Modifier.clip(CircleShape).background(back).selectable(isOn, role = Role.RadioButton) { onSelect(mode) }.padding(16.dp, 12.dp),
                 Arrangement.spacedBy(6.dp),

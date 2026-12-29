@@ -1,5 +1,7 @@
 package com.eren.muzik.ui.settings
 
+import com.eren.muzik.ui.components.WorkLine
+import com.eren.muzik.ui.theme.Ink
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,7 +17,6 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -69,7 +70,7 @@ fun DeepLScreen(library: LibraryViewModel, onBack: () -> Unit) = PageColumn(stri
     Column(Modifier.padding(horizontal = 20.dp), Arrangement.spacedBy(18.dp)) {
         Text(stringResource(R.string.deepl_intro), style = MaterialTheme.typography.bodyLarge)
         if (hasKey == true) {
-            Column(Modifier.fillMaxWidth().background(Color.White.copy(alpha = 0.06f), RoundedCornerShape(24.dp)).padding(18.dp, 14.dp), Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.fillMaxWidth().background(Ink.copy(alpha = 0.06f), RoundedCornerShape(24.dp)).padding(18.dp, 14.dp), Arrangement.spacedBy(10.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(stringResource(R.string.deepl_on), style = MaterialTheme.typography.labelLarge)
@@ -79,7 +80,7 @@ fun DeepLScreen(library: LibraryViewModel, onBack: () -> Unit) = PageColumn(stri
                 }
                 usage?.takeIf { it.limit > 0 }?.let {
                     val numbers = NumberFormat.getIntegerInstance(Locale.forLanguageTag("tr"))
-                    LinearProgressIndicator({ it.used.toFloat() / it.limit }, Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.primary, trackColor = Color.White.copy(alpha = 0.12f))
+                    WorkLine({ it.used.toFloat() / it.limit }, Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.primary, trackColor = Ink.copy(alpha = 0.12f))
                     Text(stringResource(R.string.deepl_used, numbers.format(it.used), numbers.format(it.limit)), style = MaterialTheme.typography.bodySmall)
                 }
             }
@@ -88,7 +89,7 @@ fun DeepLScreen(library: LibraryViewModel, onBack: () -> Unit) = PageColumn(stri
             R.string.deepl_step_1 to "https://www.deepl.com/pro-api", R.string.deepl_step_2 to "https://www.deepl.com/your-account/keys", R.string.deepl_step_3 to null,
         ).forEachIndexed { index, (step, link) ->
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                Box(Modifier.size(28.dp).background(Color.White.copy(alpha = 0.1f), CircleShape), Alignment.Center) { Text("${index + 1}", style = MaterialTheme.typography.labelLarge) }
+                Box(Modifier.size(28.dp).background(Ink.copy(alpha = 0.1f), CircleShape), Alignment.Center) { Text("${index + 1}", style = MaterialTheme.typography.labelLarge) }
                 Column(Modifier.weight(1f)) {
                     Text(stringResource(step))
                     if (link != null) TextButton({ browser.openUri(link) }) { Text(stringResource(R.string.open_page)) }
@@ -114,7 +115,7 @@ fun DeepLScreen(library: LibraryViewModel, onBack: () -> Unit) = PageColumn(stri
                 color = MaterialTheme.colorScheme.error,
             )
         }
-        Button(::save, Modifier.fillMaxWidth().height(52.dp), !testing && text.isNotBlank(), CircleShape, ButtonDefaults.buttonColors(Color.White, Color.Black)) {
+        Button(::save, Modifier.fillMaxWidth().height(52.dp), !testing && text.isNotBlank(), CircleShape, ButtonDefaults.buttonColors(Ink, Color.Black)) {
             Text(stringResource(if (testing) R.string.key_testing else R.string.key_test))
         }
         Text(stringResource(R.string.deepl_privacy), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

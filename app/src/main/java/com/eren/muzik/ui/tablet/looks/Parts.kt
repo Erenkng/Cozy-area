@@ -1,5 +1,12 @@
 package com.eren.muzik.ui.tablet.looks
 
+import com.eren.muzik.ui.components.PlayPauseIcon
+import com.eren.muzik.ui.components.Morphing
+import com.eren.muzik.ui.components.GroupKey
+import com.eren.muzik.ui.theme.Skin
+import com.eren.muzik.ui.theme.OnSolid
+import com.eren.muzik.ui.theme.Solid
+import com.eren.muzik.ui.theme.Ink
 import android.graphics.BitmapFactory
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
@@ -184,10 +191,10 @@ internal class LookParts(
     val song: PlayableSong? get() = now.song
 
     /** Kapağın koyu tonu: üstüne beyaz yazı her kapakta okunur. */
-    val tone: Color get() = song?.coverColor?.let { Color(ReadableColor.ambient(it)) } ?: Color(0xFF26262B)
+    val tone: Color get() = Skin.paint?.surface ?: song?.coverColor?.let { Color(ReadableColor.ambient(it)) } ?: Color(0xFF26262B)
 
     /** Kapağın yazıda ve küçük öğelerde kullanılan açık tonu. */
-    val accent: Color get() = song?.coverColor?.let { Color(ReadableColor.accent(it, ReadableColor.ambient(it))) } ?: Color.White
+    val accent: Color get() = Skin.paint?.primary ?: song?.coverColor?.let { Color(ReadableColor.accent(it, ReadableColor.ambient(it))) } ?: Ink
 
     fun click(action: () -> Unit): () -> Unit = { haptics.click(); action() }
 }
@@ -198,17 +205,29 @@ internal fun rememberListening(on: Boolean): State<Float> = animateFloatAsState(
 
 /** Önceki, çal, sonraki; tek parça durur ve birlikte taşınır. */
 @Composable
-internal fun Transport(parts: LookParts, play: Dp, side: Dp, gap: Dp, modifier: Modifier = Modifier, container: Color = Color.White, ink: Color = Color.Black, sideIcon: Dp = side * 0.58f) = Row(modifier, Arrangement.spacedBy(gap), Alignment.CenterVertically) {
+internal fun Transport(parts: LookParts, play: Dp, side: Dp, gap: Dp, modifier: Modifier = Modifier, container: Color = Solid, ink: Color = if (Skin.flat) OnSolid else Color.Black, sideIcon: Dp = side * 0.58f) = Row(modifier, Arrangement.spacedBy(gap), Alignment.CenterVertically) {
     val actions = parts.actions ?: return@Row
-    IconAction(R.drawable.ic_previous, stringResource(R.string.previous), parts.click(actions.previous), size = side, iconSize = sideIcon, tint = Color.White)
+    Skin.paint?.let { paint ->
+        // Yeri aynı kalan, Expressive düğme takımı.
+        val plays = parts.now.isPlaying || parts.now.connecting
+        Row(Modifier.width(side * 2 + play + gap * 2).height(play), Arrangement.spacedBy(6.dp)) {
+            GroupKey(R.drawable.ic_previous, stringResource(R.string.previous), paint.secondaryContainer, paint.onSecondaryContainer, 0.9f, play * 0.32f, play * 0.40f, parts.click(actions.previous))
+            GroupKey(paint.primary, stringResource(if (plays) R.string.pause else R.string.play), 1.2f, if (plays) play * 0.30f else play / 2, parts.click(actions.toggle)) {
+                if (parts.now.connecting) Morphing(Modifier.size(play * 0.6f), paint.onPrimary) else PlayPauseIcon(plays, paint.onPrimary, play * 0.48f)
+            }
+            GroupKey(R.drawable.ic_next, stringResource(R.string.next), paint.secondaryContainer, paint.onSecondaryContainer, 0.9f, play * 0.32f, play * 0.40f, parts.click(actions.next))
+        }
+        return@Row
+    }
+    IconAction(R.drawable.ic_previous, stringResource(R.string.previous), parts.click(actions.previous), size = side, iconSize = sideIcon, tint = Ink)
     PlayButton(parts.now.isPlaying, container, ink, play, parts.click(actions.toggle), connecting = parts.now.connecting)
-    IconAction(R.drawable.ic_next, stringResource(R.string.next), parts.click(actions.next), size = side, iconSize = sideIcon, tint = Color.White)
+    IconAction(R.drawable.ic_next, stringResource(R.string.next), parts.click(actions.next), size = side, iconSize = sideIcon, tint = Ink)
 }
 
 @Composable
 internal fun ShuffleKey(parts: LookParts, size: Dp = 48.dp, iconSize: Dp = 24.dp) {
     val on = parts.now.shuffle
-    IconAction(R.drawable.ic_shuffle, stringResource(if (on) R.string.shuffle_on else R.string.shuffle_off), parts.click { parts.actions?.shuffle() }, size = size, iconSize = iconSize, tint = if (on) Color.White else Color.White.copy(alpha = OFF))
+    IconAction(R.drawable.ic_shuffle, stringResource(if (on) R.string.shuffle_on else R.string.shuffle_off), parts.click { parts.actions?.shuffle() }, size = size, iconSize = iconSize, tint = if (on) Ink else Ink.copy(alpha = OFF))
 }
 
 @Composable
@@ -216,7 +235,7 @@ internal fun RepeatKey(parts: LookParts, size: Dp = 48.dp, iconSize: Dp = 24.dp)
     val mode = parts.now.repeat
     IconAction(
         if (mode == RepeatMode.ONE) R.drawable.ic_repeat_one else R.drawable.ic_repeat, stringResource(repeatLabel(mode)), parts.click { parts.actions?.repeat() },
-        size = size, iconSize = iconSize, tint = if (mode != RepeatMode.OFF) Color.White else Color.White.copy(alpha = OFF),
+        size = size, iconSize = iconSize, tint = if (mode != RepeatMode.OFF) Ink else Ink.copy(alpha = OFF),
     )
 }
 
@@ -229,7 +248,7 @@ private fun repeatLabel(mode: RepeatMode) = when (mode) {
 @Composable
 internal fun LikeKey(parts: LookParts, size: Dp = 48.dp) {
     val song = parts.song ?: return
-    LikeButton(song.id, song.liked, Color.White, { parts.haptics.confirm(); parts.actions?.like() }, Modifier.size(size))
+    LikeButton(song.id, song.liked, Ink, { parts.haptics.confirm(); parts.actions?.like() }, Modifier.size(size))
 }
 
 /** Sözler ve Sıra: açıkken dolu, yeniden basınca kapanır. */
@@ -241,20 +260,20 @@ internal fun ViewKey(parts: LookParts, view: StageView, size: Dp = 48.dp, iconSi
         if (lyrics) R.drawable.ic_lyrics else R.drawable.ic_queue,
         stringResource(if (!lyrics) R.string.queue else if (on) R.string.lyrics_close else R.string.lyrics_open),
         parts.click { parts.show(if (on) null else view) },
-        if (on) Modifier.background(Color.White, CircleShape) else Modifier, size = size, iconSize = iconSize, tint = if (on) Color.Black else Color.White,
+        if (on) Modifier.background(Solid, CircleShape) else Modifier, size = size, iconSize = iconSize, tint = if (!on) Ink else if (Skin.flat) OnSolid else Color.Black,
     )
 }
 
 @Composable
 internal fun SleepKey(parts: LookParts, size: Dp = 48.dp, iconSize: Dp = 24.dp) =
-    IconAction(if (parts.sleepOn) R.drawable.ic_moon_filled else R.drawable.ic_moon, stringResource(R.string.sleep_timer), parts.click { parts.actions?.openSleep() }, size = size, iconSize = iconSize, tint = Color.White)
+    IconAction(if (parts.sleepOn) R.drawable.ic_moon_filled else R.drawable.ic_moon, stringResource(R.string.sleep_timer), parts.click { parts.actions?.openSleep() }, size = size, iconSize = iconSize, tint = Ink)
 
 /** Sesin nereden çıktığı; dokununca seçilir. */
 @Composable
 internal fun OutputKey(parts: LookParts, size: Dp = 48.dp, iconSize: Dp = 24.dp) {
     var open by remember { mutableStateOf(false) }
     val output = rememberOutput(0)
-    IconAction(output.kind.icon, output.name ?: stringResource(R.string.audio_output), parts.click { open = true }, size = size, iconSize = iconSize, tint = Color.White)
+    IconAction(output.kind.icon, output.name ?: stringResource(R.string.audio_output), parts.click { open = true }, size = size, iconSize = iconSize, tint = Ink)
     if (open) OutputSheet { open = false }
 }
 
@@ -268,7 +287,7 @@ private fun OutputSheet(onClose: () -> Unit) = SongSheet(onClose) {
 
 /** Üç nokta: oynatıcının bütün seçenekleri. Düzenin dışarıda bıraktığı her şey burada vardır. */
 @Composable
-internal fun MoreKey(parts: LookParts, size: Dp = 48.dp, iconSize: Dp = 24.dp, tint: Color = Color.White) {
+internal fun MoreKey(parts: LookParts, size: Dp = 48.dp, iconSize: Dp = 24.dp, tint: Color = Ink) {
     val song = parts.song ?: return
     val actions = parts.actions ?: return
     val now = parts.now
@@ -311,7 +330,7 @@ internal fun MoreKey(parts: LookParts, size: Dp = 48.dp, iconSize: Dp = 24.dp, t
 internal fun Times(parts: LookParts, modifier: Modifier = Modifier, style: TextStyle = MaterialTheme.typography.labelMedium) = Row(modifier, Arrangement.SpaceBetween) {
     val digits = style.copy(fontFeatureSettings = "tnum")
     val length = parts.song?.durationMs ?: 0
-    val quiet = Color.White.copy(alpha = ReadableColor.SECONDARY_ALPHA)
+    val quiet = Ink.copy(alpha = ReadableColor.SECONDARY_ALPHA)
     Text(formatTime(parts.positionMs()), color = quiet, style = digits)
     Text("-" + formatTime((length - parts.positionMs()).coerceAtLeast(0)), color = quiet, style = digits)
 }
@@ -321,8 +340,8 @@ internal fun Times(parts: LookParts, modifier: Modifier = Modifier, style: TextS
 internal fun Names(parts: LookParts, title: TextStyle, artist: TextStyle, modifier: Modifier = Modifier, lines: Int = 2, align: TextAlign = TextAlign.Start) {
     val song = parts.song ?: return
     Column(modifier, Arrangement.spacedBy(2.dp)) {
-        Text(song.title, Modifier.fillMaxWidth(), Color.White, style = title, maxLines = lines, overflow = TextOverflow.Ellipsis, textAlign = align)
-        Text(songLine(parts.now, song), Modifier.fillMaxWidth(), Color.White.copy(alpha = ReadableColor.SECONDARY_ALPHA), style = artist, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = align)
+        Text(song.title, Modifier.fillMaxWidth(), Ink, style = title, maxLines = lines, overflow = TextOverflow.Ellipsis, textAlign = align)
+        Text(songLine(parts.now, song), Modifier.fillMaxWidth(), Ink.copy(alpha = ReadableColor.SECONDARY_ALPHA), style = artist, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = align)
     }
 }
 
@@ -376,7 +395,7 @@ internal fun SmallCover(key: String?, color: Int?, modifier: Modifier, shape: Sh
 internal fun LyricsStage(parts: LookParts, modifier: Modifier, bar: Dp, tools: Boolean = true) = BoxWithConstraints(modifier) {
     val actions = parts.actions ?: return@BoxWithConstraints
     val room = maxHeight
-    CompositionLocalProvider(LocalContentColor provides Color.White) {
+    CompositionLocalProvider(LocalContentColor provides Ink) {
         val end = with(LocalDensity.current) { (room - bar).toPx() }
         LyricsPanel(parts.lyrics, parts.translation, parts.liveMs, parts.now.isPlaying, actions.seek, actions.lyrics, above = (room - bar) * 0.3f, bottomPx = { end }, Modifier.fillMaxSize())
         if (tools) LyricTools(parts, Modifier.align(Alignment.BottomEnd).padding(bottom = (bar - 56.dp).coerceAtLeast(0.dp) / 2))
@@ -416,10 +435,10 @@ internal fun TabsRow(parts: LookParts, modifier: Modifier, settings: Boolean = f
     }
     parts.tabs(settings).forEach { one ->
         Column(
-            Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(16.dp)).background(if (one.on) Color.White.copy(alpha = 0.14f) else Color.Transparent).selectable(one.on, role = Role.Tab, onClick = one.onClick).heightIn(min = 48.dp),
+            Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(16.dp)).background(if (one.on) Ink.copy(alpha = 0.14f) else Color.Transparent).selectable(one.on, role = Role.Tab, onClick = one.onClick).heightIn(min = 48.dp),
             Arrangement.spacedBy(3.dp, Alignment.CenterVertically), Alignment.CenterHorizontally,
         ) {
-            val ink = Color.White.copy(alpha = if (one.on) 1f else 0.72f)
+            val ink = Ink.copy(alpha = if (one.on) 1f else 0.72f)
             Icon(painterResource(one.icon), if (names) null else stringResource(one.label), Modifier.size(22.dp), ink)
             if (names) Text(stringResource(one.label), color = ink, style = MaterialTheme.typography.labelSmall, maxLines = 1)
         }
@@ -523,8 +542,8 @@ internal fun MiniWords(parts: LookParts, left: Dp, high: Dp, drift: Dp) {
         alpha = 1f - segment(p(), 0.2f, 0.35f)
         translationX = drift.toPx() * segment(p(), 0f, 0.6f)
     }) {
-        Text(song.title, color = Color.White, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(song.artist.orEmpty(), color = Color.White.copy(alpha = 0.7f), style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(song.title, color = Ink, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(song.artist.orEmpty(), color = Ink.copy(alpha = 0.7f), style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

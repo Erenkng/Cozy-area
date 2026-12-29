@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.components
 
+import com.eren.muzik.ui.theme.Skin
 import androidx.compose.runtime.LaunchedEffect
 import com.eren.muzik.ui.motion.flowFrame
 import android.graphics.RuntimeShader
@@ -81,7 +82,7 @@ enum class CoverStyle(dark: Long, one: Long, two: Long, light: Long) {
     val colors = listOf(dark, one, two, light).map { Color(it) }
 
     /** Listenin sayfası da kapağın renginde olsun. */
-    fun listColors(): ListColors = ListColors(listOf(colors[1], colors[2], colors[3], colors[0]), androidx.compose.ui.graphics.lerp(Color(0xFF0E0E11), colors[0], 0.62f), listOf(colors[2], colors[3]))
+    fun listColors(): ListColors = Skin.paint?.let { ListColors(List(4) { _ -> it.surface }, it.surface, List(4) { _ -> it.primary }) } ?: ListColors(listOf(colors[1], colors[2], colors[3], colors[0]), androidx.compose.ui.graphics.lerp(Color(0xFF0E0E11), colors[0], 0.62f), listOf(colors[2], colors[3]))
 }
 
 val MixKind.cover: CoverStyle get() = when (this) {
@@ -111,7 +112,9 @@ private fun rememberCoverClock(): State<Float> {
 
 /** [style] desenini çizer. [fade] verilirse alt kısım o renge iner: listenin sayfasında başlığın arkası. */
 @Composable
-fun Modifier.liveCover(style: CoverStyle, colors: List<Color> = style.colors, fade: Color? = null): Modifier {
+fun Modifier.liveCover(style: CoverStyle, colors: List<Color> = style.colors, fade: Color? = null, /** Düz görünüşte de hareket etsin mi? */ alive: Boolean = false): Modifier {
+    // Sayfanın başlığında ([fade] varken) düz zemin kalır.
+    Skin.paint?.let { return if (fade != null) this else flatArt(it, style.ordinal, alive) }
     val clock = rememberCoverClock()
     val shader = remember { RuntimeShader(COVER) }
     return drawBehind {
@@ -127,11 +130,11 @@ fun Modifier.liveCover(style: CoverStyle, colors: List<Color> = style.colors, fa
 
 /** Kapağın kendisi: desen ve sol üstte adı. [picture] sanatçınınki; sağ altta yuvarlak durur. */
 @Composable
-fun LiveCover(name: String, style: CoverStyle, modifier: Modifier = Modifier, colors: List<Color> = style.colors, corner: Int = 24, picture: (@Composable (Modifier) -> Unit)? = null) = BoxWithConstraints(modifier.clip(RoundedCornerShape(corner.dp)).liveCover(style, colors)) {
+fun LiveCover(name: String, style: CoverStyle, modifier: Modifier = Modifier, colors: List<Color> = style.colors, corner: Int = 24, alive: Boolean = false, picture: (@Composable (Modifier) -> Unit)? = null) = BoxWithConstraints(modifier.clip(RoundedCornerShape(corner.dp)).liveCover(style, colors, alive = alive)) {
     val part = maxWidth / 212.dp
     if (picture != null) Box(Modifier.align(Alignment.BottomEnd).padding(14.dp * part).size(maxWidth * 0.5f)) { picture(Modifier.matchParentSize().clip(androidx.compose.foundation.shape.CircleShape)) }
     Text(
-        name, Modifier.padding(16.dp * part, 13.dp * part), Color.White, maxLines = 3, overflow = TextOverflow.Ellipsis,
+        name, Modifier.padding(16.dp * part, 13.dp * part), Skin.paint?.card(style.ordinal)?.second ?: Color.White, maxLines = 3, overflow = TextOverflow.Ellipsis,
         style = MaterialTheme.typography.headlineLarge.copy(fontSize = (25 * part).sp, lineHeight = (27 * part).sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.5).sp),
     )
 }

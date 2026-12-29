@@ -1,5 +1,7 @@
 package com.eren.muzik.ui.components
 
+import com.eren.muzik.ui.theme.Solid
+import com.eren.muzik.ui.theme.Ink
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,7 +37,7 @@ fun PercentSlider(title: String, percent: Int, onChange: (Int) -> Unit, modifier
     val state = remember { SliderState(percent.toFloat(), 19, 0f..100f) }
     val shown = (state.value / 5).roundToInt() * 5
     val colors = SliderDefaults.colors(
-        activeTrackColor = Color.White, inactiveTrackColor = Color.White.copy(alpha = 0.2f), activeTickColor = Color.Transparent, inactiveTickColor = Color.Transparent,
+        activeTrackColor = Ink, inactiveTrackColor = Ink.copy(alpha = 0.2f), activeTickColor = Color.Transparent, inactiveTickColor = Color.Transparent,
     )
     Column(modifier) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -50,7 +52,7 @@ fun PercentSlider(title: String, percent: Int, onChange: (Int) -> Unit, modifier
                 if ((it / 5).roundToInt() != before) haptics.tick()
             },
             onValueChangeFinished = { onChange((state.value / 5).roundToInt() * 5) },
-            thumb = { Box(Modifier.size(20.dp).background(Color.White, CircleShape)) },
+            thumb = { Box(Modifier.size(20.dp).background(Solid, CircleShape)) },
             track = { SliderDefaults.Track(it, Modifier.height(8.dp), colors = colors, drawStopIndicator = {}, thumbTrackGapSize = 0.dp) },
             modifier = Modifier.semantics { contentDescription = title },
         )

@@ -1,5 +1,7 @@
 package com.eren.muzik.ui.components
 
+import com.eren.muzik.ui.theme.Skin
+import com.eren.muzik.ui.theme.Ink
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -59,16 +61,18 @@ private const val NIGHT = 0xFF17171A.toInt()
 fun WithSongColors(/** Renkli zeminin üstünde: düğmeler ve taşınan satır kendi rengini değil zemininkini alır. */ glass: Boolean = false, content: @Composable () -> Unit) {
     val song = LocalSongColor.current
     val old = MaterialTheme.colorScheme
-    val colors = remember(song, old, glass) {
+    val flat = Skin.flat
+    val colors = remember(song, old, glass, flat) {
+        if (flat) return@remember old
         val base = ReadableColor.mix(NIGHT, ReadableColor.background(song ?: 0xFF4A4946.toInt()), 0.62)
         fun lifted(amount: Double) = Color(ReadableColor.mix(base, WHITE, amount))
         old.copy(
             surface = Color(base), surfaceContainer = Color(base), surfaceContainerHigh = lifted(0.10), surfaceContainerHighest = lifted(0.14), surfaceVariant = lifted(0.12),
-            onSurface = Color.White, onSurfaceVariant = Color.White.copy(alpha = ReadableColor.SECONDARY_ALPHA),
+            onSurface = Ink, onSurfaceVariant = Ink.copy(alpha = ReadableColor.SECONDARY_ALPHA),
             // Vurgu: şarkının renginin beyaza yakın hali, koyu zeminde okunur.
             primary = Color(ReadableColor.mix(song ?: WHITE, WHITE, 0.72)), onPrimary = Color(base),
-            secondaryContainer = lifted(0.18), onSecondaryContainer = Color.White,
-        ).let { if (glass) it.copy(surfaceContainerHighest = Color.White.copy(alpha = 0.18f), secondaryContainer = Color.White.copy(alpha = 0.18f), primary = Color.White) else it }
+            secondaryContainer = lifted(0.18), onSecondaryContainer = Ink,
+        ).let { if (glass) it.copy(surfaceContainerHighest = Ink.copy(alpha = 0.18f), secondaryContainer = Ink.copy(alpha = 0.18f), primary = Ink) else it }
     }
     MaterialTheme(colors, if (Motion.enabled) MotionScheme.expressive() else MotionScheme.standard(), MaterialTheme.shapes, MaterialTheme.typography) { content() }
 }
@@ -96,10 +100,10 @@ fun SongSheet(onDismiss: () -> Unit, gesturesEnabled: Boolean = true, content: @
             sheetGesturesEnabled = gesturesEnabled,
             shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
             // Arkadaki ekran bulanıklaşır, panel onun üstünde renkli camdır.
-            containerColor = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.72f),
-            contentColor = Color.White,
-            scrimColor = Color.Black.copy(alpha = 0.24f),
-            dragHandle = { BottomSheetDefaults.DragHandle(color = Color.White.copy(alpha = 0.4f)) },
+            containerColor = Skin.paint?.surfaceContainerLow ?: MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.72f),
+            contentColor = Ink,
+            scrimColor = Color.Black.copy(alpha = if (Skin.flat) 0.5f else 0.24f),
+            dragHandle = { BottomSheetDefaults.DragHandle(color = Ink.copy(alpha = 0.4f)) },
         ) {
             val rise = remember { Animatable(0f) }
             LaunchedEffect(Unit) { rise.animateTo(1f, if (Motion.enabled) spring(dampingRatio = 0.8f, stiffness = 190f) else tween(150)) }

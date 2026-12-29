@@ -5,7 +5,7 @@ Eren'in seçimi, 24.12.2026 (25 seçenekli sayfadan, 2 numara). `ui/theme` ve bi
 | Parça | Karar |
 |---|---|
 | Tema | Koyu. Zemin `#121214`, yüzey `#222226`, yazı `#F5F5F7`, vurgu çalan kapağın rengi (`SongAccent`), çalan yokken beyaz |
-| Yazı | Outfit (400, 600, 700), SIL Open Font License 1.1, `res/font` |
+| Yazı | Outfit (400, 600, 700), SIL Open Font License 1.1, `res/font`. Material temada Google Sans Flex, yuvarlak uçlu (400, 600, 700, 800), SIL Open Font License 1.1 |
 | Köşe | 14 dp; kapak 10 dp |
 | Oynatıcı | Eren'in 24.12.2026'da gönderdiği örneğe göre: kapak kenardan kenara; zemin kapağın çok koyu rengi, üstünde kapağın bulanık hali (`ReadableColor.ambient`, yazı her kapakta okunur). Üstte "Şimdi çalıyor" ve liste adı, solda küçült, sağda üç nokta. Ad ve sanatçı solda, kalp sağda |
 | Kapak ile zemin arası | Çizgi yok. Kapak ekranın 64 dp altından başlar; üst ve alt kenarına doğru saydamlaşır. Arkasında bulanık kopyası, onun da üstünde ve altında ayna görüntüsü var: üstte ekranın tepesine kadar uzanır, altta zemine karışır (`MeltingCover`) |

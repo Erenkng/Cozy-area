@@ -1,5 +1,7 @@
 package com.eren.muzik.ui.player
 
+import com.eren.muzik.ui.theme.Skin
+import com.eren.muzik.ui.theme.Ink
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import com.eren.muzik.data.LyricWord
@@ -327,12 +329,12 @@ private fun Line(row: LyricRow, line: LyricLine, distance: Int, held: Boolean, m
                     text == null || glow <= 0f -> drawContent()
                     pieces == null -> {
                         drawContent()
-                        drawText(text, Color.White, alpha = glow)
+                        drawText(text, Ink, alpha = glow)
                     }
                     else -> drawWords(pieces, line, row.endMs, time(), rest, glow)
                 }
             },
-            color = Color.White.copy(alpha = rest),
+            color = Ink.copy(alpha = rest),
             style = LyricStyle,
             onTextLayout = { layout = it },
         )
@@ -356,7 +358,7 @@ private fun SubLine(line: LyricLine, endMs: Long, glow: Float, rest: Float, dist
     Text(
         line.text,
         modifier.drawWithContent { if (pieces == null || glow <= 0f) drawContent() else drawWords(pieces, line, endMs, time(), rest, glow * 0.92f) },
-        color = Color.White.copy(alpha = if (line.words.isEmpty()) lerp(rest, 0.60f, glow) else rest),
+        color = Ink.copy(alpha = if (line.words.isEmpty()) lerp(rest, 0.60f, glow) else rest),
         style = style, onTextLayout = { layout = it },
     )
 }
@@ -399,16 +401,16 @@ private fun DrawScope.drawWords(pieces: List<WordPiece>, line: LyricLine, endMs:
     val halo = if (span > 700) sin(sung * PI).toFloat() * 0.5f * glow else 0f
     translate(piece.at.x, piece.at.y - 2.dp.toPx() * smooth(sung) * glow) {
         // Gölge her seferinde açıkça verilir: null bırakılınca Compose bir önceki çizimin gölgesini sürdürür.
-        drawText(piece.text, Color.White, alpha = rest, shadow = Shadow.None)
+        drawText(piece.text, Ink, alpha = rest, shadow = Shadow.None)
         if (part > 0f) {
-            val shadow = if (halo > 0.02f) Shadow(Color.White.copy(alpha = halo), blurRadius = 11.dp.toPx()) else Shadow.None
+            val shadow = if (halo > 0.02f) Shadow(Ink.copy(alpha = halo), blurRadius = 11.dp.toPx()) else Shadow.None
             val soft = SOFT.toPx()
             val width = piece.text.size.width.toFloat()
             val edge = lerp(-soft, width, part)
             val brush = when {
-                part >= 1f -> SolidColor(Color.White)
-                piece.rtl -> Brush.horizontalGradient(0f to Color.Transparent, 1f to Color.White, startX = width - edge - soft, endX = width - edge)
-                else -> Brush.horizontalGradient(0f to Color.White, 1f to Color.Transparent, startX = edge, endX = edge + soft)
+                part >= 1f -> SolidColor(Ink)
+                piece.rtl -> Brush.horizontalGradient(0f to Color.Transparent, 1f to Ink, startX = width - edge - soft, endX = width - edge)
+                else -> Brush.horizontalGradient(0f to Ink, 1f to Color.Transparent, startX = edge, endX = edge + soft)
             }
             drawText(piece.text, brush, alpha = glow, shadow = shadow)
         }
@@ -444,7 +446,7 @@ private fun Gap(row: LyricRow, isActive: Boolean, modifier: Modifier, time: () -
         val passed = if (isActive) ((time() - row.startMs).toFloat() / (row.endMs - row.startMs)).coerceIn(0f, 1f) * 3 else 0f
         repeat(3) { i ->
             val on = (passed - i).coerceIn(0f, 1f)
-            drawCircle(Color.White, lerp(0.8f, 1.15f, on) * radius, Offset(radius + i * 22.dp.toPx(), size.height / 2), alpha = lerp(0.35f, 1f, on))
+            drawCircle(Ink, lerp(0.8f, 1.15f, on) * radius, Offset(radius + i * 22.dp.toPx(), size.height / 2), alpha = lerp(0.35f, 1f, on))
         }
     },
 ) { Text("", fontSize = 16.sp) }
@@ -453,7 +455,7 @@ private fun Gap(row: LyricRow, isActive: Boolean, modifier: Modifier, time: () -
 internal fun Modifier.softEdges(bottomPx: () -> Float) = graphicsLayer {
     // Denetimler çekilirken son her karede değişir; o sırada bulanıklık basamak basamak yenilenir.
     val end = ((bottomPx() / 24f).roundToInt() * 24f).coerceAtMost(size.height)
-    renderEffect = if (end > 1f) edgeHaze(9.dp.toPx(), end * 0.20f, end * 0.26f, end).asComposeRenderEffect() else null
+    renderEffect = if (end > 1f && !Skin.flat) edgeHaze(9.dp.toPx(), end * 0.20f, end * 0.26f, end).asComposeRenderEffect() else null
     compositingStrategy = CompositingStrategy.Offscreen
 }.drawWithContent {
     drawContent()

@@ -1,5 +1,7 @@
 package com.eren.muzik.ui.settings
 
+import com.eren.muzik.ui.theme.Skin
+import com.eren.muzik.ui.theme.Ink
 import com.eren.muzik.settings.BatterySaver
 import com.eren.muzik.net.DataSaver
 import com.eren.muzik.ui.friends.ProfileCard
@@ -135,7 +137,7 @@ fun SettingsScreen(library: LibraryViewModel, onProfile: () -> Unit, onPart: (Se
         leadingIcon = { Icon(painterResource(R.drawable.ic_search), null, Modifier.padding(start = 6.dp)) },
         trailingIcon = { if (query.isNotEmpty()) IconAction(R.drawable.ic_close, stringResource(R.string.clear_search), { query = "" }) },
         singleLine = true, shape = CircleShape, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-        colors = TextFieldDefaults.colors(focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent, focusedContainerColor = Color.White.copy(alpha = 0.12f), unfocusedContainerColor = Color.White.copy(alpha = 0.08f)),
+        colors = TextFieldDefaults.colors(focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent, focusedContainerColor = Ink.copy(alpha = 0.12f), unfocusedContainerColor = Ink.copy(alpha = 0.08f)),
     )
     if (query.isNotBlank()) {
         val texts = SettingsFind.all.map { one -> SettingText(one, stringResource(one.title), stringResource(one.note), stringResource(one.part?.title ?: when (one.page) { SettingEntry.Extra.DJ -> R.string.dj; SettingEntry.Extra.PROFILE -> R.string.profile_title; else -> R.string.sound_title })) }
@@ -160,7 +162,7 @@ fun SettingsScreen(library: LibraryViewModel, onProfile: () -> Unit, onPart: (Se
                 Modifier.fillMaxWidth().background(Tile).clickable(role = Role.Button) { onPart(part) }.padding(14.dp, 12.dp, 18.dp, 12.dp),
                 Arrangement.spacedBy(14.dp), Alignment.CenterVertically,
             ) {
-                Box(Modifier.size(42.dp).background(Color.White.copy(alpha = 0.10f), CircleShape), Alignment.Center) { Icon(painterResource(part.icon), null, Modifier.size(21.dp)) }
+                Box(Modifier.size(42.dp).background(Ink.copy(alpha = 0.10f), CircleShape), Alignment.Center) { Icon(painterResource(part.icon), null, Modifier.size(21.dp)) }
                 Column(Modifier.weight(1f)) {
                     Text(stringResource(part.title), style = MaterialTheme.typography.bodyLarge)
                     Text(stringResource(part.detail), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -197,6 +199,7 @@ fun SettingsPartScreen(
 ) = PageColumn(stringResource(part.title), onBack) {
     when (part) {
         SettingsPart.LOOK -> {
+            ThemeCards(library::setTheme)
             Section(null) {
                 Item(stringResource(R.string.wall_title), stringResource(R.string.wall_about), onWall)
                 val swipe by library.swipeRows.collectAsStateWithLifecycle()
@@ -600,7 +603,7 @@ internal fun Section(title: String?, icon: Int = 0, content: @Composable ColumnS
     Column(Modifier.snowyCard(title ?: "bölüm", 24.dp, 9.dp).clip(RoundedCornerShape(24.dp)), Arrangement.spacedBy(2.dp), content = content)
 }
 
-private val Tile = Color.White.copy(alpha = 0.06f)
+private val Tile get() = Skin.paint?.surfaceContainerHigh ?: Ink.copy(alpha = 0.06f)
 
 /** Aramadan gelinen ayar görünür yere kayar ve iki kez parlar. */
 @Composable
@@ -614,7 +617,7 @@ internal fun Modifier.shownWhenFound(title: String): Modifier {
         place.bringIntoView()
         repeat(2) { light.animateTo(1f, tween(260)); light.animateTo(0f, tween(620)) }
     }
-    return bringIntoViewRequester(place).drawBehind { if (light.value > 0f) drawRect(Color.White.copy(alpha = 0.22f * light.value)) }
+    return bringIntoViewRequester(place).drawBehind { if (light.value > 0f) drawRect(Ink.copy(alpha = 0.22f * light.value)) }
 }
 
 @Composable

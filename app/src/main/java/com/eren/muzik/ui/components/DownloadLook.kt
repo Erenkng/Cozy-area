@@ -1,5 +1,7 @@
 package com.eren.muzik.ui.components
 
+import com.eren.muzik.ui.theme.Solid
+import com.eren.muzik.ui.theme.Ink
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.draw.clip
@@ -39,7 +41,7 @@ data class DownloadLook(val total: Int, val ready: Int, val running: Boolean) {
 /** Liste başındaki düğme: ok, inerken dolan halka, hepsi inince beyaz zeminde tik. Tek başınayken yuvarlak, bitişik düğmelerin sonundayken hücresinin biçiminde. */
 @Composable
 fun DownloadRound(look: DownloadLook, description: String, ground: Color, modifier: Modifier = Modifier, shape: Shape = CircleShape, onClick: () -> Unit) {
-    val back by animateColorAsState(if (look.done) Color.White else Color.White.copy(alpha = 0.14f), Motion.colorFlow(), label = "indirme zemini")
+    val back by animateColorAsState(if (look.done) Solid else Ink.copy(alpha = 0.14f), Motion.colorFlow(), label = "indirme zemini")
     val part by animateFloatAsState(if (look.total == 0) 0f else look.ready.toFloat() / look.total, Motion.slowSpatial(), label = "inen")
     Box(
         modifier.then(if (shape == CircleShape) Modifier.size(54.dp).clip(shape).background(back) else Modifier.glass(shape, back)).clickable(look.total > 0, role = Role.Button, onClick = onClick).semantics { contentDescription = description },
@@ -53,10 +55,10 @@ fun DownloadRound(look: DownloadLook, description: String, ground: Color, modifi
             contentAlignment = Alignment.Center, label = "indirme",
         ) { state ->
             when (state) {
-                0 -> Icon(painterResource(R.drawable.ic_download), null, Modifier.size(24.dp), tint = Color.White)
+                0 -> Icon(painterResource(R.drawable.ic_download), null, Modifier.size(24.dp), tint = Ink)
                 1 -> Box(contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator({ part.coerceAtLeast(0.03f) }, Modifier.size(38.dp), Color.White, 3.dp, Color.White.copy(alpha = 0.2f))
-                    Icon(painterResource(R.drawable.ic_download), null, Modifier.size(17.dp), tint = Color.White)
+                    CircularProgressIndicator({ part.coerceAtLeast(0.03f) }, Modifier.size(38.dp), Ink, 3.dp, Ink.copy(alpha = 0.2f))
+                    Icon(painterResource(R.drawable.ic_download), null, Modifier.size(17.dp), tint = Ink)
                 }
                 else -> Icon(painterResource(R.drawable.ic_check), null, Modifier.size(26.dp), tint = ground)
             }

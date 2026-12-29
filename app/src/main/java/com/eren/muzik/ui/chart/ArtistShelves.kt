@@ -1,5 +1,7 @@
 package com.eren.muzik.ui.chart
 
+import com.eren.muzik.ui.theme.Solid
+import com.eren.muzik.ui.theme.Ink
 import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
 import java.time.LocalDate
@@ -89,8 +91,8 @@ private fun Latest(release: CatalogRelease, load: suspend (String) -> File?, onO
     val source = remember { MutableInteractionSource() }
     val card = RoundedCornerShape(28.dp)
     Row(
-        Modifier.padding(16.dp, 4.dp, 16.dp, 6.dp).fillMaxWidth().pressScale(source, 0.98f).clip(card).background(Color.White.copy(alpha = 0.07f))
-            .border(1.dp, Color.White.copy(alpha = 0.12f), card).clickable(source, null, role = Role.Button) { onOpen(release.id) }.padding(12.dp),
+        Modifier.padding(16.dp, 4.dp, 16.dp, 6.dp).fillMaxWidth().pressScale(source, 0.98f).clip(card).background(Ink.copy(alpha = 0.07f))
+            .border(1.dp, Ink.copy(alpha = 0.12f), card).clickable(source, null, role = Role.Button) { onOpen(release.id) }.padding(12.dp),
         Arrangement.spacedBy(16.dp), Alignment.CenterVertically,
     ) {
         RemoteImage(release.coverUrl, load, Modifier.size(100.dp).clip(RoundedCornerShape(16.dp)))
@@ -99,7 +101,7 @@ private fun Latest(release: CatalogRelease, load: suspend (String) -> File?, onO
             Text(release.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(stringResource(R.string.artist_latest), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Box(Modifier.padding(end = 6.dp).size(40.dp).background(Color.White.copy(alpha = 0.12f), CircleShape), Alignment.Center) {
+        Box(Modifier.padding(end = 6.dp).size(40.dp).background(Ink.copy(alpha = 0.12f), CircleShape), Alignment.Center) {
             Icon(painterResource(R.drawable.ic_forward), null, Modifier.size(18.dp))
         }
     }
@@ -116,7 +118,7 @@ private fun Releases(title: Int, releases: List<CatalogRelease>, owned: Set<Stri
                     RemoteImage(release.coverUrl, load, Modifier.size(148.dp).clip(MaterialTheme.shapes.medium))
                     if (TextKey.norm(release.title) in owned) {
                         // Kapağın köşesi 14, tik dairesinin yarıçapı 12: boşluk 7.
-                        Box(Modifier.align(Alignment.BottomEnd).padding(7.dp).size(24.dp).background(Color.White, CircleShape), Alignment.Center) {
+                        Box(Modifier.align(Alignment.BottomEnd).padding(7.dp).size(24.dp).background(Solid, CircleShape), Alignment.Center) {
                             Icon(painterResource(R.drawable.ic_check), stringResource(R.string.in_library), Modifier.size(15.dp), tint = Color.Black)
                         }
                     }

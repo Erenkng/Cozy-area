@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.youtube
 
+import com.eren.muzik.ui.components.WorkLine
 import androidx.compose.runtime.CompositionLocalProvider
 import com.eren.muzik.ui.components.LocalSongColor
 import com.eren.muzik.ui.components.MeshColors
@@ -14,7 +15,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -63,7 +63,7 @@ fun VideoSheet(
             if (shown == null) {
                 Column(Modifier.navigationBarsPadding().padding(20.dp, 0.dp, 20.dp, 24.dp), Arrangement.spacedBy(12.dp)) {
                     Text(stringResource(R.string.video_loading))
-                    LinearProgressIndicator(Modifier.fillMaxWidth())
+                    WorkLine(Modifier.fillMaxWidth())
                 }
                 return@SongSheet
             }

@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.components
 
+import com.eren.muzik.ui.theme.Skin
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -49,7 +50,7 @@ fun MeltingCover(coverKey: String?, color: Int?, side: Dp, melt: () -> Float, mo
                         drawRect(fadeEdges(top = 0f, bottom = 0.42f, strength = 1f), blendMode = BlendMode.DstIn)
                     }
                     .clipToBounds()
-                    .lightBlur(40.dp),
+                    .lightBlur(if (Skin.flat) 20.dp else 40.dp),
             ) {
                 // Kapağın kendisi, üstünde ve altında ayna görüntüsü: kenarda renkler birebir sürer, hayalet şekil çıkmaz.
                 for (copy in -1..1) {

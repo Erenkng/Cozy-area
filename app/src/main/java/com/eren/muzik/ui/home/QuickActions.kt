@@ -1,5 +1,7 @@
 package com.eren.muzik.ui.home
 
+import com.eren.muzik.ui.theme.Solid
+import com.eren.muzik.ui.theme.Ink
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -100,14 +102,14 @@ internal fun QuickActions(
                         Modifier.clip(RoundedCornerShape(29.dp)).glass(29.dp).clickable(open, role = Role.Button) { haptics.click(); open = false; line.onClick() }.height(58.dp).padding(horizontal = 20.dp),
                         Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
                     ) {
-                        Icon(painterResource(line.icon), null, Modifier.size(24.dp), tint = Color.White)
-                        Text(line.text, color = Color.White, style = MaterialTheme.typography.titleMedium)
+                        Icon(painterResource(line.icon), null, Modifier.size(24.dp), tint = Ink)
+                        Text(line.text, color = Ink, style = MaterialTheme.typography.titleMedium)
                     }
                 }
             }
         }
         AnimatedVisibility(shown, Modifier.padding(end = end), enter = fadeIn(Motion.defaultEffects()) + scaleIn(Motion.fastSpatial(), 0.4f), exit = fadeOut(Motion.fade()) + scaleOut(Motion.defaultEffects(), 0.4f)) {
-            val ground by animateColorAsState(if (open) Color.White else Color.White.copy(alpha = 0f), Motion.defaultEffects(), label = "zemin")
+            val ground by animateColorAsState(if (open) Solid else Ink.copy(alpha = 0f), Motion.defaultEffects(), label = "zemin")
             val ink by animateColorAsState(if (open) BrandInk else BrandInk.copy(alpha = 0f), Motion.defaultEffects(), label = "artı")
             val turn by animateFloatAsState(if (open) 45f else 0f, Motion.fastSpatial(), label = "çarpı")
             val label = stringResource(if (open) R.string.dismiss else R.string.quick_actions)

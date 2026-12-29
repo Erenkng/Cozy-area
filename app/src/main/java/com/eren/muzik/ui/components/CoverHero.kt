@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.components
 
+import com.eren.muzik.ui.theme.Ink
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -84,12 +85,12 @@ fun CoverHero(
     Column(Modifier.fillMaxWidth().lowered(above), horizontalAlignment = Alignment.CenterHorizontally) {
         Spacer(Modifier.height(side - 74.dp))
         Text(
-            title, Modifier.padding(horizontal = 24.dp), color = Color.White, textAlign = TextAlign.Center, maxLines = 3, overflow = TextOverflow.Ellipsis,
+            title, Modifier.padding(horizontal = 24.dp), color = Ink, textAlign = TextAlign.Center, maxLines = 3, overflow = TextOverflow.Ellipsis,
             style = MaterialTheme.typography.headlineLarge.copy(fontSize = 32.sp, lineHeight = 36.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.5).sp),
         )
-        Text(line, Modifier.padding(24.dp, 8.dp, 24.dp, 0.dp), color = Color.White, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+        Text(line, Modifier.padding(24.dp, 8.dp, 24.dp, 0.dp), color = Ink, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
         if (!detail.isNullOrEmpty()) {
-            Text(detail, Modifier.padding(24.dp, 3.dp), color = Color.White.copy(alpha = ReadableColor.SECONDARY_ALPHA), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
+            Text(detail, Modifier.padding(24.dp, 3.dp), color = Ink.copy(alpha = ReadableColor.SECONDARY_ALPHA), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
         }
         HeroButtons(colors, enabled, onPlay, onShuffle, extra = extra)
     }

@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.downloads
 
+import com.eren.muzik.ui.components.WorkLine
 import com.eren.muzik.ui.components.snowyCard
 import com.eren.muzik.ui.components.EmptyState
 import com.eren.muzik.ui.components.LocalBottomSpace
@@ -18,7 +19,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -138,7 +138,7 @@ private fun ActiveCard(item: DownloadItem, now: ActiveDownload, viewModel: YouTu
             )
             val shown by animateFloatAsState(now.progress ?: 0f, Motion.colorFlow(), label = "ilerleme")
             val bar = Modifier.fillMaxWidth().height(4.dp)
-            if (now.progress == null) LinearProgressIndicator(bar) else LinearProgressIndicator({ shown }, bar)
+            if (now.progress == null) WorkLine(bar) else WorkLine({ shown }, bar)
         }
     }
 }

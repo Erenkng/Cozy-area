@@ -1,5 +1,7 @@
 package com.eren.muzik.ui.sound
 
+import com.eren.muzik.ui.theme.OnSolid
+import com.eren.muzik.ui.theme.Ink
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
@@ -53,7 +55,6 @@ import com.eren.muzik.ui.components.SongSheet
 import com.eren.muzik.ui.gesture.rememberHaptics
 import com.eren.muzik.ui.settings.Item
 import com.eren.muzik.ui.motion.Motion
-import com.eren.muzik.ui.theme.BrandInk
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -156,11 +157,11 @@ internal fun SceneChoice(
 private fun Tile(name: String, on: Boolean?, modifier: Modifier, onClick: () -> Unit, art: @Composable (Color) -> Unit) {
     val lit by animateFloatAsState(if (on == true) 1f else 0f, Motion.defaultEffects(), label = "efekt")
     Column(
-        modifier.clip(RoundedCornerShape(22.dp)).drawBehind { drawRect(lerp(Color.White.copy(alpha = 0.10f), Color.White, lit)) }
+        modifier.clip(RoundedCornerShape(22.dp)).drawBehind { drawRect(lerp(Ink.copy(alpha = 0.10f), Ink, lit)) }
             .then(if (on == null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier.toggleable(on, role = Role.Checkbox) { onClick() }).height(108.dp).padding(6.dp, 10.dp),
         Arrangement.spacedBy(8.dp, Alignment.CenterVertically), Alignment.CenterHorizontally,
     ) {
-        val ink = lerp(Color.White, BrandInk, lit)
+        val ink = lerp(Ink, OnSolid, lit)
         art(ink)
         Text(name, color = ink, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center, maxLines = 2)
     }

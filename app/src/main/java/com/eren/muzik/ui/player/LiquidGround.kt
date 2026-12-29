@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.player
 
+import com.eren.muzik.ui.theme.Skin
 import androidx.compose.foundation.background
 import com.eren.muzik.ui.motion.Power
 import androidx.compose.runtime.setValue
@@ -55,6 +56,8 @@ import androidx.compose.ui.layout.layout
 @Composable
 internal fun LiquidGround(colors: List<State<Color>>, /** Renklerin sahibi: patlama yalnız bu değişince olur. */ song: Any?, clock: State<Float>, beat: BeatFlow, amount: () -> Float) {
     if (Power.saver.black) return Spacer(Modifier.fillMaxSize().graphicsLayer { alpha = amount() }.background(Color.Black))
+    // Düz görünüşte sıvı yoktur; altındaki düz renk görünür.
+    if (Skin.flat) return
     val liquid = remember { Liquid() }
     val mixing = LocalMixing.current
     val shift = remember { LiquidShift(colors.map { it.value }) }
@@ -115,6 +118,7 @@ internal class Liquid {
 
     fun draw(scope: DrawScope, at: Rect, corner: Float, colors: List<State<Color>>, time: Float, beat: BeatFlow, alpha: Float = 1f, shift: LiquidShift? = null, /** Sağa doğru eriyip altındaki cama bırakır. */ melts: Boolean = false) = with(scope) {
         if (at.width < 1f || at.height < 1f) return@with
+        if (Skin.flat) return@with drawRoundRect(colors[0].value, at.topLeft, at.size, CornerRadius(corner), alpha = alpha)
         shader.setFloatUniform("size", at.width, at.height)
         shader.setFloatUniform("time", time + beat.push.floatValue)
         shader.setFloatUniform("pulse", beat.pulse.floatValue)

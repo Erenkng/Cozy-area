@@ -784,6 +784,12 @@
     <string name="look_evening_note">Sıradakilerin kaçta çalacağını, müziğin kaçta biteceğini gör.</string>
     <string name="look_ruler">Cetvel</string>
     <string name="look_ruler_note">Şarkı iki sayfa boyunca uzanır, tam istediğin saniyeye git.</string>
+    <string name="theme_title">Tema</string>
+    <string name="theme_about">Kapak rengi ya da Material</string>
+    <string name="theme_cover">Kapak rengi</string>
+    <string name="theme_cover_note">Her şey çalan kapağın renginde; cam, akan zemin ve ışık.</string>
+    <string name="theme_material">Material</string>
+    <string name="theme_material_note">Düz ve sade. Renkler duvar kâğıdından, hareketler Expressive.</string>
     <string name="phone_look_title">Oynatıcı tasarımı</string>
     <string name="phone_look_about">Tam ekran oynatıcının nasıl görüneceği. Hepsinde aynı düğmeler var; aşağı çekince kapanır, kapağı yana kaydırınca şarkı değişir.</string>
     <string name="phone_look_usual">Eriyen kapak</string>
@@ -934,6 +940,13 @@
     <string name="pc_forget_yes">Kaldır</string>
     <string name="pc_permission">Bilgisayarın bu telefonu bulabilsin diye ev ağına erişim izni gerekiyor.</string>
     <string name="pc_permission_note">Müzik arkada çalarken bilgisayar bağlanmak isterse sana bildirimle sorabilsin.</string>
+    <string name="news_theme">Material teması.</string>
+    <string name="news_theme_text">Material 3 Expressive: renkler duvar kâğıdından, yüzeyler düz, düğmeler bastıkça biçim değiştiriyor.</string>
+    <string-array name="news_theme_points">
+        <item>Ayarlardan aç|Ayarlar, Görünüm, Tema. İlk görünüş de duruyor, istediğinde dönersin.</item>
+        <item>Oynatıcı aynı yerleşimde|Kapak boydan boya, çizgi çalarken dalgalanır. Yazı tipi Google Sans.</item>
+        <item>Hareketli kapaklar|Yalnız “Sana özel” rafındakiler yavaşça biçim değiştirir.</item>
+    </string-array>
     <string name="news_hook">Nakarattan nakarata.</string>
     <string name="news_hook_text">DJ her şarkının en akılda kalan yerini bulur ve karıştırarak arka arkaya çalar.</string>
     <string-array name="news_hook_points">
