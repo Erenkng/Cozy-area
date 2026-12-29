@@ -608,3 +608,9 @@ Telefonda bak:
 2. Hâlâ karışmıyorsa Mix satırında ne yazdığını söyle.
 3. Aramada altında "Audius" yazan bir şarkıya dokun.
 4. İstersen Ayarlar, Müzik kaynakları'ndan Jamendo'yu aç.
+
+## 0.53.0: listede çekince arama (29.12.2026)
+
+- **Geçti (birim test):** yarıdan az çekince kapanır, çok çekince açık kalır; savrulma açmaz; yazarken çekmekle kapanmaz; ayar kapalıyken açılmaz.
+- **Geçti (ekran görüntüsü, gerçek dokunuşla):** çekme, yazma, sonuç, bulunamadı, kapanış.
+- **Denenemedi:** telefonda çekmenin hissi ve klavyenin açılışı.
