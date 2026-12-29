@@ -1017,3 +1017,8 @@ Eren "oda sesini her biri için daha gerçekçi yap" dedi. Hesap ölçümlerle k
 - Sıra bu beşinde ayrı pencere açmaz, oynatıcının içinde gelir. Geri önce sözleri ya da sırayı, sonra oynatıcıyı kapatır.
 - Oynatıcı kapalıyken kurulu ama uykudadır (`isPlaying` false verilir). 600 dp'den kısa ekranda ilk oynatıcı kullanılır.
 - Ayar `phone_look`, yedeğe girer; varsayılan ilk oynatıcı.
+
+## 0.54.1: saatte sıra ve kapak (29.12.2026)
+
+- Saat, araba ve kulaklık çalanı sistemin oturumundan okur; Media3 o oturuma bildirimin yetkilerini verir. Bildirimden `COMMAND_GET_TIMELINE` alınınca (24.12.2026, takılma için) hepsinde sıra boşalmıştı. Artık yalnız `SHOWN_QUEUE`'dan (1.000) uzun sırada kapanır, sıra kısalınca geri açılır.
+- Kapağın adresi uygulamanın kendi klasörüydü, dışarıdan açılamazdı. `CoverProvider` yalnız kapak resmini, yalnız okumaya verir. Dışa açıktır ama adresinde kuruluma özgü rastgele bir giz vardır: çalanı göremeyen uygulama hangi kapakların olduğunu deneyerek öğrenemez.

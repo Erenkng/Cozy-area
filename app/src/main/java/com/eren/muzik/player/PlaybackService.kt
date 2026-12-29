@@ -186,6 +186,7 @@ class PlaybackService : MediaLibraryService() {
         watchDj()
         watchOnlineSong()
         watchWidget()
+        watchOutsideQueue()
         scope.launch {
             while (isActive) {
                 delay(SAVE_EVERY_MS)
@@ -656,6 +657,19 @@ class PlaybackService : MediaLibraryService() {
             .setSessionCommand(LIKE)
             .build()
 
+    /**
+     * Bildirime tanınan yetki, sistemin oturumuna da geçer: saat, araba ve kulaklık sırayı oradan görür. Ama Media3 her şarkı
+     * geçişinde bütün sırayı ana iş parçacığında baştan kurar; çok uzun sırada ekran takılmasın diye orada kapatılır.
+     */
+    private fun outside(queue: Boolean): Player.Commands =
+        MediaSession.ConnectionResult.DEFAULT_PLAYER_COMMANDS.buildUpon().removeIf(Player.COMMAND_GET_TIMELINE, !queue).build()
+
+    private fun watchOutsideQueue() = scope.launch {
+        queue.state.map { it.items.size <= SHOWN_QUEUE }.distinctUntilChanged().collect { shows ->
+            session.mediaNotificationControllerInfo?.let { session.setAvailableCommands(it, SESSION_COMMANDS, outside(shows)) }
+        }
+    }
+
     private inner class SessionCallback : MediaLibrarySession.Callback {
         override fun onConnect(
             session: MediaSession,
@@ -663,15 +677,10 @@ class PlaybackService : MediaLibraryService() {
         ): MediaSession.ConnectionResult {
             val result = MediaSession.ConnectionResult.AcceptedResultBuilder(session)
                 .setAvailableSessionCommands(
-                    MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS.buildUpon().add(LIKE).add(MIX).add(CHANGE).add(SHUFFLE).build(),
+                    SESSION_COMMANDS,
                 )
             if (session.isAutoCompanionController(controller) || session.isAutomotiveController(controller)) cars.update { it + controller }
-            // Bildirim sırayı göstermez. Kapatılmazsa Media3 her şarkı geçişinde bütün sırayı ana iş parçacığında baştan kurar.
-            if (session.isMediaNotificationController(controller)) {
-                result.setAvailablePlayerCommands(
-                    MediaSession.ConnectionResult.DEFAULT_PLAYER_COMMANDS.buildUpon().remove(Player.COMMAND_GET_TIMELINE).build(),
-                )
-            }
+            if (session.isMediaNotificationController(controller)) result.setAvailablePlayerCommands(outside(queue.state.value.items.size <= SHOWN_QUEUE))
             return result.build()
         }
 
@@ -803,6 +812,7 @@ class PlaybackService : MediaLibraryService() {
         val MIX = SessionCommand("com.eren.muzik.MIX", Bundle.EMPTY)
         val CHANGE = SessionCommand("com.eren.muzik.CHANGE", Bundle.EMPTY)
         val SHUFFLE = SessionCommand("com.eren.muzik.SHUFFLE", Bundle.EMPTY)
+        val SESSION_COMMANDS = MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS.buildUpon().add(LIKE).add(MIX).add(CHANGE).add(SHUFFLE).build()
 
         /** Araç ekranına söz ileten yardımcı. */
         val READERS = CarArt.READERS + "com.google.android.googlequicksearchbox"
@@ -830,6 +840,9 @@ class PlaybackService : MediaLibraryService() {
         /** Sarınca yeni geçişin en erken ne kadar ileride başlayabileceği, saniye; hazırlanması o kadar sürebilir. Sonuncusunda dinlenmez, sade geçilir. */
         val LATE_ROOMS = doubleArrayOf(5.0, 9.0)
         const val MAX_FAILURES = 5
+
+        /** Saate ve arabaya gösterilen en uzun sıra. */
+        const val SHOWN_QUEUE = 1_000
     }
 }
 

@@ -269,6 +269,13 @@
             android:name="com.google.android.datatransport.runtime.scheduling.jobscheduling.AlarmManagerSchedulerBroadcastReceiver"
             tools:node="remove" />
 
+        <!-- Çalan şarkının kapağı: saat, araba ve sistem buradan okur. Yalnız kapak resmi verir (CoverProvider). -->
+        <provider
+            android:name=".library.CoverProvider"
+            android:authorities="${applicationId}.kapak"
+            android:exported="true"
+            tools:ignore="ExportedContentProvider" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.files"
