@@ -185,6 +185,17 @@ class AppContainer(private val context: Context) {
 
     suspend fun weighGenres() { _genres.value = genreTaste(libraryRepo, database.playbackDao(), database.artistInfoDao(), followedArtists, clock.wallMs()) }
 
+    private val _searchTaste = MutableStateFlow(com.eren.muzik.stream.SearchTaste())
+    val searchTaste: StateFlow<com.eren.muzik.stream.SearchTaste> = _searchTaste
+    suspend fun weighSearch() { _searchTaste.value = com.eren.muzik.catalog.searchTaste(libraryRepo, database.playbackDao(), followedArtists, clock.wallMs()) }
+
+    /** Şarkının internetteki sözü, satır satır; söz arama kapalıysa boş. */
+    suspend fun wordsOf(artist: String, title: String): List<String> {
+        if (!settings.findLyrics.first()) return emptyList()
+        val source = LrcLib(http)
+        return source.search(artist, title).ifEmpty { source.search("$artist $title") }.firstNotNullOfOrNull { one -> one.lyrics?.rows()?.takeIf { it.isNotEmpty() } }.orEmpty()
+    }
+
     /** Ana sayfanın günlük önerileri. */
     val suggester by lazy { Suggester(libraryRepo, database.playbackDao(), catalogRepo, followedArtists, clock) }
     val mixDirector by lazy { MixDirector(songDao, songSound, { settings.mash.first() }, { libraryRepo.moods()[it] }) }

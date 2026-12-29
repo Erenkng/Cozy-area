@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.eren.muzik.MuzikApp
 import com.eren.muzik.catalog.CatalogRepo
 import com.eren.muzik.data.CatalogList
+import com.eren.muzik.data.RecentFind
 import com.eren.muzik.stream.toVideo
 import com.eren.muzik.youtube.YouTubeVideo
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,7 +23,7 @@ class DiscoverViewModel(app: Application) : AndroidViewModel(app) {
     private val container = (app as MuzikApp).container
     private val _discover = MutableStateFlow(Discover())
     val discover: StateFlow<Discover> = _discover
-    val recent: StateFlow<List<String>> = container.settings.recentSearches.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    val recent: StateFlow<List<RecentFind>> = container.settings.recentFinds.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     init {
         viewModelScope.launch {
@@ -35,13 +36,16 @@ class DiscoverViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Yalnız sonucu kullanılan arama hatırlanır; yarım yazılanlar değil. */
-    fun remember(query: String) {
-        val text = query.trim()
-        if (text.length < 2) return
-        viewModelScope.launch { container.settings.addRecentSearch(text) }
+    fun remember(find: RecentFind, query: String? = null) {
+        viewModelScope.launch { container.settings.addRecentFind(find, query) }
     }
 
     fun forget() {
-        viewModelScope.launch { container.settings.clearRecentSearches() }
+        viewModelScope.launch { container.settings.clearRecentFinds() }
+    }
+
+    /** Sevilenler değişmiş olabilir; arama sayfası her açılışında tartılır. */
+    fun weigh() {
+        viewModelScope.launch { container.weighSearch() }
     }
 }

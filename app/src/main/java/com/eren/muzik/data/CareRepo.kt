@@ -11,9 +11,6 @@ import kotlin.math.abs
 /** Aynı şarkının telefondaki kopyaları. [keep] en iyisi, [extras] fazlalıklar. */
 data class TwinGroup(val keep: CareSong, val extras: List<CareSong>)
 
-/** Sözünde aranan geçen şarkı ve geçtiği satır. */
-data class LyricHit(val songId: Long, val line: String)
-
 class CareRepo(private val dao: CareDao) {
     suspend fun twins(): List<TwinGroup> {
         val songs = dao.songs()
@@ -25,30 +22,16 @@ class CareRepo(private val dao: CareDao) {
 
     suspend fun forget(ids: List<Long>) = dao.delete(ids)
 
-    private class Page(val songId: Long, val lines: List<String>, val keys: List<String>)
+    private var book = SoftReference<Pair<String, LyricsBook>>(null)
 
-    private var book = SoftReference<Pair<String, List<Page>>>(null)
-
-    /** En az üç harf. Şarkı başına ilk geçtiği satır; satır başında geçenler önce. */
+    /** Kayıtlı sözlerde arama; internetsiz. */
     suspend fun lyrics(query: String, most: Int = 20): List<LyricHit> {
-        val wanted = TextKey.norm(query)
-        if (wanted.length < 3) return emptyList()
+        if (TextKey.norm(query).length < 3) return emptyList()
         val mark = dao.lyricsMark()
         val pages = book.get()?.takeIf { it.first == mark }?.second ?: dao.lyrics().let { all ->
-            withContext(Dispatchers.Default) {
-                all.mapNotNull { row ->
-                    val lines = Lyrics.parse(row.content)?.lines?.map { it.text }?.filter { it.isNotBlank() } ?: return@mapNotNull null
-                    Page(row.songId, lines, lines.map(TextKey::norm))
-                }
-            }
+            withContext(Dispatchers.Default) { LyricsBook(all.mapNotNull { row -> Lyrics.parse(row.content)?.let { row.songId to it.rows() } }) }
         }.also { book = SoftReference(mark to it) }
-        return withContext(Dispatchers.Default) {
-            pages.mapNotNull { page ->
-                // Sözcüğün ortasından değil başından eşleşsin.
-                val at = page.keys.indexOfFirst { " $it".contains(" $wanted") }
-                if (at < 0) null else page.keys[at].startsWith(wanted) to LyricHit(page.songId, page.lines[at])
-            }.sortedByDescending { it.first }.take(most).map { it.second }
-        }
+        return withContext(Dispatchers.Default) { pages.find(query, most) }
     }
 }
 

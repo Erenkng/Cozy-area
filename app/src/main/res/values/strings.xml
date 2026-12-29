@@ -960,6 +960,23 @@
         <item>Kendini yinelemez|Geçişi enerjiye göre seçer, aynı numarayı üst üste yapmaz. “Sonraki” deyince şarkı yankıyla söner.</item>
         <item>Sana kalmış|DJ ayarlarında “Usta gibi çalsın”. Kapatırsan şarkılar sonuna dek çalar.</item>
     </string-array>
+    <string name="news_find">Yarım hatırla, tam bulsun.</string>
+    <string name="news_find_text">Arama baştan yapıldı: yanlış yazsan da, adını değil sözünü bilsen de şarkı en üstte.</string>
+    <string-array name="news_find_queries">
+        <item>yagmrdan sonr</item>
+        <item>kuzukuzu</item>
+        <item>ışıklar sönerken ben kapında</item>
+    </string-array>
+    <string-array name="news_find_why">
+        <item>Telefonunda</item>
+        <item>En iyi sonuç</item>
+        <item>Sözünden bulundu</item>
+    </string-array>
+    <string-array name="news_find_points">
+        <item>Seni tanır|Aynı adda çok şarkı varsa çok dinlediğin sanatçınınki öne geçer. Telefonunda olan hep önde.</item>
+        <item>Sözle bulur|Üç sözcük yeter, tam hatırlamasan da olur. Önce telefonundaki sözlere, sonra internete bakar.</item>
+        <item>Son açtıkların|Yazdığın kelime değil, açtığın şarkı kapağıyla durur. Dokununca çalar.</item>
+    </string-array>
     <string name="news_past">Ne çalmıştı? Burada.</string>
     <string name="news_past_text">Sıra sayfasında artık iki düğme var: Sıra ve Geçmiş. Son çaldıkların gününe ve saatine göre dizili.</string>
     <string-array name="news_past_points">
@@ -4298,10 +4315,26 @@
 
     <!-- YouTube -->
     <string name="youtube">YouTube</string>
-    <string name="search_hint">Şarkı ara ya da bağlantı yapıştır</string>
+    <string name="find_all">Hepsi</string>
+    <string name="part_all">Hepsi</string>
+    <string name="part_phone">Telefonumda</string>
+    <string name="part_lists">Listeler</string>
+    <string name="part_words">Sözler</string>
+    <string name="best_mine">Telefonunda</string>
+    <string name="best_word">Sözünden bulundu</string>
+    <string name="find_artist">Sanatçı</string>
+    <string name="find_album">Albüm</string>
+    <string name="find_list">Listen</string>
+    <string name="find_word">Arama</string>
+    <string name="find_online">İnternette</string>
+    <string name="find_leave">Aramayı bırak</string>
+    <string name="find_nothing">“%1$s” için bir şey bulunamadı.</string>
+    <string name="find_offline">İnternet yok. “%1$s” yalnız telefonunda arandı.</string>
+    <string name="find_words_hint">Aklında kalan sözü yaz, en az üç sözcük olsun. Tam hatırlamasan da olur.</string>
+    <string name="search_hint">Şarkı, sanatçı ya da söz</string>
     <string name="search_try">“%1$s” dene</string>
     <string name="best_result">En iyi sonuç</string>
-    <string name="recent_searches">Son aramaların</string>
+    <string name="recent_searches">Son açtıkların</string>
     <string name="forget_searches">Temizle</string>
     <string name="trending">Şu an Türkiye bunu dinliyor</string>
     <string name="browse">Göz at</string>
@@ -4317,7 +4350,7 @@
     <string name="genre_metal">Metal</string>
     <string name="genre_soul">Soul ve funk</string>
     <string name="genre_film">Film ve oyun</string>
-    <string name="search_online_hint">Şarkı, sanatçı ya da albüm yaz. Sonuçlar Deezer kataloğundan ve YouTube’dan gelir, ses YouTube’dan çalar.</string>
+    <string name="search_online_hint">Şarkı, sanatçı, albüm ya da aklında kalan sözü yaz; YouTube bağlantısı da yapıştırabilirsin. Sonuçlar Deezer kataloğundan ve YouTube’dan gelir, ses YouTube’dan çalar.</string>
     <string name="search_also_youtube">YouTube’a da bakılıyor</string>
     <string name="charts">Hazır listeler</string>
     <string name="chart_apple_tr">Türkiye ilk 50</string>
@@ -4452,7 +4485,6 @@
         <item quantity="other">%d şarkı</item>
     </plurals>
     <string name="clear_search">Aramayı temizle</string>
-    <string name="no_match">Sonuç yok</string>
     <string name="permission_why">Telefondaki müziği listeleyebilmem için ses dosyalarına erişim izni gerekiyor. Dosyalar telefondan çıkmaz.</string>
     <string name="permission_refused">İzin verilmedi, bu yüzden şarkılar taranamıyor. “İzin ver” bir şey açmıyorsa Ayarlar’a gir, İzinler → Müzik ve ses → İzin ver’i seç.</string>
     <string name="permission_grant">İzin ver</string>

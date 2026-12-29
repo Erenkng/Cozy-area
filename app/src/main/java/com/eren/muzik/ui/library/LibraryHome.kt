@@ -178,7 +178,7 @@ private fun Heading(text: Int, onAll: (() -> Unit)? = null, action: @Composable 
 }
 
 @Composable
-private fun ShelfRow(one: ShelfEntry, modifier: Modifier, onOpen: () -> Unit) = Row(
+internal fun ShelfRow(one: ShelfEntry, modifier: Modifier, onOpen: () -> Unit) = Row(
     modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onOpen).padding(16.dp, 6.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically,
 ) {
     val round = one.type == CollectionType.ARTIST

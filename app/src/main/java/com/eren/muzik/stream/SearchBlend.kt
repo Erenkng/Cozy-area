@@ -1,7 +1,9 @@
 package com.eren.muzik.stream
 
+import com.eren.muzik.core.Likeness
 import com.eren.muzik.core.TextKey
 import com.eren.muzik.core.TitleRules
+import com.eren.muzik.core.WordBook
 import com.eren.muzik.data.CatalogTrack
 import com.eren.muzik.youtube.YouTubeVideo
 import kotlin.math.abs
@@ -12,21 +14,34 @@ fun CatalogTrack.toVideo() = YouTubeVideo(key, title, artist, coverUrl, duration
 /** Katalog sonuçlarıyla YouTube'dakileri tek listede birleştirir ve arananı başa getirir; aynı şarkı iki kez görünmez. */
 object SearchBlend {
     /** Sıra kataloğunkine bırakılmaz: ne kadar tuttuğu, ne kadar dinlendiği ve aslı olup olmadığı burada tartılır. */
-    fun merge(query: String, tracks: List<CatalogTrack>, videos: List<YouTubeVideo>): List<YouTubeVideo> {
+    fun merge(query: String, tracks: List<CatalogTrack>, videos: List<YouTubeVideo>, taste: SearchTaste = SearchTaste()): List<YouTubeVideo> = rank(query, tracks, videos, taste).map { it.video }
+
+    /** Puanlarıyla; en iyi sonuç telefondakilerle bununla yarışır. */
+    fun rank(query: String, tracks: List<CatalogTrack>, videos: List<YouTubeVideo>, taste: SearchTaste = SearchTaste()): List<Ranked> {
         val catalog = tracks.map { it.toVideo() }
         val fresh = videos.filter { video -> video.available && catalog.none { same(it, video) } }
-        val ranked = (tracks.mapIndexed { i, one -> Ranked(catalog[i], SearchRank.score(query, one.title, one.artist, if (one.rank == 0) 0.35 else one.rank / 1_000_000.0, i), one) } +
+        val ranked = (tracks.mapIndexed { i, one -> Ranked(catalog[i], SearchRank.score(query, one.title, one.artist, if (one.rank == 0) 0.35 else one.rank / 1_000_000.0, i).liked(taste.bonus(one.title, one.artist)), one) } +
             // Dinlenmesi bilinmez; adı tam tutan video yine de alakasız şarkının önündedir.
-            fresh.mapIndexed { i, one -> TitleRules.split(one.title, one.channel.orEmpty()).let { Ranked(one, SearchRank.score(query, it.title, it.artist, 0.30, i, one.title), null) } })
+            fresh.mapIndexed { i, one -> TitleRules.split(one.title, one.channel.orEmpty()).let { Ranked(one, SearchRank.score(query, it.title, it.artist, 0.30, i, one.title).liked(taste.bonus(it.title, it.artist)), null) } })
             .sortedByDescending { it.score.total }.distinctBy { it.video.id }
             // Aynı kaydın başka albümdeki eşi; en çok dinleneni kalır.
             .distinctBy { one -> one.track?.let { "${TextKey.norm(it.title)}|${TextKey.norm(it.artist)}|${it.durationMs / 6_000}" } ?: one.video.id }
         val (matching, rest) = ranked.partition { it.score.whole }
+        // Şarkının adı değil sözü yazılmış: hiçbir ad tutmaz. O zaman katalogun benzer adları değil, YouTube'un bulduğu sıra doğrudur.
+        if (matching.isEmpty() && fresh.isNotEmpty() && spoken(query, ranked)) {
+            val order = fresh.mapIndexed { i, one -> one.id to i }.toMap()
+            return ranked.sortedBy { order[it.video.id] ?: (order.size + 1) }
+        }
         // Katalog yazım hatasını düzeltmek için benzer adlar da verir; doğrusu varken onlara gerek yok.
-        return (if (matching.size >= 3) matching else matching + rest).map { it.video }
+        return if (matching.size >= 3) matching else matching + rest
     }
 
-    private class Ranked(val video: YouTubeVideo, val score: SearchRank.Score, val track: CatalogTrack?)
+    /** Yazılan bir şarkı sözüne mi benziyor: en az üç sözcük ve hiçbir sonucun adı yarısını bile karşılamıyor. */
+    fun spoken(query: String, ranked: List<Ranked>): Boolean = WordBook.split(TextKey.norm(query)).size >= 3 && ranked.none { it.score.whole || it.score.cover > 0.6 }
+
+    private fun SearchRank.Score.liked(bonus: Double) = if (whole) copy(total = total + bonus) else this
+
+    class Ranked(val video: YouTubeVideo, val score: SearchRank.Score, val track: CatalogTrack?)
 
     /** Aranan her sözcük adda ya da sanatçıda geçiyor mu? Yazarken son sözcük yarım olabilir: başlangıcı yeter. */
     fun matches(query: String, vararg texts: String?): Boolean {
@@ -48,7 +63,7 @@ object SearchBlend {
 /** Bir sonucun arananla ne kadar tuttuğu. */
 object SearchRank {
     /** [whole] aranan her sözcük bir yerde geçiyor; [exact] şarkının ya da sanatçının adı tam o. */
-    data class Score(val total: Double, val whole: Boolean, val exact: Boolean)
+    data class Score(val total: Double, val whole: Boolean, val exact: Boolean, /** Sözcüklerin ne kadarı tuttu, 0-1. */ val cover: Double = 0.0)
 
     /** Şarkının kendisi olmayanlar: biri açıkça yazmadıkça aşağıda kalır. */
     private val COPIES = listOf("karaoke", "instrumental", "enstrumantal", "emulation", "originally performed", "made famous", "tribute", "lullaby", "in the style of", "ringtone", "8 bit", "16 bit", "music box", "tabata", "workout", "nightcore", "backing track", "cover version", "as made", "piano version", "ninni")
@@ -82,35 +97,17 @@ object SearchRank {
         if (named && TextKey.norm(title) != name && ASIDE_PLAIN.none { it in " ${TextKey.norm(title)} " }) total -= 6
         if (COPIES.any { " $it " in all && " $it " !in asked }) total -= 60
         if (VERSIONS.any { " $it " in " $whole " && " $it " !in asked }) total -= 13
-        return Score(total, words.indices.all { maxOf(inSinger[it], inTitle[it]) >= 0.7 }, exact)
+        return Score(total, words.indices.all { maxOf(inSinger[it], inTitle[it]) >= 0.7 }, exact, cover)
     }
+
+    /** Yazılan, bu adın kendisi mi? Son sözcüğü yarım olabilir. */
+    fun names(query: String, name: String): Boolean = TextKey.norm(name).isNotEmpty() && likeWords(WordBook.split(TextKey.norm(query)), TextKey.norm(name))
 
     private fun likeWords(words: List<String>, name: String): Boolean {
         val own = name.split(' ')
         return own.size == words.size && own.indices.all { likeness(words[it], own[it], it == own.lastIndex) >= 0.7 } || words.joinToString("") == name.replace(" ", "")
     }
 
-    /** 1 aynı, 0,9 başı tutuyor, 0,75 bir iki harf farklı, 0 başka. Yarım yazılmış olabilen yalnız son sözcüktür. */
-    internal fun likeness(typed: String, word: String, last: Boolean): Double = when {
-        typed == word -> 1.0
-        word.startsWith(typed) && (last || typed.length >= 3) -> 0.9
-        typed.length < 4 && !(typed.length == 3 && word.length == 3) -> 0.0
-        else -> {
-            val far = distance(typed, word)
-            val near = distance(typed, word.take(typed.length))
-            val most = if (typed.length >= 8) 2 else 1
-            if (typed.length == 3) (if (far == 1 && typed[0] == word[0]) 0.72 else 0.0) else if (far <= most) 0.78 else if (last && near <= most && typed.length >= 5) 0.72 else 0.0
-        }
-    }
-
-    /** Harf farkı; yan yana iki harfin yer değiştirmesi tek sayılır. İkiden çoğu önemsizdir. */
-    internal fun distance(a: String, b: String): Int {
-        if (abs(a.length - b.length) > 2) return 3
-        val d = Array(a.length + 1) { i -> IntArray(b.length + 1) { j -> if (i == 0) j else if (j == 0) i else 0 } }
-        for (i in 1..a.length) for (j in 1..b.length) {
-            d[i][j] = minOf(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + if (a[i - 1] == b[j - 1]) 0 else 1)
-            if (i > 1 && j > 1 && a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1]) d[i][j] = minOf(d[i][j], d[i - 2][j - 2] + 1)
-        }
-        return d[a.length][b.length]
-    }
+    internal fun likeness(typed: String, word: String, last: Boolean): Double = Likeness.of(typed, word, last)
+    internal fun distance(a: String, b: String): Int = Likeness.distance(a, b)
 }

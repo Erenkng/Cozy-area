@@ -876,7 +876,7 @@ Eren üç örneği harmanlattı: Apple Music'in iki yarıya yayılan oynatıcıs
 
 ### Arama
 
-- `SearchRank` kataloğun sırasına bağlı değildir: sözcüklerin ada ve sanatçıya tutması (harf farkı hoş görülür), Deezer'ın dinlenme puanı, asıl kayıt olması. Karaoke, taklit, canlı ve remiks istenmedikçe aşağıda. Kitaplığın araması aynı ölçüyü kullanır (`LibraryFind`).
+- `SearchRank` kataloğun sırasına bağlı değildir: sözcüklerin ada ve sanatçıya tutması (harf farkı hoş görülür), Deezer'ın dinlenme puanı, asıl kayıt olması. Karaoke, taklit, canlı ve remiks istenmedikçe aşağıda. Kitaplığın ve Ara sayfasının telefondaki araması aynı ölçüyü kullanır (`LibraryIndex`, 0.61.0).
 - `CatalogRepo.closer`: aranan bir sanatçıysa en çok dinlenenleri, "sezen firuze" gibi kısaltılmışsa o sanatçının o adlı şarkısı ayrıca sorulur.
 
 ### Kitaplık
@@ -1087,3 +1087,13 @@ Eren "oda sesini her biri için daha gerçekçi yap" dedi. Hesap ölçümlerle k
 - Kaynak `play_events` (`PlaybackDao.recent`): son 300 dinleme, 5 saniyeden kısa olanlar ve dosyası kaybolanlar hariç. Şema değişmedi. Üst üste çalınan aynı şarkı bir satırdır (`pastDays`).
 - Dokunulan şarkı `QueueEngine.insertNext` ile çalanın ardına konur ve oraya atlanır: "dokunulan çalar" kuralı bozulmaz, sıra da kaybolmaz. Çalan şarkıya dokununca başa sarar.
 - Çalan şarkı bitene ya da geçilene dek geçmişe girmez; kaydı o an yazılır.
+
+## 0.61.0: arama (29.12.2026)
+
+- **`core/WordBook`**: metinlerin sözcükleri numaralanır; yazılan sözcük her şarkıyla değil bir kez dağarcıkla karşılaştırılır (`Likeness`). Yazım hatasını binlerce şarkıda ve bütün sözlerde hoş görmek böyle çabuk olur. Ölçüm (geliştirme makinesi): 5.000 şarkıda 42 ms, 3.000 şarkının sözünde 66 ms.
+- **`LibraryIndex`**: telefondaki şarkılar; kitaplık değişince kurulur. Ara sayfası artık FTS'e değil buna sorar. FTS arabada ve ölçüm sayfasında durur.
+- **`LyricsBook`**: üç ve daha çok sözcükte ağırlıklı pay en az 0,72, sıra payı en az 0,5; iki satır birlikte okunur. Bir iki sözcükte yan yana geçmesi istenir.
+- **İnternette sözle bulma** (`OnlineSearch.heard`): hiçbir ad tutmuyorsa (`SearchBlend.spoken`) YouTube'un ilk dört sonucunun sözü lrclib'den istenir; yazılan gerçekten geçiyorsa satırıyla gösterilir. lrclib'e yalnız sanatçı ve şarkı adı gider, yazılan söz gitmez; o yalnız her aramada olduğu gibi YouTube'a ve kataloğa gider. "Sözleri internette bul" kapalıysa sorulmaz.
+- **`SearchTaste`**: sevilen sanatçıya en çok 22, bilinen şarkıya 8 puan; yalnız adı tutan sonuca eklenir. Hesap ve veri telefonda kalır.
+- **`SearchPlan.best`**: üstteki kart. Sıra: adı yazılan sanatçı, adı tam tutan telefondaki şarkı, internetteki, sözünden bulunan.
+- **`RecentFind`**: son açılanlar, `recent_searches` ayarında satır satır; eski yazılı aramalar okunur. Yedeğe girmez.
