@@ -57,6 +57,7 @@ import com.eren.muzik.dj.DjLibrary
 import com.eren.muzik.dj.Dj
 import com.eren.muzik.player.StepMeter
 import com.eren.muzik.dj.DjEars
+import com.eren.muzik.mix.leaves
 import com.eren.muzik.story.SongStories
 import com.eren.muzik.story.WikiStorySource
 import com.eren.muzik.download.OwnSources
@@ -186,7 +187,7 @@ class AppContainer(private val context: Context) {
 
     /** Ana sayfanın günlük önerileri. */
     val suggester by lazy { Suggester(libraryRepo, database.playbackDao(), catalogRepo, followedArtists, clock) }
-    val mixDirector by lazy { MixDirector(songDao, songSound) { settings.mash.first() } }
+    val mixDirector by lazy { MixDirector(songDao, songSound, { settings.mash.first() }, { libraryRepo.moods()[it] }) }
     val soundScan by lazy { SoundScan(songDao, songSound, appScope) }
     val collectionRepo by lazy { CollectionRepo(database.collectionDao(), clock, settings.listOrders) }
     val artistInfoRepo by lazy {
@@ -419,7 +420,8 @@ class AppContainer(private val context: Context) {
     val stepMeter by lazy { StepMeter(context, appScope) }
     val dj by lazy {
         Dj(
-            library = DjLibrary(libraryRepo, database.playbackDao(), catalogRepo, onlineSongs, artistInfoRepo, followedArtists, { online.first() }, { deviceSounds.device.value?.key }, clock, songStories),
+            library = DjLibrary(libraryRepo, database.playbackDao(), catalogRepo, onlineSongs, artistInfoRepo, followedArtists, { online.first() }, { deviceSounds.device.value?.key }, clock, songStories,
+                leaves = { if (!settings.djPro.first()) emptyMap() else songDao.hooked().mapNotNull { row -> row.shape()?.leaves()?.let { row.songId to (it * 1_000).toLong() + 4_000 } }.toMap() }),
             settings,
             object : DjDeck {
                 override val queue = playbackQueue.state
@@ -432,6 +434,7 @@ class AppContainer(private val context: Context) {
             order = { ids -> MixOrder.arrange(ids, songDao.shapes(ids).first().mapNotNull { one -> one.shape()?.let { one.songId to it } }.toMap()) },
             steps = stepMeter.pace,
             telling = djLines::story,
+            flowed = { item -> mixing.value?.to == item },
             sleep = { minutes -> sleepTimer.start(minutes, melts = true) },
             // Uygulama kapalıyken açılan bağlantı işi bitince bırakılır.
             settled = { if (!screenOpen) playerConnection.release() },

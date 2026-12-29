@@ -130,6 +130,8 @@ class Dj(
     private val order: suspend (List<Long>) -> List<Long> = { it },
     /** Koşarken ölçülen adım, dakikada; ölçülemiyorsa null. */
     private val steps: StateFlow<Int?> = MutableStateFlow(null),
+    /** Sıra öğesine karışarak mı geçildi? O zaman önceki şarkı geçilmiş değil, DJ bırakmıştır. */
+    private val flowed: (item: Long) -> Boolean = { false },
     /** Şarkının hikâyesini söze çevirir; uzunsa null. */
     private val telling: (String) -> String? = { it },
     /** Uykuya inen set: ses bu kadar dakikada erir. */
@@ -410,7 +412,7 @@ class Dj(
     }
 
     private fun laid(brain: DjBrain, block: DjBlock) = block.songs.sumOf { long(brain, it) }
-    private fun long(brain: DjBrain, id: Long) = if (set?.kind == DjSet.Kind.HOOKS) DjSet.HOOK_MS else brain.song(id)?.durationMs ?: DjPath.USUAL_MS
+    private fun long(brain: DjBrain, id: Long) = if (set?.kind == DjSet.Kind.HOOKS) DjSet.HOOK_MS else brain.song(id)?.heardMs ?: DjPath.USUAL_MS
 
     /** Setin bütün boyu; sonu yoksa 0. */
     private fun length(): Long = (set?.minutes ?: 0) * 60_000L
@@ -509,7 +511,7 @@ class Dj(
                 if (since != null) since = clock.elapsedMs()
                 // Servis açılırken sıra bir an boştur; o an DJ bitmiş sayılmaz.
                 if (now == null) return@collectLatest if (old != null) leave() else Unit
-                if (old != null && played > 0) judge(old, played, now.second)
+                if (old != null && played > 0) judge(old, played, now.second, flowed(now.first))
                 val opened = enter(now.second)
                 expect(now.second)
                 if (fill()) this@coroutineScope.launch {
@@ -541,12 +543,12 @@ class Dj(
     }
 
     /** Biten şarkı tuttu mu? Geçiş sırasında hazırlanan yeni bölümün kendisi sayılmaz. */
-    private suspend fun judge(songId: Long, playedMs: Long, next: Long) = turn.withLock {
+    private suspend fun judge(songId: Long, playedMs: Long, next: Long, flowed: Boolean) = turn.withLock {
         val block = current?.block?.takeIf { songId in it.songs } ?: return@withLock
         val song = brain?.song(songId)
         val hooks = set?.kind == DjSet.Kind.HOOKS
         val length = if (hooks) DjSet.HOOK_MS else song?.durationMs ?: 0
-        val value = DjPlay(songId, clock.wallMs(), playedMs, completed = length > 0 && playedMs >= length - END_MS, signals = DjSignal.KNOWN or DjSignal.NEXT or if (hooks) DjSignal.HOOK else 0).value(length) ?: 0.0
+        val value = DjPlay(songId, clock.wallMs(), playedMs, completed = flowed && playedMs > SKIP_MS || length > 0 && playedMs >= length - END_MS, signals = DjSignal.KNOWN or DjSignal.NEXT or if (hooks) DjSignal.HOOK else 0).value(length) ?: 0.0
         tonight += songId to value
         heardMs += playedMs
         if (value > -0.4) played += songId
@@ -560,7 +562,7 @@ class Dj(
         if (deck.queue.value.context != DJ) return@withLock
         if (set != null) {
             // Şarkı yarıda geçildi: hem hava hem süre değişti.
-            if (value < -0.4 || length > 0 && !hooks && playedMs < length - LOST_MS) relay(next)
+            if (value < -0.4 || length > 0 && !hooks && !flowed && playedMs < length - LOST_MS) relay(next)
             return@withLock
         }
         // Denenen yeni şarkı tutmadıysa ikincisi beklenmez: hemen tanıdık bir bölüme geçilir.

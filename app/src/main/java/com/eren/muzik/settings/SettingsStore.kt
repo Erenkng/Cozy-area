@@ -399,6 +399,10 @@ class SettingsStore(private val store: DataStore<Preferences>) : DjPrefs {
     val story: Flow<Boolean> = read(STORY) { it != false }
     suspend fun setStory(value: Boolean) { store.edit { it[STORY] = value } }
 
+    /** DJ usta gibi çalsın mı: şarkıyı son nakaratından sonra bırakır, geçişi enerjiye göre seçer. Kapalıysa şarkılar sonuna dek çalar. */
+    val djPro: Flow<Boolean> = read(DJ_PRO) { it != false }
+    suspend fun setDjPro(value: Boolean) { store.edit { it[DJ_PRO] = value } }
+
     /** Çok iyi uyan iki şarkı uzun süre bir arada çalsın mı? */
     val mash: Flow<Boolean> = read(MASH) { it != false }
     suspend fun setMash(value: Boolean) { store.edit { it[MASH] = value } }
@@ -622,7 +626,7 @@ class SettingsStore(private val store: DataStore<Preferences>) : DjPrefs {
             "library_grid" to Boolean::class, "library_by_name" to Boolean::class, "complete_tags" to Boolean::class,
             "beat_percent_2" to Int::class, "translation_first" to Boolean::class, "translate_lyrics" to Boolean::class, "download_quality" to String::class, "download_wifi_only" to Boolean::class,
             "translation_model" to String::class, "large_look" to String::class, "find_lyrics" to Boolean::class, "lyric_line" to Boolean::class, "auto_update" to Boolean::class, "near_share" to Boolean::class,
-            "audius" to Boolean::class, "theme" to String::class, "mash" to Boolean::class, "story" to Boolean::class, "dj_guess" to String::class, "phone_look" to String::class, "swipe_mini" to Boolean::class, "pull_search" to Boolean::class, "pull_player" to Boolean::class, "scene" to String::class, "room" to String::class, "wall" to String::class, "device_sounds" to Boolean::class, "shelf_sort" to String::class, "lyrics_files" to Boolean::class, "mix" to String::class, "level" to String::class, "treble" to Boolean::class, "dj_voice" to Boolean::class, "dj_taste" to String::class, "dj_rest" to Int::class, "dj_volume" to Int::class, "snow" to String::class, "seek_step" to Int::class, "winter" to String::class, "effects" to String::class, "dj_memory" to String::class, "sound" to String::class,
+            "audius" to Boolean::class, "theme" to String::class, "mash" to Boolean::class, "dj_pro" to Boolean::class, "story" to Boolean::class, "dj_guess" to String::class, "phone_look" to String::class, "swipe_mini" to Boolean::class, "pull_search" to Boolean::class, "pull_player" to Boolean::class, "scene" to String::class, "room" to String::class, "wall" to String::class, "device_sounds" to Boolean::class, "shelf_sort" to String::class, "lyrics_files" to Boolean::class, "mix" to String::class, "level" to String::class, "treble" to Boolean::class, "dj_voice" to Boolean::class, "dj_taste" to String::class, "dj_rest" to Int::class, "dj_volume" to Int::class, "snow" to String::class, "seek_step" to Int::class, "winter" to String::class, "effects" to String::class, "dj_memory" to String::class, "sound" to String::class,
         )
         val LYRICS_FILES = booleanPreferencesKey("lyrics_files")
         val AUDIUS = booleanPreferencesKey("audius")
@@ -633,6 +637,7 @@ class SettingsStore(private val store: DataStore<Preferences>) : DjPrefs {
         val DJ_VOICE = booleanPreferencesKey("dj_voice")
         val STORY = booleanPreferencesKey("story")
         val THEME = stringPreferencesKey("theme")
+        val DJ_PRO = booleanPreferencesKey("dj_pro")
         val MASH = booleanPreferencesKey("mash")
         val SNOW = stringPreferencesKey("snow")
         val SEEK_STEP = intPreferencesKey("seek_step")

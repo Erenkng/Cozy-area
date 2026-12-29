@@ -38,8 +38,9 @@ class HookTest {
         val doors = listOf(48.0, 110.0, 160.0)
         repeat(6) { seed ->
             val (notes, power) = notes(song, seed)
-            val found = HookFinder.chorus(notes, power, 0.0, 200.0)!!
+            val (found, last) = HookFinder.find(notes, power, 0.0, 200.0)!!
             assertTrue("$found", doors.any { abs(it - found) <= 5 })
+            assertTrue("son nakarat 188'de biter: $last", abs(188 - last!!) <= 8)
         }
     }
 
@@ -48,6 +49,7 @@ class HookTest {
         val (notes, power) = notes(listOf(Triple('A', 40, -8.0), Triple('B', 40, 0.0), Triple('C', 40, -8.0)), 1)
         assertTrue(HookFinder.chorus(notes, power, 0.0, 120.0)!! in 34.0..62.0)
         assertNull(HookFinder.chorus(notes, power, 0.0, 50.0))
+        assertNull("yinelenen yok", HookFinder.find(notes, power, 0.0, 120.0)!!.second)
     }
 
     @Test
@@ -62,6 +64,8 @@ class HookTest {
         val back = SongShapeEntity.of(1, shape).shape()!!.hook!!
         assertEquals(hook.from, back.from, 1e-3)
         assertEquals(hook.tail!!.period, back.tail!!.period, 1e-9)
+        assertEquals(77.5, SongShapeEntity.of(1, shape.copy(hook = hook.copy(last = 77.5))).shape()!!.hook!!.last!!, 1e-9)
+        assertNull("0.58.1'in satırı", SongShapeEntity.readHook("48.0;40.0;96.0;;")!!.last)
         assertNull(SongShapeEntity.readHook("bozuk"))
         assertNull(SongShapeEntity.of(1, shape.copy(hook = null)).shape()!!.hook)
     }

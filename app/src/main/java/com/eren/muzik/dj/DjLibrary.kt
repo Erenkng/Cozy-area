@@ -61,6 +61,8 @@ class DjLibrary(
     private val device: () -> String?,
     private val clock: Clock,
     private val stories: SongStories? = null,
+    /** Usta gibi çalarken şarkıların bırakılacağı yer, ms. */
+    private val leaves: suspend () -> Map<Long, Long> = { emptyMap() },
 ) : DjSource {
     override suspend fun online() = connected()
 
@@ -75,11 +77,12 @@ class DjLibrary(
         val lists = playback.listCounts().associate { it.songId to it.lists }
         val local = library.songs("").first()
         val years = library.years()
+        val leaving = leaves()
         // İnternetten dinlenenler de zevki anlatır.
         val others = library.playable((events.mapTo(HashSet()) { it.songId } - local.mapTo(HashSet()) { it.id }).toList())
         return withContext(Dispatchers.Default) {
             val blocked = library.playable(local.map { it.id }).filter { it.neverPlay }.mapTo(HashSet()) { it.id }
-            val songs = local.map { DjSong(it.id, it.title, it.artist, null, it.durationMs, it.liked, it.playCount, years[it.id], local = !it.online, blocked = it.missing || it.id in blocked) } +
+            val songs = local.map { DjSong(it.id, it.title, it.artist, null, it.durationMs, it.liked, it.playCount, years[it.id], leaveMs = leaving[it.id] ?: 0, local = !it.online, blocked = it.missing || it.id in blocked) } +
                 others.map { DjSong(it.id, it.title, it.artist, it.artistId, it.durationMs, it.liked, it.playCount, null, local = !it.online, blocked = it.missing || it.neverPlay) }
             val plays = events.map { DjPlay(it.songId, it.startedAt, it.listenedMs, it.endReason == "completed", it.signals, it.device) }
             val now = clock.wallMs()

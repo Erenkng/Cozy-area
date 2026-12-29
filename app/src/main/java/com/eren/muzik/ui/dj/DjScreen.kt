@@ -125,6 +125,9 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.eren.muzik.MuzikApp
 import com.eren.muzik.R
+import com.eren.muzik.ui.mix.label
+import com.eren.muzik.mix.MixStage
+import com.eren.muzik.mix.MixPlot
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.channelFlow
 import com.eren.muzik.story.SongStory
@@ -223,6 +226,11 @@ class DjViewModel(app: Application) : AndroidViewModel(app) {
 
     fun stopListening() = container.djEars.stop()
     override fun onCleared() = container.djEars.stop()
+    val pro: StateFlow<Boolean> = container.settings.djPro.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+    fun setPro(on: Boolean) { viewModelScope.launch { container.settings.setDjPro(on) } }
+
+    /** Hazırlanan geçiş: DJ sahnede ne yapacağını söyler. */
+    val plot: StateFlow<MixPlot?> = container.mixStatus.map { status -> status.plot.takeIf { status.stage == MixStage.READY } }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
     val mash: StateFlow<Boolean> = container.settings.mash.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
     fun setMash(on: Boolean) { viewModelScope.launch { container.settings.setMash(on) } }
     fun build(set: DjSet) = run { dj.build(set) }
@@ -243,8 +251,9 @@ class DjViewModel(app: Application) : AndroidViewModel(app) {
         if (songs.size < 2) return@run
         val id = container.collectionRepo.create(name)
         container.collectionRepo.add(id, songs)
-        // Aynı ikili hep aynı geçişi alır: mix açık listede set duyulduğu gibi çalar.
+        // Duyulan geçişler listeyle saklanır.
         container.collectionRepo.setMix(id, true)
+        songs.zipWithNext { a, b -> container.mixDirector.made(a, b)?.let { container.collectionRepo.setMixChoice(id, a, b, it) } }
         saved.value = name
     }
     fun change() = run { dj.change() }
@@ -343,6 +352,8 @@ fun DjScreen(onBack: () -> Unit, viewModel: DjViewModel = viewModel()) {
             if (active) WhyLine(why, Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
             val story by viewModel.story.collectAsStateWithLifecycle()
             if (active) StoryLine(story, Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+            val plot by viewModel.plot.collectAsStateWithLifecycle()
+            if (active) PlotLine(plot, Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
             if (active) SetProgress(viewModel, state, now.song?.durationMs ?: 0, Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
             // Masada denetimler alt yarıdadır ([DjDeck]).
             if (shape != TabletShape.TABLETOP) DjControls(viewModel, Modifier.padding(16.dp, 6.dp, 16.dp, 16.dp))
@@ -394,6 +405,27 @@ private fun DjControls(viewModel: DjViewModel, modifier: Modifier) = Column(modi
     if (building) SongSheet({ building = false }) { DjSetSheet(viewModel) { haptics.confirm(); building = false; viewModel.build(it) } }
     if (asking) SongSheet({ asking = false }) {
         Column(Modifier.navigationBarsPadding().padding(16.dp, 0.dp, 16.dp, 20.dp)) { Wish(viewModel, !state.working) { haptics.click(); asking = false; viewModel.ask(it) } }
+    }
+}
+
+/** Sıradaki geçiş: biçimi, kaç ölçü, hızlar. Hazır olunca belirir. */
+@Composable
+private fun PlotLine(plot: MixPlot?, modifier: Modifier) = androidx.compose.animation.AnimatedVisibility(plot != null, modifier) {
+    val last = remember { arrayOf(plot) }
+    if (plot != null) last[0] = plot
+    val shown = last[0] ?: return@AnimatedVisibility
+    val from = shown.fromBpm
+    val to = shown.toBpm
+    val parts = listOfNotNull(
+        stringResource(shown.style.label), if (shown.bars > 0) stringResource(R.string.plot_bars, shown.bars) else null,
+        if (from != null && to != null) (if (from == to) stringResource(R.string.plot_bpm, from) else stringResource(R.string.plot_bpms, from, to)) else null,
+    )
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(plate(0.22f)).padding(18.dp, 12.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+        Icon(painterResource(R.drawable.ic_shuffle), null, Modifier.size(18.dp), Ink.copy(alpha = 0.72f))
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(R.string.plot_title), color = Ink.copy(alpha = 0.72f), style = MaterialTheme.typography.labelMedium)
+            Text(parts.joinToString(" · "), color = Ink, style = MaterialTheme.typography.bodyMedium)
+        }
     }
 }
 
@@ -596,6 +628,8 @@ private fun DjSettings(viewModel: DjViewModel) = Column(Modifier.navigationBarsP
     val voice by viewModel.voice.collectAsStateWithLifecycle()
     val canTalk by viewModel.canTalk.collectAsStateWithLifecycle()
     Column(Modifier.clip(RoundedCornerShape(24.dp))) { SwitchItem(stringResource(R.string.dj_voice), stringResource(R.string.dj_voice_note), voice, viewModel::setVoice) }
+    val pro by viewModel.pro.collectAsStateWithLifecycle()
+    Column(Modifier.clip(RoundedCornerShape(24.dp))) { SwitchItem(stringResource(R.string.dj_pro), stringResource(R.string.dj_pro_note), pro, viewModel::setPro) }
     val mash by viewModel.mash.collectAsStateWithLifecycle()
     Column(Modifier.clip(RoundedCornerShape(24.dp))) { SwitchItem(stringResource(R.string.dj_mash), stringResource(R.string.dj_mash_note), mash, viewModel::setMash) }
     val stories by viewModel.stories.collectAsStateWithLifecycle()

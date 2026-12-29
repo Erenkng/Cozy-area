@@ -160,6 +160,8 @@ class MixProcessor(
     /** [end] şarkının bittiği kare; bilinmiyorsa 0. */
     fun begin(mediaId: String?, end: Long = 0) {
         val again = mediaId == song
+        // Aynı şarkıda sarmak geçmek değildir.
+        if (again) tail = null
         ends = end
         song = mediaId
         placed = false
@@ -169,8 +171,37 @@ class MixProcessor(
         if (step != Step.PASS && (again || mediaId != now?.to)) stop()
     }
 
+    /** Şarkı elle geçilince son vuruşu yankılanıp sönsün mü? Yalnız DJ usta gibi çalarken. */
+    @Volatile var spills = false
+    private var tail: FloatArray? = null
+    private var tailAt = 0
+
+    /**
+     * Geçilen şarkının son [GAP] karesi: tizi ve ortası, her yinelenişte azalarak yeni şarkının başına biner. Böylece "sonraki"
+     * deyince ses bıçak gibi kesilmez; DJ'in yankıyla bırakması gibi olur.
+     */
+    private fun spill(): FloatArray? {
+        if (!spills || pastSize < KEEP) return null
+        val out = FloatArray(GAP * REPEATS * 2)
+        val low = FloatArray(2)
+        for (n in 0 until out.size / 2) {
+            val at = n % GAP
+            val turn = n / GAP
+            val i = (pastAt - GAP + at).mod(KEEP)
+            val edge = minOf(at, GAP - 1 - at, EDGE).toFloat() / EDGE
+            for (c in 0..1) {
+                val x = past[2 * i + c].toFloat()
+                low[c] += 0.045f * (x - low[c])
+                out[2 * n + c] = (x - low[c]) * 0.46f * FADES[turn] * edge
+            }
+        }
+        return out
+    }
+
     /** Kullanıcı sardı ya da çalma baştan kuruldu. */
     fun seek() {
+        tail = spill()
+        tailAt = 0
         // Karışım işlenmiş ama daha duyuluyor olabilir; sarınca o da biter.
         if (now == null) onMix(null)
         stop()
@@ -221,7 +252,7 @@ class MixProcessor(
             val r = inputBuffer.short
             if (step == Step.PASS && waiting != null && !refused && waiting.from == song && place == waiting.mix.from - EARLY) begin(waiting)
             when (step) {
-                Step.PASS -> out.putShort(l).putShort(r)
+                Step.PASS -> pass(out, l, r)
                 Step.PLAY -> if (arrived()) {
                     val mix = now!!.mix
                     out.asShortBuffer().put(mix.sound, 2 * played, 2 * (mix.length - played))
@@ -310,6 +341,17 @@ class MixProcessor(
         onMix(next)
     }
 
+    private fun pass(out: ByteBuffer, l: Short, r: Short) {
+        val rest = tail
+        if (rest == null) {
+            out.putShort(l).putShort(r)
+            return
+        }
+        fun with(x: Short, c: Int) = (x + rest[2 * tailAt + c]).toInt().coerceIn(-32_768, 32_767).toShort()
+        out.putShort(with(l, 0)).putShort(with(r, 1))
+        if (++tailAt == rest.size / 2) tail = null
+    }
+
     private fun play(out: ByteBuffer, l: Short, r: Short) {
         val mix = now!!.mix
         when {
@@ -378,6 +420,12 @@ class MixProcessor(
 
     private companion object {
         const val KEEP = 24_000
+
+        /** Yankının aralığı (375 milisaniye: dakikada 160 yarım vuruş) ve kaç kez döndüğü. */
+        const val GAP = 18_000
+        const val REPEATS = 5
+        const val EDGE = 480
+        val FADES = floatArrayOf(1f, 0.58f, 0.33f, 0.18f, 0.09f)
         const val BLEND = Mix.BLEND
 
         /** Yer, karışımdan bu kadar kare önce aranır. */

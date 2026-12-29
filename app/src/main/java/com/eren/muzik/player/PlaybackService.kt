@@ -36,6 +36,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import com.eren.muzik.mix.MixDirector
 import com.eren.muzik.mix.MixChoice
 import com.eren.muzik.mix.MixPair
+import com.eren.muzik.mix.MixPlot
 import com.eren.muzik.mix.MixStage
 import com.eren.muzik.mix.MixStatus
 import com.eren.muzik.mix.ReadyMix
@@ -109,6 +110,7 @@ class PlaybackService : MediaLibraryService() {
     private val level = LevelProcessor { sound -> scope.launch { keepHeard(sound) } }
     private val rate = RateProcessor()
     private val mix = MixProcessor(SystemClock::elapsedRealtime) { started ->
+        started?.plot?.let { container.mixDirector.heard(it.style) }
         val mixing = started?.let { Mixing(it.from.toLong(), it.to.toLong(), it.mix.from / 48, it.mix.length / 48L, it.mix.join / 48) }
         scope.launch { container.mixing.value = mixing }
     }
@@ -183,6 +185,7 @@ class PlaybackService : MediaLibraryService() {
         watchLoudness()
         watchMix()
         watchHooks()
+        scope.launch { combine(queue.state.map { it.context == DJ }.distinctUntilChanged(), container.settings.djPro, container.settings.room) { dj, pro, room -> dj && pro && !room.on }.collect { mix.spills = it } }
         watchMixing()
         findAhead()
         watchLiked()
@@ -459,7 +462,7 @@ class PlaybackService : MediaLibraryService() {
         scope.launch {
             combine(pairs, levelGains) { wanted, gains -> wanted to wanted.pair?.let { (gains[it.from] ?: 0.0) to (gains[it.to] ?: 0.0) } }.distinctUntilChanged().collectLatest { (wanted, gains) ->
                 mix.ready = null
-                fun tell(stage: MixStage, atMs: Long = 0) { container.mixStatus.value = MixStatus(wanted.list, stage, atMs) }
+                fun tell(stage: MixStage, atMs: Long = 0, plot: MixPlot? = null) { container.mixStatus.value = MixStatus(wanted.list, stage, atMs, plot) }
                 val pair = wanted.pair ?: return@collectLatest tell(wanted.blocked ?: MixStage.OFF)
                 if (gains == null) return@collectLatest
                 tell(MixStage.PREPARING)
@@ -488,13 +491,15 @@ class PlaybackService : MediaLibraryService() {
                 }
                 container.soundScan.measure(listOf(pair.fromSong, pair.toSong))
                 val hooks = hooks.value
-                if (hooks) container.soundScan.measureHooks(listOf(pair.toSong, pair.fromSong))
+                val pro = !hooks && queue.state.value.context == DJ && container.settings.djPro.first()
+                // Son nakaratın yeri eski sürümde ölçülmemiş olabilir.
+                if (hooks || pro) container.soundScan.measureHooks(listOf(pair.fromSong, pair.toSong))
                 songs.shapes(listOf(pair.fromSong, pair.toSong)).first { it.size == 2 }
                 val loud = { id: String -> if (id == pair.from) gains.first else gains.second }
-                val usual = container.mixDirector.prepare(pair, wanted.choice, hooks = hooks, gains = loud)
+                val usual = container.mixDirector.prepare(pair, wanted.choice, hooks = hooks, pro = pro, gains = loud)
                 // Elle "geçiş yok" denmişse sarınca da olmaz.
                 if (wanted.choice != null && wanted.choice.style == null) return@collectLatest tell(MixStage.NONE)
-                seeks.collectLatest { offer(pair, usual, hooks, loud, ::tell) }
+                seeks.collectLatest { offer(pair, usual, hooks, pro, loud, ::tell) }
             }
         }
         // Mix, şarkı çalarken açıldıysa ses hattı o şarkı için yeniden kurulur; yoksa ilk geçiş hiç olmazdı.
@@ -515,26 +520,26 @@ class PlaybackService : MediaLibraryService() {
      * Hazır geçişi verir. Kullanıcı onun yerini geçmişse kalan bölümde yeni bir yer aranır; geri sararsa eskisi yine geçerlidir.
      * Aranırken şarkı da ilerler: yetişilemezse biraz daha ilerisi denenir.
      */
-    private suspend fun offer(pair: MixPair, usual: ReadyMix?, hooks: Boolean, gains: (String) -> Double, tell: (MixStage, Long) -> Unit) {
+    private suspend fun offer(pair: MixPair, usual: ReadyMix?, hooks: Boolean, pro: Boolean, gains: (String) -> Double, tell: (MixStage, Long, MixPlot?) -> Unit) {
         // Parmak çubukta gezerken her konum için aranmaz.
         if (seeks.value > 0) delay(250)
         for (room in LATE_ROOMS) {
             if (player.currentMediaItem?.mediaId != pair.from || container.mixing.value != null) return
             val at = player.currentPosition
-            if (usual == null) return tell(MixStage.NONE, 0)
+            if (usual == null) return tell(MixStage.NONE, 0, null)
             if (usual.mix.from / 48 > at + PASSED_MS) {
                 mix.ready = usual
-                return tell(MixStage.READY, usual.mix.from / 48)
+                return tell(MixStage.READY, usual.mix.from / 48, usual.plot)
             }
             mix.ready = null
-            tell(MixStage.PREPARING, 0)
-            val late = container.mixDirector.prepare(pair, after = at / 1_000.0 + room, quick = room == LATE_ROOMS.last(), hooks = hooks, gains = gains) ?: return tell(MixStage.NONE, 0)
+            tell(MixStage.PREPARING, 0, null)
+            val late = container.mixDirector.prepare(pair, after = at / 1_000.0 + room, quick = room == LATE_ROOMS.last(), hooks = hooks, pro = pro, gains = gains) ?: return tell(MixStage.NONE, 0, null)
             if (late.mix.from / 48 > player.currentPosition + PASSED_MS) {
                 mix.ready = late
-                return tell(MixStage.READY, late.mix.from / 48)
+                return tell(MixStage.READY, late.mix.from / 48, late.plot)
             }
         }
-        tell(MixStage.NONE, 0)
+        tell(MixStage.NONE, 0, null)
     }
 
     /** Çalan şarkının ses hattı karışım kapalıyken kurulduysa yeniden kurar; şarkı kaldığı yerden sürer. */

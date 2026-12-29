@@ -71,6 +71,8 @@ data class MixPlan(val from: Double, val cue: Double, val beats: Int, val period
     val swap: Double = beats / 2.0,
     /** Tonlar çatışıyor ya da ikisinde de söyleyen var: ezgiler üst üste binmez, ölçü başında yer değiştirir. */
     val clash: Boolean = false,
+    /** Söze yer açma; gerekmiyorsa null. */
+    val ride: Ride? = null,
 ) {
     val length: Double get() = if (beats == 0) fade else beats * (periodA + periodB) / 2
     val join: Double get() = if (beats == 0) cue + (if (style.cuts) fade / 2 else fade) else cue + beats * periodB

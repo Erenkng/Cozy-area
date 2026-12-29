@@ -19,11 +19,11 @@ enum class MixMode { OFF, DJ, ALWAYS }
 data class MixPair(val from: String, val fromSong: Long, val to: String, val toSong: Long)
 
 /** Karışacak iki şarkının okunmuş bölümleri. [turn] kendiliğinden seçilen geçişlerin çeşidi. */
-class MixSides(val a: SongShape, val b: SongShape, val going: Pcm, val coming: Pcm, private val turn: Int, /** İyi uyuyorlarsa bir arada çalsınlar. */ private val mash: Boolean = false) {
+class MixSides(val a: SongShape, val b: SongShape, val going: Pcm, val coming: Pcm, private val turn: Int, private val hands: Hands = Hands()) {
     private fun heard(shape: SongShape, pcm: Pcm) = Heard(shape, Ear.of(pcm), pcm.start / Pcm.RATE.toDouble())
 
     /** Uygulamanın kendi seçimi. */
-    fun auto(): MixPlan? = Scout.plan(heard(a, going), heard(b, coming), going, coming, turn, mash)
+    fun auto(): MixPlan? = Scout.plan(heard(a, going), heard(b, coming), going, coming, turn, hands)
 
     /**
      * [after] saniyeden sonra kalan yerde: sığıyorsa yine dinleyerek, sığmıyorsa kalan kadarına sade geçiş. Üç saniyeden az
@@ -33,18 +33,18 @@ class MixSides(val a: SongShape, val b: SongShape, val going: Pcm, val coming: P
         val left = minOf(a.end, going.end / Pcm.RATE.toDouble()) - after
         if (left >= ROOMY && !quick) {
             val near = going.part(after, going.end / Pcm.RATE.toDouble())
-            Scout.plan(heard(a, near), heard(b, coming), near, coming, turn)?.takeIf { it.from >= after }?.let { return it }
+            Scout.plan(heard(a, near), heard(b, coming), near, coming, turn, hands)?.takeIf { it.from >= after }?.let { return it }
         }
         val length = minOf(MixPlan.FADE, left - 0.6)
         return if (length < SHORTEST) null else MixPlan(after + 0.3, maxOf(b.start, 0.0), 0, 0.0, 0.0, fade = length, clash = !MixPlan.fits(a.key, b.key))
     }
 
     /** Elle kurulan; davullar yine ses üstünde oturtulur. */
-    fun plan(choice: MixChoice): MixPlan? = MixHand.plan(choice, a, b)?.let { Align.of(it, going, coming) }
+    fun plan(choice: MixChoice): MixPlan? = MixHand.plan(choice, a, b)?.let { Align.of(it, going, coming) }?.let { it.copy(ride = Ride.of(it, heard(a, going), heard(b, coming))) }
 
     fun around(plan: MixPlan) = MixSides(
         a, b, going.part(plan.from - MixDirector.LEAD, plan.from + maxOf(plan.length, plan.beats * plan.periodA) + 2 * MixDirector.SPARE),
-        coming.part(plan.join - maxOf(plan.length, plan.beats * plan.periodB) - MixDirector.LEAD, plan.join + 2 * MixDirector.SPARE), turn, mash,
+        coming.part(plan.join - maxOf(plan.length, plan.beats * plan.periodB) - MixDirector.LEAD, plan.join + 2 * MixDirector.SPARE), turn, hands,
     )
 
     companion object {
@@ -55,37 +55,57 @@ class MixSides(val a: SongShape, val b: SongShape, val going: Pcm, val coming: P
 }
 
 /** Sıradaki geçişi önceden hazırlar. Hazır değilse ya da uygun değilse şarkılar her zamanki gibi art arda çalar. */
-class MixDirector(private val songs: SongDao, private val sound: SongSound, private val mash: suspend () -> Boolean = { false }) {
+class MixDirector(
+    private val songs: SongDao, private val sound: SongSound, private val mash: suspend () -> Boolean = { false },
+    /** Şarkının hareketliliği; bilinmiyorsa null. DJ geçişin niyetini bundan çıkarır. */
+    private val energy: suspend (Long) -> Double? = { null },
+) {
+    /** Son geçişlerin biçimi: DJ aynı numarayı üst üste yapmaz. */
+    private val recent = ArrayDeque<MixStyle>()
+
+    /** Son hazırlananlar, elle düzenlenebilir haliyle: saklanan set duyulduğu gibi çalsın. */
+    private val made = LinkedHashMap<Pair<Long, Long>, MixChoice>()
+    fun made(from: Long, to: Long): MixChoice? = synchronized(made) { made[from to to] }
+
+    /** Geçiş gerçekten duyuldu. */
+    fun heard(style: MixStyle) = synchronized(recent) { recent += style; while (recent.size > 6) recent.removeFirst() }
+
     /**
      * Bu iki şarkının karışımı; olmuyorsa null. [gains] eşit sesin kazançları, desibel. Gidenin sonu ile gelenin başı
      * açılıp dinlenir, geçişin yeri ona göre seçilir ([Scout]); aynı parça sonra karıştırılır, dosya ikinci kez açılmaz.
      * [hooks] iki şarkının yalnız nakaratları varmış gibi. [after] saniye: kullanıcı geçişin yerini geçecek kadar ileri sardıysa bundan sonraki en iyi yer aranır.
      */
-    suspend fun prepare(pair: MixPair, choice: MixChoice? = null, after: Double? = null, quick: Boolean = false, hooks: Boolean = false, gains: (String) -> Double): ReadyMix? {
+    suspend fun prepare(pair: MixPair, choice: MixChoice? = null, after: Double? = null, quick: Boolean = false, hooks: Boolean = false, /** DJ çalıyor ve usta gibi çalması istendi. */ pro: Boolean = false, gains: (String) -> Double): ReadyMix? {
         if (choice != null && choice.style == null) return null
-        var sides = sides(pair.fromSong, pair.toSong, after, hooks) ?: return null
+        var sides = sides(pair.fromSong, pair.toSong, after, hooks, pro) ?: return null
         return withContext(Dispatchers.Default) {
             val plan = (if (after != null) sides.late(after, quick) else if (choice == null) sides.auto() else sides.plan(choice)) ?: return@withContext null
             // Dinlenen iki dakikadan yalnız karışacak saniyeler kalır.
             sides = sides.around(plan)
-            ReadyMix(pair.from, pair.to, MixRender.render(plan, sides.going, sides.coming, gains(pair.from), gains(pair.to)))
+            synchronized(made) { made[pair.fromSong to pair.toSong] = MixHand.of(plan); while (made.size > 200) made.remove(made.keys.first()) }
+            ReadyMix(pair.from, pair.to, MixRender.render(plan, sides.going, sides.coming, gains(pair.from), gains(pair.to)), MixPlot.of(plan))
         }
     }
 
     /** Gidenin sonu ile gelenin başı; ölçülmemişlerse ya da dosyalarına ulaşılamıyorsa null. */
-    suspend fun sides(from: Long, to: Long, after: Double? = null, hooks: Boolean = false): MixSides? {
+    suspend fun sides(from: Long, to: Long, after: Double? = null, hooks: Boolean = false, pro: Boolean = false): MixSides? {
         val shapes = songs.shapes(listOf(from, to)).first().associate { it.songId to it.shape()?.let { shape -> if (hooks) shape.onlyHook() else shape } }
-        val a = shapes[from] ?: return null
+        var a = shapes[from] ?: return null
+        // Usta DJ şarkının kapanışını beklemez: son nakaratın ardından bırakır. Kullanıcı orayı geçtiyse kapanış beklenir.
+        val leave = if (pro && !hooks) a.leaves()?.takeIf { after == null || after < it - 20 } else null
+        if (leave != null) a = a.leaving(leave)
         val b = shapes[to] ?: return null
         val files = songs.files(listOf(from, to)).associate { it.id to it.mediaUri }
         return try {
             if (after != null && after + MixSides.SHORTEST > a.end) return null
             val first = maxOf(a.bodyEnd - Scout.TAIL, after ?: 0.0) - LEAD
             val going = sound.read(files[from] ?: return null, first, minOf(a.end, maxOf(a.bodyEnd + Scout.OUTRO, (after ?: 0.0) + Scout.OUTRO)) + SPARE) ?: return null
+            if (leave != null) a = a.copy(tail = withContext(Dispatchers.Default) { beatsIn(going) })
             val coming = sound.read(files[to] ?: return null, b.start - LEAD, minOf(b.end, b.bodyStart + Scout.HEAD) + SPARE) ?: return null
             val turn = Random(from * 31 + to).nextInt(MixStyle.TURNS)
-            // Her uyan ikilide yapılsa özelliği kalmazdı.
-            MixSides(a, b, going, coming, turn, mash = turn % 2 == 0 && mash())
+            val flow = if (pro) energy(to)?.let { later -> energy(from)?.let { later - it } } ?: 0.0 else 0.0
+            // Bir arada çalmak her uyan ikilide yapılsa özelliği kalmazdı.
+            MixSides(a, b, going, coming, turn, Hands(pro, flow, synchronized(recent) { recent.toList() }, mash = (turn % 2 == 0 || pro && MixStyle.MASH !in recent) && mash()))
         } catch (_: FileNotFoundException) {
             null
         }

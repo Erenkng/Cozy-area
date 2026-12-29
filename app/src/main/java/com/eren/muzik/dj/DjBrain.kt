@@ -59,11 +59,15 @@ data class DjSong(
     val liked: Boolean = false,
     val playCount: Int = 0,
     val year: Int? = null,
+    /** DJ şarkıyı son nakaratından sonra bırakacaksa o yer; sonuna dek çalacaksa 0. */
+    val leaveMs: Long = 0,
     /** Dosyası telefonda. */
     val local: Boolean = true,
     /** "Bir daha çalma" ya da dosyası yok. */
     val blocked: Boolean = false,
 ) {
+    /** DJ çalarken duyulacak süre. */
+    val heardMs: Long get() = if (leaveMs in 1 until durationMs) leaveMs else durationMs
     val key: String get() = TextKey.norm(title) + "|" + TextKey.norm(artist.orEmpty())
 }
 
