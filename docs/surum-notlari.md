@@ -1,5 +1,8 @@
 Android 16 ya da yenisi, 64 bit ARM telefon ve tablet için.
 
+- **Odalar gerçeğe yaklaştı (0.51.0):** hepsi baştan hesaplandı. Araba, banyo, oturma odası, merdiven ve metronun yankısı böyle yerlerde kaydedilenle aynı sürede söner; ses ölçülmüş bir kulakla dinlenir, kafanın içinden değil çevrenden gelir. Hoparlörler gerçekte durdukları yerde: arabada kapılarda, kulüpte dört köşede, stadyumda gecikme kuleleriyle.
+- **İki yeni oda (0.51.0):** Metro ve Yüzme havuzu.
+- **Tünelde şarkının kendisi duyuluyor (0.51.0):** önceden yalnız yankısı geliyordu. Oda değişince çıkan küçük çıtlama da gitti.
 - **Bilgisayarınla bağlan (0.50.0):** Windows için Müzik’te profilini seç, telefonunda ekranın üstünden ışık inince Onayla. Listelerin ve beğenilerin iki yerde aynı kalır; yalnız aynı Wi-Fi’de ve şifreli. Ayarlar, Bilgisayar.
 - **Oda değişirken ses patlamıyor (0.49.1):** geçişte ses sıçramaz, küçük odalarda bas cızırdamaz, odalar birbirine yakın yükseklikte çalar.
 - **Oda açıkken DJ geçişi bekler (0.49.1):** şarkılar birbirine karışmaz; odayı kapatınca geçiş kendiliğinden geri gelir.

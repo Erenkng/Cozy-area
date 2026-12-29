@@ -568,7 +568,7 @@
     <string name="news_room_text">Hepsi baştan hesaplandı, Metro ve Yüzme havuzu eklendi. Ses ve hız sayfasında Oda taklidi’ni aç.</string>
     <string-array name="news_room_points">
         <item>Gerçek kayıtlarla ayarlı|Arabanın, banyonun, metronun yankısı böyle yerlerde kaydedilenle aynı sürede söner.</item>
-        <item>Ses kafanın dışında|Kulak kepçesinin ve omuzların ölçülmüş etkisi eklendi; önü, arkayı, yukarıyı ayırt edersin.</item>
+        <item>Ses çevrende|Kulak kepçesinin ve omuzların ölçülmüş etkisi eklendi; ses kafanın içinden değil çevrenden gelir.</item>
         <item>İçinde gez|Sesli dinle’ye bas, sonra kendini parmağınla gezdir; ses seninle değişir.</item>
     </string-array>
     <string name="news_room_listen">Sesli dinle</string>

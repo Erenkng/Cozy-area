@@ -212,6 +212,8 @@ internal fun DrawScope.roomSound(room: Rect, me: Offset, wave: Float, tuning: Ro
     val ear = Offset(room.left + room.width * (0.05f + 0.9f * me.x), room.top + room.height * (FRONT + (0.96f - FRONT) * me.y))
     val strength = tuning.amount / 100f
     clipRect(room.left, room.top, room.right, room.bottom) {
+        // Sahnedeki çalgılar küçük çizilir, yan yana sığsınlar.
+        val big = if (tuning.place.spec.speakers.size > 4) 0.45f else 1f
         for (speaker in tuning.place.spec.speakers) {
             val x = speaker.x.toFloat()
             val y = speaker.y.toFloat()
@@ -238,8 +240,8 @@ internal fun DrawScope.roomSound(room: Rect, me: Offset, wave: Float, tuning: Ro
                 val dot = if (way < first) box + (turn - box) * (way / first.coerceAtLeast(1f)) else turn + (ear - turn) * ((way - first) / (ear - turn).getDistance().coerceAtLeast(1f))
                 drawCircle(Color.White, 2.6.dp.toPx(), dot, alpha = 0.8f)
             }
-            drawRoundRect(Color(0xFF141418), box - Offset(15.dp.toPx(), 10.dp.toPx()), Size(30.dp.toPx(), 20.dp.toPx()), CornerRadius(6.dp.toPx()))
-            drawCircle(Color.White, 5.5.dp.toPx() * (1 + 0.12f * (1 - wave)), box, style = Stroke(2.dp.toPx()))
+            drawRoundRect(Color(0xFF141418), box - Offset(15.dp.toPx(), 10.dp.toPx()) * big, Size(30.dp.toPx(), 20.dp.toPx()) * big, CornerRadius(6.dp.toPx() * big))
+            drawCircle(Color.White, 5.5.dp.toPx() * big * (1 + 0.12f * (1 - wave)), box, style = Stroke(2.dp.toPx() * big))
         }
     }
     // Sen: kulaklıklı bir baş, hoparlöre dönük.
