@@ -46,6 +46,9 @@ class LibraryRepo(private val dao: SongDao) : LibraryStore {
     /** Ölçülmüş şarkıların hareketliliği; [Mood]. */
     suspend fun moods(): Map<Long, Double> = Mood.of(dao.moods())
 
+    /** Ölçülmüş şarkıların hızı ve tonu. */
+    suspend fun sounding(): Map<Long, SongMood> = dao.moods().associateBy { it.id }
+
     /** Şarkıların tınısı. */
     suspend fun sounds(): Map<Long, FloatArray> = dao.sounds().associate { row -> row.songId to row.sound.split(',').mapNotNull(String::toFloatOrNull).toFloatArray() }
 

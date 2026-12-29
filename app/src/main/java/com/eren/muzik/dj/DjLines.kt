@@ -57,7 +57,19 @@ class DjLines(private val resources: Resources, file: File? = null, private val 
             DjKind.DECADE -> one(R.array.dj_decade, facts.number ?: 0)
             DjKind.DISCOVER -> facts.name?.let { one(R.array.dj_discover, it) } ?: one(R.array.dj_discover_plain)
             DjKind.RELEASE -> one(R.array.dj_release, facts.name.orEmpty())
-            DjKind.REQUEST -> one(R.array.dj_request, facts.name ?: mood.orEmpty())
+            DjKind.REQUEST -> one(R.array.dj_request, facts.name ?: cue.order?.let(::describe)?.ifEmpty { null } ?: mood.orEmpty())
+            DjKind.SET -> {
+                val goal = facts.name
+                val left = facts.number
+                when {
+                    cue.set?.kind == DjSet.Kind.JOURNEY && goal != null -> one(if (cue.opening) R.array.dj_journey else if (cue.closing) R.array.dj_journey_near else R.array.dj_journey_on, goal)
+                    cue.set?.kind == DjSet.Kind.RUN -> one(if (cue.opening) R.array.dj_run else R.array.dj_run_on)
+                    cue.opening -> one(R.array.dj_set_open)
+                    cue.closing -> one(R.array.dj_set_close)
+                    left != null -> one(R.array.dj_set_on, left)
+                    else -> one(R.array.dj_run_on)
+                }
+            }
         }
         val noticed = remark?.takeIf { it.kind != DjRemark.Kind.ASIDE }?.let {
             when (it.kind) {
@@ -113,6 +125,30 @@ class DjLines(private val resources: Resources, file: File? = null, private val 
         DjKind.DISCOVER -> resources.getString(R.string.dj_title_discover)
         DjKind.RELEASE -> resources.getString(R.string.dj_title_release)
         DjKind.REQUEST -> block.facts.name.orEmpty()
+        DjKind.SET -> resources.getString(R.string.dj_title_set)
+    }
+
+    /** İsteğin şartları, kısa: "Duman havası, sakin, 2010 sonrası". */
+    fun describe(order: DjOrder): String = parts(order).joinToString(", ") { it.second }
+
+    /** Her şart ve onsuz kalan hali; ekranda tek tek kaldırılabilsin. */
+    fun parts(order: DjOrder): List<Pair<DjOrder, String>> = buildList {
+        fun say(id: Int, vararg args: Any) = resources.getString(id, *args)
+        order.artist?.let { add(order.copy(artist = null) to it) }
+        order.like?.let { add(order.copy(like = null) to say(R.string.order_like, it)) }
+        order.without.forEach { add(order.copy(without = order.without - it) to say(R.string.order_without, it)) }
+        val least = order.least
+        val most = order.most
+        if (least != null) add(order.copy(least = null) to say(if (least < 0) R.string.order_not_slow else R.string.order_lively))
+        if (most != null) add(order.copy(most = null) to say(if (most > 0) R.string.order_not_fast else R.string.order_calm))
+        order.years?.let { years ->
+            add(order.copy(years = null) to (if (years.last >= 2100) say(R.string.order_after, years.first) else if (years.first <= 1900) say(R.string.order_before, years.last) else say(R.string.order_between, years.first, years.last)))
+        }
+        order.topic?.let { add(order.copy(topic = null) to say(R.string.order_topic, say(it.label))) }
+        order.known?.let { add(order.copy(known = null) to say(if (it) R.string.order_known else R.string.order_unknown)) }
+        if (order.liked) add(order.copy(liked = false) to say(R.string.order_liked))
+        order.turkish?.let { add(order.copy(turkish = null) to say(if (it) R.string.order_turkish else R.string.order_foreign)) }
+        if (order.silent) add(order.copy(silent = false) to say(R.string.order_silent))
     }
 
     private fun one(array: Int, vararg args: Any): String {
@@ -134,6 +170,8 @@ class DjLines(private val resources: Resources, file: File? = null, private val 
             R.array.dj_back to "back", R.array.dj_weekend to "weekend", R.array.dj_late to "late", R.array.dj_change_said to "change_said", R.array.dj_restless to "restless",
             R.array.dj_refused to "refused", R.array.dj_streak to "streak", R.array.dj_aside to "aside", R.array.dj_year_end to "year_end", R.array.dj_new_year to "new_year",
             R.array.dj_habit to "habit", R.array.dj_period to "period", R.array.dj_tried to "tried",
+            R.array.dj_set_open to "set_open", R.array.dj_set_on to "set_on", R.array.dj_set_close to "set_close", R.array.dj_journey to "journey", R.array.dj_journey_on to "journey_on",
+            R.array.dj_journey_near to "journey_near", R.array.dj_run to "run", R.array.dj_run_on to "run_on",
         )
     }
 }

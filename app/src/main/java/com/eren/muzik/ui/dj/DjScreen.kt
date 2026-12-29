@@ -121,6 +121,14 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.eren.muzik.MuzikApp
 import com.eren.muzik.R
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.runtime.produceState
+import androidx.compose.foundation.Canvas
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.MutableStateFlow
+import com.eren.muzik.data.SongListItem
+import com.eren.muzik.dj.DjOrder
+import com.eren.muzik.dj.DjSet
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.combine
@@ -174,6 +182,28 @@ class DjViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun start() = run { dj.start() }
+    fun build(set: DjSet) = run { dj.build(set) }
+    fun rule(order: DjOrder) = run { dj.rule(order) }
+
+    /** Oturumun kuralları, tek tek kaldırılabilsin diye adlarıyla. */
+    fun parts(order: DjOrder) = container.djLines.parts(order)
+    val stepsWork get() = container.stepMeter.works
+    val stepsAllowed get() = container.stepMeter.allowed
+    val pace: StateFlow<Int?> = container.stepMeter.pace
+    fun position(): Long = container.playerConnection.positionMs
+    fun find(text: String): Flow<List<SongListItem>> = if (text.isBlank()) flowOf(emptyList()) else container.libraryRepo.songs(text).map { it.take(5) }
+
+    /** Dinlenen seti geçişleriyle listeye çevirir; listenin adını verir. */
+    val saved = MutableStateFlow<String?>(null)
+    fun saveSet(name: String) = run {
+        val songs = dj.setlist()
+        if (songs.size < 2) return@run
+        val id = container.collectionRepo.create(name)
+        container.collectionRepo.add(id, songs)
+        // Aynı ikili hep aynı geçişi alır: mix açık listede set duyulduğu gibi çalar.
+        container.collectionRepo.setMix(id, true)
+        saved.value = name
+    }
     fun change() = run { dj.change() }
     fun less() = run { dj.less() }
     fun ask(text: String) = run { dj.ask(text) }
@@ -268,6 +298,7 @@ fun DjScreen(onBack: () -> Unit, viewModel: DjViewModel = viewModel()) {
             }
             val why by viewModel.why.collectAsStateWithLifecycle()
             if (active) WhyLine(why, Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+            if (active) SetProgress(viewModel, state, now.song?.durationMs ?: 0, Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
             // Masada denetimler alt yarıdadır ([DjDeck]).
             if (shape != TabletShape.TABLETOP) DjControls(viewModel, Modifier.padding(16.dp, 6.dp, 16.dp, 16.dp))
         }
@@ -308,10 +339,61 @@ private fun DjControls(viewModel: DjViewModel, modifier: Modifier) = Column(modi
         Text(stringResource(R.string.dj_ask), style = MaterialTheme.typography.titleMedium)
         Text(stringResource(R.string.dj_ask_hint), Modifier.weight(1f), Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
+    var building by rememberSaveable { mutableStateOf(false) }
+    val saved by viewModel.saved.collectAsStateWithLifecycle()
+    val name = stringResource(R.string.set_saved_name, remember { java.time.LocalDate.now().format(java.time.format.DateTimeFormatter.ofPattern("d MMMM", java.util.Locale.getDefault())) })
+    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) {
+        WidePill(R.drawable.ic_target, R.string.set_title, !state.working, false, Modifier.weight(1f)) { haptics.click(); building = true }
+        if (active && state.played >= 2) WidePill(if (saved != null) R.drawable.ic_check else R.drawable.ic_playlist_add, if (saved != null) R.string.set_saved else R.string.set_save, saved == null, false, Modifier.weight(1f)) { haptics.confirm(); viewModel.saveSet(name) }
+    }
+    if (building) SongSheet({ building = false }) { DjSetSheet(viewModel) { haptics.confirm(); building = false; viewModel.build(it) } }
     if (asking) SongSheet({ asking = false }) {
         Column(Modifier.navigationBarsPadding().padding(16.dp, 0.dp, 16.dp, 20.dp)) { Wish(!state.working) { haptics.click(); asking = false; viewModel.ask(it) } }
     }
 }
+
+/** Kurulan setin gidişi ve kalan süresi; altında oturumun kuralları, dokununca kalkar. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SetProgress(viewModel: DjViewModel, state: DjState, durationMs: Long, modifier: Modifier) {
+    val set = state.set
+    val rules = remember(state.rules) { viewModel.parts(state.rules) }
+    if (set == null && rules.isEmpty()) return
+    Column(modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Color.Black.copy(alpha = 0.22f)).padding(18.dp, 13.dp), Arrangement.spacedBy(10.dp)) {
+        if (set != null) {
+            val here by produceState(0L, state.setHeard, durationMs) { while (true) { value = state.setHeard + viewModel.position().coerceIn(0, durationMs.coerceAtLeast(0)); delay(1_000) } }
+            val pace by viewModel.pace.collectAsStateWithLifecycle()
+            val left = state.setLength - here
+            val text = when {
+                set.kind == DjSet.Kind.RUN -> pace?.let { stringResource(R.string.set_pace_now, it) } ?: stringResource(R.string.set_pace, set.pace ?: 160)
+                set.kind == DjSet.Kind.JOURNEY -> stringResource(R.string.set_journey)
+                left > 90_000 -> stringResource(R.string.set_left, (left / 60_000).toInt())
+                else -> stringResource(R.string.set_ending)
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(text, Modifier.weight(1f), Color.White, style = MaterialTheme.typography.titleSmall)
+                if (set.kind == DjSet.Kind.SLEEP) Icon(painterResource(R.drawable.ic_moon), null, Modifier.size(18.dp), Color.White.copy(alpha = 0.8f))
+            }
+            val length = state.setLength
+            if (set.curve.isNotEmpty() && length > 0) Canvas(Modifier.fillMaxWidth().height(54.dp)) { drawCurve(set.curve, here.toFloat() / length) }
+            else if (length > 0) LinearProgressIndicator({ (here.toFloat() / length).coerceIn(0f, 1f) }, Modifier.fillMaxWidth(), Color.White, Color.White.copy(alpha = 0.16f))
+        }
+        if (rules.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            rules.forEach { (without, text) ->
+                val drop = stringResource(R.string.order_drop, text)
+                Row(
+                    Modifier.clip(CircleShape).background(Color.White.copy(alpha = 0.14f)).clickable(!state.working, onClickLabel = drop, role = Role.Button) { viewModel.rule(without) }.heightIn(min = 40.dp).padding(start = 14.dp, end = 10.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically,
+                ) {
+                    Text(text, color = Color.White, style = MaterialTheme.typography.labelLarge)
+                    Icon(painterResource(R.drawable.ic_close), null, Modifier.size(15.dp), Color.White.copy(alpha = 0.8f))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun Flow<List<SongListItem>>.collectAsFound() = remember(this) { this }.collectAsStateWithLifecycle(emptyList())
 
 /** DJ her sayfada elinin altında: bulunulan yerden çıkmadan başlatılır, havası değiştirilir ya da bir şey istenir. */
 @Composable
@@ -336,6 +418,7 @@ private val DjProblem.text
         DjProblem.EMPTY -> R.string.dj_empty
         DjProblem.NOT_FOUND -> R.string.dj_not_found
         DjProblem.OFFLINE -> R.string.dj_offline
+        DjProblem.NARROW -> R.string.dj_narrow
     }
 
 /** Masada duran katlanabilirin alt yarısında, kadranın yanında. */

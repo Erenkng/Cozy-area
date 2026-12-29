@@ -27,6 +27,18 @@ enum class DjTopic(@param:StringRes val label: Int, stems: String) {
 object DjTopics {
     private val STAMP = Regex("""\[[^\]]*]|<[^>]*>""")
 
+    private val TURKISH = "bir ve bu ne ben sen gibi icin var yok cok her beni seni bana sana benim senin degil daha simdi kadar".split(' ').toSet()
+    private val ENGLISH = "the you and to it my me of in on is that for with your be we all i'm don't".split(' ').toSet()
+
+    /** Sözler Türkçe mi? Az sözde ya da başka dilde belirsizse null. */
+    fun turkish(lyrics: String): Boolean? {
+        val words = lyrics.lineSequence().flatMap { TextKey.norm(it.replace(STAMP, " ")).splitToSequence(' ') }.filter { it.isNotEmpty() }.toList()
+        if (words.size < 25) return null
+        val ours = words.count { it in TURKISH }.toDouble() / words.size
+        val theirs = words.count { it in ENGLISH }.toDouble() / words.size
+        return if (ours > 0.05 && ours > 2 * theirs) true else if (theirs > 0.05 && theirs > 2 * ours || ours < 0.01) false else null
+    }
+
     /** En çok iki konu; belirgin değilse boş. Nakarat bir kez sayılır. */
     fun of(lyrics: String): Set<DjTopic> {
         val lines = lyrics.lineSequence().map { TextKey.norm(it.replace(STAMP, " ")) }.filter { it.length > 2 }.distinct().toList()

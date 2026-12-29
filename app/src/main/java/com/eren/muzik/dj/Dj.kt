@@ -10,6 +10,9 @@ import kotlinx.coroutines.flow.flowOf
 import com.eren.muzik.player.QueueState
 import kotlinx.coroutines.withTimeoutOrNull
 import com.eren.muzik.core.Clock
+import kotlin.math.abs
+import kotlinx.coroutines.flow.filterNotNull
+import com.eren.muzik.core.TextKey
 import com.eren.muzik.player.DJ
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -91,10 +94,22 @@ enum class DjProblem {
 
     /** İstek için internet gerekiyor. */
     OFFLINE,
+
+    /** Kurallara uyan yeterli şarkı yok; kural konmadı. */
+    NARROW,
 }
 
 /** [line] DJ'in son sözü, [title] bölümün kısa adı. */
-data class DjState(val title: String? = null, val line: String? = null, val songs: List<Long> = emptyList(), val working: Boolean = false, val problem: DjProblem? = null)
+data class DjState(
+    val title: String? = null, val line: String? = null, val songs: List<Long> = emptyList(), val working: Boolean = false, val problem: DjProblem? = null,
+    val set: DjSet? = null,
+    /** Setin çalan şarkıdan önce dinlenen bölümü ve bütünü, ms; sonu yoksa [setLength] 0. */
+    val setHeard: Long = 0, val setLength: Long = 0,
+    /** Bu oturumun kuralları. */
+    val rules: DjOrder = DjOrder(),
+    /** Saklanabilecek set: bu oturumda dinlenen şarkı sayısı. */
+    val played: Int = 0,
+)
 
 /**
  * DJ'in oturumu. Şarkıları dörder dörder seçer; son şarkıya gelince sıradaki bölümü ekler, bölüm başında kısa bir söz
@@ -113,6 +128,10 @@ class Dj(
     private val mixed: suspend () -> Unit = {},
     /** Bölümün şarkılarını birbirine iyi karışacak sıraya dizer; ilki yerinde kalır. */
     private val order: suspend (List<Long>) -> List<Long> = { it },
+    /** Koşarken ölçülen adım, dakikada; ölçülemiyorsa null. */
+    private val steps: StateFlow<Int?> = MutableStateFlow(null),
+    /** Uykuya inen set: ses bu kadar dakikada erir. */
+    private val sleep: (minutes: Int) -> Unit = {},
     private val settled: () -> Unit,
 ) {
     private class Planned(val block: DjBlock, val line: String, val title: String)
@@ -145,11 +164,72 @@ class Dj(
     private var expected: Pair<Long, DjSigns>? = null
     private var previous: Long? = null
 
+    private var set: DjSet? = null
+    private var rules = DjOrder()
+
+    /** Setin başından beri dinlenen ve sıraya konan süre. */
+    private var heardMs = 0L
+    private var laidMs = 0L
+
+    /** Yolculuğun daha çalınmamış durakları. */
+    private val road = ArrayDeque<Long>()
+
+    /** Setin son parçası eklendi; arkası yok. */
+    private var closed = false
+
+    /** Setin şarkıları bu adıma göre seçildi. */
+    private var stride: Int? = null
+    private val played = ArrayList<Long>()
+
     /** Duygu yeni seçildi; ilk bölümde söylenir. */
     private var freshMood = false
     private val mind = DjMind()
 
     suspend fun start() = turn.withLock {
+        fresh()
+        begin(first = true)
+    }
+
+    /** Set kurar ve çalmaya başlar. [order] setin şarkılarının uyacağı şartlar. */
+    suspend fun build(plan: DjSet, order: DjOrder = DjOrder()) = turn.withLock {
+        val playing = deck.queue.value.current?.songId
+        fresh()
+        previous = playing
+        rules = order
+        set = plan
+        if (plan.kind == DjSet.Kind.SLEEP) sleep(plan.minutes ?: 45)
+        if (deck.queue.value.context == DJ && deck.queue.value.items.isNotEmpty()) jump(apology = false) else begin(first = true)
+    }
+
+    /** Oturumun kurallarını değiştirir. Uyan yeterli şarkı yoksa kural konmaz. */
+    suspend fun rule(order: DjOrder) = turn.withLock { impose(order) }
+
+    private suspend fun impose(order: DjOrder) {
+        val before = rules
+        if (order == before) return
+        rules = order
+        if (!order.empty && !think().enough) {
+            rules = before
+            _state.update { it.copy(problem = DjProblem.NARROW) }
+            return
+        }
+        _state.update { it.copy(rules = order, problem = null) }
+        if (order.empty && before.empty) return
+        if (deck.queue.value.context == DJ && deck.queue.value.items.isNotEmpty()) jump(apology = false) else begin(first = true)
+    }
+
+    /** Setin saklanacak şarkıları: dinlenenler ve çalan. */
+    suspend fun setlist(): List<Long> = turn.withLock { (played + listOfNotNull(deck.queue.value.takeIf { it.context == DJ }?.current?.songId)).distinct() }
+
+    private suspend fun fresh() {
+        set = null
+        rules = DjOrder()
+        heardMs = 0
+        laidMs = 0
+        road.clear()
+        closed = false
+        stride = null
+        played.clear()
         planned.clear()
         used.clear()
         usedKeys.clear()
@@ -162,21 +242,30 @@ class Dj(
         previous = null
         mind.open(settings.djSeen.first(), clock.wallMs(), ZoneId.systemDefault(), settings.djFestive.first())
         settings.setDjSeen(clock.wallMs())
-        begin(first = true)
     }
 
     /** "Havayı değiştir": bekleyenler atılır, başka türden bir bölüm hemen başlar. */
     suspend fun change() = turn.withLock {
         wish = null
         mind.changed()
+        rewind()
         current?.let { remember(it.block.kind, good = false, weight = 0.5) }
         jump(apology = false)
+    }
+
+    /** Set sürerken hava değişince gidiş çalandan itibaren yeniden kurulur. */
+    private fun rewind() {
+        if (set == null) return
+        road.clear()
+        closed = false
+        laidMs = heardMs
     }
 
     /** Bu türden daha az. */
     suspend fun less() = turn.withLock {
         wish = null
         mind.refused()
+        rewind()
         current?.let { remember(it.block.kind, good = false, weight = 4.0) }
         jump(apology = false)
     }
@@ -195,7 +284,22 @@ class Dj(
         working {
             _state.update { it.copy(working = true, problem = null) }
             val brain = think()
-            val asked = DjWish.of(text, brain.artists)
+            val order = DjOrder.of(text, brain.names)
+            // "Bu gece yavaş yok": bir bölümlük istek değil, oturumun kuralı.
+            if (order != null && RULE.containsMatchIn(TextKey.norm(text)) && !order.empty) return@working impose(rules.with(order.copy(minutes = null)))
+            if (order?.minutes != null) {
+                val playing = deck.queue.value.context == DJ
+                fresh()
+                set = DjSet(DjSet.Kind.TIMED, order.minutes)
+                rules = order.copy(minutes = null)
+                return@working if (playing) jump(apology = false) else begin(first = true)
+            }
+            if (order != null && order.empty) {
+                rules = rules.with(order)
+                _state.update { it.copy(rules = rules) }
+                return@working
+            }
+            val asked = if (order != null && order.mixed) DjWish.Order(order, text) else DjWish.of(text, brain.artists)
             val found = within(ASK_MS) { wanted(asked, brain) }
             if (found == null) {
                 _state.update { it.copy(problem = if (library.online()) DjProblem.NOT_FOUND else DjProblem.OFFLINE) }
@@ -208,13 +312,13 @@ class Dj(
     }
 
     private suspend fun begin(first: Boolean) = working {
-        _state.update { DjState(working = true) }
+        _state.update { DjState(working = true, set = set, setLength = length(), rules = rules) }
         val brain = think()
         // Alışkanlığı ya da dönemi söyleyen DJ, ilk bölümde de onu çalar.
-        val known = if (first && settings.djBlend.first().parts.isEmpty()) mind.knows(brain.know.habit?.artist, brain.know.period.artist) { if (it.kind == DjRemark.Kind.HABIT) brain.block(DjKind.NOW, used) else brain.block(DjKind.ARTIST, used, it.name) } else null
+        val known = if (first && set == null && rules.empty && settings.djBlend.first().parts.isEmpty()) mind.knows(brain.know.habit?.artist, brain.know.period.artist) { if (it.kind == DjRemark.Kind.HABIT) brain.block(DjKind.NOW, used) else brain.block(DjKind.ARTIST, used, it.name) } else null
         val block = known ?: choose(brain, WAIT_MS)
         if (block == null) {
-            _state.value = DjState(problem = DjProblem.EMPTY)
+            _state.value = DjState(problem = if (rules.empty) DjProblem.EMPTY else DjProblem.NARROW)
         } else {
             play(plan(block, brain, hour = Instant.ofEpochMilli(clock.wallMs()).atZone(ZoneId.systemDefault()).hour, apology = false), first)
         }
@@ -245,6 +349,7 @@ class Dj(
 
     /** [patience]: internetten arama hepsi bir arada en çok bu kadar sürer; sonra telefondaki şarkılar çalar. */
     private suspend fun choose(brain: DjBrain, patience: Long): DjBlock? {
+        set?.let { return leg(brain, it) }
         val until = clock.elapsedMs() + patience
         wish?.let { asked ->
             if (wishLeft-- > 0) within(patience) { wanted(asked, brain) }?.let { return it }
@@ -255,6 +360,8 @@ class Dj(
         val memory = settings.djMemory.first()
         val blend = settings.djBlend.first()
         for (kind in brain.order(memory, kinds, taste, online)) {
+            // Kural varken internetten gelene güvenilmez: yılı, havası bilinmez.
+            if (kind.online && !rules.empty) continue
             val block = if (kind.online) within(until - clock.elapsedMs()) {
                 if (blend.parts.isEmpty()) library.discover(kind, brain.artists, brain.knownKeys + usedKeys) else library.feeling(blend, brain.knownKeys + usedKeys)
             } else brain.block(kind, used)
@@ -280,16 +387,78 @@ class Dj(
     private suspend fun wanted(asked: DjWish, brain: DjBrain): DjBlock? = when (asked) {
         is DjWish.Kind -> if (asked.kind.online) library.discover(asked.kind, brain.artists, brain.knownKeys + usedKeys)
         else brain.block(asked.kind, used, asked.wanted, asked = true) ?: asked.wanted?.let { library.search(it, usedKeys) }
+        is DjWish.Order -> brain.fit(asked.order, used) ?: (asked.order.like ?: asked.order.artist)?.takeIf { asked.order.only }?.let { library.around(it, usedKeys, itself = asked.order.like == null) }
         is DjWish.Search -> library.search(asked.text, usedKeys)
     }
 
+    private fun laid(brain: DjBrain, block: DjBlock) = block.songs.sumOf { brain.song(it)?.durationMs ?: DjPath.USUAL_MS }
+
+    /** Setin bütün boyu; sonu yoksa 0. */
+    private fun length(): Long = (set?.minutes ?: 0) * 60_000L
+
+    /** Setin sıradaki parçası; bittiyse ya da şarkı kalmadıysa null. */
+    private fun leg(brain: DjBrain, set: DjSet): DjBlock? {
+        if (closed) return null
+        val from = deck.queue.value.takeIf { it.context == DJ }?.items?.lastOrNull()?.songId ?: previous
+        val songs = if (set.kind == DjSet.Kind.JOURNEY) journey(brain, set, from) else {
+            val whole = (set.minutes ?: brain.know.usualMinutes ?: 60) * 60_000L
+            val left = whole - laidMs
+            val ends = set.minutes != null
+            if (ends && left < 75_000) return null.also { closed = true }
+            val last = ends && left <= CLOSING_MS
+            val count = if (last) Math.round(left.toDouble() / DjPath.USUAL_MS).toInt().coerceIn(1, 5) else DjBrain.SIZE
+            stride = if (set.kind == DjSet.Kind.RUN) steps.value ?: set.pace else null
+            val stops = List(count) { i -> DjStop(set.energy((laidMs + (i + 0.5) * DjPath.USUAL_MS) / whole), close = last && i == count - 1) }
+            brain.leg(stops, used, from, fillMs = left.takeIf { last }, pace = stride).also { if (last) closed = true }
+        }
+        if (songs.isNullOrEmpty()) return null
+        return DjBlock(DjKind.SET, songs, DjFacts(set.goal?.let { brain.song(it)?.title }, number = set.minutes?.let { ((it * 60_000L - heardMs) / 60_000).toInt().coerceAtLeast(1) })).also { laidMs += laid(brain, it) }
+    }
+
+    /** Yol bir kez çizilir, dörder dörder çalınır; şarkı geçilince kalanı baştan çizilir. */
+    private fun journey(brain: DjBrain, set: DjSet, from: Long?): List<Long>? {
+        val goal = set.goal ?: return null
+        if (road.isEmpty()) {
+            val far = brain.distance(from, goal)
+            val count = set.minutes?.let { ((it * 60_000L - laidMs).toDouble() / DjPath.USUAL_MS).toInt() } ?: (3 + 5 * far).toInt()
+            val stops = count.coerceIn(2, 20).let { n -> List(n) { DjStop(closer = (it + 1.0) / n) } }
+            road += brain.leg(stops, used, from, goal, fillMs = set.minutes?.let { it * 60_000L - laidMs }) ?: listOf(goal)
+        }
+        val next = List(minOf(if (road.size == DjBrain.SIZE + 1) DjBrain.SIZE + 1 else DjBrain.SIZE, road.size)) { road.removeFirst() }
+        if (road.isEmpty()) closed = true
+        return next
+    }
+
+    /** Setin çalandan sonrası baştan kurulur; çalan kesilmez. */
+    private suspend fun relay(playing: Long) {
+        val plan = set ?: return
+        val brain = think()
+        planned.clear()
+        road.clear()
+        closed = plan.kind == DjSet.Kind.JOURNEY && playing == plan.goal
+        laidMs = heardMs + (brain.song(playing)?.durationMs ?: DjPath.USUAL_MS)
+        previous = playing
+        // Sıradan çıkarılanlar yeniden seçilebilir.
+        val gone = deck.queue.value.let { it.items.drop(it.currentIndex + 1) }.map { it.songId }.toSet()
+        used -= gone
+        val next = leg(brain, plan) ?: return deck.swap(emptyList())
+        val songs = order(next.songs).takeIf { plan.curve.isEmpty() && plan.kind == DjSet.Kind.TIMED } ?: next.songs
+        used += songs
+        usedKeys += brain.keysOf(songs)
+        val kept = current?.block?.songs.orEmpty().let { all -> all.take(all.indexOf(playing) + 1) }
+        current = current?.let { Planned(it.block.copy(kind = DjKind.SET, songs = kept + songs), it.line, it.title) }
+        _state.update { it.copy(songs = kept + songs) }
+        deck.swap(songs)
+    }
+
     private suspend fun plan(chosen: DjBlock, brain: DjBrain, hour: Int?, apology: Boolean): Planned {
-        val block = chosen.copy(songs = order(chosen.songs))
+        // Setin ve çizilen yolun sırası bellidir; ötekiler karışıma göre dizilir.
+        val block = if (chosen.kind == DjKind.SET || wish is DjWish.Order) chosen else chosen.copy(songs = order(chosen.songs))
         used += block.songs
         usedKeys += brain.keysOf(block.songs)
         kinds += block.kind
         val about = block.facts.name?.takeIf { block.kind == DjKind.ARTIST }?.let { library.about(it) }
-        val (line, title) = lines(block, DjCue(hour, apology, about, mind.remark(opening = hour != null, apology), if (wish == null) settings.djBlend.first().moods else emptyList(), freshMood))
+        val (line, title) = lines(block, DjCue(hour, apology, about, mind.remark(opening = hour != null, apology), if (wish == null) settings.djBlend.first().moods else emptyList(), freshMood, set.takeIf { block.kind == DjKind.SET }, opening = heardMs == 0L && laidMs <= laid(brain, block), closing = closed, order = (wish as? DjWish.Order)?.order))
         freshMood = false
         if (settings.djVoice.first()) voice.ahead(line)
         return Planned(block, line, title)
@@ -328,6 +497,17 @@ class Dj(
                 if (opened != null) talk(opened)
             }
         }
+        launch {
+            // Adım belirgin değişip öyle kalınca sıradakiler yeni hıza geçer.
+            steps.filterNotNull().collectLatest { pace ->
+                delay(PACE_MS)
+                turn.withLock {
+                    val now = deck.queue.value.takeIf { it.context == DJ }?.current?.songId
+                    val before = stride
+                    if (now != null && set?.kind == DjSet.Kind.RUN && before != null && abs(pace - before) > before * 0.06) relay(now)
+                }
+            }
+        }
     }
 
     private suspend fun leave() = turn.withLock {
@@ -345,6 +525,8 @@ class Dj(
         val length = song?.durationMs ?: 0
         val value = DjPlay(songId, clock.wallMs(), playedMs, completed = length > 0 && playedMs >= length - END_MS, signals = DjSignal.KNOWN or DjSignal.NEXT).value(length) ?: 0.0
         tonight += songId to value
+        heardMs += playedMs
+        if (value > -0.4) played += songId
         expected?.takeIf { it.first == songId }?.let { (_, signs) -> settings.setDjGuess(settings.djGuess.first().learn(signs, value)) }
         previous = songId
         if (planned.firstOrNull()?.block?.songs?.firstOrNull() == deck.queue.value.current?.songId && songId != block.songs.last()) return@withLock
@@ -353,6 +535,11 @@ class Dj(
         mind.heard(good)
         remember(block.kind, good)
         if (deck.queue.value.context != DJ) return@withLock
+        if (set != null) {
+            // Şarkı yarıda geçildi: hem hava hem süre değişti.
+            if (value < -0.4 || length > 0 && playedMs < length - LOST_MS) relay(next)
+            return@withLock
+        }
         // Denenen yeni şarkı tutmadıysa ikincisi beklenmez: hemen tanıdık bir bölüme geçilir.
         if (skips >= 2 || skips == 1 && block.kind.daring && songId != block.songs.last()) {
             wish = null
@@ -375,7 +562,7 @@ class Dj(
         deck.swap(better)
     }
 
-    private suspend fun think(): DjBrain = library.brain(DjAsk(settings.djRest.first(), settings.djBlend.first(), settings.djGuess.first(), tonight.toList())).also { brain = it }
+    private suspend fun think(): DjBrain = library.brain(DjAsk(settings.djRest.first(), settings.djBlend.first(), settings.djGuess.first(), tonight.toList(), rules)).also { brain = it }
 
     /** Çalan ya da sıradaki şarkının seçilme nedenleri; DJ'in değilse boş. */
     suspend fun why(songId: Long): List<DjWhy> = turn.withLock {
@@ -395,19 +582,20 @@ class Dj(
         val next = planned.firstOrNull()?.takeIf { it.block.songs.firstOrNull() == songId } ?: return@withLock null
         planned.removeFirst()
         current = next
-        _state.value = DjState(next.title, next.line, next.block.songs)
+        _state.value = DjState(next.title, next.line, next.block.songs, set = set, setHeard = heardMs, setLength = length(), rules = rules, played = played.size)
         next
     }
 
     /** Şarkı başlarken ne umulduğu yazılır; bitince karşılaştırılır. */
     private suspend fun expect(songId: Long) = turn.withLock {
+        _state.update { it.copy(setHeard = heardMs, played = played.size) }
         expected = brain?.let { known -> known.song(songId)?.let { songId to known.signs(it, previous) } }
     }
 
     /** Çalandan sonra en çok bir şarkı kaldıysa sıradaki bölüm eklenir. */
     private suspend fun fill(): Boolean = turn.withLock {
         val state = deck.queue.value
-        if (state.context != DJ || planned.isNotEmpty() || state.items.lastIndex - state.currentIndex > 1) return@withLock false
+        if (state.context != DJ || closed || planned.isNotEmpty() || state.items.lastIndex - state.currentIndex > 1) return@withLock false
         val brain = think()
         val next = plan(choose(brain, ONLINE_MS) ?: return@withLock false, brain, hour = null, apology = false)
         planned += next
@@ -416,7 +604,7 @@ class Dj(
     }
 
     private suspend fun talk(next: Planned) {
-        if (!settings.djVoice.first() || !voice.ready()) return
+        if (!settings.djVoice.first() || rules.silent || set?.kind == DjSet.Kind.SLEEP || !voice.ready()) return
         // Çevrimiçi şarkı gecikebilir; müzik başlasın, sonra konuşsun.
         playing.first { it }
         // Ses hazır olmadan müzik kısılıp beklenmez.
@@ -434,6 +622,16 @@ class Dj(
 
     private companion object {
         const val SKIP_MS = 30_000L
+
+        /** Setin bitmesine bu kadar kalınca son parça kurulur: süre tam tutsun. */
+        const val CLOSING_MS = 15 * 60_000L
+
+        /** Şarkının bu kadarı geçilince setin süresi yeniden hesaplanır. */
+        const val LOST_MS = 45_000L
+        const val PACE_MS = 15_000L
+
+        /** Bir bölümlük değil, bütün oturumluk söylendiğini belli edenler. */
+        val RULE = Regex("""\b(bu gece|bu aksam|bugun|hep|artik|boyunca|yok|olmasin|istemiyorum|istemem|calma|gelmesin|haric)\b""")
 
         /** Sonuna bu kadar kala biten şarkı bitmiş sayılır: karışım sonunu yer. */
         const val END_MS = 25_000L

@@ -23,16 +23,16 @@ Kurallar: her şey telefonda hesaplanır, dinleme geçmişi dışarı çıkmaz, 
 
 ## 0.56.0: set kurma
 
-- [ ] Bu gece böyle olsun: yalnız o oturumun kuralları
-- [ ] Karmaşık istek: sanatçı, hava, yıl, konu bir arada
-- [ ] Beş şarkı sonrası: planı ileri doğru kurma
-- [ ] Enerji çizgisi
-- [ ] Süreli set
-- [ ] Kaç dakikan var: oturumun genelde ne kadar sürdüğü
-- [ ] Şuraya götür: seçilen şarkıya adım adım
-- [ ] Uykuya indir
-- [ ] Koşu temposu
-- [ ] Seti sakla
+- [x] Bu gece böyle olsun: yalnız o oturumun kuralları (`Dj.rule`, `DjOrder`)
+- [x] Karmaşık istek: sanatçı, hava, yıl, konu bir arada (`DjOrder.of`)
+- [x] Beş şarkı sonrası: planı ileri doğru kurma (`DjPath`; dört ile beş şarkılık parçalar)
+- [x] Enerji çizgisi (`DjSet.curve`)
+- [x] Süreli set
+- [x] Kaç dakikan var: oturumun genelde ne kadar sürdüğü (`DjKnow.usualMinutes`, `DjBrain.contour`)
+- [x] Şuraya götür: seçilen şarkıya adım adım
+- [x] Uykuya indir
+- [x] Koşu temposu (`StepMeter`, `DjSet.stride`)
+- [x] Seti sakla (`Dj.setlist`)
 
 ## 0.57.0: çalma ve konuşma
 

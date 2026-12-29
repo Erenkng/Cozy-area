@@ -77,6 +77,7 @@ import com.eren.muzik.R
 import com.eren.muzik.data.OnlineUri
 import android.content.IntentFilter
 import android.content.BroadcastReceiver
+import com.eren.muzik.dj.DjSet
 import com.eren.muzik.dj.DjSignal
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
@@ -633,6 +634,7 @@ class PlaybackService : MediaLibraryService() {
     private fun watchDj() {
         scope.launch { container.dj.watch() }
         scope.launch { container.radio.watch() }
+        scope.launch { container.dj.state.map { it.set?.kind == DjSet.Kind.RUN }.distinctUntilChanged().collectLatest { if (it) container.stepMeter.run() } }
         scope.launch {
             container.dj.talking.collectLatest { talking ->
                 val from = talkVolume

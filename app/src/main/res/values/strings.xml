@@ -934,6 +934,18 @@
     <string name="pc_forget_yes">Kaldır</string>
     <string name="pc_permission">Bilgisayarın bu telefonu bulabilsin diye ev ağına erişim izni gerekiyor.</string>
     <string name="pc_permission_note">Müzik arkada çalarken bilgisayar bağlanmak isterse sana bildirimle sorabilsin.</string>
+    <string name="news_set">DJ set kuruyor.</string>
+    <string name="news_set_text">Gidişi parmağınla çiz, süreyi söyle ya da varılacak şarkıyı seç. DJ baştan sona planlar.</string>
+    <string-array name="news_set_asks">
+        <item>45 dakika çal</item>
+        <item>Uykuya indir</item>
+        <item>Koşuyorum</item>
+    </string-array>
+    <string-array name="news_set_points">
+        <item>Set kur|DJ sayfasında. Gidiş, süreli, bir şarkıya, uykuya ve koşu.</item>
+        <item>Uzun uzun iste|“Duman gibi ama daha sakin, 2010 sonrası” ya da “bu gece yavaş şarkı yok” yazabilirsin.</item>
+        <item>Beğendiğin seti sakla|Geçişleriyle birlikte çalma listen olur.</item>
+    </string-array>
     <string name="news_brain">DJ artık seni tanıyor.</string>
     <string name="news_brain_text">Şarkıların birbiriyle, saatle ve seninle ilişkisini öğreniyor. Her seçiminin bir nedeni var.</string>
     <string-array name="news_brain_reasons">
@@ -1504,6 +1516,57 @@
     <string name="topic_party">eğlence</string>
     <string name="topic_anger">isyan</string>
     <string name="topic_hope">umut</string>
+    <string name="set_title">Set kur</string>
+    <string name="set_start">Seti başlat</string>
+    <string name="set_save">Seti sakla</string>
+    <string name="set_saved">Saklandı</string>
+    <string name="set_saved_name">DJ seti · %1$s</string>
+    <string name="set_curve">Gidiş</string>
+    <string name="set_curve_note">Setin nasıl gideceğini parmağınla çiz. DJ şarkıları çizgiye göre dizer.</string>
+    <string name="set_curve_name">Setin gidişi. Yukarısı hareketli, aşağısı sakin.</string>
+    <string name="set_curve_hint">Parmağınla değiştir</string>
+    <string name="set_wild">Hareketli</string>
+    <string name="set_calm">Sakin</string>
+    <string name="set_shape_party">Isın, coş, in</string>
+    <string name="set_shape_rise">Yüksel</string>
+    <string name="set_shape_fall">Sakinleş</string>
+    <string name="set_shape_wave">Dalga</string>
+    <string name="set_timed">Süreli</string>
+    <string name="set_timed_note">Tam bu kadar sürer, sevdiğin bir şarkıyla biter. Şarkı geçersen süre yeniden hesaplanır.</string>
+    <string name="set_journey">Bir şarkıya</string>
+    <string name="set_journey_note">Bir şarkı seç. DJ her şarkıda ona biraz daha yaklaşır ve onunla bitirir.</string>
+    <string name="set_goal">Varılacak şarkı</string>
+    <string name="set_goal_change">Başka şarkı seç</string>
+    <string name="set_sleep">Uykuya</string>
+    <string name="set_sleep_note">Şarkılar yavaşlar, DJ konuşmaz, ses fark ettirmeden kısılıp susar.</string>
+    <string name="set_run">Koşu</string>
+    <string name="set_run_note">Vuruşu adımınla aynı hızda şarkılar. Adımını ölçerse hızın değişince şarkılar da değişir.</string>
+    <string name="set_minutes">%1$d dakika</string>
+    <string name="set_pace">Dakikada %1$d adım</string>
+    <string name="set_pace_now">Adımın dakikada %1$d</string>
+    <string name="set_steps">Adımımdan ölç</string>
+    <string name="set_steps_note">Yalnız koşu setinde. Adımların saklanmaz.</string>
+    <string name="set_left">%1$d dakika kaldı</string>
+    <string name="set_ending">Kapanış</string>
+    <string name="order_drop">“%1$s” kuralını kaldır</string>
+    <string name="dj_title_set">Kurulan set</string>
+    <string name="dj_narrow">Buna uyan yeterli şarkı yok. Şartı biraz gevşet.</string>
+    <string name="order_like">%1$s havası</string>
+    <string name="order_without">%1$s yok</string>
+    <string name="order_not_slow">yavaş yok</string>
+    <string name="order_lively">hareketli</string>
+    <string name="order_not_fast">hızlı yok</string>
+    <string name="order_calm">sakin</string>
+    <string name="order_after">%1$d sonrası</string>
+    <string name="order_before">%1$d öncesi</string>
+    <string name="order_between">%1$d–%2$d</string>
+    <string name="order_topic">%1$s üstüne</string>
+    <string name="order_known">bildiklerin</string>
+    <string name="order_unknown">hiç dinlemediklerin</string>
+    <string name="order_liked">beğendiklerin</string>
+    <string name="order_turkish">Türkçe</string>
+    <string name="order_foreign">yabancı</string>
+    <string name="order_silent">konuşmadan</string>
     <string name="dj_why">Neden bu şarkı?</string>
     <string name="dj_why_none">Belirgin bir nedeni yok; bölüme yakışır diye denedim.</string>
     <string name="dj_why_tonight">Az önce sonuna kadar dinlediğin “%1$s” ile aynı havada.</string>
@@ -2463,6 +2526,142 @@
         <item>Özlemedim desem yalan olur, %1$d gün geçmiş.</item>
         <item>%1$d gün müziksiz mi geçti, yoksa beni mi aldattın?</item>
         <item>Kapı %1$d gündür açıktı. Gel, otur.</item>
+    </string-array>
+    <string-array name="dj_set_open">
+        <item>Planı çizdim, baştan sona elimde. Sen yalnız dinle.</item>
+        <item>Bu sefer rastgele yok, her şarkının yeri belli.</item>
+        <item>Seti kurdum, ilk halkayı takıyorum.</item>
+        <item>Başı da sonu da hazır. Başlayabiliriz.</item>
+        <item>Çizdiğin yoldan yürüyorum, ilk adım bu.</item>
+        <item>Hesabı yaptım, süresi de gidişi de tamam.</item>
+        <item>Set defterinin ilk sayfası açıldı.</item>
+        <item>Nereden girip nereden çıkacağımızı biliyorum, güven bana.</item>
+        <item>Bütün seti tek bir şarkı gibi düşündüm. Giriş geliyor.</item>
+        <item>Taşları dizdim, ilkini deviriyorum.</item>
+        <item>Bu set bir kez kurulur, tadını çıkar.</item>
+        <item>Haritayı katladım, cebime koydum. Yola çıkıyoruz.</item>
+        <item>Perde açılıyor, senaryo hazır.</item>
+        <item>Önce zemini döşeyelim, sonrası kendiliğinden gelir.</item>
+        <item>Kronometreyi kurdum, müzik başlıyor.</item>
+    </string-array>
+    <string-array name="dj_set_on">
+        <item>%1$d dakikamız var, plan saat gibi işliyor.</item>
+        <item>Setin ortasındayız, geriye %1$d dakika kaldı.</item>
+        <item>Çizgiden çıkmadım. Kalan %1$d dakika.</item>
+        <item>Saate baktım: %1$d dakika daha buradayız.</item>
+        <item>Gidiş güzel, önümüzde %1$d dakika var.</item>
+        <item>Tam yerindeyiz, %1$d dakika sonra kapanış.</item>
+        <item>Rota aynı, kalan yol %1$d dakika.</item>
+        <item>%1$d dakika daha benimsin, acele yok.</item>
+        <item>Yarım kalmaz, %1$d dakikayı hesapladım.</item>
+        <item>Set sürüyor, %1$d dakikalık yerimiz var.</item>
+        <item>Şimdi %1$d dakikalık bölüm geliyor, sıkı dur.</item>
+        <item>Kum saatinde %1$d dakika kaldı.</item>
+        <item>Plan %1$d dakika daha söylüyor, ben çalıyorum.</item>
+        <item>Nefes al, daha %1$d dakika var.</item>
+        <item>Geri sayım %1$d dakikada, sıradakiler hazır.</item>
+    </string-array>
+    <string-array name="dj_set_close">
+        <item>Kapanışa geldik, en sevdiklerini sona sakladım.</item>
+        <item>Son düzlük. Güzel bitirelim.</item>
+        <item>Setin son parçası bu, ağırdan alıyorum.</item>
+        <item>Perde inmeden önce son şarkılar.</item>
+        <item>Buradan sonrası sessizlik, tadını çıkar.</item>
+        <item>Finali özenle seçtim, dinle bak.</item>
+        <item>Kapıyı yavaşça kapatıyorum.</item>
+        <item>Son sayfayı çeviriyorum.</item>
+        <item>Saat tuttu, kapanış tam vaktinde.</item>
+        <item>Bitirmek de bir sanattır, izle.</item>
+        <item>Son halkayı da takıyorum, set tamam.</item>
+        <item>Vedayı uzatmayacağım, ama güzel yapacağım.</item>
+        <item>Bu setin son sözü bu şarkılarda.</item>
+        <item>Eve dönüş yolundayız, son birkaç durak.</item>
+        <item>Perdeyi indiriyorum, alkışı içinden yap.</item>
+    </string-array>
+    <string-array name="dj_journey">
+        <item>Seni %1$s şarkısına götürüyorum, yol buradan başlıyor.</item>
+        <item>Varış yeri belli: %1$s. Acele yok.</item>
+        <item>Sonunda %1$s var, acele etmeden varacağız.</item>
+        <item>Rotayı %1$s üzerine çizdim.</item>
+        <item>Buradan %1$s şarkısına bir yol buldum, bak.</item>
+        <item>%1$s uzakta değil, birkaç durak sonra.</item>
+        <item>Hedef %1$s. Araya güzel duraklar koydum.</item>
+        <item>Bir şarkıdan ötekine yürüyeceğiz, son durak %1$s.</item>
+        <item>Bilet kesildi: son istasyon %1$s.</item>
+        <item>Her şarkı seni %1$s şarkısına biraz yaklaştıracak.</item>
+        <item>Pusulam %1$s diyor, yola çıkıyoruz.</item>
+        <item>%1$s için zemini hazırlıyorum, sabret.</item>
+        <item>Aklındaki %1$s, doğrudan girmek olmaz. Isınalım.</item>
+        <item>Köprü kuruyorum, karşı yakada %1$s var.</item>
+        <item>Yolun sonunda %1$s bekliyor, ben de buradayım.</item>
+    </string-array>
+    <string-array name="dj_journey_on">
+        <item>Yolu yarıladık, %1$s yaklaşıyor.</item>
+        <item>Havası değişti, duydun mu? %1$s tarafına dönüyoruz.</item>
+        <item>Bir iki durak daha, sonra %1$s.</item>
+        <item>Rotadayız, %1$s görünmeye başladı.</item>
+        <item>Yavaş yavaş %1$s kokusu geliyor.</item>
+        <item>Köprünün ortasındayız, karşıda %1$s.</item>
+        <item>Hâlâ yoldayız, unutmadım: %1$s.</item>
+        <item>Manzara değişiyor, sırada %1$s yönü var.</item>
+        <item>Her adımda %1$s biraz daha yakın.</item>
+        <item>Tabela gördüm: %1$s, düz devam.</item>
+        <item>Aradaki duraklar da güzel, sonra %1$s.</item>
+        <item>İzini sürüyorum, %1$s kaçmaz.</item>
+        <item>Geçişler tam istediğim gibi, hedef %1$s.</item>
+        <item>Yarı yol geride, %1$s önümüzde.</item>
+        <item>Sabır güzel şey, %1$s hak ediyor.</item>
+    </string-array>
+    <string-array name="dj_journey_near">
+        <item>Vardık sayılır, son durak %1$s.</item>
+        <item>Bu düzlüğün sonunda %1$s var.</item>
+        <item>Son dönemeç, ardından %1$s.</item>
+        <item>Kapı göründü, içeride %1$s.</item>
+        <item>Hazır ol, bu bölüm %1$s ile bitiyor.</item>
+        <item>Söz verdiğim gibi, geliyoruz: %1$s.</item>
+        <item>Son basamaklar, tepede %1$s.</item>
+        <item>Uzun yoldu ama değdi, birazdan %1$s.</item>
+        <item>Finalin adı %1$s, az kaldı.</item>
+        <item>Gemi yanaşıyor, rıhtımda %1$s.</item>
+        <item>Bu şarkılardan sonra sahne %1$s şarkısının.</item>
+        <item>Noktayı %1$s koyacak.</item>
+        <item>Dediğim yere geldik, kapanış %1$s.</item>
+        <item>Birazdan %1$s, sonra sessizlik.</item>
+        <item>Son birkaç adım, ardından %1$s.</item>
+    </string-array>
+    <string-array name="dj_run">
+        <item>Bağcıkları sıkı bağla, tempoyu ben tutuyorum.</item>
+        <item>Adımına ayak uyduracağım, sen koşmana bak.</item>
+        <item>Ritim benden, nefes senden. Başlıyoruz.</item>
+        <item>Ayakların nasıl vuruyorsa davul da öyle vuracak.</item>
+        <item>Isınma bitti, adımını dinliyorum.</item>
+        <item>Yol senin, metronom benim.</item>
+        <item>Hızını duydum, şarkıları ona göre dizdim.</item>
+        <item>Asfalt hazır, tempo hazır. Haydi.</item>
+        <item>Sen koş, geride kalan varsa ben iterim.</item>
+        <item>Her vuruş bir adım, kolay gelsin.</item>
+        <item>Nabzı yükseltiyoruz, eşlik ediyorum.</item>
+        <item>Koşu başladı, müzik önden gitmiyor, yanında.</item>
+        <item>Adımını sayıyorum, şarkı onu izliyor.</item>
+        <item>Rüzgâr arkanda, ritim ayağında.</item>
+        <item>Önce yerini bul, sonra birlikte hızlanırız.</item>
+    </string-array>
+    <string-array name="dj_run_on">
+        <item>Ritim yerinde, bozmadan devam.</item>
+        <item>Adımların çok düzgün, aynen böyle.</item>
+        <item>Nefesini tutma, tempo sende.</item>
+        <item>Bir şarkı daha, bir sokak daha.</item>
+        <item>Yorulduysan yavaşla, ben de yavaşlarım.</item>
+        <item>Ayakların konuşuyor, ben dinliyorum.</item>
+        <item>Bu tempoda devam, güzel gidiyorsun.</item>
+        <item>Vuruşla adım aynı yerde, bırakma.</item>
+        <item>Omuzları indir, müzik taşısın.</item>
+        <item>Mesafe eriyor, sıradakiler hazır.</item>
+        <item>Tempoyu tuttuk, yol kısaldı.</item>
+        <item>Devam, bu hız sana yakışıyor.</item>
+        <item>Aynı ritim, yeni şarkı.</item>
+        <item>Ayak ayak ilerliyoruz, güzel.</item>
+        <item>Burada bırakılmaz, bir bölüm daha.</item>
     </string-array>
     <string-array name="dj_habit">
         <item>Bu saatin sahibi belli: %1$s. Ben de bozmam.</item>

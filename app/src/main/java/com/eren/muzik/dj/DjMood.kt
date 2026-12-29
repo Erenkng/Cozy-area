@@ -6,7 +6,7 @@ import kotlin.math.exp
 import kotlin.math.ln
 
 /** Şarkının ölçülen hali: [energy] kitaplığın ortalamasına göre hareketliliği (yaklaşık -2 ile 2), [minor] tonu; bilinmiyorsa null. */
-data class DjFeel(val energy: Double, val minor: Boolean? = null)
+data class DjFeel(val energy: Double, val minor: Boolean? = null, /** Dakikadaki vuruş; belirsizse null. */ val bpm: Double? = null)
 
 /** DJ'e verilen duygu. [energy] aranan hareketlilik, [minor] yakışan ton, [until] en yeni yıl. [words] internette aranacak liste adları. */
 enum class DjMood(@param:StringRes val label: Int, val color: Long, val energy: Double, val minor: Boolean?, val words: List<String>, val until: Int? = null) {

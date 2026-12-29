@@ -8,6 +8,10 @@ import java.time.ZoneId
 data class DjCue(val hour: Int? = null, val apology: Boolean = false, val from: Pair<Int, String?>? = null, val remark: DjRemark? = null,
     /** Seçili duygular; [freshMood] yeni seçildi. */
     val moods: List<DjMood> = emptyList(), val freshMood: Boolean = false,
+    /** Kurulan setin parçasıysa; [opening] ilki, [closing] sonuncusu. */
+    val set: DjSet? = null, val opening: Boolean = false, val closing: Boolean = false,
+    /** Şartlı istek. */
+    val order: DjOrder? = null,
 )
 
 /** DJ'in fark ettiği şey ve sayısı. */
