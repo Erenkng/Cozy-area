@@ -201,6 +201,8 @@ fun SettingsPartScreen(
         SettingsPart.LOOK -> {
             ThemeCards(library::setTheme)
             Section(null) {
+                val coverTint by library.coverTint.collectAsStateWithLifecycle()
+                if (Skin.flat) SwitchItem(stringResource(R.string.cover_tint), stringResource(R.string.cover_tint_note), coverTint, library::setCoverTint)
                 Item(stringResource(R.string.wall_title), stringResource(R.string.wall_about), onWall)
                 val swipe by library.swipeRows.collectAsStateWithLifecycle()
                 SwitchItem(stringResource(R.string.swipe_rows), stringResource(R.string.swipe_rows_note), swipe, library::setSwipeRows)

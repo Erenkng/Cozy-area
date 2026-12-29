@@ -789,7 +789,9 @@
     <string name="theme_cover">Kapak rengi</string>
     <string name="theme_cover_note">Her şey çalan kapağın renginde; cam, akan zemin ve ışık.</string>
     <string name="theme_material">Material</string>
-    <string name="theme_material_note">Düz ve sade. Renkler duvar kâğıdından, hareketler Expressive.</string>
+    <string name="cover_tint">Rengi kapaktan al</string>
+    <string name="cover_tint_note">Material teması çalan şarkının renginde olur. Kapalıyken ve bir şey çalmıyorken duvar kâğıdının renklerini kullanır.</string>
+    <string name="theme_material_note">Düz ve sade. Renkler çalan kapaktan, hareketler Expressive.</string>
     <string name="phone_look_title">Oynatıcı tasarımı</string>
     <string name="phone_look_about">Tam ekran oynatıcının nasıl görüneceği. Hepsinde aynı düğmeler var; aşağı çekince kapanır, kapağı yana kaydırınca şarkı değişir.</string>
     <string name="phone_look_usual">Eriyen kapak</string>
@@ -954,7 +956,7 @@
         <item>Sana kalmış|DJ ayarlarında “Usta gibi çalsın”. Kapatırsan şarkılar sonuna dek çalar.</item>
     </string-array>
     <string name="news_theme">Material teması.</string>
-    <string name="news_theme_text">Material 3 Expressive: renkler duvar kâğıdından, yüzeyler düz, düğmeler bastıkça biçim değiştiriyor.</string>
+    <string name="news_theme_text">Material 3 Expressive artık rengini çalan şarkının kapağından alıyor; şarkı değişince bütün uygulama değişiyor.</string>
     <string-array name="news_theme_points">
         <item>Ayarlardan aç|Ayarlar, Görünüm, Tema. İlk görünüş de duruyor, istediğinde dönersin.</item>
         <item>Oynatıcı aynı yerleşimde|Kapak boydan boya, çizgi çalarken dalgalanır. Yazı tipi Google Sans.</item>

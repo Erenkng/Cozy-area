@@ -1,5 +1,13 @@
 package com.eren.muzik.ui.onboarding
 
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.Animatable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.derivedStateOf
+import com.eren.muzik.ui.theme.lerp
+import com.eren.muzik.ui.theme.coverScheme
+import androidx.compose.material3.ColorScheme
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -40,12 +48,26 @@ import com.eren.muzik.ui.motion.Motion
 import kotlin.math.PI
 import kotlin.math.sin
 
-/** Düz görünüşün parçaları kendi renkleriyle: biçim değiştiren kapaklar, dalgalanan çizgi, sırayla basılan düğmeler. */
+/** Renk takımı değişince yenisine akar. */
+@Composable
+private fun flowing(to: ColorScheme): ColorScheme {
+    val go = remember { Animatable(1f) }
+    val pair = remember { arrayOf(to, to) }
+    if (pair[1] !== to) { pair[0] = lerp(pair[0], pair[1], go.value); pair[1] = to }
+    LaunchedEffect(to) { if (pair[0] !== to) { go.snapTo(0f); go.animateTo(1f, tween(if (Motion.enabled) 700 else 1)) } }
+    return lerp(pair[0], to, go.value)
+}
+
+/** Düz görünüşün parçaları çalan kapağın renginde: biçim değiştiren kapaklar, dalgalanan çizgi, sırayla basılan düğmeler. */
 @Composable
 internal fun ThemeShow(covers: List<SongListItem>, big: Boolean) = BoxWithConstraints(Modifier.fillMaxSize()) {
     val context = LocalContext.current
-    val paint = remember(context) { dynamicDarkColorScheme(context) }
     val time = clock(12)
+    // Dört saniyede bir başka kapak: renklerin hepsi ondan çıkar.
+    val schemes = remember(context, covers) { covers.mapNotNull { it.coverColor }.distinct().take(3).map(::coverScheme).ifEmpty { listOf(dynamicDarkColorScheme(context)) } }
+    val turn by remember(schemes) { derivedStateOf { if (Motion.enabled) (time.value / 4f).toInt() % schemes.size else 0 } }
+    val song = covers.distinctBy { it.coverColor }.filter { it.coverColor != null }.getOrNull(turn)
+    val paint = flowing(schemes[turn])
     val top = maxHeight * (if (big) 0.10f else 0.07f)
     val wide = minOf(maxWidth - 56.dp, maxHeight * (if (big) 0.42f else 0.56f))
 
@@ -57,7 +79,8 @@ internal fun ThemeShow(covers: List<SongListItem>, big: Boolean) = BoxWithConstr
     }
     Column(Modifier.offset((maxWidth - wide) / 2, top).width(wide).clip(RoundedCornerShape(32.dp)).background(paint.surface).padding(16.dp), Arrangement.spacedBy(16.dp)) {
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
-            for (i in 0..1) Box(Modifier.weight(1f).aspectRatio(1f).clip(RoundedCornerShape(24.dp)).flatArt(paint, i, alive = true)) { Art(covers, i, Modifier.align(Alignment.TopStart).padding(12.dp).size(44.dp), 12) }
+            Box(Modifier.weight(1f).aspectRatio(1f)) { Art(song?.let(::listOf) ?: covers, 0, Modifier.fillMaxSize(), 24) }
+            Box(Modifier.weight(1f).aspectRatio(1f).clip(RoundedCornerShape(24.dp)).flatArt(paint, 0, alive = true))
         }
         Canvas(Modifier.fillMaxWidth().height(24.dp)) {
             val line = 5.dp.toPx()
@@ -83,7 +106,7 @@ internal fun ThemeShow(covers: List<SongListItem>, big: Boolean) = BoxWithConstr
                 ) { Icon(painterResource(icon), null, Modifier.size(28.dp), if (main) paint.onPrimary else paint.onSecondaryContainer) }
             }
         }
-        // Duvar kâğıdından gelen renkler.
+        // Kapaktan çıkan renkler.
         Row(Modifier.align(Alignment.CenterHorizontally), Arrangement.spacedBy(10.dp)) {
             listOf<Color>(paint.primary, paint.primaryContainer, paint.secondary, paint.secondaryContainer, paint.tertiary, paint.tertiaryContainer).forEach { Box(Modifier.size(22.dp).background(it, CircleShape)) }
         }

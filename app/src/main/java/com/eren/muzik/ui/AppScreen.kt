@@ -390,6 +390,9 @@ fun AppScreen(
     val sheet = rememberPlayerSheetState()
     val haptics = rememberHaptics()
     val chosenLook by library.largeLook.collectAsStateWithLifecycle()
+    val fromCover by library.coverTint.collectAsStateWithLifecycle()
+    val tint = now.song?.coverColor.takeIf { fromCover }
+    LaunchedEffect(tint, Skin.theme, Skin.wall) { Skin.tint(tint, if (Motion.enabled) 7 else 1) }
     val look = chosenLook ?: LargeLook.USUAL
     // Çok basık ekranda (yan çevrilmiş ya da bölünmüş) yalnız ilk tasarım sığar.
     val roomy = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() } >= 600.dp
