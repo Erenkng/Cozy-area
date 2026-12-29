@@ -1,5 +1,6 @@
 Android 16 ya da yenisi, 64 bit ARM telefon ve tablet için.
 
+- **Sıra sayfasında Geçmiş (0.60.0):** üstteki Sıra ve Geçmiş düğmeleriyle son çaldıklarına geçersin; gününe ve saatine göre dizilidir. Dokununca hemen çalar, sıran bozulmaz. Yanındaki düğme sıraya ekler.
 - **Material teması rengini kapaktan alıyor (0.59.1):** çalan şarkı değişince bütün uygulama yeni kapağın rengine geçer. Bir şey çalmıyorken duvar kâğıdının renkleri gelir. Ayarlar, Görünüm’de “Rengi kapaktan al” kapatılırsa hep duvar kâğıdı kullanılır.
 - **DJ usta gibi çalıyor (0.59.0):** şarkıyı son nakaratının ardından bırakır, sıradakini sekiz ölçülük cümlenin tam başında sokar. Uyan sakin şarkılarda geçiş on altı ölçüye kadar uzar. DJ ayarlarında “Usta gibi çalsın”; kapatırsan şarkılar sonuna dek çalar.
 - **Söze yer açıyor (0.59.0):** iki şarkıda da biri söylüyorsa ötekinin sesi geri çekilir, davulu ve çalgıları kalır. Bu, listelerin mix’inde de var.

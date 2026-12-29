@@ -42,6 +42,14 @@ abstract class PlaybackDao {
     )
     abstract fun plays(since: Long): Flow<List<PlayRow>>
 
+    /** Son çalınanlar, en yenisi başta: yarıda bırakılanlar da var, yalnız üstünden geçilenler yok. Dosyası kaybolan çalınamaz, görünmez. */
+    @Query(
+        """SELECT e.song_id, s.title, ar.name AS artist, NULLIF(s.cover_key, '') AS cover_key, s.cover_color, e.started_at, e.listened_ms
+        FROM play_events e JOIN songs s ON s.id = e.song_id LEFT JOIN artists ar ON ar.id = s.artist_id
+        WHERE e.listened_ms > 5000 AND s.missing = 0 ORDER BY e.started_at DESC, e.id DESC LIMIT :most""",
+    )
+    abstract fun recent(most: Int): Flow<List<PlayRow>>
+
     /** Atlananlar dahil bütün dinlemeler. */
     @Query("SELECT * FROM play_events WHERE started_at > :since ORDER BY started_at")
     abstract suspend fun events(since: Long): List<PlayEventEntity>

@@ -379,7 +379,8 @@ private fun PhoneEvening(parts: LookParts, phone: Phone) {
     Box(Modifier.fillMaxSize().arrives(phone.sheet)) {
         Crossfade(parts.view, Modifier.fillMaxWidth().height(edge.dp).clipToBounds(), glide(), label = "akşam") { view ->
             when (view) {
-                StageView.QUEUE -> QueueStage(parts, Modifier.fillMaxSize().padding(12.dp, phone.top + 58.dp, 12.dp, 0.dp))
+                // Başlığın altından başlar; onun yüksekliği en az 92 birimdir.
+                StageView.QUEUE -> QueueStage(parts, Modifier.fillMaxSize().padding(12.dp, maxOf(phone.top, 36.dp) + 60.dp, 12.dp, 0.dp))
                 StageView.LYRICS -> Box(Modifier.fillMaxSize().background(lerp(parts.tone, MaterialTheme.colorScheme.background, 0.4f))) { LyricsStage(parts, Modifier.fillMaxSize().padding(18.dp, phone.top + 58.dp, 18.dp, 8.dp), bar = 56.dp) }
                 else -> Times(parts, phone.wide, phone.eveningTop(null), Modifier)
             }

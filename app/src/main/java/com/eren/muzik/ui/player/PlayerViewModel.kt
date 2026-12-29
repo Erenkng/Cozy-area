@@ -22,7 +22,9 @@ import androidx.lifecycle.viewModelScope
 import com.eren.muzik.MuzikApp
 import com.eren.muzik.data.CollectionType
 import com.eren.muzik.data.Lyrics
+import com.eren.muzik.data.PastDay
 import com.eren.muzik.data.PlayableSong
+import com.eren.muzik.data.pastDays
 import com.eren.muzik.data.ShuffleMode
 import com.eren.muzik.player.NowPlaying
 import com.eren.muzik.player.PlayContext
@@ -363,6 +365,10 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), QueueView())
 
     val queueState: StateFlow<QueueState> = connection.queueState
+
+    /** Sıra sayfasındaki geçmiş; okunana dek null. */
+    val past: StateFlow<List<PastDay>?> = container.queueRepo.recent().map { pastDays(it) }.flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     fun song(id: Long): Flow<PlayableSong?> = container.libraryRepo.song(id)
 

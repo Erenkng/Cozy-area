@@ -710,3 +710,10 @@ Telefonda bak:
 - **Geçti (birim test):** on iki tonda ve gri kapakta yazı karşıtlıkları (en az 4,5), renk tonunun kapağınkiyle aynı kalması, şarkı yokken duvar kâğıdına dönüş.
 - **Geçti (ekran görüntüsü):** üç ayrı kapakla ana sayfa (şarkı düğmeden değiştirildi), birinde oynatıcı; ayar kapanınca duvar kâğıdının renkleri; Yenilikler.
 - **Denenemedi:** telefonda şarkı değişirken geçişin akıcılığı.
+
+## 0.60.0: sıra sayfasında geçmiş (29.12.2026)
+
+- **Geçti (birim test):** günlere bölme, yinelenenin tek satır olması, geçmişten çalınca sıranın korunması.
+- **Geçti (gerçek oynatıcı servisi, ses dosyalarıyla):** geçmişten açılan şarkı çalanın ardına bir kez girip baştan başladı, oynatıcı ile sıra aynı kaldı; çalana yeniden dokununca kopya eklenmedi.
+- **Geçti (ekran görüntüsü):** iki temada panel, “Akşam planı” düzeninde telefon; büyük ekranda sıraya ekleme.
+- **Denenemedi:** telefonda dokunma hissi.

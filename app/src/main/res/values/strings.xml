@@ -35,6 +35,11 @@
     <string name="repeat_all">Listeyi tekrarla</string>
     <string name="repeat_one">Şarkıyı tekrarla</string>
     <string name="queue">Sıra</string>
+    <string name="past">Geçmiş</string>
+    <string name="past_today">Bugün</string>
+    <string name="past_yesterday">Dün</string>
+    <string name="past_empty">Henüz bir şey çalmadın. Dinlediklerin burada birikir.</string>
+    <string name="past_add">%1$s, sıraya ekle</string>
     <string name="queue_now">Şimdi</string>
     <string name="queue_user">Sıraya eklediklerin</string>
     <string name="queue_context">%1$s listesinden</string>
@@ -954,6 +959,12 @@
         <item>Söze yer açar|İki kişi aynı anda söylemez: biri söylerken ötekinin sesi geri çekilir.</item>
         <item>Kendini yinelemez|Geçişi enerjiye göre seçer, aynı numarayı üst üste yapmaz. “Sonraki” deyince şarkı yankıyla söner.</item>
         <item>Sana kalmış|DJ ayarlarında “Usta gibi çalsın”. Kapatırsan şarkılar sonuna dek çalar.</item>
+    </string-array>
+    <string name="news_past">Ne çalmıştı? Burada.</string>
+    <string name="news_past_text">Sıra sayfasında artık iki düğme var: Sıra ve Geçmiş. Son çaldıkların gününe ve saatine göre dizili.</string>
+    <string-array name="news_past_points">
+        <item>Dokun, çalsın|Şarkı hemen başlar, sıran bozulmaz; bitince kaldığı yerden sürer.</item>
+        <item>Ya da sıraya ekle|Yanındaki düğme şarkıyı sıraya koyar.</item>
     </string-array>
     <string name="news_theme">Material teması.</string>
     <string name="news_theme_text">Material 3 Expressive artık rengini çalan şarkının kapağından alıyor; şarkı değişince bütün uygulama değişiyor.</string>

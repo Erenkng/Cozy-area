@@ -230,6 +230,25 @@ class PlayerConnection(
         }
     }
 
+    /** Geçmişten: şarkı hemen çalar, sıra bozulmaz, ondan sonra kaldığı yerden sürer. */
+    fun playAgain(songId: Long) = command { player ->
+        val state = queue.state.value
+        when {
+            state.items.isEmpty() -> load(player, engine.insertNext(QueueState(), songId), 0, library.playable(listOf(songId)))
+            state.current?.songId == songId -> player.seekTo(0)
+            else -> {
+                val next = engine.insertNext(state, songId)
+                val index = next.currentIndex + 1
+                val item = mediaItems.of(listOf(next.items[index])).firstOrNull() ?: return@command
+                queue.update(next, player.currentPosition)
+                player.addMediaItem(index, item)
+                player.seekTo(index, 0)
+            }
+        }
+        if (player.playbackState == Player.STATE_IDLE) player.prepare()
+        player.play()
+    }
+
     fun addAllToQueue(songIds: List<Long>) = command { player ->
         val state = songIds.fold(queue.state.value, engine::addToQueue)
         if (queue.state.value.items.isEmpty()) load(player, state, 0, library.playable(songIds)) else rearrange(player, state)

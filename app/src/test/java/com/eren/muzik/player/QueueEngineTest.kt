@@ -66,6 +66,18 @@ class QueueEngineTest {
     }
 
     @Test
+    fun `gecmisten calinan calanin ardina girer, sira bozulmaz`() {
+        val before = engine.addToQueue(list(4, tapped = 2), 100)
+        val state = engine.insertNext(before, 50).check()
+        assertEquals(listOf(1L, 2, 50, 100, 3, 4), state.ids())
+        val jumped = engine.setCurrent(state, state.items[state.currentIndex + 1].id)
+        assertEquals(50L, jumped.current?.songId)
+        assertEquals("kalanı olduğu gibi", listOf(100L, 3, 4), jumped.items.drop(jumped.currentIndex + 1).map { it.songId })
+        assertEquals("çalan sırada varken de", listOf(1L, 2, 4, 3, 4), engine.insertNext(list(4, tapped = 2), 4).check().ids())
+        assertEquals(9L, engine.insertNext(QueueState(), 9).current?.songId)
+    }
+
+    @Test
     fun `bos siraya eklenince o calar`() {
         val state = engine.addToQueue(QueueState(), 9)
         assertEquals(9L, state.current?.songId)
