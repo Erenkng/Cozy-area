@@ -47,6 +47,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.layout.layout
+import kotlin.math.roundToInt
+import androidx.compose.foundation.layout.Spacer
 import com.eren.muzik.R
 import com.eren.muzik.ui.motion.Motion
 import com.eren.muzik.ui.theme.ReadableColor
@@ -124,6 +127,21 @@ fun ListTheme(colors: ListColors, content: @Composable () -> Unit) {
  * Liste sayfasının başı: listenin renklerinden akan geniş bir alan, sol üstte büyük ad, altta bilgi ve düğmeler.
  * [art] verilirse (albüm) ortada kapak durur, ad onun altına iner. [extra] sağdaki yuvarlak düğme.
  */
+/** Tepedeki düğmelerin satırı, saatin altından. */
+internal val HERO_BAR = 60.dp
+
+@Composable
+internal fun HeroBar(onBack: () -> Unit, modifier: Modifier = Modifier, menu: @Composable () -> Unit) = Row(modifier.fillMaxWidth().padding(12.dp, 6.dp), Arrangement.SpaceBetween) {
+    IconAction(R.drawable.ic_back, stringResource(R.string.back), onBack, Modifier.onMesh(), tint = Color.White)
+    menu()
+}
+
+/** İçeriği [above] piksel aşağı iter, üstünde o kadar yer açar. */
+internal fun Modifier.lowered(above: () -> Float) = layout { inside, room ->
+    val down = above().roundToInt()
+    inside.measure(room).run { layout(width, height + down) { place(0, down) } }
+}
+
 @Composable
 fun ListHero(
     title: String,
@@ -139,16 +157,17 @@ fun ListHero(
     /** Verilirse arkada renk ağı değil, kapağın hareketli deseni durur. */
     cover: CoverStyle? = null,
     coverColors: List<Color> = cover?.colors.orEmpty(),
+    /** Sayfa aşağı çekilince tepede açılan yer, piksel; renkler oraya da uzanır. */
+    above: () -> Float = { 0f },
+    /** Geri ve menü düğmelerini sayfa kendisi çiziyorsa false; yerleri yine boş kalır. */
+    bar: Boolean = true,
     extra: @Composable () -> Unit,
     menu: @Composable () -> Unit,
 ) {
     // Büyük ad ağın sol üst rengine oturur; açık renkte siyah, koyuda beyaz.
     val ink = if (cover == null && colors.mesh[0].luminance() > 0.32f) Color(0xFF0B0B0D) else Color.White
-    Column(modifier.fillMaxWidth().then(if (cover == null) Modifier.listMesh(colors) else Modifier.liveCover(cover, coverColors, fade = colors.ground)).statusBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Row(Modifier.fillMaxWidth().padding(12.dp, 6.dp), Arrangement.SpaceBetween) {
-            IconAction(R.drawable.ic_back, stringResource(R.string.back), onBack, Modifier.onMesh(), tint = Color.White)
-            menu()
-        }
+    Column(modifier.fillMaxWidth().then(if (cover == null) Modifier.listMesh(colors) else Modifier.liveCover(cover, coverColors, fade = colors.ground)).statusBarsPadding().lowered(above), horizontalAlignment = Alignment.CenterHorizontally) {
+        if (bar) HeroBar(onBack, menu = menu) else Spacer(Modifier.height(HERO_BAR))
         if (art == null) BoxWithConstraints(Modifier.fillMaxWidth()) {
             // Dar sayfada uzun sözcük ortasından bölünmesin.
             val style = MaterialTheme.typography.headlineLarge.copy(fontSize = 46.sp, lineHeight = 50.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-1).sp)

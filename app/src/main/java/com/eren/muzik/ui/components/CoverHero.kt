@@ -29,6 +29,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
+import androidx.compose.ui.layout.layout
+import kotlin.math.roundToInt
 import com.eren.muzik.R
 import com.eren.muzik.ui.theme.ReadableColor
 
@@ -51,6 +53,10 @@ fun CoverHero(
     onShuffle: () -> Unit,
     extra: @Composable () -> Unit,
     menu: @Composable () -> Unit,
+    /** Sayfa aşağı çekilince tepede açılan yer, piksel; kapak o kadar büyür. */
+    above: () -> Float = { 0f },
+    /** Geri ve menü düğmelerini sayfa kendisi çiziyorsa false. */
+    bar: Boolean = true,
 ) = BoxWithConstraints(Modifier.fillMaxWidth()) {
     val side = maxWidth.coerceAtMost(500.dp)
     // Zemin kapağın altından başlar; ikisi aynı renklerden olduğu için sınır seçilmez.
@@ -58,7 +64,10 @@ fun CoverHero(
     if (cover != null) {
         AsyncImage(
             cover, null,
-            Modifier.fillMaxWidth().height(side)
+            Modifier.fillMaxWidth().layout { inside, room ->
+                val high = side.roundToPx() + above().roundToInt()
+                inside.measure(room.copy(minHeight = high, maxHeight = high)).run { layout(width, height) { place(0, 0) } }
+            }
                 .graphicsLayer {
                     translationY = scrolled() * 0.35f
                     compositingStrategy = CompositingStrategy.Offscreen
@@ -72,7 +81,7 @@ fun CoverHero(
             contentScale = ContentScale.Crop,
         )
     }
-    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.fillMaxWidth().lowered(above), horizontalAlignment = Alignment.CenterHorizontally) {
         Spacer(Modifier.height(side - 74.dp))
         Text(
             title, Modifier.padding(horizontal = 24.dp), color = Color.White, textAlign = TextAlign.Center, maxLines = 3, overflow = TextOverflow.Ellipsis,
@@ -84,8 +93,5 @@ fun CoverHero(
         }
         HeroButtons(colors, enabled, onPlay, onShuffle, extra = extra)
     }
-    Row(Modifier.fillMaxWidth().statusBarsPadding().padding(12.dp, 6.dp), Arrangement.SpaceBetween) {
-        IconAction(R.drawable.ic_back, stringResource(R.string.back), onBack, Modifier.onMesh(), tint = Color.White)
-        menu()
-    }
+    if (bar) HeroBar(onBack, Modifier.statusBarsPadding(), menu)
 }

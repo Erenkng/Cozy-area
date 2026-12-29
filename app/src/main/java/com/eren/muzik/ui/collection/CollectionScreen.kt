@@ -83,12 +83,22 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalDensity
+import com.eren.muzik.ui.components.HeroBar
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.foundation.layout.statusBarsPadding
 import com.eren.muzik.R
 import com.eren.muzik.data.CollectionType
 import com.eren.muzik.data.SongListItem
 import com.eren.muzik.player.PlayContext
 import com.eren.muzik.ui.SongActions
 import com.eren.muzik.ui.components.DragHandle
+import com.eren.muzik.ui.gesture.rememberHaptics
 import com.eren.muzik.ui.components.IconAction
 import com.eren.muzik.ui.components.LocalCovers
 import com.eren.muzik.ui.components.ReorderRow
@@ -143,12 +153,38 @@ fun CollectionScreen(
     var seeking by rememberSaveable(ref.save()) { mutableStateOf<String?>(null) }
     val shown = remember(all, seeking) { TextKey.norm(seeking.orEmpty()).let { key -> if (key.isEmpty()) all else all.filter { key in TextKey.norm(it.title + " " + it.artist.orEmpty()) } } }
     val scope = rememberCoroutineScope()
+    val density = LocalDensity.current
+    val haptics = rememberHaptics()
+    val pull = remember(ref) { SeekPull(with(density) { SEEK_SPACE.toPx() }, haptics, seeking != null) }
+    val pulls by viewModel.pullSearch.collectAsStateWithLifecycle()
+    val seeks = !editing && all.size >= SEEK_FROM
+    pull.enabled = pulls && seeks
+    pull.held = seeking != null
+    // Başlık parmakla uzarken satırlar arkadan gelmesin.
+    val still by remember(pull) { derivedStateOf { pull.shown > 0f } }
+    fun openSeek() {
+        seeking = ""
+        scope.launch { pull.open() }
+    }
+    fun closeSeek() {
+        seeking = null
+        scope.launch { reorder.list.scrollToItem(0); pull.close() }
+    }
+    LaunchedEffect(editing) { if (editing) { seeking = null; pull.close() } }
+    LaunchedEffect(seeking) { if (seeking != null) reorder.list.scrollToItem(0) }
+    BackHandler(seeking != null) { closeSeek() }
     val context = LocalContext.current
     val copyName = stringResource(R.string.list_copy_name, title)
     ListTheme(colors) {
         val background = colors.ground
-        LazyColumn(Modifier.fillMaxSize().background(background), reorder.list, PaddingValues(bottom = 24.dp + LocalBottomSpace.current), userScrollEnabled = reorder.draggedKey == null) {
-            item("header") {
+        // Yazarken sayfanın başlığı çekilir, yalnız bulunanlar kalır; arama hep yukarıda durur.
+        val top = if (seeking == null) 0.dp else WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + SEEK_SPACE
+        Box(Modifier.fillMaxSize().background(background).nestedScroll(pull)) {
+        LazyColumn(
+            Modifier.fillMaxSize(),
+            reorder.list, PaddingValues(top = top, bottom = 24.dp + LocalBottomSpace.current), userScrollEnabled = reorder.draggedKey == null,
+        ) {
+            if (seeking == null) item("header") {
                 val days by remember(ref) { viewModel.updatedDaysAgo(ref) }.collectAsStateWithLifecycle(null)
                 val artist = all.firstOrNull()?.artist.takeIf { ref.type == CollectionType.ALBUM }
                 val line = listOfNotNull(
@@ -159,20 +195,12 @@ fun CollectionScreen(
                     val look = DownloadLook(all.size, all.size - online.size, online.any { it.onlineKey in songs.pending })
                     DownloadRound(look, stringResource(if (look.done) R.string.list_downloaded else R.string.chart_download), colors.ground) { songs.download(online) }
                 }
-                val menu = @Composable {
-                    PlaylistMenu(ref.id.toLongOrNull().takeIf { isPlaylist }, title, editing, { editing = !editing }, { songs.queueAll(all) }, { all.randomOrNull()?.let { radio.start(RadioSeed.Song(it.id, title)) } }, viewModel, onBack, { picking = true }, listOf(
-                        SheetLine(R.drawable.ic_copy, stringResource(R.string.list_copy), all.isNotEmpty()) { viewModel.create(copyName, all.map { it.id }) { id -> onCopied(id, copyName) } },
-                        SheetLine(R.drawable.ic_share_near, stringResource(R.string.list_share), all.isNotEmpty()) {
-                            context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, listAsText(title, all.map { it.title to it.artist })), null))
-                        },
-                    ))
-                }
                 val picture = if (ref.type == CollectionType.ALBUM) all.firstNotNullOfOrNull { it.coverKey } else ownCover
                 if (picture != null) {
                     CoverHero(
                         title, line, days?.let { if (it == 0) stringResource(R.string.updated_today) else pluralStringResource(R.plurals.updated_days, it, it) }, covers.large(picture), colors, all.isNotEmpty(),
                         scrolled = { if (reorder.list.firstVisibleItemIndex == 0) reorder.list.firstVisibleItemScrollOffset.toFloat() else 0f },
-                        onBack, { songs.playInOrder(all, from) }, { songs.shuffle(all, from) }, download, menu,
+                        onBack, { songs.playInOrder(all, from) }, { songs.shuffle(all, from) }, download, {}, above = { pull.shown }, bar = false,
                     )
                     return@item
                 }
@@ -182,10 +210,10 @@ fun CollectionScreen(
                     colors, enabled = all.isNotEmpty(), onBack,
                     onPlay = { songs.playInOrder(all, from) },
                     onShuffle = { songs.shuffle(all, from) },
-                    extra = download, menu = menu,
+                    above = { pull.shown }, bar = false, extra = download, menu = {},
                 )
             }
-            if (listId != null && !editing && all.size > 1) item("mix") {
+            if (listId != null && !editing && all.size > 1 && seeking == null) item("mix") {
                 MixBar(
                     mix.on, tempos.values.count { it.bpm == null }.takeIf { tempos.isNotEmpty() } ?: 0, status.takeIf { it.list == listId },
                     onToggle = { viewModel.setMix(listId, !mix.on) },
@@ -196,7 +224,7 @@ fun CollectionScreen(
             val now = order
             val sorts = now != null && !editing && all.size > 1
             val mixes = listId != null && !editing && all.size > 1
-            if (sorts) item("sort") { Row(Modifier.fillMaxWidth().padding(end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (sorts && seeking == null) item("sort") { Row(Modifier.fillMaxWidth().padding(end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Row(
                     Modifier.padding(start = 6.dp).clip(CircleShape).clickable(role = Role.Button) { sorting = true }.heightIn(min = 48.dp).padding(horizontal = 12.dp),
                     Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
@@ -206,17 +234,10 @@ fun CollectionScreen(
                 }
                 Spacer(Modifier.weight(1f))
                 val at = shown.indexOfFirst { it.id == songs.currentId }
-                if (at >= 0) IconAction(R.drawable.ic_target, stringResource(R.string.list_playing), { scope.launch { reorder.list.animateScrollToItem(1 + at + (if (mixes) 1 else 0) + 1 + (if (seeking != null) 1 else 0), -240) } }, iconSize = 20.dp)
-                if (all.size >= 10) IconAction(if (seeking == null) R.drawable.ic_search else R.drawable.ic_close, stringResource(if (seeking == null) R.string.list_seek else R.string.clear_search), { seeking = if (seeking == null) "" else null }, iconSize = 20.dp)
+                if (at >= 0) IconAction(R.drawable.ic_target, stringResource(R.string.list_playing), { scope.launch { reorder.list.animateScrollToItem(1 + at + (if (mixes) 1 else 0) + 1, -240) } }, iconSize = 20.dp)
+                if (seeks) IconAction(R.drawable.ic_search, stringResource(R.string.list_seek), ::openSeek, iconSize = 20.dp)
             } }
-            if (sorts && seeking != null) item("seek") {
-                TextField(
-                    seeking.orEmpty(), { seeking = it.take(60) }, Modifier.fillMaxWidth().padding(16.dp, 0.dp, 16.dp, 8.dp), placeholder = { Text(stringResource(R.string.list_seek)) },
-                    singleLine = true, shape = CircleShape,
-                    colors = TextFieldDefaults.colors(focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent, focusedContainerColor = Color.White.copy(alpha = 0.14f), unfocusedContainerColor = Color.White.copy(alpha = 0.10f)),
-                )
-                if (shown.isEmpty()) Text(stringResource(R.string.list_seek_none), Modifier.padding(24.dp, 18.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+            if (seeking != null && shown.isEmpty()) item("seek") { Text(stringResource(R.string.list_seek_none), Modifier.padding(24.dp, 18.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
             if (list != null && all.isEmpty()) {
                 item("empty") {
                     if (isPlaylist) EmptyState(R.drawable.ic_playlist_add, stringResource(R.string.playlist_empty))
@@ -246,27 +267,48 @@ fun CollectionScreen(
                 }
             } else {
                 itemsIndexed(shown, key = { _, song -> song.id }) { at, song ->
-                    Column(Modifier.animateItem()) { Box {
+                    Column(if (still) Modifier.animateItem(placementSpec = null) else Modifier.animateItem()) { Box {
                         SongRow(song, songs, { songs.play(all, song, from) }, playlist = ref.id.toLongOrNull().takeIf { isPlaylist }, badge = tempos[song.id]?.let { mixFacts(it) })
                         // Beğenilen şarkının solunda küçük kalp; ayraç yalnız yazının altında.
                         if (song.liked && ref.type != CollectionType.LIKED) {
                             Icon(painterResource(R.drawable.ic_heart_filled), stringResource(R.string.liked_songs), Modifier.align(Alignment.CenterStart).padding(start = 3.dp).size(10.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        val linked = mix.on && shown.size == all.size
+                        val linked = mix.on && seeking == null
                         if (!linked) HorizontalDivider(Modifier.align(Alignment.BottomEnd).padding(start = 78.dp, end = 16.dp), 0.6.dp, Color.White.copy(alpha = 0.12f))
                     }
                         val next = shown.getOrNull(at + 1)
                         // Arama sürerken yan yana duranlar listede yan yana değildir.
-                        if (mix.on && shown.size == all.size && next != null) MixLink(mix.choices[song.id to next.id], mix.choices.containsKey(song.id to next.id), match(tempos[song.id], tempos[next.id])) { onMixEdit(song.id, next.id) }
+                        if (mix.on && seeking == null && next != null) MixLink(mix.choices[song.id to next.id], mix.choices.containsKey(song.id to next.id), match(tempos[song.id], tempos[next.id])) { onMixEdit(song.id, next.id) }
                     }
                 }
             }
+        }
+        SeekField(pull, seeking, { seeking = it }, ::openSeek, ::closeSeek)
+        // Düğmeler aramanın üstünde durur, arama altlarından çıkar; sayfa kayınca başlıkla birlikte giderler.
+        val atTop by remember(reorder) { derivedStateOf { reorder.list.firstVisibleItemIndex == 0 } }
+        if (seeking == null && atTop) {
+            val menu = @Composable {
+                PlaylistMenu(ref.id.toLongOrNull().takeIf { isPlaylist }, title, editing, { editing = !editing }, { songs.queueAll(all) }, { all.randomOrNull()?.let { radio.start(RadioSeed.Song(it.id, title)) } }, viewModel, onBack, { picking = true }, listOf(
+                    SheetLine(R.drawable.ic_copy, stringResource(R.string.list_copy), all.isNotEmpty()) { viewModel.create(copyName, all.map { it.id }) { id -> onCopied(id, copyName) } },
+                    SheetLine(R.drawable.ic_share_near, stringResource(R.string.list_share), all.isNotEmpty()) {
+                        context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, listAsText(title, all.map { it.title to it.artist })), null))
+                    },
+                ))
+            }
+            HeroBar(onBack, Modifier.graphicsLayer { translationY = -reorder.list.firstVisibleItemScrollOffset.toFloat() }.statusBarsPadding(), menu)
+        }
         }
         val now = order
         if (sorting && now != null) ListSortSheet(ListSort.choices(ref.type, ref.id), now, { viewModel.setOrder(ref, it) }) { sorting = false }
         if (picking) ListCoverSheet(ref.id.toLong(), all, viewModel, onDesign) { picking = false }
     }
 }
+
+/** Arama açıkken başlığın tepesinde açılan yer; saatin altındaki boşluk başlığın kendisinde var. */
+private val SEEK_SPACE = 58.dp
+
+/** Bundan kısa listede aranacak bir şey yok. */
+private const val SEEK_FROM = 5
 
 /** Sayfanın tepesinde kapağın bulanık ışığı. */
 @Composable

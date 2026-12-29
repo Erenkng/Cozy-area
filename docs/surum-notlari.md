@@ -1,5 +1,6 @@
 Android 16 ya da yenisi, 64 bit ARM telefon ve tablet için.
 
+- **Listede çekince arama (0.53.0):** arama listenin tepesinde gizli durur; en üstteyken aşağı çekince gelir. Yazdıkça yalnız bulunan şarkılar kalır. Büyüteç düğmesi de açar; Ayarlar, Görünüm’den kapatılır.
 - **Mix artık sona sarınca da çalışıyor (0.52.0):** şarkının son dakikasına sarınca geçişin yeri geride kalıyor, şarkılar karışmadan art arda çalıyordu. Artık kalan bölümde yeni bir yer bulunur. Mix’i şarkı çalarken açarsan ilk geçiş de olur, çevrimiçi şarkıların eksik kalan bölümü tamamlanır.
 - **Mix’in durumu listede yazıyor (0.52.0):** geçiş hazır mı, şarkının neresinde, karışmıyorsa neden; örneğin oda taklidi açık olduğu için.
 - **Audius ve Jamendo (0.52.0):** sanatçıların kendi yüklediği ücretsiz müzik aramada çıkar. Audius’ta yalnız doğrulanmış sanatçılar; Jamendo ücretsiz bir kimlik ister. Ayarlar, Müzik kaynakları.

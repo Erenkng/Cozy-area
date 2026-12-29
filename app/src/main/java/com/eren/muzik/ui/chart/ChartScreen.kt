@@ -129,8 +129,8 @@ fun ChartScreen(
                         CoverHero(
                             list.title, pluralStringResource(R.plurals.song_count, songs.size, songs.size), list.subtitle, photo ?: files.firstOrNull(), colors, songs.isNotEmpty(),
                             scrolled = { if (state.firstVisibleItemIndex == 0) state.firstVisibleItemScrollOffset.toFloat() else 0f },
-                            onBack, { onPlay(songs, songs.first()) }, { onShuffle(songs) }, round,
-                        ) {}
+                            onBack, { onPlay(songs, songs.first()) }, { onShuffle(songs) }, round, menu = {},
+                        )
                         return@item
                     }
                     ListHero(

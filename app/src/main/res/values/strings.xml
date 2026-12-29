@@ -784,6 +784,8 @@
     <string name="look_evening_note">Sıradakilerin kaçta çalacağını, müziğin kaçta biteceğini gör.</string>
     <string name="look_ruler">Cetvel</string>
     <string name="look_ruler_note">Şarkı iki sayfa boyunca uzanır, tam istediğin saniyeye git.</string>
+    <string name="pull_search">Listede çekince arama</string>
+    <string name="pull_search_note">Listenin en üstündeyken aşağı çekince arama gelir. Büyüteç düğmesi de açar.</string>
     <string name="swipe_mini">Oynatıcıda kaydırma</string>
     <string name="swipe_mini_note">Mini oynatıcıyı ya da büyük oynatıcıda kapağı sola çekince sonraki, sağa çekince önceki şarkı. Sözlerde denetimler yukarı çekince gelir; dokunmak da yeter.</string>
     <string name="shortcut_dj">DJ</string>
@@ -918,6 +920,14 @@
     <string name="pc_forget_yes">Kaldır</string>
     <string name="pc_permission">Bilgisayarın bu telefonu bulabilsin diye ev ağına erişim izni gerekiyor.</string>
     <string name="pc_permission_note">Müzik arkada çalarken bilgisayar bağlanmak isterse sana bildirimle sorabilsin.</string>
+    <string name="news_seek">Listeyi çek, ara.</string>
+    <string name="news_seek_text">Arama listenin tepesinde gizli durur; en üstteyken aşağı çekince gelir.</string>
+    <string name="news_seek_song">Gece Treni</string>
+    <string-array name="news_seek_points">
+        <item>Çek ve yaz|Yazdıkça yalnız bulunan şarkılar kalır, dokununca liste oradan çalar.</item>
+        <item>Düğmesi de var|Sıralamanın yanındaki büyüteç aynı aramayı açar.</item>
+        <item>İstemezsen kapat|Ayarlar, Görünüm, Listede çekince arama.</item>
+    </string-array>
     <string name="news_free">YouTube dursa da müzik sürer.</string>
     <string name="news_free_text">Audius ve Jamendo eklendi: sanatçıların kendi yüklediği, ücretsiz müzik.</string>
     <string-array name="news_free_points">

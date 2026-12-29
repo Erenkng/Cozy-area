@@ -66,6 +66,7 @@ class CollectionViewModel(app: Application) : AndroidViewModel(app) {
     /** Akıllı listelerin sayısı ve kapakları; şarkılar değiştikçe kendileri de değişir. */
     val smart: StateFlow<Map<SmartList, SmartShelf>?> = combine(SmartList.entries.map { list -> repo.songs(CollectionType.SMART, list.name).map { list to SmartShelf.of(it) }.distinctUntilChanged() }) { it.toMap() }.flowOn(Dispatchers.Default).shared()
 
+    val pullSearch: StateFlow<Boolean> = settings.pullSearch.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
     val shelfSort: StateFlow<ShelfSort> = settings.shelfSort.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ShelfSort.RECENT)
 
     /** Kitaplıkta görünen sırasıyla çalma listeleri. */

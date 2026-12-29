@@ -1002,3 +1002,9 @@ Eren "oda sesini her biri için daha gerçekçi yap" dedi. Hesap ölçümlerle k
 - Çevrimiçi şarkı karışmak için tam inmiş olmalı. İleri sarınca arada boşluk kalıyordu; `PlaybackSources.fetch` boşlukları doldurur, oynatıcıyla aynı yeri iki kez indirmez.
 - `mixStatus` sıradaki geçişin halini taşır; liste sayfasındaki Mix satırı onu yazar.
 - Akıllı listelerin kapağı saklanmaz: `CollectionViewModel.smart` her listenin sayısını ve ilk dört farklı kapağını verir, `SmartArt` çizer.
+
+## 0.53.0: listede çekince arama (29.12.2026)
+
+- `ui/collection/ListSeek`: `SeekPull` liste tepedeyken artan aşağı kaydırmayı alır, başlığın tepesinde o kadar yer açılır (kapak ve renkler uzar). `SeekField` geri ve menü düğmelerinin altından iner; düğmeler (`HeroBar`) kıpırdamaz, yazarken arama onların yerine çıkar. Yarıyı geçmeden bırakılırsa kapanır; liste yukarı kayarken önce arama kapanır. Yalnız parmak açar, savrulan liste açmaz.
+- Yazarken başlık, Mix satırı ve sıralama listeden çekilir; yalnız bulunanlar kalır. Geri ve İptal sayfayı geri getirir.
+- Düğme karşılığı sıralama satırındaki büyüteç; jest `pull_search` ayarıyla kapanır. Beş şarkıdan kısa listede arama yok.

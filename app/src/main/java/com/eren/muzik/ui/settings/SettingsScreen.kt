@@ -206,6 +206,8 @@ fun SettingsPartScreen(
                 SwitchItem(stringResource(R.string.deck_touch), stringResource(R.string.deck_touch_note), deckTouch, library::setDeckTouch)
                 val coverTouch by library.coverTouch.collectAsStateWithLifecycle()
                 SwitchItem(stringResource(R.string.cover_touch), stringResource(R.string.cover_touch_note), coverTouch, library::setCoverTouch)
+                val pullSearch by library.pullSearch.collectAsStateWithLifecycle()
+                SwitchItem(stringResource(R.string.pull_search), stringResource(R.string.pull_search_note), pullSearch, library::setPullSearch)
                 val swipeMini by library.swipeMini.collectAsStateWithLifecycle()
                 // Mini oynatıcı yalnız telefonda var.
                 if (LocalTabletShape.current == null) SwitchItem(stringResource(R.string.swipe_mini), stringResource(R.string.swipe_mini_note), swipeMini, library::setSwipeMini)

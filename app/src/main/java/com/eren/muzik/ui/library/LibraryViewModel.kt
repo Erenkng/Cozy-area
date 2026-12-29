@@ -151,6 +151,9 @@ class LibraryViewModel(private val app: Application) : AndroidViewModel(app) {
 
     fun setPullPlayer(value: Boolean) { viewModelScope.launch { container.settings.setPullPlayer(value) } }
 
+    val pullSearch: StateFlow<Boolean> = container.settings.pullSearch.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+    fun setPullSearch(value: Boolean) { viewModelScope.launch { container.settings.setPullSearch(value) } }
+
     fun setSwipeMini(value: Boolean) {
         viewModelScope.launch { container.settings.setSwipeMini(value) }
     }
