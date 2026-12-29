@@ -243,6 +243,12 @@ private fun RoomStage(tuning: RoomTuning, walk: RoomWalk, playing: Boolean, onCh
                 roomPlan(shown, it)
                 roomSound(it, walk.at, wave.value, tuning.copy(place = shown), walk)
             }
+            // Oda değişirken dinleyen kaybolmaz, yeni plandaki yerine kayar.
+            if (shown != RoomPlace.OFF) {
+                val to = roomSpot(roomArea(shown, size, 14.dp.toPx()), walk.at)
+                val from = if (before == RoomPlace.OFF) to else roomSpot(roomArea(before, size, 14.dp.toPx()), walk.at)
+                roomListener(from + (to - from) * part, walk)
+            }
         }
         if (tuning.place == RoomPlace.OFF) Text(
             stringResource(R.string.room_pick), Modifier.align(Alignment.Center).padding(40.dp), Color.White, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center,
@@ -262,10 +268,13 @@ private fun rememberWave(): State<Float> = rememberInfiniteTransition(label = "s
 /** Hoparlörlerin durduğu şerit; buraya girilmez. */
 private const val FRONT = 0.16f
 
+/** Odadaki yerin plandaki karşılığı. */
+private fun roomSpot(room: Rect, at: Offset) = Offset(room.left + room.width * (0.05f + 0.9f * at.x), room.top + room.height * (FRONT + (0.96f - FRONT) * at.y))
+
+/** [walk] verilirse yalnız ses ve ayak izleri çizilir; dinleyen [roomListener] ile en üste. */
 internal fun DrawScope.roomSound(room: Rect, me: Offset, wave: Float, tuning: RoomTuning, walk: RoomWalk? = null) {
     if (tuning.place == RoomPlace.OFF) return
-    fun spot(at: Offset) = Offset(room.left + room.width * (0.05f + 0.9f * at.x), room.top + room.height * (FRONT + (0.96f - FRONT) * at.y))
-    val ear = spot(me)
+    val ear = roomSpot(room, me)
     val strength = tuning.amount / 100f
     clipRect(room.left, room.top, room.right, room.bottom) {
         // Sahnedeki çalgılar küçük çizilir, yan yana sığsınlar.
@@ -282,6 +291,8 @@ internal fun DrawScope.roomSound(room: Rect, me: Offset, wave: Float, tuning: Ro
             // Yakındaki hoparlörün çizgisi kalın ve parlak: en çok onu duyarsın.
             val near = (1 - (ear - box).getDistance() / (room.height * 0.9f)).coerceIn(0f, 1f)
             drawLine(Color.White.copy(alpha = 0.4f + 0.55f * near), box, ear, (1.2f + 2.6f * near).dp.toPx(), StrokeCap.Round)
+            // Sahne kalabalıksa yalnız uçtakilerin yansıması çizilir, plan çizgiye boğulmasın.
+            if (big < 1 && x in 0.3f..0.7f) { drawRoundRect(Color(0xFF141418), box - Offset(15.dp.toPx(), 10.dp.toPx()) * big, Size(30.dp.toPx(), 20.dp.toPx()) * big, CornerRadius(6.dp.toPx() * big)); drawCircle(Color.White, 5.5.dp.toPx() * big, box, style = Stroke(2.dp.toPx() * big)); continue }
             // Duvardan dönen yollar: hoparlörün aynadaki eşinden çekilen çizginin duvara değdiği yer.
             val side = if (x < 0.5f) room.left else room.right
             val mirror = Offset(2 * side - box.x, box.y)
@@ -305,13 +316,18 @@ internal fun DrawScope.roomSound(room: Rect, me: Offset, wave: Float, tuning: Ro
     // Ayak izleri, arkada kalanlar silinerek.
     walk?.prints?.forEach { print ->
         val clear = (1 - print.age / RoomWalk.LASTS).coerceIn(0f, 1f)
-        val foot = spot(print.at)
+        val foot = roomSpot(room, print.at)
         rotate(print.turn * 180 / PI.toFloat(), foot) {
             val aside = (if (print.left) -4.2f else 4.2f).dp.toPx()
             drawOval(Color.White, foot + Offset(aside - 2.1.dp.toPx(), -4.6.dp.toPx()), Size(4.2.dp.toPx(), 6.6.dp.toPx()), alpha = clear * 0.8f)
             drawOval(Color.White, foot + Offset(aside - 1.6.dp.toPx(), 2.8.dp.toPx()), Size(3.2.dp.toPx(), 3.2.dp.toPx()), alpha = clear * 0.8f)
         }
     }
+    if (walk == null) roomListener(ear, null)
+}
+
+/** Dinleyen, [ear] noktasında. */
+private fun DrawScope.roomListener(ear: Offset, walk: RoomWalk?) {
     val lift = walk?.lift ?: 0f
     walk?.landing?.let { if (it < 1f) drawCircle(Color.White, (16 + 34 * it).dp.toPx(), ear, alpha = (1 - it) * (1 - it) * 0.7f, style = Stroke((3 - 2 * it).dp.toPx())) }
     // Sen: kulaklıklı bir baş, hoparlöre dönük. Tutulunca yerden kalkar, gölgesi altında kalır; yürürken gidişe eğilir.

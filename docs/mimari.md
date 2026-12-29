@@ -982,6 +982,8 @@ Eren "oda sesini her biri için daha gerçekçi yap" dedi. Hesap ölçümlerle k
 - **Metal tını yok:** ikinci ve sonraki yansımaların yeri 12 santime kadar oynatılır (De Sena ve ötekiler 2015).
 - **Etki** artık %100 gelir: %80, kulaklığın içindeki kuru sesi karıştırıp mekânı bozuyordu. Eski kayıttaki dokunulmamış %80 bir kez %100 olur.
 - **Çıtlama:** oda değişince ses ayarı bir anda 1'e çekiliyordu, artık kayar.
-- **Yeni yerler:** Metro (Boston Park Street kaydına göre) ve Yüzme havuzu. Havuzun elimizdeki tek kaydı 0,7 saniyelik olduğundan havuz kayda göre ayarlanmadı, malzemeden hesaplandı.
+- **Yürüyüş** (`RoomWalk`): dokunulan yere hızı sınırlı, hedefi geçmeyen bir yayla gidilir; tutulunca parmağa yapışır. Ses 60 ms'de bir aynı yerden yeniden hesaplanır; önceden işaret kayarken ses bir anda atlıyordu. Kımıldayan yokken kare istenmez, animasyon kapalıysa doğrudan geçilir.
+- **Yeni yerler:** Metro (Boston Park Street), Sinema ve Spor salonu kayda göre; Kayıt stüdyosu dinleme odalarında hedeflenen 0,25 saniyeye, Amfitiyatro antik tiyatrolarda ölçülen yaklaşık 1 saniyeye göre. Yüzme havuzu malzemeden. Havuzun elimizdeki tek kaydı 0,7 saniyelik olduğundan havuz kayda göre ayarlanmadı, malzemeden hesaplandı.
+- **Çıkan ses de ölçüldü:** bütün zincirden geçen tık, gerçek kayıtlarla aynı betikle ölçüldü. Örneğin spor salonu 1 kHz: kayıt 1,67, çıkan ses 1,63 s; metro 250 Hz: 1,99 ve 1,86 s.
 - **Dayanağı zayıf olanlar:** kulüp, konser salonu, kubbe, tünel, stadyum malzemeden hesaplanır. Konser salonu, dolu Musikverein'in 2,0 saniyesine yakındır; kubbenin uzun bası Süleymaniye'de 100 Hz altında ölçülen 20 saniyeye kadar süren yankıyla uyumludur. Bu yerlerin bant bant ölçümlerine ulaşılamadı.
 
