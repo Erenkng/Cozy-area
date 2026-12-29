@@ -271,7 +271,7 @@ class AppContainer(private val context: Context) {
     )
     val queueRepo by lazy { QueueRepo(database.playbackDao(), clock) }
     val playbackQueue by lazy { PlaybackQueue(queueRepo, appScope) }
-    val mediaItems by lazy { MediaItems(libraryRepo, coverStore) }
+    val mediaItems by lazy { MediaItems(libraryRepo, context) }
     val playerConnection by lazy { 
         PlayerConnection(context, libraryRepo, playbackQueue, mediaItems, appScope, { settings.shuffleMode.first() }, settings::setShuffleMode, clock, heard = { item, raw -> mixing.value?.heard(item, raw, mixAheadMs()) ?: raw })
     }

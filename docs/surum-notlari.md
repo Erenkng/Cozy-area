@@ -1,5 +1,6 @@
 Android 16 ya da yenisi, 64 bit ARM telefon ve tablet için.
 
+- **Saatte sıra ve kapak (0.54.1):** saatteki oynatıcı sıradaki şarkıları yeniden görüyor, kapağa ulaşabildiği bir adres alıyor. Bin şarkıdan uzun sıra saate gönderilmez, telefon takılmasın diye.
 - **Altı oynatıcı tasarımı (0.54.0):** katlanabilir telefondaki beş tasarım normal telefona da geldi: Yan sayfalar, Tam kapak, Açılan satır, Akşam planı ve Cetvel. İlk oynatıcı da duruyor. Güncellemeden sonra tanıtımda ya da Ayarlar, Görünüm, Oynatıcı tasarımı’nda seçilir.
 - **Listede çekince arama (0.53.0):** arama listenin tepesinde gizli durur; en üstteyken aşağı çekince gelir. Yazdıkça yalnız bulunan şarkılar kalır. Büyüteç düğmesi de açar; Ayarlar, Görünüm’den kapatılır.
 - **Mix artık sona sarınca da çalışıyor (0.52.0):** şarkının son dakikasına sarınca geçişin yeri geride kalıyor, şarkılar karışmadan art arda çalıyordu. Artık kalan bölümde yeni bir yer bulunur. Mix’i şarkı çalarken açarsan ilk geçiş de olur, çevrimiçi şarkıların eksik kalan bölümü tamamlanır.

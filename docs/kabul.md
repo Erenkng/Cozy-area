@@ -626,3 +626,13 @@ Telefonda bak:
 1. Ayarlar, Görünüm, Oynatıcı tasarımı'ndan her birini seç; mini oynatıcıyı yukarı çek, aşağı çek.
 2. Kapağı yana kaydır: şarkı değişmeli. Akşam planı'nda kapak altta.
 3. Sözleri ve sırayı aç, geri jestiyle kapat.
+
+## 0.54.1: saatte sıra ve kapak (29.12.2026)
+
+- **Geçti (gerçek oynatıcı servisi, bilgisayarda):** sistemin oturumunda 40 şarkılık sıra ve 320 piksellik kapak var; kapağın adresi okunuyor; yanlış ya da uydurma adres reddediliyor; 1.500 şarkılık sırada sıra gönderilmiyor, şarkı ve kapak duruyor.
+- **Denenemedi:** gerçek saat. Kapağın saatte neden görünmediği kesin değil; adres en olası neden.
+
+Saatte bak:
+
+1. Telefonda bir liste çal, saatte oynatıcıyı aç: kapak ve sıra görünmeli.
+2. Sıradan bir şarkıya dokun, telefonda o çalmalı.
