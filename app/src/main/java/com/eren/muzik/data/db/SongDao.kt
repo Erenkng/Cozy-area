@@ -28,6 +28,8 @@ import kotlin.math.abs
 
 data class SongYear(val id: Long, val year: Int)
 
+data class SongSounds(val songId: Long, val sound: String)
+
 @Dao
 abstract class SongDao {
     // cover_key '' : kapak arandı, yok.
@@ -105,6 +107,13 @@ abstract class SongDao {
         setLoudness(id, loudness.lufs, loudness.peakDb)
         saveShape(SongShapeEntity.of(id, shape))
     }
+
+    /** Tınısı ölçülmemiş ama başka her şeyi ölçülmüş şarkılar; çok dinlenenler önce. */
+    @Query("SELECT s.id, s.media_uri FROM songs s JOIN song_shapes sh ON sh.song_id = s.id WHERE $LOCAL AND s.missing = 0 AND sh.sound IS NULL ORDER BY s.play_count DESC, s.id LIMIT :most")
+    abstract suspend fun withoutSound(most: Int): List<CoverTarget>
+
+    @Query("SELECT song_id AS songId, sound FROM song_shapes WHERE sound IS NOT NULL AND sound != ''")
+    abstract suspend fun sounds(): List<SongSounds>
 
     @Query("SELECT * FROM song_shapes WHERE song_id IN (:ids)")
     abstract fun shapes(ids: List<Long>): Flow<List<SongShapeEntity>>

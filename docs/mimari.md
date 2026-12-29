@@ -1022,3 +1022,16 @@ Eren "oda sesini her biri için daha gerçekçi yap" dedi. Hesap ölçümlerle k
 
 - Saat, araba ve kulaklık çalanı sistemin oturumundan okur; Media3 o oturuma bildirimin yetkilerini verir. Bildirimden `COMMAND_GET_TIMELINE` alınınca (24.12.2026, takılma için) hepsinde sıra boşalmıştı. Artık yalnız `SHOWN_QUEUE`'dan (1.000) uzun sırada kapanır, sıra kısalınca geri açılır.
 - Kapağın adresi uygulamanın kendi klasörüydü, dışarıdan açılamazdı. `CoverProvider` yalnız kapak resmini, yalnız okumaya verir. Dışa açıktır ama adresinde kuruluma özgü rastgele bir giz vardır: çalanı göremeyen uygulama hangi kapakların olduğunu deneyerek öğrenemez.
+
+## 0.55.0: DJ'in beyni (29.12.2026)
+
+İş listesi `docs/dj.md`. Hepsi telefonda hesaplanır; dışarı hiçbir şey gitmez, dil modeli yoktur.
+
+- **Dinlemenin anlamı** (`DjPlay.value`): bitirme, geçilen yer, başa sarma (`REPLAYED`), sesi açma (`LOUDER`), sözleri beş saniye açık tutma (`LYRICS`). Yalnız "sonraki"ye basılınca (`NEXT`) şarkıdan bir şey anlaşılır; başka liste açılması şarkının suçu değildir. `play_events.signals` 0 olan eski satırlar eskisi gibi okunur.
+- **`DjKnow`**: geçmişten çıkan ilişkiler, hepsi -1 ile 1 arası. Yan yana dinlenenler (`together`), hangi şarkıdan sonra hangisi (`follows`), haftanın bu saati (`time`), aygıt (`place`), son üç haftanın eğilimi (`period`), bu oturum (`tonight`), sevilenlere benzerlik (`kin`), bıkkınlık (`tired`, `worn`). Oturum: arada otuz dakikadan az.
+- **Tını** (`Timbre`, `song_shapes.sound`): ölçerken zaten hesaplanan bantlardan on altı sayı. Eski sürümde ölçülmüş şarkılar yalnız şarjdayken yeniden okunur (`measureSounds`). `METHOD` artırılmadı: vuruşlar değişmedi.
+- **Konu** (`DjTopics`): sözlerdeki sözcükler sayılır, anlam çıkarılmaz; nakarat bir kez sayılır, belirsizse boş.
+- **Tahmin** (`DjGuess`): on iki bilgiden şarkının bitirilme olasılığı. Her şarkıda gerçekle karşılaştırılıp ağırlıklar düzelir. Öğrenilen ağırlıklar baştakilerden kötü tahmin ederse baştakiler kullanılır. `dj_guess` ayarında, yedeğe girer.
+- **Oturum** (`Dj`): bir şarkı geçilince bölümün kalanı yeniden tartılır (`adjust`), belirgin daha iyisi varsa çalan kesilmeden değişir (`DjDeck.swap`). Hiç duyulmamış bölümde ilk geçişte tanıdığa dönülür.
+- **Nedenler** (`DjWhy`): yalnız ölçülmüş gerçekler; belirgin bir şey yoksa öyle yazar.
+- Uydurma dinleyiciyle deneme `DjLearnTest`: kırk akşamda bitirilen şarkı payı artmalı ve öğrenmeyenden iyi olmalı.

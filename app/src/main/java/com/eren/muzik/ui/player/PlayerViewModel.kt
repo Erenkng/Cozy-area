@@ -86,6 +86,7 @@ data class QueueView(val current: QueueEntry? = null, val upcoming: List<QueueEn
 class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     private val container = (app as MuzikApp).container
     val connection = container.playerConnection
+    fun signal(signal: Int) { container.signals.tryEmit(signal) }
 
     val now: StateFlow<NowPlaying> =
         connection.nowPlaying.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), NowPlaying())

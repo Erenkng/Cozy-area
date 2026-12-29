@@ -8,6 +8,8 @@ import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Upsert
 
+data class SongLists(val songId: Long, val lists: Int)
+
 @Dao
 abstract class PlaybackDao {
     @Query("SELECT * FROM queue_items ORDER BY position")
@@ -43,6 +45,17 @@ abstract class PlaybackDao {
     /** Atlananlar dahil bütün dinlemeler. */
     @Query("SELECT * FROM play_events WHERE started_at > :since ORDER BY started_at")
     abstract suspend fun events(since: Long): List<PlayEventEntity>
+
+    /** Sözlerin ne zaman bulunduğu ve kendileri; konusu çıkarılsın diye. */
+    @Query("SELECT song_id AS songId, fetched_at AS fetchedAt FROM lyrics WHERE content IS NOT NULL")
+    abstract suspend fun stamps(): List<LyricsStamp>
+
+    @Query("SELECT song_id AS songId, fetched_at AS fetchedAt, content FROM lyrics WHERE song_id IN (:ids)")
+    abstract suspend fun contents(ids: List<Long>): List<LyricsText>
+
+    /** Şarkıların kaç listede olduğu. */
+    @Query("SELECT song_id AS songId, COUNT(*) AS lists FROM playlist_songs GROUP BY song_id")
+    abstract suspend fun listCounts(): List<SongLists>
 
     @Query("DELETE FROM queue_items")
     protected abstract suspend fun clearQueue()

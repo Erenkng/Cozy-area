@@ -48,4 +48,8 @@ data class PlayEventEntity(
     @ColumnInfo(name = "started_at") val startedAt: Long,
     @ColumnInfo(name = "listened_ms") val listenedMs: Long,
     @ColumnInfo(name = "end_reason") val endReason: String,
+    /** Neden bırakıldığı ve çalarken yapılanlar; [com.eren.muzik.dj.DjSignal] bitleri. */
+    @ColumnInfo(name = "signals", defaultValue = "0") val signals: Int = 0,
+    /** Sesin çıktığı aygıt. */
+    @ColumnInfo(name = "device") val device: String? = null,
 )

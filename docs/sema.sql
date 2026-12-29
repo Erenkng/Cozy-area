@@ -118,7 +118,9 @@ CREATE TABLE play_events (
   song_id INTEGER NOT NULL REFERENCES songs(id) ON DELETE CASCADE,
   started_at INTEGER NOT NULL,
   listened_ms INTEGER NOT NULL,
-  end_reason TEXT NOT NULL                 -- 'completed','skipped','stopped'
+  end_reason TEXT NOT NULL,                -- 'completed','skipped','stopped'
+  signals INTEGER NOT NULL DEFAULT 0,      -- neden bırakıldığı ve çalarken yapılanlar (DjSignal); 0: eski satır, bilinmiyor
+  device TEXT                              -- sesin çıktığı aygıt; NULL bilinmiyor
 );
 CREATE INDEX index_play_events_song_id_started_at ON play_events(song_id, started_at);
 
@@ -209,5 +211,6 @@ CREATE TABLE song_shapes (                 -- şarkıların birbirine karışmas
   music_key INTEGER,                       -- 0-11 majör, 12-23 minör
   head_bar REAL,                           -- ölçü başının doğru olma ihtimali, 0-1
   tail_bar REAL,
-  method INTEGER NOT NULL DEFAULT 0        -- ölçen yöntem; eskisi yeniden ölçülür
+  method INTEGER NOT NULL DEFAULT 0,       -- ölçen yöntem; eskisi yeniden ölçülür
+  sound TEXT                               -- sesin tınısı, virgülle ayrılmış sayılar; boş: çıkarılamadı, NULL: daha ölçülmedi
 );

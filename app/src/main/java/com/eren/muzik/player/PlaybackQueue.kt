@@ -89,8 +89,8 @@ class PlaybackQueue(private val repo: QueueRepo, scope: CoroutineScope) {
         writes.trySend { repo.savePosition(itemId, positionMs) }
     }
 
-    fun record(play: PlayResult) {
-        writes.trySend { repo.recordPlay(play.songId, play.startedAt, play.listenedMs, play.reason.dbName, play.counts) }
+    fun record(play: PlayResult, device: String? = null) {
+        writes.trySend { repo.recordPlay(play.songId, play.startedAt, play.listenedMs, play.reason.dbName, play.counts, play.signals, device) }
     }
 
     private fun SavedQueue.toState(): QueueState {

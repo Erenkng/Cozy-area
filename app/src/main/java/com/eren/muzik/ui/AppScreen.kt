@@ -228,6 +228,7 @@ import com.eren.muzik.ui.tablet.looks.PhonePlayer
 import com.eren.muzik.ui.tablet.looks.PhoneLooksScreen
 import com.eren.muzik.ui.tablet.Opening
 import com.eren.muzik.R
+import com.eren.muzik.dj.DjSignal
 import com.eren.muzik.data.CollectionType
 import com.eren.muzik.data.EnqueueResult
 import com.eren.muzik.data.OnlineUri
@@ -430,6 +431,13 @@ fun AppScreen(
             deskOpened = false
             stageView = StageView.shown(stageView, tablet)
         }
+    }
+    // Sözleri beş saniye açık tutan okuyordur; DJ bunu sevdiğinin işareti sayar.
+    val reads = lyricsOpen && (sheet.expanded || tablet != null) && StageView.shown(stageView, tablet) == StageView.LYRICS
+    LaunchedEffect(reads, now.song?.id) {
+        if (!reads) return@LaunchedEffect
+        delay(5_000)
+        player.signal(DjSignal.LYRICS)
     }
     fun showStage(view: StageView?) {
         haptics.click()

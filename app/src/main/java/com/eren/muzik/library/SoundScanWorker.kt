@@ -15,7 +15,7 @@ import java.util.concurrent.TimeUnit
 class SoundScanWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         val container = (applicationContext as MuzikApp).container
-        return if (withTimeoutOrNull(TURN_MS) { container.soundScan.measureAll() } == null) Result.retry() else Result.success()
+        return if (withTimeoutOrNull(TURN_MS) { container.soundScan.measureAll(); container.soundScan.measureSounds() } == null) Result.retry() else Result.success()
     }
 
     companion object {

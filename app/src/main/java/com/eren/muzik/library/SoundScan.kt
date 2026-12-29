@@ -28,6 +28,21 @@ class SoundScan(private val dao: SongDao, private val sound: SongSound, private 
         while (true) dao.unmeasured(BATCH + away.size).filter { it.id !in away }.ifEmpty { return }.forEach { if (!one(it.id, it.mediaUri)) away += it.id }
     }
 
+    /** Eski sürümde ölçülmüş şarkıların tınısı; acelesi yok, yalnız şarjdayken. */
+    suspend fun measureSounds() {
+        val away = HashSet<Long>()
+        while (true) dao.withoutSound(BATCH + away.size).filter { it.id !in away }.ifEmpty { return }.forEach { song ->
+            turn.withLock {
+                try {
+                    val found = sound.measure(song.mediaUri) ?: SongMeasure(Loudness(Loudness.UNKNOWN, 0.0), null)
+                    dao.setMeasure(song.id, found.loudness, found.shape)
+                } catch (_: FileNotFoundException) {
+                    away += song.id
+                }
+            }
+        }
+    }
+
     /** Dosyaya şimdi ulaşılamıyorsa false; sonra yeniden denenir. */
     private suspend fun one(id: Long, uri: String): Boolean = turn.withLock {
         // Beklerken başkası ölçmüş olabilir.

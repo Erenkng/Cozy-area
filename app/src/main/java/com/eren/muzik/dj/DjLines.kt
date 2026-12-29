@@ -70,6 +70,9 @@ class DjLines(private val resources: Resources, file: File? = null, private val 
                 DjRemark.Kind.RESTLESS -> one(R.array.dj_restless, it.number)
                 DjRemark.Kind.REFUSED -> one(R.array.dj_refused)
                 DjRemark.Kind.STREAK -> one(R.array.dj_streak, it.number)
+                DjRemark.Kind.HABIT -> one(R.array.dj_habit, it.name.orEmpty())
+                DjRemark.Kind.PERIOD -> one(R.array.dj_period, it.name.orEmpty())
+                DjRemark.Kind.TRIED -> one(R.array.dj_tried)
                 DjRemark.Kind.ASIDE -> null
             }
         }
@@ -130,6 +133,7 @@ class DjLines(private val resources: Resources, file: File? = null, private val 
             R.array.dj_about_year to "about_year", R.array.dj_sign to "sign",
             R.array.dj_back to "back", R.array.dj_weekend to "weekend", R.array.dj_late to "late", R.array.dj_change_said to "change_said", R.array.dj_restless to "restless",
             R.array.dj_refused to "refused", R.array.dj_streak to "streak", R.array.dj_aside to "aside", R.array.dj_year_end to "year_end", R.array.dj_new_year to "new_year",
+            R.array.dj_habit to "habit", R.array.dj_period to "period", R.array.dj_tried to "tried",
         )
     }
 }

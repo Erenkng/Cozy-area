@@ -172,6 +172,8 @@ data class SongShapeEntity(
     @ColumnInfo(name = "tail_bar") val tailBar: Double? = null,
     /** Ölçen yöntem; [METHOD]'dan eskiler yeniden ölçülür. */
     @ColumnInfo(name = "method", defaultValue = "0") val method: Int = METHOD,
+    /** Sesin tınısı, virgülle; boş: çıkarılamadı, NULL: daha ölçülmedi. */
+    @ColumnInfo(name = "sound") val sound: String? = null,
 ) {
     /** Ölçülemeyen dosyada null. */
     fun shape(): SongShape? {
@@ -184,6 +186,7 @@ data class SongShapeEntity(
         fun of(songId: Long, shape: SongShape?) = SongShapeEntity(
             songId, shape?.start ?: 0.0, shape?.end ?: 0.0, shape?.bodyStart ?: 0.0, shape?.bodyEnd ?: 0.0,
             shape?.head?.first, shape?.head?.period, shape?.head?.trust, shape?.tail?.first, shape?.tail?.period, shape?.tail?.trust, shape?.key, shape?.head?.bar, shape?.tail?.bar,
+            sound = shape?.sound?.joinToString(",") { "%.3f".format(java.util.Locale.ROOT, it) }.orEmpty(),
         )
 
         const val METHOD = 1
