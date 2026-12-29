@@ -704,3 +704,9 @@ Telefonda bak:
 1. DJ'i başlat, DJ sayfasında "Sıradaki geçiş" yazmalı. Bir iki geçişi dinle.
 2. "Sonraki"ye bas: şarkı yankıyla sönmeli.
 3. DJ ayarlarında "Usta gibi çalsın"ı kapat: şarkılar sonuna dek çalmalı.
+
+## 0.59.1: Material kapaktan renk alır (29.12.2026)
+
+- **Geçti (birim test):** on iki tonda ve gri kapakta yazı karşıtlıkları (en az 4,5), renk tonunun kapağınkiyle aynı kalması, şarkı yokken duvar kâğıdına dönüş.
+- **Geçti (ekran görüntüsü):** üç ayrı kapakla ana sayfa (şarkı düğmeden değiştirildi), birinde oynatıcı; ayar kapanınca duvar kâğıdının renkleri; Yenilikler.
+- **Denenemedi:** telefonda şarkı değişirken geçişin akıcılığı.

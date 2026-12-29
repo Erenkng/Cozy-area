@@ -1,5 +1,6 @@
 package com.eren.muzik.ui.settings
 
+import com.eren.muzik.ui.theme.coverScheme
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -53,8 +54,9 @@ import com.eren.muzik.ui.theme.Solid
 internal fun ThemeCards(onChoose: (AppTheme) -> Unit) {
     val haptics = rememberHaptics()
     val context = LocalContext.current
-    val material = remember(context) { dynamicDarkColorScheme(context) }
-    val song = LocalSongColor.current ?: 0xFFB4532A.toInt()
+    val playing = LocalSongColor.current
+    val material = remember(context, playing) { playing?.let(::coverScheme) ?: dynamicDarkColorScheme(context) }
+    val song = playing ?: 0xFFB4532A.toInt()
     Text(stringResource(R.string.theme_title), Modifier.padding(18.dp, 8.dp, 18.dp, 10.dp), style = MaterialTheme.typography.titleMedium)
     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max).padding(16.dp, 0.dp, 16.dp, 16.dp).selectableGroup(), Arrangement.spacedBy(12.dp)) {
         AppTheme.entries.forEach { theme ->

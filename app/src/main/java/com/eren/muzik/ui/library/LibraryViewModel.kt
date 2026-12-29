@@ -316,6 +316,8 @@ class LibraryViewModel(private val app: Application) : AndroidViewModel(app) {
     }
 
     /** Büyük ekranın düzeni; seçilmediyse null. İlk değer gelene dek [LargeLook.USUAL] sayılır. */
+    val coverTint: StateFlow<Boolean> = container.settings.coverTint.stateIn(viewModelScope, SharingStarted.Eagerly, true)
+    fun setCoverTint(on: Boolean) { viewModelScope.launch { container.settings.setCoverTint(on) } }
     fun setTheme(theme: AppTheme) { viewModelScope.launch { container.settings.setTheme(theme) } }
     val phoneLook: StateFlow<PhoneLook> = container.settings.phoneLook.stateIn(viewModelScope, SharingStarted.Eagerly, PhoneLook.USUAL)
     fun setPhoneLook(value: PhoneLook) { viewModelScope.launch { container.settings.setPhoneLook(value) } }

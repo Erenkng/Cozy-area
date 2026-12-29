@@ -1075,3 +1075,9 @@ Eren "oda sesini her biri için daha gerçekçi yap" dedi. Hesap ölçümlerle k
 - **Set süresi**: `DjSong.heardMs` bırakılacak yeri sayar; setin son şarkısı tam çalar. Karışarak geçilen şarkı geçilmiş sayılmaz (`Dj.flowed`).
 - **Yankı** (`MixProcessor.spills`): DJ'de şarkı elle geçilince son 375 ms, yeni şarkının başına beş kez azalarak biner. Aynı şarkıda sarınca olmaz.
 - **Saklanan set** duyulan geçişlerle saklanır (`mix_choices`); erken bırakılan şarkıda geçişin biçimi aynı kalır, yeri şarkının sonuna çekilir.
+
+## 0.59.1: Material teması kapaktan renk alır (29.12.2026)
+
+- **`coverScheme`**: `coverColor`'dan koyu renk takımı. Ton ve doygunluk HCT'de, `androidx.core`'un `ColorUtils.M3HCTToColor` işleviyle; yeni kütüphane yok. Rollerin tonları Material'ın koyu düzenindekiler, karşıtlık bu yüzden kapaktan bağımsız. Doygunluğu 10'dan az kapak gri kalır.
+- **`Skin.tint`**: `AppScreen` çalan şarkının rengi değişince çağırır; yedi adımda, 0,3 saniyede geçer. `Skin.wall` duvar kâğıdının renkleridir: şarkı yokken ya da `cover_tint` kapalıyken giyilir.
+- Birim testte `android.graphics.Color` boş iskelet olduğu için `app/src/test/java/android/graphics/Color.java` aynı bit işlemlerini yapar; HCT hesabı gerçektir.

@@ -1,11 +1,12 @@
 Android 16 ya da yenisi, 64 bit ARM telefon ve tablet için.
 
+- **Material teması rengini kapaktan alıyor (0.59.1):** çalan şarkı değişince bütün uygulama yeni kapağın rengine geçer. Bir şey çalmıyorken duvar kâğıdının renkleri gelir. Ayarlar, Görünüm’de “Rengi kapaktan al” kapatılırsa hep duvar kâğıdı kullanılır.
 - **DJ usta gibi çalıyor (0.59.0):** şarkıyı son nakaratının ardından bırakır, sıradakini sekiz ölçülük cümlenin tam başında sokar. Uyan sakin şarkılarda geçiş on altı ölçüye kadar uzar. DJ ayarlarında “Usta gibi çalsın”; kapatırsan şarkılar sonuna dek çalar.
 - **Söze yer açıyor (0.59.0):** iki şarkıda da biri söylüyorsa ötekinin sesi geri çekilir, davulu ve çalgıları kalır. Bu, listelerin mix’inde de var.
 - **Geçişin bir niyeti var (0.59.0):** enerji yükselecekse tırmanıp patlatır, inecekse eritir; aynı efekti üst üste yapmaz. Sıradaki geçiş DJ sayfasında yazar: biçimi, kaç ölçü, hızlar.
 - **“Sonraki” deyince de temiz (0.59.0):** DJ çalarken geçtiğin şarkı bıçak gibi kesilmez, yankıyla söner.
 - **DJ iki binden çok söz biliyor (0.58.1):** 1.371 cümleden 2.029 cümleye çıktı; selamlar, geçişler, kapanışlar ve kendi fikirleri. Bir kümedeki bütün sözler bitmeden aynısı yinelenmez.
-- **Material teması (0.58.0):** Ayarlar, Görünüm, Tema. Material 3 Expressive: renkler telefonunun duvar kâğıdından gelir, yüzeyler düzdür; cam, akan zemin, ışık ve kar yoktur. Yazı tipi Google Sans Flex. Düğmeler basınca genişleyip biçim değiştirir, bekleme göstergeleri biçimden biçime geçer.
+- **Material teması (0.58.0):** Ayarlar, Görünüm, Tema. Material 3 Expressive: renkler çalan kapaktan ya da duvar kâğıdından gelir, yüzeyler düzdür; cam, akan zemin, ışık ve kar yoktur. Yazı tipi Google Sans Flex. Düğmeler basınca genişleyip biçim değiştirir, bekleme göstergeleri biçimden biçime geçer.
 - **Material’da oynatıcı (0.58.0):** yerleşimi asıl oynatıcınınkiyle aynı: kapak boydan boya, kenarında küçük bir bulanıklık. İlerleme çizgisi çalarken dalgalanır. Seçtiğin oynatıcı tasarımı burada da geçerli.
 - **Material kapakları (0.58.0):** hazır listelerin ve mix’lerin kapakları düz renk ve Material biçimleriyle. Yalnız “Sana özel” rafındakiler hareket eder.
 - **Nakarat seti (0.57.0):** Set kur’da “Nakaratlar”. DJ her şarkının en akılda kalan yerini bulur, yalnız orayı çalar ve karışarak ötekine geçer. Bir şarkının nakaratı ilk kez aranırken birkaç saniye sürebilir.
