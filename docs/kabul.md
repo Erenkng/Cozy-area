@@ -649,3 +649,16 @@ Telefonda bak:
 1. DJ'i başlat, çalan şarkının altında "Neden bu şarkı?" yazmalı; dokununca açılmalı.
 2. İki hareketli şarkıyı art arda geç: sıradakiler sakinleşmeli.
 3. DJ ayarları, Seni böyle tanıyorum: yazanlar doğru mu?
+
+## 0.56.0: DJ set kuruyor (29.12.2026)
+
+- **Geçti (birim test):** karışık istekleri anlama, kuralın her bölüme uygulanması ve dar kuralın geri çevrilmesi, çizgiye uyma, süreyi yarım dakika içinde tutturma, 45 dakikalık setin 43-47 dakikada bitmesi, şarkı geçilince sürenin yeniden hesaplanması, yolculuğun istenen şarkıyla bitmesi, uykuda konuşmama ve zamanlayıcı, adım hızının bulunması ve hız değişince sıradakilerin değişmesi, set saklanırken geçilenlerin alınmaması.
+- **Geçti (ekran görüntüsü):** Set kur sayfası, sürerken görünen gidiş, kurallar, Yenilikler sahnesi.
+- **Denenemedi:** gerçek koşu ve adım algılayıcısı, gerçek uyku, gerçek kitaplıkta çizginin kulakla duyulması.
+
+Telefonda bak:
+
+1. DJ sayfası, Set kur, Süreli, 15 dakika: kalan süre azalmalı, sonunda müzik bitmeli.
+2. "Bu gece yavaş şarkı yok" yaz: altta kural görünmeli, dokununca kalkmalı.
+3. Koşu setinde "Adımımdan ölç"ü aç, biraz koş: adım hızı yazmalı.
+4. İki üç şarkı dinleyip Seti sakla: Kitaplık'ta liste olmalı ve karışarak çalmalı.

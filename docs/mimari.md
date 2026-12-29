@@ -1035,3 +1035,13 @@ Eren "oda sesini her biri için daha gerçekçi yap" dedi. Hesap ölçümlerle k
 - **Oturum** (`Dj`): bir şarkı geçilince bölümün kalanı yeniden tartılır (`adjust`), belirgin daha iyisi varsa çalan kesilmeden değişir (`DjDeck.swap`). Hiç duyulmamış bölümde ilk geçişte tanıdığa dönülür.
 - **Nedenler** (`DjWhy`): yalnız ölçülmüş gerçekler; belirgin bir şey yoksa öyle yazar.
 - Uydurma dinleyiciyle deneme `DjLearnTest`: kırk akşamda bitirilen şarkı payı artmalı ve öğrenmeyenden iyi olmalı.
+
+## 0.56.0: set kurma (29.12.2026)
+
+- **`DjPath`**: şarkılar tek tek değil birlikte seçilir. Her durakta en umutlu 24 yol tutulur; puan şarkının çekiciliği, öncekine uyması, hız ve ton yakınlığı, aranan hareketlilik ve süreden oluşur. Sıradan DJ bölümü de aynı yoldan geçer: aday sayısı üç katıdır, dördü ve sırası birlikte belirlenir.
+- **`DjSet`**: gidiş (çizgi), süreli, yolculuk, uyku, koşu. Dörder dörder kurulur; son on beş dakika tek parçada kurulur ki süre tutsun. Şarkı yarıda geçilince kalanı yeniden planlanır, çalan kesilmez. Setin sonunda DJ yeni bölüm eklemez, müzik biter.
+- **`DjOrder`**: yazılı isteğin şartları. "Bu gece", "yok", "olmasın" geçerse kural sayılır ve oturum boyunca bütün bölümlere uygulanır; sekizden az şarkı kalıyorsa kural konmaz ve söylenir. Yılı ya da havası bilinmeyen şarkı şarta uymuyor sayılır. Kural varken internetten bölüm eklenmez. Tanınmayan yazı eskisi gibi aranır.
+- **Koşu**: `StepMeter` adım algılayıcısını yalnız koşu seti çalarken ve izin varsa dinler; adımlar saklanmaz. Hız yüzde 6'dan çok değişip 15 saniye öyle kalınca sıradakiler değişir. İzin yoksa elle seçilen adım kullanılır.
+- **Uyku**: var olan uyku zamanlayıcısı eriyerek kısılacak biçimde başlar, DJ konuşmaz.
+- **Saklanan set**: mix'i açık bir çalma listesidir. Geçişler ikiliye göre hep aynı çıktığı için ayrıca saklanmaz.
+- Set ve kurallar bellektedir: uygulama tamamen kapanırsa sıradaki şarkılar kalır, set biter.

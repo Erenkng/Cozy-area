@@ -8,7 +8,11 @@ import com.eren.muzik.data.CatalogTrack
 import com.eren.muzik.data.LibraryRepo
 import com.eren.muzik.data.db.FollowedArtistDao
 import com.eren.muzik.data.db.PlaybackDao
+import com.eren.muzik.data.SongMood
+import com.eren.muzik.mix.MixPlan
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.math.abs
+import kotlin.math.log2
 import com.eren.muzik.stream.OnlineSongs
 import com.eren.muzik.stream.toVideo
 import kotlinx.coroutines.Dispatchers
@@ -19,7 +23,7 @@ import java.time.Instant
 import java.time.ZoneId
 
 /** Seçim yapılırken bilinmesi gerekenler. [tonight] bu oturumda dinlenenler ve değerleri. */
-class DjAsk(val restDays: Int, val blend: DjBlend, val guess: DjGuess = DjGuess(), val tonight: List<Pair<Long, Double>> = emptyList())
+class DjAsk(val restDays: Int, val blend: DjBlend, val guess: DjGuess = DjGuess(), val tonight: List<Pair<Long, Double>> = emptyList(), val rules: DjOrder = DjOrder())
 
 /** DJ'in kitaplıktan ve katalogdan istedikleri. Testte sahtesi kullanılır. */
 interface DjSource {
@@ -29,6 +33,9 @@ interface DjSource {
     /** İnternetten bölüm; olmuyorsa null. [heard] kitaplıktaki ve bu oturumdaki şarkıların anahtarları. */
     suspend fun discover(kind: DjKind, artists: List<String>, heard: Set<String>): DjBlock?
     suspend fun search(text: String, heard: Set<String>): DjBlock?
+
+    /** Şartlı istek kitaplıkta karşılanamadı: "gibi" denen ya da istenen sanatçının çevresinden. */
+    suspend fun around(artist: String, heard: Set<String>, itself: Boolean): DjBlock? = null
 
     /** İnternetten, seçilen duygulara uygun bölüm. */
     suspend fun feeling(blend: DjBlend, heard: Set<String>): DjBlock? = null
@@ -52,10 +59,13 @@ class DjLibrary(
     override suspend fun online() = connected()
 
     override suspend fun brain(ask: DjAsk): DjBrain {
-        val feels = library.minors().let { minors -> library.moods().mapValues { (id, energy) -> DjFeel(energy, minors[id]) } }
+        val sounding = library.sounding()
+        val feels = library.moods().mapValues { (id, energy) -> sounding[id].let { DjFeel(energy, it?.musicKey?.let { key -> key >= 12 }, it?.bpm) } }
         val events = playback.events(clock.wallMs() - 200L * DAY_MS)
         val sounds = DjSounds(library.sounds())
-        val topics = topics()
+        val words = words()
+        val topics = words.mapValues { it.value.topics }
+        val turkish = words.mapNotNull { (id, one) -> one.turkish?.let { id to it } }.toMap()
         val lists = playback.listCounts().associate { it.songId to it.lists }
         val local = library.songs("").first()
         val years = library.years()
@@ -68,21 +78,32 @@ class DjLibrary(
             val plays = events.map { DjPlay(it.songId, it.startedAt, it.listenedMs, it.endReason == "completed", it.signals, it.device) }
             val now = clock.wallMs()
             val know = DjKnow(songs, plays, now, ZoneId.systemDefault(), feels, sounds, topics, lists, device())
-            DjBrain(songs, plays, now, ZoneId.systemDefault(), ask.restDays, blend = ask.blend, feels = feels, know = know, guess = ask.guess, tonight = ask.tonight)
+            DjBrain(songs, plays, now, ZoneId.systemDefault(), ask.restDays, blend = ask.blend, feels = feels, know = know, guess = ask.guess, tonight = ask.tonight, rules = ask.rules, topics = topics, turkish = turkish, apart = { a, b -> apart(sounding[a], sounding[b]) })
         }
     }
 
     /** Sözler değişmedikçe yeniden okunmaz: şarkı başına bir kez. */
-    private suspend fun topics(): Map<Long, Set<DjTopic>> {
+    private suspend fun words(): Map<Long, Words> {
         val now = playback.stamps()
         val new = now.filter { read[it.songId]?.first != it.fetchedAt }.map { it.songId }
         for (part in new.chunked(100)) {
             val rows = playback.contents(part)
-            withContext(Dispatchers.Default) { rows.forEach { read[it.songId] = it.fetchedAt to DjTopics.of(it.content.orEmpty()) } }
+            withContext(Dispatchers.Default) { rows.forEach { read[it.songId] = it.fetchedAt to it.content.orEmpty().let { text -> Words(DjTopics.of(text), DjTopics.turkish(text)) } } }
         }
         return read.mapValues { it.value.second }
     }
-    private val read = ConcurrentHashMap<Long, Pair<Long, Set<DjTopic>>>()
+    private val read = ConcurrentHashMap<Long, Pair<Long, Words>>()
+
+    private class Words(val topics: Set<DjTopic>, val turkish: Boolean?)
+
+    /** Hız ve ton farkı; ölçülmemişse orta karar. */
+    private fun apart(a: SongMood?, b: SongMood?): Double {
+        val key = if (a == null || b == null || MixPlan.fits(a.musicKey, b.musicKey)) 0.0 else 0.25
+        val x = a?.bpm ?: return 0.5 + key
+        val y = b?.bpm ?: return 0.5 + key
+        val steps = log2(y / x)
+        return (abs(steps - Math.round(steps)) / 0.14).coerceAtMost(0.75) + key
+    }
 
     override suspend fun discover(kind: DjKind, artists: List<String>, heard: Set<String>): DjBlock? = quietly {
         if (kind == DjKind.RELEASE) release(artists, heard) else artists.take(8).shuffled().take(3).firstNotNullOfOrNull { name ->
@@ -110,6 +131,12 @@ class DjLibrary(
         val sources = if (artist != null) listOf("deezer/radio-${artist.id.substringAfterLast('-')}") else catalog.playlists(text).take(3).map { it.id }
         // İstekte bilinen şarkı da olur; yalnız bu oturumda çalanlar tekrar gelmez.
         sources.firstNotNullOfOrNull { id -> pick(catalog.load(id, online = true)?.second.orEmpty().shuffled(), heard) }?.let { DjBlock(DjKind.REQUEST, it, DjFacts(artist?.title ?: text)) }
+    }
+
+    override suspend fun around(artist: String, heard: Set<String>, itself: Boolean): DjBlock? = quietly {
+        val number = catalog.artistShelf(artist)?.id?.substringAfterLast('-') ?: return@quietly null
+        val tracks = catalog.load("deezer/radio-$number", online = true)?.second.orEmpty()
+        pick(tracks.filter { itself || TextKey.norm(it.artist) != TextKey.norm(artist) }.shuffled(), heard)?.let { DjBlock(DjKind.REQUEST, it) }
     }
 
     /** Her duygunun listelerinden; birden çoğunda geçen şarkı öne alınır, gerisi paylarına göre karışır. */

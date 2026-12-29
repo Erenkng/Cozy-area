@@ -1,5 +1,11 @@
 Android 16 ya da yenisi, 64 bit ARM telefon ve tablet için.
 
+- **Set kur (0.56.0):** DJ sayfasında. Setin gidişini parmağınla çiz, tam 45 dakika sürsün de, seçtiğin bir şarkıya adım adım götürsün ya da uykuya indirsin. Kalan süre ve gidiş ekranda durur; şarkı geçersen kalanı yeniden planlar.
+- **Koşu seti (0.56.0):** vuruşu adımınla aynı hızda şarkılar. İstersen telefonun adım algılayıcısından ölçer, hızın değişince sıradakiler de değişir. Adımların saklanmaz.
+- **Uzun uzun iste (0.56.0):** “Duman gibi ama daha sakin, 2010 sonrası” ya da “45 dakika hareketli Türkçe” yazınca hepsine birden bakar.
+- **Bu gece böyle olsun (0.56.0):** “bu gece yavaş şarkı yok” ya da “Duman olmasın” dersen o oturum boyunca uyar, ekranda yazar, dokununca kalkar. Sonraki oturumda unutulur.
+- **Seti sakla (0.56.0):** dinlediğin set, geçişleriyle birlikte çalma listen olur. Geçtiğin şarkılar girmez.
+- **DJ ileriyi düşünüyor (0.56.0):** şarkıları tek tek değil dörder dörder, birbirine nasıl bağlandığına bakarak seçer; genelde ne kadar dinlediğine göre sona sevdiklerini saklar.
 - **DJ seni tanıyor (0.55.0):** şarkıyı nerede geçtiğine, başa sarmana, sesi açmana, listelerine bakar; haftanın hangi saatinde, hangi kulaklıkta ne dinlediğini, hangi şarkıları yan yana sevdiğini öğrenir. Sık geçmeye başladığın sevdiğin şarkıyı bir süre dinlendirir.
 - **Neden bu şarkı? (0.55.0):** DJ’in çaldığı şarkının altında nedeni yazar, dokununca hepsi açılır.
 - **Geçince hemen anlıyor (0.55.0):** bir şarkıyı geçersen sıradakiler ona göre değişir. Yeni bir şey denedi ve tutmadıysa ikincisini beklemeden tanıdığa döner.

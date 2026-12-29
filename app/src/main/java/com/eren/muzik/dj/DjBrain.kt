@@ -36,7 +36,10 @@ enum class DjKind {
     RELEASE,
 
     /** Kullanıcının isteği. */
-    REQUEST;
+    REQUEST,
+
+    /** Kurulan setin bir parçası. */
+    SET;
 
     val online get() = this == DISCOVER || this == RELEASE
 
@@ -114,8 +117,17 @@ class DjBrain(songs: List<DjSong>, private val plays: List<DjPlay>, private val 
     val know: DjKnow = DjKnow(songs, plays, now, zone, feels), private val guess: DjGuess = DjGuess(),
     /** Bu oturumda dinlenenler ve değerleri, eskiden yeniye. */
     private val tonight: List<Pair<Long, Double>> = emptyList(),
+    /** Oturumun kuralları; hiçbir bölüm bunların dışına çıkmaz. */
+    private val rules: DjOrder = DjOrder(),
+    private val topics: Map<Long, Set<DjTopic>> = emptyMap(),
+    /** Sözü Türkçe olan şarkılar true, yabancı olanlar false. */
+    private val turkish: Map<Long, Boolean> = emptyMap(),
+    apart: (Long, Long) -> Double = { _, _ -> 0.0 },
 ) {
-    private val usable = songs.filter { !it.blocked && it.durationMs in 60_000..900_000 }
+    private val usable = songs.filter { !it.blocked && it.durationMs in 60_000..900_000 && (rules.empty || meets(it, rules)) }
+    private val path = DjPath(this, feels, apart)
+
+    fun meets(song: DjSong, order: DjOrder) = order.allows(song, feels[song.id], topics[song.id].orEmpty(), turkish[song.id])
 
     /** Duyguya uyanlar; seçim yoksa hepsi. Az bulunursa en yakınlar, ki DJ susmasın. */
     private val suited: List<DjSong> = if (blend.parts.isEmpty()) usable else {
@@ -123,6 +135,12 @@ class DjBrain(songs: List<DjSong>, private val plays: List<DjPlay>, private val 
         fits.take(maxOf(LEAST_POOL, fits.count { it.second >= SUITS })).map { it.first }
     }
     private val byId = usable.associateBy { it.id }
+
+    /** Kurallara uyan yeterli şarkı var. */
+    val enough: Boolean get() = usable.count { it.local } >= 8
+
+    /** Kitaplıktaki bütün sanatçılar; yazılan istekte aranır. */
+    val names: List<String> = songs.mapNotNull { it.artist }.distinct()
     private val everyId = songs.associateBy { it.id }
     private val last = plays.groupBy { it.songId }.mapValues { (_, rows) -> rows.maxOf { it.startedAt } }
 
@@ -154,7 +172,10 @@ class DjBrain(songs: List<DjSong>, private val plays: List<DjPlay>, private val 
     fun chance(song: DjSong, previous: Long? = null): Double = guess.of(signs(song, previous))
     fun song(id: Long): DjSong? = everyId[id]
 
-    private fun score(song: DjSong): Double = chance(song).coerceIn(0.01, 0.99).let { ln(it / (1 - it)) } + 1.5 * random.nextDouble()
+    private fun score(song: DjSong): Double = appeal(song)
+
+    /** Şarkının tek başına çekiciliği; biraz şans payıyla, ki her akşam aynı yol çıkmasın. */
+    internal fun appeal(song: DjSong): Double = DjPath.odds(chance(song)) + 1.5 * random.nextDouble()
 
     /** Puanda şans payı var; her şarkı bir kez puanlanır, yoksa sıralama kendiyle çelişir. */
     private fun ranked(songs: List<DjSong>) = songs.map { it to score(it) }.sortedByDescending { it.second }.map { it.first }
@@ -168,9 +189,35 @@ class DjBrain(songs: List<DjSong>, private val plays: List<DjPlay>, private val 
      */
     private val daring: Double = tonight.takeLast(2).map { it.second }.let { recent -> if (recent.isEmpty()) 0.7 else if (recent.last() < -0.2) 0.12 else if (recent.size == 2 && recent.all { it > 0.3 }) 1.3 else 0.8 }
 
+    /** Son çalandan sonrası buna göre seçilir. */
+    private val before: DjSong? get() = tonight.lastOrNull()?.first?.let(everyId::get)
+
+    /**
+     * [order] şartlarına uyanlardan bölüm; üçten az şarkı varsa null. "Gibi" denen sanatçının kendisi gelmez, sevilen
+     * şarkılarına benzeyenler gelir.
+     */
+    fun fit(order: DjOrder, used: Set<Long>, size: Int = SIZE): DjBlock? {
+        val pool = usable.filter { it.local && it.id !in used && meets(it, order) }
+        val fresh = pool.filter { it.id in rested(usable) }.takeIf { it.size >= size } ?: pool
+        val model = order.like?.let { name -> usable.filter { TextKey.norm(it.artist.orEmpty()) == TextKey.norm(name) }.sortedByDescending(::score).take(6) }.orEmpty()
+        val close = if (model.isEmpty()) fresh else fresh.map { song -> song to model.map { know.near(song, it) }.average() }.sortedByDescending { it.second }.take(maxOf(size * 3, 14)).map { it.first }
+        val picked = path.walk(close, List(size) { DjStop() }, before) ?: path.walk(close, List(LEAST) { DjStop() }, before) ?: return null
+        return DjBlock(DjKind.REQUEST, picked.map { it.id })
+    }
+
+    /** Kurulan setin sıradaki parçası; [stops] duraklar. Dinlenmiş şarkı yetmezse az önce dinlenenler de girer, setin kendisi yinelenmez. */
+    fun leg(stops: List<DjStop>, used: Set<Long>, from: Long?, goal: Long? = null, fillMs: Long? = null, pace: Int? = null): List<Long>? {
+        val all = suited.filter { it.local && it.id !in used && it.id != goal }
+        val pool = all.filter { it.id in rested }.takeIf { it.size >= stops.size * 3 } ?: all
+        return path.walk(pool, stops, from?.let(everyId::get) ?: before, goal?.let(everyId::get), fillMs, pace)?.map { it.id }
+    }
+
+    /** İki şarkı ne kadar uzak? Yolculuğun kaç durak süreceğini belirler. */
+    fun distance(a: Long?, b: Long): Double = if (a == null) 0.7 else everyId[a]?.let { x -> everyId[b]?.let { y -> 1 - know.near(x, y) } } ?: 0.7
+
     /** Denenecek türler, öncelik sırasıyla. [recent] son bölümler; art arda aynısı gelmez. */
     fun order(memory: DjMemory, recent: List<DjKind>, taste: DjTaste, online: Boolean): List<DjKind> = DjKind.entries
-        .filter { it != DjKind.REQUEST && (online || !it.online) && it != recent.lastOrNull() }
+        .filter { it != DjKind.REQUEST && it != DjKind.SET && (online || !it.online) && it != recent.lastOrNull() }
         .mapNotNull { kind ->
             val wish = wish(kind, taste) * if (kind.daring) daring else 1.0
             if (wish == 0.0) return@mapNotNull null
@@ -229,7 +276,7 @@ class DjBrain(songs: List<DjSong>, private val plays: List<DjPlay>, private val 
                 val from = decades.keys.toList().ifEmpty { return null }.random(random)
                 pick(decades.getValue(from))?.let { DjBlock(kind, it.map(DjSong::id), DjFacts(number = from)) }
             }
-            DjKind.DISCOVER, DjKind.RELEASE, DjKind.REQUEST -> null
+            DjKind.DISCOVER, DjKind.RELEASE, DjKind.REQUEST, DjKind.SET -> null
         }
     }
 
@@ -240,7 +287,24 @@ class DjBrain(songs: List<DjSong>, private val plays: List<DjPlay>, private val 
         for (most in 1..2) {
             for (song in ranked) if (out.size < SIZE && song !in out && (song.artist == null || out.count { it.artist == song.artist } < most)) out += song
         }
-        return chained(out.toList()).takeIf { it.size >= LEAST }
+        // Aday, gerekenden çok: hangi dördünün hangi sırayla geleceğine birlikte bakılır.
+        if (out.size < SIZE) return chained(out.toList()).takeIf { it.size >= LEAST }
+        val wide = LinkedHashSet(out)
+        for (song in ranked) if (wide.size < SIZE * 3 && song !in wide && (song.artist == null || wide.count { it.artist == song.artist } < 2)) wide += song
+        return path.walk(wide.toList(), contour(), before) ?: chained(out.toList())
+    }
+
+    /**
+     * Set kurulmamışken de akşamın bir gidişi vardır: bu saatte genelde ne kadar dinleniyorsa ona göre hafifçe yükselir, sona doğru
+     * iner ve en sevilenler sona yakın gelir. Oturumun boyu bilinmiyorsa düz gider.
+     */
+    private fun contour(): List<DjStop> {
+        val usual = know.usualMinutes ?: return List(SIZE) { DjStop() }
+        val rest = know.habit?.energy ?: 0.0
+        return List(SIZE) { i ->
+            val part = ((tonight.size + i) * DjPath.USUAL_MS / 60_000.0 / usual).coerceIn(0.0, 1.0)
+            DjStop(if (part >= 1.0) null else rest + 0.4 * kotlin.math.sin(Math.PI * part), close = part in 0.8..0.99)
+        }
     }
 
     /** İlki yerinde kalır; sonrakiler bir öncekine en çok yakışan. Yan yana tutmayan ikili ve aynı sanatçı ayrılır. */
@@ -332,6 +396,9 @@ class DjBrain(songs: List<DjSong>, private val plays: List<DjPlay>, private val 
 /** Yazıyla istek. */
 sealed interface DjWish {
     data class Kind(val kind: DjKind, val wanted: String? = null) : DjWish
+
+    /** Birden çok şart bir arada; [text] yazılanın kendisi. */
+    data class Order(val order: DjOrder, val text: String) : DjWish
 
     /** Kitaplıkta yok; katalogda aranacak. */
     data class Search(val text: String) : DjWish

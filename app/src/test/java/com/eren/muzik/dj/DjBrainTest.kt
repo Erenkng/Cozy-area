@@ -22,7 +22,7 @@ class DjBrainTest {
 
     @Test
     fun `her bolum dort ayri sarkidir ve az once dinlenen gelmez`() {
-        for (seed in 1..20) for (kind in DjKind.entries.filter { !it.online && it != DjKind.REQUEST }) {
+        for (seed in 1..20) for (kind in DjKind.entries.filter { !it.online && it != DjKind.REQUEST && it != DjKind.SET }) {
             val block = brain(seed = seed).block(kind, emptySet())
             assertNotNull("$kind", block)
             assertEquals("$kind", 4, block!!.songs.distinct().size)

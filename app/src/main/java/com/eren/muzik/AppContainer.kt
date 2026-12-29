@@ -55,6 +55,7 @@ import com.eren.muzik.dj.DjVoice
 import com.eren.muzik.dj.DjLines
 import com.eren.muzik.dj.DjLibrary
 import com.eren.muzik.dj.Dj
+import com.eren.muzik.player.StepMeter
 import com.eren.muzik.download.OwnSources
 import kotlinx.coroutines.delay
 import com.eren.muzik.lyrics.LyricsFolder
@@ -401,13 +402,15 @@ class AppContainer(private val context: Context) {
         Updater(context, http, { settings.autoUpdate.first() }, { settings.updateCheckedAt.first() }, settings::setUpdateCheckedAt, clock::wallMs)
     }
 
-    private val djLines by lazy { DjLines(context.resources, File(context.filesDir, "dj-soylenen.txt")) }
+    val djLines by lazy { DjLines(context.resources, File(context.filesDir, "dj-soylenen.txt")) }
     val voicePack by lazy { VoicePack(File(context.filesDir, "dj-ses/jessica"), http, appScope) }
     val djVoice by lazy { DjVoice(context, voicePack, settings.djVolume, appScope) }
 
     /** Ölçülü bağlantıda yüz megabaytlık ses kendiliğinden inmez. */
     fun fetchVoice() { if (!isMetered()) voicePack.fetch() }
 
+    /** Koşu setinde adımı ölçer. */
+    val stepMeter by lazy { StepMeter(context, appScope) }
     val dj by lazy {
         Dj(
             library = DjLibrary(libraryRepo, database.playbackDao(), catalogRepo, onlineSongs, artistInfoRepo, followedArtists, { online.first() }, { deviceSounds.device.value?.key }, clock),
@@ -421,6 +424,8 @@ class AppContainer(private val context: Context) {
             djVoice, { block, cue -> djLines.of(block, cue) to djLines.title(block, cue.moods) }, playing, clock,
             mixed = { mixing.first { it == null } },
             order = { ids -> MixOrder.arrange(ids, songDao.shapes(ids).first().mapNotNull { one -> one.shape()?.let { one.songId to it } }.toMap()) },
+            steps = stepMeter.pace,
+            sleep = { minutes -> sleepTimer.start(minutes, melts = true) },
             // Uygulama kapalıyken açılan bağlantı işi bitince bırakılır.
             settled = { if (!screenOpen) playerConnection.release() },
         )
