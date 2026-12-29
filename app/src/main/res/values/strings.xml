@@ -1699,6 +1699,25 @@
         <item>Günaydın, sesim biraz kısık, şarkılar değil.</item>
         <item>Günün en taze saatindeyiz, listeyi ona göre dizdim.</item>
         <item>Günaydın, pencereyi aç, müziği de.</item>
+        <item>Kahvenin yanına ne gider, onu düşündüm.</item>
+        <item>Gün daha kimseye ait değil, ilk şarkı senin.</item>
+        <item>Pencereyi arala, müzik de hava da girsin.</item>
+        <item>Alarmdan sonra duyduğun ilk güzel ses olmak isterim.</item>
+        <item>Yavaş yavaş uyanalım, kimse kovalamıyor.</item>
+        <item>Sabahın sesi kısık olur, ben de alçaktan giriyorum.</item>
+        <item>Yüzünü yıkarken arkadan ben söylerim.</item>
+        <item>Bugünün ilk sayfası boş, birlikte dolduralım.</item>
+        <item>Güneş mesaiye başladı, ben de.</item>
+        <item>Sabah kuşağındasın, mikrofon açık.</item>
+        <item>Ayakkabını ararken çalacak bir şeylerim var.</item>
+        <item>Günaydın, bugün hava nasıl olursa olsun içerisi güzel.</item>
+        <item>Çay demini alırken ben de listeyi demledim.</item>
+        <item>İlk esnemeni duydum sayıyorum, başlıyoruz.</item>
+        <item>Sabahları az konuşur çok çalarım.</item>
+        <item>Gözlerin yarı açıkken bile kulağın iş görür.</item>
+        <item>Yatağı toplamadan önce bir şarkı hakkın var.</item>
+        <item>Gün uzun, enerjiyi idareli kullanacağım.</item>
+        <item>Erkenden buluştuk, güzel bir alışkanlık bu.</item>
     </string-array>
     <string-array name="dj_day">
         <item>Selam.</item>
@@ -1743,6 +1762,24 @@
         <item>Selam, bugün de doğru istasyondasın.</item>
         <item>Merhaba, gündüz kuşağı başlıyor.</item>
         <item>Selam, molaysa mola, müzikse müzik.</item>
+        <item>Günün tam ortasında küçük bir pencere açıyorum.</item>
+        <item>İşin gücün vardır, ben arkada iyi dururum.</item>
+        <item>Öğleden sonranın ağırlığını birlikte kaldırırız.</item>
+        <item>Merhaba, araya girdim ama sessizce.</item>
+        <item>Bu saatlerde insan ya kahve ister ya şarkı.</item>
+        <item>Masanın üstünü değilse de kulağını toplayalım.</item>
+        <item>Gündüz kuşağı başlıyor, dağılmak yok.</item>
+        <item>Güneş tepede, liste elimde.</item>
+        <item>Selam, günün geri kalanına renk getirdim.</item>
+        <item>Bir mola kadar kısa ya da bir gün kadar uzun, sen seç.</item>
+        <item>Saatler ağır geçiyorsa ben hızlandırırım.</item>
+        <item>Dışarıda gürültü, burada düzen var.</item>
+        <item>Günün en uzun dakikalarına en güzel şarkılar.</item>
+        <item>Merhaba, yanında yer varsa oturuyorum.</item>
+        <item>Kulağını ver, aklın işinde kalsın.</item>
+        <item>Gündüz gözüyle iyi bir şeyler çalalım.</item>
+        <item>Ortalık sakinse sesi biraz açabilirsin.</item>
+        <item>İkindi rehavetine karşı ilacım hazır.</item>
     </string-array>
     <string-array name="dj_evening">
         <item>İyi akşamlar.</item>
@@ -1787,6 +1824,24 @@
         <item>İyi akşamlar, sen gelmeden başlamadım.</item>
         <item>Bugün ne yaşadıysan, bunun bir şarkısı var.</item>
         <item>İyi akşamlar, sahne de senin, salon da.</item>
+        <item>Gün bitti, geriye en güzel kısmı kaldı.</item>
+        <item>Anahtarı bırak, ayakkabını çıkar, ben başlıyorum.</item>
+        <item>Akşam oldu, şehir ışıklarını yaktı, ben de sesi.</item>
+        <item>Bugünü bir şarkıyla kapatmak iyi gelir.</item>
+        <item>Yorgunluğu kapıda bıraktıysan giriyorum.</item>
+        <item>Akşamın ilk saatleri, acele kimseye yakışmaz.</item>
+        <item>İyi akşamlar, bugün ne yaşadıysan burada duruluyor.</item>
+        <item>Sofra kurulurken arkadan çalacak bir şeyler buldum.</item>
+        <item>Güneş çekildi, sahne bana kaldı.</item>
+        <item>Bu akşamın konuğu sensin, sunucusu ben.</item>
+        <item>Lambayı kıs, sesi değil.</item>
+        <item>Akşam kuşağına hoş geldin, yerin hazır.</item>
+        <item>Günün gürültüsünden sonra düzgün bir ses gerek.</item>
+        <item>Trafik bitti, ritim başlıyor.</item>
+        <item>Bugünü geride bırakmanın en kısa yolu üç dakika sürer.</item>
+        <item>İyi akşamlar, içini dökmene gerek yok, ben çalarım.</item>
+        <item>Akşam serinliğine yakışanları ayırdım.</item>
+        <item>Koltuk senin, liste benim.</item>
     </string-array>
     <string-array name="dj_night">
         <item>Geç saat oldu, sessizce başlayalım.</item>
@@ -1831,6 +1886,24 @@
         <item>Uykuyla aramızda birkaç şarkı var.</item>
         <item>Son dinleyici gidene kadar yayındayız.</item>
         <item>Karanlıkta en iyi görünen şey müziktir.</item>
+        <item>Herkes uyudu, bir biz kaldık.</item>
+        <item>Gece konuşmayı sevmez, ben de kısa keserim.</item>
+        <item>Sokaklar boşaldı, frekans temiz.</item>
+        <item>Gecenin bu yakasında sesler daha yakından gelir.</item>
+        <item>Uykun yoksa yalnız değilsin.</item>
+        <item>Ay yerinde, ben de yerimdeyim.</item>
+        <item>Gece yarısı programı, dinleyen tek kişi bile yeter.</item>
+        <item>Sesi biraz kıs, komşular değil gece duymasın.</item>
+        <item>Karanlıkta müzik daha büyük olur.</item>
+        <item>Bu saatte acele eden tek şey düşünceler, onları yavaşlatalım.</item>
+        <item>Gecenin cebinden birkaç şarkı çıkardım.</item>
+        <item>Yıldızlar mesaide, ben de nöbetteyim.</item>
+        <item>Uykuya direnenler kulübüne hoş geldin.</item>
+        <item>Saat geç, seçimlerim ona göre.</item>
+        <item>Işığı kapatabilirsin, ben yolu bilirim.</item>
+        <item>Gecenin ortasında bir ses, o da benim.</item>
+        <item>Bu saatte her şarkı biraz sır gibidir.</item>
+        <item>Yarını yarın düşünürüz, şimdi dinle.</item>
     </string-array>
     <string-array name="dj_now">
         <item>Bu saatlerde en çok açtığın isim %1$s. Onunla başlayalım.</item>
@@ -1886,6 +1959,26 @@
         <item>Bu saatlere iyi gelen isim kapıda: %1$s.</item>
         <item>Hiç şaşırtmadın, iyi ki de öyle. %1$s.</item>
         <item>Bu vakitlerin arkadaşı geldi: %1$s.</item>
+        <item>Saat tuttu, isim de belli: %1$s.</item>
+        <item>Bu saatlerin en sık konuğu %1$s, yine kapıda.</item>
+        <item>Alışkanlığını bozmaya gönlüm razı olmadı, %1$s geliyor.</item>
+        <item>Hangi saatte ne sevdiğini biliyorum: %1$s.</item>
+        <item>%1$s ile bu saat birbirine çok yakışıyor.</item>
+        <item>Senin için saatin adı artık %1$s.</item>
+        <item>Bu vakitlerde hep onu açıyorsun, ben de hazır bekliyordum: %1$s.</item>
+        <item>Takvim değişir, bu saatin ismi değişmez: %1$s.</item>
+        <item>İçgüdüm değil defterim söylüyor: şimdi %1$s zamanı.</item>
+        <item>Sen elini uzatmadan ben uzattım: %1$s.</item>
+        <item>Bu dilimin demirbaşı %1$s, yerinden oynatmam.</item>
+        <item>Şu saatlerde en çok %1$s dinlemişsin, ben de ona yaslandım.</item>
+        <item>Günün bu köşesini %1$s tutuyor.</item>
+        <item>Söz konusu bu saatse ilk aklıma gelen %1$s.</item>
+        <item>Bildik kapıyı çaldım, %1$s açtı.</item>
+        <item>Saatin yelkovanı %1$s üstünde durdu.</item>
+        <item>Bu vakit gelince parmağın hep oraya gidiyor: %1$s.</item>
+        <item>Senden öğrendiğim saatlik ders: %1$s.</item>
+        <item>Bu saatte başka bir isimle başlasam ayıp olurdu: %1$s.</item>
+        <item>Tanıdık bir ses, tam vaktinde: %1$s.</item>
     </string-array>
     <string-array name="dj_now_plain">
         <item>Bu saatlerde dinlemeyi sevdiklerinle sürüyoruz.</item>
@@ -1935,6 +2028,21 @@
         <item>Her zamanki saat, her zamanki güzellik.</item>
         <item>Bu dilimin en çok döndürdüklerin.</item>
         <item>Bugün de bozmuyoruz, aynı saat aynı keyif.</item>
+        <item>Bu saatlerde açtıklarına bakıp seçtim.</item>
+        <item>Günün bu vaktini tanıyorum, şarkıları da.</item>
+        <item>Saatine uygun, alışık olduğun bir sıra.</item>
+        <item>Hep bu saatlerde duyduğun sesler geliyor.</item>
+        <item>Şu anın müziği neyse onu buldum.</item>
+        <item>Saat aynı, zevk aynı, ben de aynıyım.</item>
+        <item>Bu vakitlerin değişmez kadrosu sahnede.</item>
+        <item>Alışkanlık güzel şeydir, bozmuyorum.</item>
+        <item>Bu saatte sana iyi gelenleri biliyorum.</item>
+        <item>Vakte göre çalmak benim işim.</item>
+        <item>Günün bu saatinde kulağın neye alışıksa o.</item>
+        <item>Saatini şaşırmayan şarkılar bunlar.</item>
+        <item>Bu dilimde en çok neyi bitirdiysen onu çalıyorum.</item>
+        <item>Her günün bu saati biraz böyle geçiyor.</item>
+        <item>Yerli yerinde, saatinde, tanıdık.</item>
     </string-array>
     <string-array name="dj_repeat">
         <item>Şunu son iki haftada %2$d kez açmışsın: %1$s. Bir kez daha.</item>
@@ -1987,6 +2095,21 @@
         <item>İki haftadır aynı şarkıyla yaşıyorsun: %1$s, %2$d kez.</item>
         <item>Yayın masasında aşınan plak bu: %1$s. %2$d kez döndü.</item>
         <item>Buna doyulmuyor, anladım. %1$s, sayı %2$d.</item>
+        <item>Bunu %2$d kez açmışsın son iki haftada: %1$s. Kim durdurabilir?</item>
+        <item>%1$s, iki haftada %2$d kez. Bu bir ilişki artık.</item>
+        <item>Defterde %2$d çentik var, hepsi aynı şarkıya: %1$s.</item>
+        <item>Sayıyla konuşayım: %1$s, %2$d kez.</item>
+        <item>İki haftanın galibi açık ara %1$s. Skor %2$d.</item>
+        <item>%2$d kez dinleyip bıkmadıysan bir bildiğin var: %1$s.</item>
+        <item>Elinden düşmüyor, %2$d olmuş: %1$s.</item>
+        <item>Ezberlemişsindir ama yine de geliyor: %1$s. Tam %2$d dinleme.</item>
+        <item>%1$s için %2$d kez gelmişsin, bu da benden olsun.</item>
+        <item>Son iki haftayı bir şarkıyla anlat deseler: %1$s. %2$d kez.</item>
+        <item>Bende kayıt tutulur: %1$s, %2$d tekrar.</item>
+        <item>%2$d kez aynı kapı, aynı sevinç: %1$s.</item>
+        <item>Hesap ortada, %2$d dinleme. Sıradaki yine %1$s.</item>
+        <item>Bir şarkıya %2$d kez dönülüyorsa orada bir şey vardır. %1$s.</item>
+        <item>%2$d az gelir diye düşündüm: %1$s.</item>
     </string-array>
     <string-array name="dj_repeat_plain">
         <item>Son günlerde elinden düşmeyenlerle devam.</item>
@@ -2034,6 +2157,21 @@
         <item>Kulağının yeni dostları.</item>
         <item>Şu sıralar hep bunlar, iyi ki bunlar.</item>
         <item>Bugünlerin en çok döndürülen plakları.</item>
+        <item>Son günlerin gözdeleri, hiç kaybolmasınlar.</item>
+        <item>Bu aralar neyi üst üste açtıysan o geliyor.</item>
+        <item>Tekrar güzeldir, hele sevdiğin şarkıysa.</item>
+        <item>Son iki haftada yıpratamadığın şarkılar.</item>
+        <item>Bunlara doymadın, belli.</item>
+        <item>Kulağının bugünlerdeki ev sahipleri.</item>
+        <item>Yakın geçmişin en parlak dörtlüsü.</item>
+        <item>Bu ara dilinde ne varsa sıraya dizdim.</item>
+        <item>Çok çaldın diye eskimedi hiçbiri.</item>
+        <item>Şu günlerin müziği bu, ilerde hatırlarsın.</item>
+        <item>Tekrar düğmesine en çok yakışanlar.</item>
+        <item>Son zamanlarda hep aynı yere dönüyorsun, ben de oradayım.</item>
+        <item>Sevdiğini saklamıyorsun, ben de çalmaktan çekinmiyorum.</item>
+        <item>Bu haftaların listesi kendiliğinden oluştu.</item>
+        <item>Hâlâ taze, hâlâ senin.</item>
     </string-array>
     <string-array name="dj_throwback">
         <item>Bunları özlemiş olabilirsin. İlk şarkıyı en son %2$d ay önce açmışsın: %1$s.</item>
@@ -2086,6 +2224,21 @@
         <item>Sessizce kenara çekilmişti, %2$d aydır. Karşında %1$s.</item>
         <item>Eskiler geri dönüyor. Önde %1$s, %2$d ay sonra.</item>
         <item>Arşiv numarası yok ama hatırası var: %1$s, %2$d ay önce.</item>
+        <item>%1$s seni %2$d aydır bekliyor, daha fazla bekletmeyelim.</item>
+        <item>%2$d aydır adını anmadık: %1$s.</item>
+        <item>Toz aldım, altından %1$s çıktı. %2$d ay olmuş.</item>
+        <item>Bir zamanlar çok severdin, %2$d aydır uğramadın: %1$s.</item>
+        <item>%2$d ay önce kapattığın kapıyı %1$s ile aralıyorum.</item>
+        <item>Araya %2$d ay girmiş, sevgi durur: %1$s.</item>
+        <item>Eski bir dost aradı, %2$d ay sonra: %1$s.</item>
+        <item>Takvimden %2$d yaprak kopmuş, %1$s aynı yerinde.</item>
+        <item>%1$s en son %2$d ay önce çalmış. Hâlâ biliyor musun sözlerini?</item>
+        <item>Unutmadım, sadece sıranı bekledim: %1$s. %2$d ay geçti.</item>
+        <item>%2$d aylık sessizlik bu şarkıyla bitiyor: %1$s.</item>
+        <item>Bir çekmece açtım, %2$d ay öncesinden %1$s.</item>
+        <item>Şimdi bir kavuşma: %1$s. Ayrılık %2$d ay.</item>
+        <item>%2$d ay dinlenmek iyi gelmiştir, dönüyor: %1$s.</item>
+        <item>Hatırla diye çalıyorum: %1$s. %2$d ay olmuş.</item>
     </string-array>
     <string-array name="dj_throwback_plain">
         <item>Bir süredir açmadığın ama sevdiğin şarkılar.</item>
@@ -2133,6 +2286,21 @@
         <item>Uzun aradan sonra yeniden yayında.</item>
         <item>Bir vakitler başucundaydı bunlar.</item>
         <item>Hatırladıkça açılacak şarkılar.</item>
+        <item>Rafın arkasına düşenleri çıkardım.</item>
+        <item>Bir ara çok severdin, sonra araya hayat girdi.</item>
+        <item>Eskiden sık çalardı, şimdi yeniden.</item>
+        <item>Bunlar unutulmadı, yalnız sırası gelmemişti.</item>
+        <item>Hafızanın alt katından dört şarkı.</item>
+        <item>Uzun zamandır görüşmediğin tanıdıklar geldi.</item>
+        <item>Sevdiğin ama ihmal ettiğin şarkılar, gönül almaya geldik.</item>
+        <item>Bir zamanlar her gün çalan sesler bunlar.</item>
+        <item>Geriye dönüp el sallıyoruz.</item>
+        <item>Bunları duyunca bir yer, bir gün hatırlarsın belki.</item>
+        <item>Eski sevgiler kolay sönmez.</item>
+        <item>Dinlenmiş şarkılar daha güzel döner.</item>
+        <item>Listelerin dibinde kalanlara ışık tuttum.</item>
+        <item>Bir süre ara vermiştin, barışma zamanı.</item>
+        <item>Zaman geçti, şarkılar yerinde.</item>
     </string-array>
     <string-array name="dj_artist">
         <item>Birkaç şarkı boyunca sahne onun: %1$s.</item>
@@ -2195,6 +2363,26 @@
         <item>Bir dönemin değil, bu bölümün yıldızı: %1$s.</item>
         <item>Durak yok, aktarma yok, hep %1$s.</item>
         <item>Spot ışığı onda: %1$s.</item>
+        <item>Önümüzdeki dakikaların adı %1$s.</item>
+        <item>Kulisten çıktı, geliyor: %1$s.</item>
+        <item>Bir bölüm boyunca tek isim: %1$s.</item>
+        <item>Araya kimseyi sokmuyorum, %1$s konuşsun.</item>
+        <item>%1$s sevdiğini biliyorum, ölçüyü kaçırabilirim.</item>
+        <item>Bu bölüm %1$s köşesi.</item>
+        <item>Afişte tek isim var: %1$s.</item>
+        <item>Biraz %1$s kimseyi üzmez.</item>
+        <item>Söz %1$s sahibinin, ben çekiliyorum.</item>
+        <item>Birkaç şarkı üst üste %1$s, tadı böyle çıkar.</item>
+        <item>Dört adımda %1$s.</item>
+        <item>Salonu %1$s için ayırdım.</item>
+        <item>Bugün kısa bir %1$s seçkisi hazırladım.</item>
+        <item>%1$s çalarken kapıyı çalan olmasın.</item>
+        <item>Mikrofonu %1$s aldı, geri vermeye niyeti yok.</item>
+        <item>Sevdiklerin arasından bir isim: %1$s.</item>
+        <item>Tek kişilik bölüm: %1$s.</item>
+        <item>%1$s başlayınca zaman biraz yavaşlar.</item>
+        <item>Seçimi zor yaptım, hepsi %1$s.</item>
+        <item>Birkaç şarkılığına koltuk ayrıldı: %1$s.</item>
     </string-array>
     <string-array name="dj_liked">
         <item>Kalp bıraktığın şarkılardan bir demet.</item>
@@ -2249,6 +2437,21 @@
         <item>Kalbini verdiklerin geri geldi.</item>
         <item>Beğendiklerinden küçük bir konser.</item>
         <item>Kalpli rafın en öndekileri.</item>
+        <item>Kalp koyduğun hiçbir şarkıyı unutmam.</item>
+        <item>Beğenmek bir sözdür, ben sözünü tutuyorum.</item>
+        <item>Sen işaretledin, ben çalıyorum.</item>
+        <item>Kırmızı kalpli sayfadan dört satır.</item>
+        <item>Zevkine güvenim tam, buyur.</item>
+        <item>Bir dokunuşla sevdiğini söylemiştin.</item>
+        <item>Kalplerin olduğu yere bakınca iş kolaylaşıyor.</item>
+        <item>Onayından geçmiş şarkılar bunlar.</item>
+        <item>Buradan yanlış şarkı çıkmaz.</item>
+        <item>Beğendiklerin arasından gözü kapalı seçtim.</item>
+        <item>Sevdiğini gizlemeyenlere sevdiği çalınır.</item>
+        <item>Bu çekmecenin anahtarı sende, ben yalnız açtım.</item>
+        <item>Her biri için bir kalp vermişsin.</item>
+        <item>Güvenli bölgedeyiz, hepsi sevdiklerin.</item>
+        <item>Kalpten kalbe, araya ben girdim.</item>
     </string-array>
     <string-array name="dj_unheard">
         <item>Bunlar telefonunda duruyor ama hiç çalmadın. Şans verelim.</item>
@@ -2303,6 +2506,20 @@
         <item>Tanışmadığın ev arkadaşların.</item>
         <item>İlk kez sahnedeler, alkışı esirgeme.</item>
         <item>Kitaplığının kapalı zarfları.</item>
+        <item>Telefonunda durmuş, hiç açılmamış. Olur böyle şeyler.</item>
+        <item>Hiç çalmamış şarkıların ilk sahnesi burası.</item>
+        <item>Paketi açılmamış dört şarkı.</item>
+        <item>Telefonunda sessizce bekleyenlere söz veriyorum.</item>
+        <item>Bunlar seni tanıyor, sen onları daha tanımıyorsun.</item>
+        <item>İlk dinleme bir kez olur, tadını çıkar.</item>
+        <item>Yanından geçip gittiklerine bir bakalım.</item>
+        <item>Hiç açılmamış mektuplar gibi duruyorlardı.</item>
+        <item>Senin rafında ama hiç açmadığın şarkılar.</item>
+        <item>Tozlanmadan çalalım şunları.</item>
+        <item>Sıfır dinleme, bir şans.</item>
+        <item>Belki de en sevdiğin şarkı hiç açmadığındır.</item>
+        <item>Kapıda bekleyenleri içeri aldım.</item>
+        <item>Merak ettim, sen de et: bunlar nasıl acaba?</item>
     </string-array>
     <string-array name="dj_decade">
         <item>Zamanda küçük bir yolculuk. Yıl %1$d ve sonrası.</item>
@@ -2352,6 +2569,21 @@
         <item>Bir dönemin tadımlığı. Başlangıç yılı %1$d.</item>
         <item>O günlerin rüzgârı esiyor. Yıl %1$d.</item>
         <item>Sesli bir albüm açıyorum, ilk sayfa %1$d.</item>
+        <item>Kapıyı %1$d yılına açıyorum.</item>
+        <item>Hadi biraz geriye: %1$d ve ardından gelenler.</item>
+        <item>%1$d yıllarından kalan her şey eskimedi.</item>
+        <item>Radyoyu %1$d yılına çevirdim.</item>
+        <item>Bu bölümün takvimi %1$d ile başlıyor.</item>
+        <item>Zarfın üstünde %1$d damgası var.</item>
+        <item>%1$d yıllarında bir mola veriyoruz.</item>
+        <item>Kulağını %1$d yılına ayarla, gerisi gelir.</item>
+        <item>O yılların havası başkaydı: %1$d ve sonrası.</item>
+        <item>Zaman makinesi ısındı, durak %1$d.</item>
+        <item>%1$d dedim mi aklına ilk ne geliyor?</item>
+        <item>Eski albümün %1$d sayfasındayız.</item>
+        <item>%1$d yıllarına ait dört ses.</item>
+        <item>Bugünden %1$d yılına el sallıyoruz.</item>
+        <item>Arşivden %1$d rafını indirdim.</item>
     </string-array>
     <string-array name="dj_discover">
         <item>Şimdi yeni bir şey. Bunlar %1$s dinleyenlerin de sevdiği, senin hiç açmadığın şarkılar.</item>
@@ -2404,6 +2636,21 @@
         <item>%1$s ile başlayan cümleyi bunlar bitiriyor.</item>
         <item>Bugünün yeni yüzleri. Benzeyen isim: %1$s.</item>
         <item>İlk dinleyişte anlaşacaksınız bence, %1$s gibi.</item>
+        <item>%1$s sevene bunu da çalmak gerek.</item>
+        <item>Seni %1$s üzerinden bir yere götüreceğim.</item>
+        <item>%1$s ile aynı mahalleden yeni sesler.</item>
+        <item>%1$s dinliyorsan bunların kapısını çalmalısın.</item>
+        <item>Yol tarifi basit: %1$s, sonra ilk sokaktan içeri.</item>
+        <item>%1$s seni buraya kadar getirdi, gerisi bende.</item>
+        <item>Hiç duymadığın ama %1$s ile iyi geçinen şarkılar.</item>
+        <item>%1$s hayranlarının gizli listesi gibi düşün.</item>
+        <item>Bir ucunda %1$s var, öbür ucunu birlikte görelim.</item>
+        <item>%1$s sevgini ipucu saydım, izini sürdüm.</item>
+        <item>%1$s dinleyenler buralara da uğruyor.</item>
+        <item>Tanıdık bir isimle yabancı bir yere: %1$s ve ötesi.</item>
+        <item>%1$s masasına yeni sandalyeler çektim.</item>
+        <item>Sana yeni, %1$s sevenlere tanıdık.</item>
+        <item>%1$s nereye bakıyorsa ben de oraya baktım.</item>
     </string-array>
     <string-array name="dj_discover_plain">
         <item>Keşif zamanı. Bunları daha önce hiç açmadın.</item>
@@ -2451,6 +2698,21 @@
         <item>Yabancı sesler, dostça niyetler.</item>
         <item>Keşfin en kolay hali: otur ve dinle.</item>
         <item>Bir de bunlara kulak misafiri ol.</item>
+        <item>Bilmediğin bir sokaktan geçelim.</item>
+        <item>Kulağın bugün yeni biriyle tanışacak.</item>
+        <item>Risk alıyorum, sen de bir nakarat boyu sabret.</item>
+        <item>Haritada işaretli olmayan bir yer buldum.</item>
+        <item>Beğenmezsen geç, alınmam. Ama önce dinle.</item>
+        <item>Yeni şarkı, yeni ihtimal.</item>
+        <item>Bunları daha önce hiç çalmadık.</item>
+        <item>Bir ilk olsun bu bölüm.</item>
+        <item>Merakın varsa tam zamanı.</item>
+        <item>Tanımadığın sesler, tanıyacağın hisler.</item>
+        <item>Bugün yeni bir şey öğrenelim, sesi güzel olsun.</item>
+        <item>Şapkadan tavşan değil şarkı çıkardım.</item>
+        <item>Alıştığın yolun bir sokak ötesi.</item>
+        <item>Kim bilir, belki yarın bunları mırıldanırsın.</item>
+        <item>İlk kez duyacağın dört şarkı, hazır ol.</item>
     </string-array>
     <string-array name="dj_release">
         <item>Taze çıkanlar. İlk sırada %1$s.</item>
@@ -2499,6 +2761,18 @@
         <item>Yeniler geldi, eskiler alınmasın. Önce %1$s.</item>
         <item>Yeni plaklar kutudan çıktı. En üstte %1$s.</item>
         <item>Sıfır kilometre: %1$s.</item>
+        <item>Yeni çıktı, elime ulaşır ulaşmaz getirdim: %1$s.</item>
+        <item>%1$s boş durmamış, yenisi var.</item>
+        <item>Mürekkebi kurumadan: %1$s.</item>
+        <item>Yeni kayıtlar geldi, en üstte %1$s.</item>
+        <item>Taze haber, müzik tarafından: %1$s.</item>
+        <item>%1$s yeni bir şey çıkardı, ilk duyanlardan ol.</item>
+        <item>Bekletmeyi sevmem, yeni çıkan %1$s burada.</item>
+        <item>Vitrine yeni kondu: %1$s.</item>
+        <item>Tanıdık bir isimden haber var: %1$s.</item>
+        <item>Yeni sayfa, tanıdık imza: %1$s.</item>
+        <item>Daha kimse ezberlemedi: %1$s.</item>
+        <item>Günün yeni sesi %1$s.</item>
     </string-array>
     <string-array name="dj_request">
         <item>İsteğini aldım: %1$s.</item>
@@ -2549,6 +2823,21 @@
         <item>Seni dinliyorum, sonra sen beni. %1$s.</item>
         <item>Emrin olur dedim, açtım: %1$s.</item>
         <item>Bir istek, bir bölüm. %1$s.</item>
+        <item>Anlaştık, %1$s geliyor.</item>
+        <item>Sen söyle, ben çalayım: %1$s.</item>
+        <item>Not aldım, hemen uyguluyorum: %1$s.</item>
+        <item>İsteğin baş tacı: %1$s.</item>
+        <item>%1$s dedin, aradım, buldum.</item>
+        <item>Bunu duyunca sevindim: %1$s.</item>
+        <item>Siparişin hazır: %1$s.</item>
+        <item>Hemen bakıyorum. Tamam, %1$s.</item>
+        <item>İyi fikir, %1$s ile devam ediyoruz.</item>
+        <item>Ne istediğini bilen dinleyici gibisi yok: %1$s.</item>
+        <item>%1$s için yer açtım.</item>
+        <item>Lafını ikiletmem: %1$s.</item>
+        <item>Direksiyonu sana verdim, yön %1$s.</item>
+        <item>Dileğin elimde, %1$s olarak açıyorum.</item>
+        <item>Söylemen yeterdi: %1$s.</item>
     </string-array>
     <!-- DJ'in fark ettikleri ve kendi fikirleri (DjMind). -->
     <string-array name="dj_back">
@@ -2567,6 +2856,18 @@
         <item>Özlemedim desem yalan olur, %1$d gün geçmiş.</item>
         <item>%1$d gün müziksiz mi geçti, yoksa beni mi aldattın?</item>
         <item>Kapı %1$d gündür açıktı. Gel, otur.</item>
+        <item>%1$d gündür kulaklığım soğuk, hoş geldin.</item>
+        <item>%1$d gün sonra yeniden buradasın, iyi ki.</item>
+        <item>Seni %1$d gündür duymadım, merak ettim.</item>
+        <item>%1$d gün ara verdik, kaldığımız yeri buldum.</item>
+        <item>Işığı %1$d gündür açık bırakıyordum.</item>
+        <item>%1$d gün olmuş. Anlatacak çok şarkım birikti.</item>
+        <item>Nihayet, %1$d gün sonra tanıdık bir dokunuş.</item>
+        <item>%1$d gündür provadayım, sahneye çıkabiliriz.</item>
+        <item>Aradan %1$d gün geçti, zevkin aklımda.</item>
+        <item>%1$d günlük sessizliği bozuyorum.</item>
+        <item>Yokluğunda %1$d gün geçti, plaklar seni sordu.</item>
+        <item>%1$d gün az değil, telafi edelim.</item>
     </string-array>
     <string-array name="dj_story">
         <item>Bir de bilgi: %1$s Vikipedi böyle yazıyor.</item>
@@ -2584,6 +2885,18 @@
         <item>Sen dinlerken ben okudum, Vikipedi’den: %1$s</item>
         <item>Bu şarkının maddesi var Vikipedi’de: %1$s</item>
         <item>Bir satır da tarih, Vikipedi’den: %1$s</item>
+        <item>Kulağın müzikteyken bir de şunu duy, Vikipedi’den: %1$s</item>
+        <item>Vikipedi’de okudum, sana da söyleyeyim: %1$s</item>
+        <item>Araya bir satır, Vikipedi’nin kaleminden: %1$s</item>
+        <item>Bu şarkı kimmiş, neymiş? Vikipedi anlatıyor: %1$s</item>
+        <item>Ansiklopediden kısa bir alıntı, Vikipedi: %1$s</item>
+        <item>Bilmek istersen Vikipedi şöyle demiş: %1$s</item>
+        <item>Küçük bir dipnot, Vikipedi’den: %1$s</item>
+        <item>Bu şarkının kimlik kartı Vikipedi’de: %1$s</item>
+        <item>Sayfayı açtım, Vikipedi’nin girişi şu: %1$s</item>
+        <item>Bir cümlelik ansiklopedi, Vikipedi’den: %1$s</item>
+        <item>Yalan olmasın diye baktım, Vikipedi: %1$s</item>
+        <item>Konuyu Vikipedi’ye bırakıyorum: %1$s</item>
     </string-array>
     <string-array name="dj_hooks">
         <item>En güzel yerlerini seçtim, arka arkaya geliyor.</item>
@@ -2601,6 +2914,18 @@
         <item>Beklediğin an hemen geliyor.</item>
         <item>Hepsinin zirvesinden geçeceğiz.</item>
         <item>Beğendiğini söyle, tamamını sonra çalarız.</item>
+        <item>Herkesin beklediği yerlerden başlıyoruz.</item>
+        <item>Sabırsızlığını anlıyorum, doğrudan zirveye.</item>
+        <item>Bir nakarat biter, öteki başlar.</item>
+        <item>Şarkıların vitrinini gezeceğiz.</item>
+        <item>Bu sette bekleme salonu yok.</item>
+        <item>En parlak dakikaları yan yana dizdim.</item>
+        <item>Tam yerinden giriyorum, sesini ayarla.</item>
+        <item>Kısa ziyaretler yapacağız, her kapıda bir nakarat.</item>
+        <item>Dilinin ucundakiler birazdan ağzında.</item>
+        <item>Şarkının kalbi neresiyse oradan.</item>
+        <item>Her dakika başka bir doruk.</item>
+        <item>Eşlik etmeye hazırsan peş peşe geliyorlar.</item>
     </string-array>
     <string-array name="dj_set_open">
         <item>Planı çizdim, baştan sona elimde. Sen yalnız dinle.</item>
@@ -2618,6 +2943,18 @@
         <item>Perde açılıyor, senaryo hazır.</item>
         <item>Önce zemini döşeyelim, sonrası kendiliğinden gelir.</item>
         <item>Kronometreyi kurdum, müzik başlıyor.</item>
+        <item>Çizimi yaptım, şimdi sese çeviriyorum.</item>
+        <item>Bu yolculuğun her durağı önceden seçildi.</item>
+        <item>Sıralama üstünde çalıştım, acele etmeden aç.</item>
+        <item>Bir başlangıcı ve bir sonu olan bir set bu.</item>
+        <item>Notlarım hazır, ilk maddeden başlıyorum.</item>
+        <item>Bu setin omurgası sağlam, rahat ol.</item>
+        <item>Her şarkı bir sonrakine kapı açacak.</item>
+        <item>İlk taşı koydum, duvar kendiliğinden yükselir.</item>
+        <item>Nabzı ben tutuyorum, sen bırak kendini.</item>
+        <item>Akışı kâğıda döktüm, şimdi kulağına dökeceğim.</item>
+        <item>Düğmeye bastım, bundan sonrası planlı.</item>
+        <item>Hazırlığım bitti, set senin.</item>
     </string-array>
     <string-array name="dj_set_on">
         <item>%1$d dakikamız var, plan saat gibi işliyor.</item>
@@ -2635,6 +2972,18 @@
         <item>Plan %1$d dakika daha söylüyor, ben çalıyorum.</item>
         <item>Nefes al, daha %1$d dakika var.</item>
         <item>Geri sayım %1$d dakikada, sıradakiler hazır.</item>
+        <item>Yolun %1$d dakikası daha var, manzara güzel.</item>
+        <item>%1$d dakika kaldı, en iyi yerler önümüzde.</item>
+        <item>Hesabıma göre %1$d dakika daha birlikteyiz.</item>
+        <item>Sıralama yerinde, süre %1$d dakika.</item>
+        <item>%1$d dakikaya ne sığarsa sığdırdım.</item>
+        <item>Şu an ortadayız, %1$d dakika sonra noktayı koyarım.</item>
+        <item>Kronometre çalışıyor, %1$d dakikan var.</item>
+        <item>%1$d dakika dediğin birkaç şarkı eder.</item>
+        <item>Setin kalanı %1$d dakika, hepsi hazır.</item>
+        <item>Rahat ol, %1$d dakika boyunca iş bende.</item>
+        <item>%1$d dakika daha, sonra kapanışa geçeriz.</item>
+        <item>Süreyi kolluyorum, %1$d dakika görünüyor.</item>
     </string-array>
     <string-array name="dj_set_close">
         <item>Kapanışa geldik, en sevdiklerini sona sakladım.</item>
@@ -2652,6 +3001,18 @@
         <item>Bu setin son sözü bu şarkılarda.</item>
         <item>Eve dönüş yolundayız, son birkaç durak.</item>
         <item>Perdeyi indiriyorum, alkışı içinden yap.</item>
+        <item>Setin sonuna yakışır bir yer seçtim.</item>
+        <item>Son bölüm, en özenlisi.</item>
+        <item>Yavaşça iniyoruz, iniş takımları açık.</item>
+        <item>Buradan sonrası yalnız güzel bir son.</item>
+        <item>Bitişi aceleye getirmem.</item>
+        <item>Kalan birkaç şarkı, hepsi seçme.</item>
+        <item>Çemberi kapatıyorum.</item>
+        <item>Söz verdiğim sürenin sonuna geldik.</item>
+        <item>Son şarkıları gönül rahatlığıyla bırakıyorum.</item>
+        <item>Vedalar kısa olunca güzeldir.</item>
+        <item>Toparlanıyoruz, acele etmeden.</item>
+        <item>Bu setin imzasını şimdi atıyorum.</item>
     </string-array>
     <string-array name="dj_journey">
         <item>Seni %1$s şarkısına götürüyorum, yol buradan başlıyor.</item>
@@ -2669,6 +3030,18 @@
         <item>Aklındaki %1$s, doğrudan girmek olmaz. Isınalım.</item>
         <item>Köprü kuruyorum, karşı yakada %1$s var.</item>
         <item>Yolun sonunda %1$s bekliyor, ben de buradayım.</item>
+        <item>Yolun sonunda %1$s var, haritayı açtım.</item>
+        <item>%1$s çalacak ama önce ona yakışan bir yol gerek.</item>
+        <item>Hedefimiz %1$s, aradaki her durak bilerek seçildi.</item>
+        <item>Bir ucunu buraya bağladım, öbür ucu %1$s.</item>
+        <item>%1$s için sana güzel bir giriş hazırladım.</item>
+        <item>Hop diye geçmek yok, %1$s kapısına yürüyerek varacağız.</item>
+        <item>Pusula kuruldu, yön %1$s.</item>
+        <item>Aklında %1$s olsun, ben oraya getiririm.</item>
+        <item>Her şarkı bir basamak, en üstte %1$s.</item>
+        <item>%1$s şarkısını en sona sakladım, yolu tadını artırsın.</item>
+        <item>Uzun yoldan gidiyoruz, varış %1$s.</item>
+        <item>Seni %1$s şarkısına yormadan götüreceğim.</item>
     </string-array>
     <string-array name="dj_journey_on">
         <item>Yolu yarıladık, %1$s yaklaşıyor.</item>
@@ -2686,6 +3059,18 @@
         <item>Geçişler tam istediğim gibi, hedef %1$s.</item>
         <item>Yarı yol geride, %1$s önümüzde.</item>
         <item>Sabır güzel şey, %1$s hak ediyor.</item>
+        <item>Hava değişmeye başladı, bu %1$s rüzgârı.</item>
+        <item>Yolun yarısından çoğu bitti, ileride %1$s.</item>
+        <item>%1$s uzaktan seçiliyor artık.</item>
+        <item>Şimdi biraz daha yakınız: %1$s.</item>
+        <item>Rotadan sapmadım, hedef hâlâ %1$s.</item>
+        <item>Her geçişte %1$s biraz daha belirginleşiyor.</item>
+        <item>Az önceki şarkı da bir ipucuydu, varış %1$s.</item>
+        <item>%1$s için ortam ısınıyor.</item>
+        <item>Sabrının karşılığı ileride: %1$s.</item>
+        <item>Aradaki köprüyü geçtik, karşıda %1$s duruyor.</item>
+        <item>Adımları sıklaştırdım, %1$s yaklaştı.</item>
+        <item>Renkler dönüyor, sırada %1$s tonları.</item>
     </string-array>
     <string-array name="dj_journey_near">
         <item>Vardık sayılır, son durak %1$s.</item>
@@ -2703,6 +3088,18 @@
         <item>Dediğim yere geldik, kapanış %1$s.</item>
         <item>Birazdan %1$s, sonra sessizlik.</item>
         <item>Son birkaç adım, ardından %1$s.</item>
+        <item>Eşiğe geldik, içerisi %1$s.</item>
+        <item>Az sonra, söz verdiğim gibi: %1$s.</item>
+        <item>Son köşeyi dönüyoruz, %1$s orada.</item>
+        <item>%1$s için yer hazır, son hazırlıklar bunlar.</item>
+        <item>Yolculuğun son bölümü, bitiş çizgisi %1$s.</item>
+        <item>Kapıyı çalıyorum, açacak olan %1$s.</item>
+        <item>Bu bölümün son sözü %1$s.</item>
+        <item>Işık göründü, adı %1$s.</item>
+        <item>Buraya kadar güzel geldik, kapanışı %1$s yapacak.</item>
+        <item>Bekleyişin bitiyor, %1$s birazdan.</item>
+        <item>Hedefe bir nefes kaldı: %1$s.</item>
+        <item>Valizini topla, son durak %1$s.</item>
     </string-array>
     <string-array name="dj_run">
         <item>Bağcıkları sıkı bağla, tempoyu ben tutuyorum.</item>
@@ -2720,6 +3117,18 @@
         <item>Adımını sayıyorum, şarkı onu izliyor.</item>
         <item>Rüzgâr arkanda, ritim ayağında.</item>
         <item>Önce yerini bul, sonra birlikte hızlanırız.</item>
+        <item>Isınma turu bitti, tempo benden sorulur.</item>
+        <item>Sokak senin, vuruşlar benim.</item>
+        <item>Adımlarını saymama gerek yok, şarkı sayıyor.</item>
+        <item>Omzunu gevşet, çeneni kaldır, başlıyoruz.</item>
+        <item>Koşarken konuşulmaz, ben de az konuşurum.</item>
+        <item>Bugün ayakkabıların ritim tutacak.</item>
+        <item>İlk kilometre kulaktan geçer.</item>
+        <item>Nefesini şarkıya bağla, gerisi akar.</item>
+        <item>Yol düz, tempo sabit, moral yüksek.</item>
+        <item>Senin hızın ne ise şarkının hızı o.</item>
+        <item>Saate bakma, vuruşa bak.</item>
+        <item>Çıkış çizgisindeyiz, davul verdiğinde koş.</item>
     </string-array>
     <string-array name="dj_run_on">
         <item>Ritim yerinde, bozmadan devam.</item>
@@ -2737,6 +3146,18 @@
         <item>Aynı ritim, yeni şarkı.</item>
         <item>Ayak ayak ilerliyoruz, güzel.</item>
         <item>Burada bırakılmaz, bir bölüm daha.</item>
+        <item>Aynı tempoda bir bölüm daha.</item>
+        <item>Topuğun yere değdiği yerde davul var.</item>
+        <item>Bu ritim seni taşır, sen bırak.</item>
+        <item>Yokuş varsa kısa adım, ben buradayım.</item>
+        <item>İyi gidiyorsun, tempoya dokunmuyorum.</item>
+        <item>Kolların ritimde, bacakların işinde.</item>
+        <item>Bir ağaca kadar daha, sonra bir ağaca daha.</item>
+        <item>Kulağın dolu, yol boş, devam.</item>
+        <item>Nefesin düzelene kadar aynı vuruş.</item>
+        <item>Yolun ritmi tuttu, bozma.</item>
+        <item>Şarkılar değişir, hızın değişmesin.</item>
+        <item>Buradan sonrası alışkanlık, bırak ayakların bilsin.</item>
     </string-array>
     <string-array name="dj_habit">
         <item>Bu saatin sahibi belli: %1$s. Ben de bozmam.</item>
@@ -2754,6 +3175,18 @@
         <item>Programımız sabit: bu vakit %1$s çevresinde geziyoruz.</item>
         <item>Kaç haftadır bu saatte %1$s açıyorsun, düzeni bozmayalım.</item>
         <item>Bu saatte kulağın %1$s arıyor, yakındayım.</item>
+        <item>Bu saatte %1$s açmasan şaşırırdım.</item>
+        <item>Haftanın bu saati %1$s ile başlıyor, öğrendim.</item>
+        <item>Senin ritüelini biliyorum: %1$s.</item>
+        <item>Yine o saat geldi, yine %1$s.</item>
+        <item>Saatime baktım, sonra %1$s rafına uzandım.</item>
+        <item>Bu saatle %1$s arasında bir anlaşma var.</item>
+        <item>Haftalardır aynı saatte aynı isim: %1$s.</item>
+        <item>Bazı randevular bozulmaz, bu saatinki %1$s.</item>
+        <item>Bu vakti %1$s ile işaretlemişsin.</item>
+        <item>Beni şaşırtmadın, bu saatte %1$s.</item>
+        <item>Alışkanlık defterimde bu saatin karşısında %1$s yazıyor.</item>
+        <item>Günün bu dilimi %1$s kokuyor.</item>
     </string-array>
     <string-array name="dj_period">
         <item>Bu aralar bir %1$s dönemindesin, ayak uyduruyorum.</item>
@@ -2771,6 +3204,18 @@
         <item>Eskiden bu kadar %1$s dinlemezdin, sevdim bu değişimi.</item>
         <item>Şu günlerde dönüp dolaşıp %1$s açıyorsun, biliyorum.</item>
         <item>Son zamanlarda %1$s ile aran çok iyi, hayırlı olsun.</item>
+        <item>Son haftalarda nereye baksam %1$s.</item>
+        <item>Bu dönemin adını koydum: %1$s.</item>
+        <item>%1$s ile aran bu ara çok iyi.</item>
+        <item>Şu haftalar %1$s haftaları.</item>
+        <item>Kulağın bir süredir %1$s tarafında.</item>
+        <item>Dönem dönem seversin, şimdi sıra %1$s sevgisinde.</item>
+        <item>Son zamanlarda en çok %1$s konuşuyor sende.</item>
+        <item>Bir ara geçer mi bilmem ama şimdi %1$s zamanı.</item>
+        <item>%1$s bu aralar evin çocuğu gibi.</item>
+        <item>Listelerin üstünü %1$s kapladı, ben de uyuyorum.</item>
+        <item>Yeni gözden %1$s, farkındayım.</item>
+        <item>Bu mevsimin ismi bende belli: %1$s.</item>
     </string-array>
     <string-array name="dj_tried">
         <item>Yeniyi denedik, olmadı. Tanıdığa dönüyorum.</item>
@@ -2788,6 +3233,18 @@
         <item>Bu risk tutmadı, telafisi hemen geliyor.</item>
         <item>Not ettim: böylesini sevmiyorsun. Geri dönüyoruz.</item>
         <item>Yeni arkadaş ısınamadı, eskiler toplansın.</item>
+        <item>Bir kapı çaldık, açılmadı. Bildik yere dönelim.</item>
+        <item>Denemesi benden, kararı senden. Tanıdık şarkılara geçiyorum.</item>
+        <item>O yeni şarkıyı rafa kaldırdım, sevdiklerin geliyor.</item>
+        <item>Macera kısa sürdü, eve dönüyoruz.</item>
+        <item>Tutmadı, olsun. Şimdi garanti olanlar.</item>
+        <item>Yeni ses bugünlük bu kadar, eskiler sahnede.</item>
+        <item>Şansımı denedim, şimdi ustalara bırakıyorum.</item>
+        <item>Bu keşif olmadı ama aramayı bırakmam.</item>
+        <item>Anladım, bugün sürpriz istemiyorsun.</item>
+        <item>Yabancıyı uğurladık, tanıdıklar içeri.</item>
+        <item>Bir yanlış bir doğruyu götürmez, devam.</item>
+        <item>Tamam, bildiğin yoldan gidelim.</item>
     </string-array>
     <string-array name="dj_year_end">
         <item>Yıl bitiyor, güzel şarkılar kalsın.</item>
@@ -2808,6 +3265,14 @@
         <item>Dışarısı kış, burası bizim.</item>
         <item>Bir yılı daha beraber bitiriyoruz.</item>
         <item>Şu günlerin kendine has bir havası var, bozmayalım.</item>
+        <item>Yılın son sayfalarına müzik iliştiriyorum.</item>
+        <item>Koca bir yıl geçti, şarkılar yanımızda.</item>
+        <item>Takvim incelmişken güzel şeyler çalalım.</item>
+        <item>Bu yılı bir şarkıyla uğurlamak isterim.</item>
+        <item>Son günlerin tadı başka olur.</item>
+        <item>Yıl kapanıyor, liste açık.</item>
+        <item>Eskiyi güzel bir sesle bırakalım.</item>
+        <item>Aralık yorulmuş, biraz müzik iyi gelir.</item>
     </string-array>
     <string-array name="dj_new_year">
         <item>Yeni yılın kutlu olsun, ilk şarkılar benden.</item>
@@ -2827,6 +3292,14 @@
         <item>Umarım bu yıl en az bu şarkılar kadar güzel geçer.</item>
         <item>Yılın başı, işin başı. Başlıyoruz.</item>
         <item>Yeni yılda ilk söz benim, gerisi şarkıların.</item>
+        <item>Yeni takvim, tanıdık sesler.</item>
+        <item>Yılın ilk günlerinde ilk sözüm müzik.</item>
+        <item>Temiz bir sayfa, üstüne şarkı yazıyorum.</item>
+        <item>Bu yıl da kulağının yanındayım.</item>
+        <item>Yeni yıla iyi bir ritimle girmek gerek.</item>
+        <item>Rakam değişti, zevkin değişmedi.</item>
+        <item>İlk adımı müzikle atalım.</item>
+        <item>Yeni yıl hayırlı olsun, ses yerinde.</item>
     </string-array>
     <string-array name="dj_weekend">
         <item>Hafta bitti, sıra bizde.</item>
@@ -2844,6 +3317,17 @@
         <item>Bugün saate bakmak yok.</item>
         <item>Haftanın en sevdiğim kısmı burası.</item>
         <item>Hafta sonu kuralı basit. Önce müzik, sonra yine müzik.</item>
+        <item>Hafta sonu saati yavaş akar, müzik de öyle olsun.</item>
+        <item>Alarm yok, acele yok, şarkı var.</item>
+        <item>Bugün takvim bile dinleniyor.</item>
+        <item>İşe güce ara, sesi aç.</item>
+        <item>Bugün geç kalınacak bir yer yok.</item>
+        <item>Tatil modunu açtım, sen de aç.</item>
+        <item>Cebinde boş saatler varsa doldururum.</item>
+        <item>Hafta içi beklesin, bugün bizim.</item>
+        <item>Uzun uzun dinlemek için iyi bir gün.</item>
+        <item>Bugünün tek programı keyif.</item>
+        <item>Hafta sonu kahvaltısı uzun olur, liste de öyle.</item>
     </string-array>
     <string-array name="dj_late">
         <item>Bu saatte ayakta olan iki kişiyiz.</item>
@@ -2861,6 +3345,18 @@
         <item>Sokak boş, frekans bizim.</item>
         <item>Gece vardiyası başladı.</item>
         <item>Herkes gittiyse asıl kısım başlıyor.</item>
+        <item>Saat epey ilerledi, sesimi alçalttım.</item>
+        <item>Bu saatte dinlenen şarkı ertesi gün hatırlanır.</item>
+        <item>Gece vardiyasında ikimiz varız.</item>
+        <item>Uyku kaçtıysa müzik kovalamaz, bekler.</item>
+        <item>Şehir sustu, şarkılar daha net.</item>
+        <item>Geç vakitlerin nazik müziği geliyor.</item>
+        <item>Bu saatlerde yüksek ses değil derin ses gerek.</item>
+        <item>Gözün kapanırsa kapansın, ben çalarım.</item>
+        <item>Gecenin en sessiz yerine geldik.</item>
+        <item>Bu vakitte söylenen her söz biraz fazla, kısa kesiyorum.</item>
+        <item>Yastığın soğuk tarafı gibi şarkılar seçtim.</item>
+        <item>Sabaha daha var, acelemiz yok.</item>
     </string-array>
     <string-array name="dj_change_said">
         <item>Tamam, sardım. Başka yerden giriyorum.</item>
@@ -2878,6 +3374,18 @@
         <item>Kes ve yapıştır. Yeni kuşak burada.</item>
         <item>Duydum. Öbür kasadan çıkarıyorum.</item>
         <item>İbreyi kaldırdım, yeni yerine koydum.</item>
+        <item>Tamam, kumaşı değiştiriyorum.</item>
+        <item>Başka bir oda, başka bir ışık.</item>
+        <item>İstediğin gibi, hava dönüyor.</item>
+        <item>Rüzgârı öbür yandan aldım.</item>
+        <item>Dediğini yaptım, yeni bir yön.</item>
+        <item>Değişiklik iyidir, hazırdım zaten.</item>
+        <item>Bunu bırakıp başka bir rafa geçiyorum.</item>
+        <item>Yeni bir sayfa, aynı DJ.</item>
+        <item>Tek hareketle başka yerdeyiz.</item>
+        <item>Bu havadan sıkıldıysan yenisi hazır.</item>
+        <item>Direksiyonu kırdım, sıkı tutun.</item>
+        <item>Farklı bir tat getiriyorum.</item>
     </string-array>
     <string-array name="dj_restless">
         <item>Bugün %1$d kez değiştirdin. Seni okumak zor ama pes etmem.</item>
@@ -2895,6 +3403,18 @@
         <item>%1$d. Bir dahakine sen bana ne istediğini yaz, anlaşalım.</item>
         <item>Bugün %1$d kez vazgeçtin. Şimdi bırak, gerisini bana ver.</item>
         <item>%1$d kez oldu, inadına güzel bir şey açıyorum.</item>
+        <item>%1$d kez yön değiştirdik, pusula yoruldu ama ben yorulmadım.</item>
+        <item>Bugün %1$d deneme yaptım, birini tutturacağım.</item>
+        <item>Kararsız günler olur, %1$d değişiklik normal.</item>
+        <item>%1$d kez çevirdin sayfayı, aradığını biliyorum sanırım.</item>
+        <item>Aradığımız o şarkı, %1$d tur sonra çıkar belki.</item>
+        <item>%1$d oldu. Bana biraz ipucu versen?</item>
+        <item>Bir türlü oturmadı, %1$d kez kalktık yerimizden.</item>
+        <item>%1$d değişiklikten sonra bile neşem yerinde.</item>
+        <item>Bugün zor beğeniyorsun, %1$d kez denedik.</item>
+        <item>%1$d kapı çaldık, sıradakinde şans var.</item>
+        <item>Sayıyorum: %1$d. Sana uyanı bulana dek buradayım.</item>
+        <item>%1$d kez değişti hava, belki bu sefer güneş.</item>
     </string-array>
     <string-array name="dj_refused">
         <item>Not aldım, bundan az duyacaksın.</item>
@@ -2912,6 +3432,18 @@
         <item>Bir şey öğrendim, teşekkürler.</item>
         <item>Kaldırdım. Yerine daha sana göre bir şey var.</item>
         <item>Az dedin, az olacak.</item>
+        <item>Anlaşıldı, bunu arka sıraya aldım.</item>
+        <item>Bundan uzak dururum, söz.</item>
+        <item>Zevkini öğreniyorum, bu da bir ders.</item>
+        <item>Tamam, bu tarafı kapattım.</item>
+        <item>Demek sana göre değil, not düştüm.</item>
+        <item>Kırılmadım, listeyi düzelttim.</item>
+        <item>Bunun dozunu azaltıyorum.</item>
+        <item>Hayır da bir cevaptır, teşekkür ederim.</item>
+        <item>Bunu bir süre duymayacaksın.</item>
+        <item>Sana göre olmayanı da bilmek gerek.</item>
+        <item>Defterime yazdım: bundan az.</item>
+        <item>Doğru, bu sana pek yakışmadı.</item>
     </string-array>
     <string-array name="dj_streak">
         <item>%1$d şarkıdır hiçbirini geçmedin. İyi gidiyoruz.</item>
@@ -2929,6 +3461,18 @@
         <item>Böyle günler az olur. %1$d şarkı, hepsi yerinde.</item>
         <item>%1$d şarkı sonra hâlâ buradaysan doğru yerdeyiz.</item>
         <item>Seri sürüyor, %1$d. Şimdi baskı bende.</item>
+        <item>%1$d şarkıdır elin düğmeye gitmedi.</item>
+        <item>Bugün %1$d isabet üst üste, bozmayayım.</item>
+        <item>%1$d şarkı geçti, hepsini dinledin. Mutluyum.</item>
+        <item>Seri %1$d oldu, heyecanlandım.</item>
+        <item>Bu akış iyi, %1$d şarkıdır kesilmedi.</item>
+        <item>%1$d şarkıdır aynı fikirdeyiz.</item>
+        <item>Hiç geçmeden %1$d. Bugün formdayım.</item>
+        <item>Kendimi övmek istemem ama %1$d oldu.</item>
+        <item>%1$d şarkılık bir uyum, devam ediyorum.</item>
+        <item>Şu ana dek %1$d şarkı, sıfır itiraz.</item>
+        <item>%1$d kez doğru bildim, nazar değmesin.</item>
+        <item>Kulağını yakaladım galiba, %1$d şarkıdır bırakmıyorum.</item>
     </string-array>
     <string-array name="dj_aside">
         <item>Nakarata kadar sabret, sonra bana teşekkür edersin.</item>
@@ -2961,6 +3505,51 @@
         <item>Bir gün bu şarkı sana bugünü hatırlatacak.</item>
         <item>Radyo zamanında buna telefonlar kilitlenirdi.</item>
         <item>Fazla konuştum. Müzik benden iyi anlatır.</item>
+        <item>Şu davulcunun sabrına hayranım.</item>
+        <item>İkinci kıta hep daha dürüsttür.</item>
+        <item>Köprü bölümünü kaçırma, orada bir şey oluyor.</item>
+        <item>İyi şarkı bittiğinde sessizlik bile güzel gelir.</item>
+        <item>Bence en zor iş, son notayı bırakmaktır.</item>
+        <item>Sözleri bilmiyorsan uydur, kimse duymuyor.</item>
+        <item>Gitarın nefes aldığı yeri dinle.</item>
+        <item>Bazı şarkılar yalnız yürürken anlaşılır.</item>
+        <item>Kulaklık taktıysan sol tarafa dikkat et.</item>
+        <item>Bir şarkıyı sevmek için ikinci dinlemeyi beklerim ben.</item>
+        <item>Nakaratı herkes sever, ben girişe bakarım.</item>
+        <item>Müzikte en çok boşlukları severim.</item>
+        <item>Bu geçişi yaparken biraz gururlandım.</item>
+        <item>Elin direksiyondaysa ritmi parmağınla tut yeter.</item>
+        <item>Arka vokali bulabilirsen bana da söyle.</item>
+        <item>İyi bir bas, odanın yerini değiştirir.</item>
+        <item>Kısa şarkılar da uzun iz bırakır.</item>
+        <item>Bazı sesler kışın daha sıcak gelir.</item>
+        <item>Bir şarkının adını unutmak onu daha çok aratır.</item>
+        <item>Ses biraz açılınca başka bir şarkı oluyor.</item>
+        <item>Sıradakini ben biliyorum, sen tahmin et.</item>
+        <item>Yanındaki kimse mırıldanmaya başlayabilir, uyarayım.</item>
+        <item>Güzel bir giriş, yarım kapı gibidir.</item>
+        <item>Sevdiğin yeri bir daha dinlemek ayıp değil.</item>
+        <item>Bence her şarkının bir mevsimi var.</item>
+        <item>Piyano girince konuşmayı bırakırım.</item>
+        <item>Ben olsam bunu yürüyerek dinlerdim.</item>
+        <item>Sözlere bakmak istersen ekranda bir düğme uzakta.</item>
+        <item>Şarkı biterken yavaşlayan kişiyi severim.</item>
+        <item>İyi bir ıslık, orkestraya bedeldir.</item>
+        <item>Şu an başını sallıyorsan doğru yoldayım.</item>
+        <item>Bazen en iyi yorum susmaktır.</item>
+        <item>Her listede bir şarkı fazladır, onu sen bulursun.</item>
+        <item>Ritim kaçarsa kovalamayalım, geri gelir.</item>
+        <item>Bir gün bütün şarkıların sonunu bir araya getireceğim.</item>
+        <item>Kulak alışınca zevk genişler.</item>
+        <item>Yağmur yağsa bu bölüm tam olurdu.</item>
+        <item>Bir şarkıyı anlatmak zor, çalmak kolay.</item>
+        <item>Bana sorarsan en güzel yer nakarattan hemen önce.</item>
+        <item>Dinlerken iş yapıyorsan ikisi de güzelleşir.</item>
+        <item>Bu aralar geçişlere fena taktım.</item>
+        <item>Bir akor bazen bütün günü değiştirir.</item>
+        <item>Sessizce eşlik edenleri de duyuyorum say.</item>
+        <item>Kapağına aldanma, içi daha güzel.</item>
+        <item>Radyonun en iyi yanı, sıradakini bilmemektir.</item>
     </string-array>
     <string-array name="dj_changed">
         <item>Bu tutmadı, değiştiriyorum.</item>
@@ -3010,6 +3599,21 @@
         <item>Hadi baştan, bu kez başka yerden.</item>
         <item>Kulağın kararını verdi, uyuyorum.</item>
         <item>Bu rüzgâr sana göre değilmiş.</item>
+        <item>Anladım, buradan çıkıyoruz.</item>
+        <item>Bu olmadı, uzatmıyorum.</item>
+        <item>Tamam, sayfayı çeviriyorum.</item>
+        <item>Yanlış kapıymış, özür dilerim.</item>
+        <item>Sen geç dedin, ben duydum.</item>
+        <item>Bunu saymayalım, yeniden başlıyorum.</item>
+        <item>Tadı tutmadı, tarifi değiştiriyorum.</item>
+        <item>Israr etmem, başka yerden deneyelim.</item>
+        <item>Demek bugün o gün değil.</item>
+        <item>Hemen topluyorum, başka bir şey geliyor.</item>
+        <item>İkimiz de bir şey öğrendik, devam.</item>
+        <item>Kulağını yormayayım, yön değişiyor.</item>
+        <item>Bir adım geri, iki adım yana.</item>
+        <item>Beğenmedin, haklısın, geçiyorum.</item>
+        <item>Tamam tamam, başka havaya geçelim.</item>
     </string-array>
     <string-array name="dj_about_place">
         <item>Kısa bilgi: %1$s, kuruluş %2$d, %3$s.</item>
@@ -3030,6 +3634,14 @@
         <item>Şarkı girmeden kısa bilgi: %1$s, %3$s, %2$d.</item>
         <item>Yıl %2$d, yer %3$s. O günden beri %1$s.</item>
         <item>Meraklısına: %1$s için her şey %2$d yılında başlamış. Yer %3$s.</item>
+        <item>%1$s hikâyesi %2$d yılında %3$s sokaklarında başlıyor.</item>
+        <item>Doğum yeri %3$s, doğum yılı %2$d, adı %1$s.</item>
+        <item>%2$d yılında %3$s bir ses kazandı: %1$s.</item>
+        <item>Bir grup, bir şehir, bir yıl: %1$s, %3$s, %2$d.</item>
+        <item>%1$s ilk kez %2$d yılında bir araya geldi, yer %3$s.</item>
+        <item>Kökleri %3$s tarafında, yılı %2$d: %1$s.</item>
+        <item>Not defterimden: %1$s, %3$s, %2$d.</item>
+        <item>%3$s çıkışlı, %2$d kuruluşlu bir isim: %1$s.</item>
     </string-array>
     <string-array name="dj_sign">
         <item>Frekansı değiştirme.</item>
@@ -3100,6 +3712,42 @@
         <item>Sıra müzikte.</item>
         <item>Bir sonraki arada görüşürüz.</item>
         <item>Mikrofon kapalı, ses açık.</item>
+        <item>Kulağın burada kalsın.</item>
+        <item>Ben buralardayım.</item>
+        <item>Müzik bende, gün sende.</item>
+        <item>Devamı da güzel.</item>
+        <item>Kemerini bağla, yumuşak kalkış.</item>
+        <item>Sözüm bitti, müzik başlıyor.</item>
+        <item>Şimdi sus ve dinle, ben de susuyorum.</item>
+        <item>Yolumuz uzun, keyfimiz yerinde.</item>
+        <item>Gerisi kulağının işi.</item>
+        <item>İyi seçtim, göreceksin.</item>
+        <item>Kısa konuştum, uzun çalacağım.</item>
+        <item>Buyur, senin.</item>
+        <item>Elimi düğmelerden çekiyorum.</item>
+        <item>Ses senin, sıra benim.</item>
+        <item>Tadını çıkarmaya bak.</item>
+        <item>Birazdan yine uğrarım.</item>
+        <item>Fazla söze gerek yok.</item>
+        <item>Sahne müziğin.</item>
+        <item>Işıklar hazır.</item>
+        <item>Bu dalga iyi, inme.</item>
+        <item>Ben yolu biliyorum.</item>
+        <item>Ayar tamam, başlıyoruz.</item>
+        <item>Yayın kesintisiz sürüyor.</item>
+        <item>Bana güven, bir şarkı kadar.</item>
+        <item>Sırası geldi.</item>
+        <item>Nefes al, başlıyor.</item>
+        <item>Seni müzikle baş başa bırakıyorum.</item>
+        <item>Keyfine bak, ben ilgilenirim.</item>
+        <item>Bir sonraki sözüme kadar hoşça kal.</item>
+        <item>Mikrofonu kapattım bile.</item>
+        <item>Akış bozulmasın.</item>
+        <item>Kaldığımız yerden.</item>
+        <item>Araya reklam girmez burada.</item>
+        <item>Devam ediyoruz.</item>
+        <item>Bu da benden.</item>
+        <item>Kulaktan kalbe kısa yol.</item>
     </string-array>
     <string-array name="dj_about_year">
         <item>Kısa bilgi: %1$s, kuruluş %2$d.</item>
@@ -3117,6 +3765,16 @@
         <item>Kimlik kartında yazan yıl %2$d, isim %1$s.</item>
         <item>Yıl %2$d. O günden beri %1$s.</item>
         <item>Tanıyanlara hatırlatma: %1$s, başlangıç yılı %2$d.</item>
+        <item>%1$s bu işe %2$d yılında girişti.</item>
+        <item>Kuruluş tabelasında %2$d yazıyor: %1$s.</item>
+        <item>%2$d yılından beri aynı isim: %1$s.</item>
+        <item>Hesabı sen yap: %1$s, kuruluş %2$d.</item>
+        <item>%1$s denince takvimde %2$d yanıyor.</item>
+        <item>Her şey %2$d yılında başladı: %1$s.</item>
+        <item>Bir tarih notu: %1$s, %2$d.</item>
+        <item>%2$d, %1$s için sıfır noktası.</item>
+        <item>%2$d yılında kuruldular, adları %1$s.</item>
+        <item>Yıl %2$d, bir grup kuruldu: %1$s.</item>
     </string-array>
     <string name="mood_energetic">Enerjik</string>
     <string name="mood_party">Eğlenceli</string>

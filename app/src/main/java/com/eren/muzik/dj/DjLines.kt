@@ -38,7 +38,7 @@ internal class SaidLines(private val file: File?, private val random: Random) {
 }
 
 /**
- * DJ'in cümleleri, radyo sunucusu ağzıyla; bini aşkın. Yalnız bilinen gerçekler söylenir; bilinmeyen varsa o cümle
+ * DJ'in cümleleri, radyo sunucusu ağzıyla; iki bini aşkın. Yalnız bilinen gerçekler söylenir; bilinmeyen varsa o cümle
  * seçilmez. Söylenen, kümesi bitene dek yinelenmez ([SaidLines]).
  */
 class DjLines(private val resources: Resources, file: File? = null, private val random: Random = Random.Default) {
